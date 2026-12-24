@@ -226,7 +226,7 @@ export class BattleScene extends Phaser.Scene {
       }
       const suit = next.rusty ? `${next.rusty}${next.opal ? ' opal' : ''}` : next.key;
       if (suit !== this.worn.key) {
-        const pixel = next.rusty ? await PixelRusty.load(this, next.rusty, this.atlas, ATLAS, () => this.still.matches, next.opal) : null;
+        const pixel = next.rusty ? await PixelRusty.load(this, next.rusty, this.atlas, ATLAS, () => this.calm, next.opal) : null;
         // The older drawing is there already if this one failed before.
         if (pixel || next.key !== this.worn.key) {
           const robot = pixel ?? await Robot.load(this, next.art, next.key, this.ratio);
@@ -386,15 +386,18 @@ export class BattleScene extends Phaser.Scene {
     this.effects.beginFrame(this.pace, frame.state.ground.count, this.calm, frame.speed === 4 || frame.state.projectiles.count > 160);
     this.shots.quiet = this.effects.quiet;
     this.shots.calm = this.beams.calm = this.partnerBeams.calm = this.arcs.calm = this.calm;
+    const { state } = frame, { robot } = this;
+    const main = state.weapons[0];
+    if (robot instanceof PixelRusty) robot.prepare(main, frame.speed, state.phase === 'combat' &&
+      (state.power.windup > 0 || !!state.skill && state.skill.cooldown > 0 && state.skill.cooldown <= 9 * frame.speed));
     for (const e of this.waiting) this.read(e, frame);
     this.waiting.length = 0;
     for (const e of frame.events) this.read(e, frame);
     // Settle the whole volley (including any flinch) before reading the muzzle even once.
-    const { state } = frame, { robot } = this;
     if (robot instanceof PixelRusty) {
       robot.soon = !!state.skill && state.skill.cooldown > 0 && state.skill.cooldown < 60;
-      const beam = state.phase === 'combat' && state.weapons.some((w, i) => i !== this.partnerSlot &&
-        (w.end || (w.targets.length && (w.weapon === 'lance-laser' || w.weapon === 'cryo-beam' || w.weapon === 'scorch-jet'))));
+      const beam = main && (main.end || (main.targets.length && (main.weapon === 'lance-laser' ||
+        main.weapon === 'cryo-beam' || main.weapon === 'scorch-jet')));
       robot.draw(this.clock, dt, angleTo(state.aim.x, state.aim.y), beam ? 1 : 0, state.phase, state.enemies.count > 0);
     }
     for (const e of this.gunEvents) this.emitShot(e);
@@ -511,8 +514,13 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'fire':
-        if (e.slot === 0 && robot instanceof PixelRusty) robot.main();
-        this.kick(e.weapon, this.partner && e.slot === this.partnerSlot ? this.partner : robot);
+        if (robot instanceof PixelRusty && e.slot !== this.partnerSlot) {
+          // Damage ticks of a steady beam are not repeated trigger pulls.
+          if (e.slot === 0 && e.weapon !== 'lance-laser' && e.weapon !== 'cryo-beam' && e.weapon !== 'scorch-jet') {
+            robot.main();
+            this.kick(e.weapon, robot);
+          }
+        } else this.kick(e.weapon, this.partner && e.slot === this.partnerSlot ? this.partner : robot);
         this.gunEvents.push(e);
         break;
       case 'base-hit': {
@@ -634,6 +642,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Every weapon has its own flash at the muzzle. What leaves the racks gets one in `launched`. */
   private fire(weapon: string, robot: Robot | PixelRusty | Helper | PixelHelper): void {
+    if (robot instanceof PixelRusty) return;
     const { effects, atlas } = this, { x, y } = robot.muzzle, back = robot.turn + Math.PI / 2, W = WORLD;
     switch (weapon) {
       case 'popgun':
@@ -670,6 +679,7 @@ export class BattleScene extends Phaser.Scene {
     this.fight = state.boss !== null;
     this.threaten(state.wave, dt);
     this.glow(dt);
+    if (combat && robot instanceof PixelRusty) robot.light(layers);
     this.skills.draw(state.skill, this.clock, dt);
     this.scars.draw(this.clock, dt);
     this.ground.draw(state.ground, field, this.strength);
@@ -692,7 +702,7 @@ export class BattleScene extends Phaser.Scene {
     // A restored run opens paused with shots already in flight.
     const launch = frame.paused ? undefined : this.partner?.muzzle;
     const shots = robot instanceof PixelRusty ? robot.launches.shots(state.projectiles) : state.projectiles;
-    this.shots.draw(shots, frame.alpha, quick, this.launched, shots === state.projectiles ? robot.muzzle : undefined, this.partnerSlot, launch, state.weapons[this.partnerSlot]?.weapon);
+    this.shots.draw(shots, frame.alpha, quick, this.launched, shots === state.projectiles ? robot.muzzle : undefined, this.partnerSlot, launch, state.weapons[this.partnerSlot]?.weapon, dt);
     if (combat) {
       this.beams.draw(state.weapons, this.enemies, robot.muzzle, this.clock, dt, this.partnerSlot);
       if (this.partner) this.partnerBeams.draw(state.weapons, this.enemies, this.partner.muzzle, this.clock, dt, this.partnerSlot, true);
@@ -792,7 +802,6 @@ export class BattleScene extends Phaser.Scene {
     const { place, robot, layers: { ground, under } } = this;
     if (!place || !(robot instanceof PixelRusty)) return;
     under.sprite(this.atlas.glow, STAND.x, STAND.y - 4, 2.1, 0.62, 0, place.light, this.calm ? 0.14 : 0.2);
-    if (robot.lit > 0.02 && !this.calm) under.sprite(this.atlas.glow, robot.muzzle.x, robot.muzzle.y, 1, 1, 0, place.light, robot.lit * 0.5);
     floorShadow(ground, this.atlas, STAND.x, STAND.y, 46, 0x05070f, 0.55, -(place.from[0] ?? 0));
   }
 
@@ -810,12 +819,13 @@ export class BattleScene extends Phaser.Scene {
     if (kind === BOLT) { this.enemies.fired(x, y); this.effects.pop(this.atlas.glow, x, y, 1.6, 0.4, 0.25, 0xff5a2a, 1, 0.2); return; }
     // Only what leaves the robot. Small missiles are born in the sky. A slug's flash comes with its shot.
     const hand = !partner && this.robot instanceof PixelRusty && Math.abs(x - this.robot.muzzle.x) < 0.01 && Math.abs(y - this.robot.muzzle.y) < 0.01;
-    if ((!hand && !partner && y < TUNING.gun.y - 40) || kind === SLUG || kind === BLADE || kind === BOULDER || kind === RING || kind === WAVE) return;
-    const turret = partner || hand ? null : this.turrets.muzzleAt(x, y);
+    if (hand || (!partner && y < TUNING.gun.y - 40) || kind === SLUG || kind === BLADE || kind === BOULDER || kind === RING || kind === WAVE) return;
+    const turret = partner ? null : this.turrets.muzzleAt(x, y);
     if (turret) { x = turret.x; y = turret.y; }
+    if (!partner && !turret && this.robot instanceof PixelRusty && (swarm(kind) || kind === ROCKET)) return;
     if (!turret && swarm(kind)) {
       const mouth = partner && this.partner ? this.partner.muzzle : Math.abs(x - TUNING.gun.x) < 40 ? this.robot.muzzle : TUNING.racks[0]!;
-      if (!hand) { x = mouth.x + this.barrel * 9; y = mouth.y; }
+      x = mouth.x + this.barrel * 9; y = mouth.y;
       this.barrel *= -1;
       if (!this.calm) this.effects.pop(this.atlas.star, x, y, 1.1, 0.28, 0.12, 0xffe399, settings.effects, 0.15, this.layers.marks, 0.35);
     }

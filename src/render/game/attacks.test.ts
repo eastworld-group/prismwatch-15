@@ -206,3 +206,22 @@ describe('rings of light', () => {
     expect(ringLook(120, 80, 80).parts * 80 + 80 * 36).toBeLessThan(FX * 0.85);
   });
 });
+
+it('pops hand and rack missiles up, accelerates onto the live path and leaves wall shots alone', () => {
+  const { draw, wipe, sprites, shots } = setup();
+  const p = { ...pool(MISSILE, MISSILE, MISSILE), source: new Uint16Array([0, 1, 0x8000]) };
+  p.y.fill(815); p.x.fill(270);
+  draw(p);
+  expect(sprites('shots', 'missile')[0]![2]).toBe(815);
+  for (let i = 1; i <= 10; i++) {
+    wipe(); p.y.fill(815 - 8 * i); draw(p);
+    const [gun, pack, wall] = sprites('shots', 'missile');
+    expect(wall![2]).toBe(p.y[0]);
+    expect(pack![2]).toBe(gun![2]);
+    if (i === 1) expect(gun![2]).toBeLessThan(815);
+    if (i === 3) expect(gun![2]).toBeGreaterThan(p.y[0]!);
+    if (i >= 8) expect(gun![2]).toBe(p.y[0]);
+  }
+  shots.clear(); shots.calm = true; wipe(); draw(p);
+  expect(sprites('fx', 'glow')).toHaveLength(0);
+});

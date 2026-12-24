@@ -8,6 +8,10 @@ import { STAND } from './robot';
 import { BLADE, BOULDER, CHARGE, MISSILE, QUEEN, RING, ROCKET, SLUG, WAVE } from './shots';
 import type { Atlas } from './atlas';
 import { grid, setSheet, snap } from './pixels';
+import type { Layers, Painter } from './paint';
+import { Beams } from './beams';
+import type { Effects } from './effects';
+import type { Enemies } from './enemies';
 import { PixelRusty } from './pixelRusty';
 
 const stamped: string[] = [];
@@ -103,13 +107,14 @@ it('uses the firing barrel for the kick, flash and beam, on either side', async 
     rusty.clear();
     rusty.shoot(1.6);
     expect(show(rusty, side * 15, 0)).toBe('^!');
-    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 9.5 * grid.unit);
-    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 62.5 * grid.unit);
+    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 7.5 * grid.unit);
+    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 60.5 * grid.unit);
     expect(rusty.lit).toBeGreaterThan(0);
     expect(show(rusty, side * 15, 0.3, 1)).toBe('^!');
-    expect(show(rusty, side * 50, 0.01, 1)).toBe('!');
-    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 17.5 * grid.unit);
-    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 53.5 * grid.unit);
+    expect(show(rusty, side * 50, 0.01, 1)).toBe('^!');
+    expect(show(rusty, side * 50, 0.08, 1)).toBe('!');
+    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 21.5 * grid.unit);
+    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 50.5 * grid.unit);
   }
 });
 
@@ -128,8 +133,8 @@ it('winds up, releases, shows an empty hand and takes the next weapon', async ()
     for (let i = 0; i < 3; i++) { rusty.main(); rusty.shoot(); bare(rusty, i === 2 ? 0.85 : 1); }
     expect(show(rusty, 45, 0)).toBe('^');
     rusty.main(); rusty.shoot();
-    expect(show(rusty, 45, 0.01)).toBe('^!');
-    expect(show(rusty, 45, 0.18)).toBe(name.endsWith('hammer') ? '' : '!');
+    expect(show(rusty, 45, 0.08)).toBe('^!');
+    expect(show(rusty, 45, 0.1)).toBe(name.endsWith('hammer') ? '' : '!');
     expect(show(rusty, 45, 0.1)).toBe('');
   }
 });
@@ -139,7 +144,7 @@ it('skips a fast wind-up and falls back to the old empty hand', async () => {
   for (let i = 0; i < 3; i++) { rusty.main(); rusty.shoot(); bare(rusty, 0.35); }
   expect(show(rusty, 0, 0)).toBe('');
   rusty.main(); rusty.shoot();
-  expect(show(rusty, 0, 0)).toBe('!');
+  expect(show(rusty, 0, 0.08)).toBe('!');
 });
 
 it('keeps a still picture and muzzle with reduced motion', async () => {
@@ -191,4 +196,64 @@ it('starts a Power Shot at the airborne muzzle and keeps the returning disc on i
   expect(flight.prevX).toBe(x);
   flight.back = true;
   expect(rusty.launches.power(power).flights[0]).toBe(flight);
+});
+
+it('keeps the beam and flash on the sampled muzzle through ignition, brace, mirroring and recovery', async () => {
+  const rusty = await load('rusty/plain-juno-laser');
+  const fx = { line: vi.fn<Painter['line']>(), sprite: vi.fn<Painter['sprite']>() };
+  const layers = { fx, under: fx } as unknown as Layers;
+  const beams = new Beams(atlas, layers, {} as Effects);
+  const w = { weapon: 'lance-laser' as const, end: { x: 270, y: 0 }, cooldown: 0, rank: 1, ramp: 0.6, targets: [] };
+  for (const speed of [1, 2, 4]) {
+    rusty.clear();
+    const poses = new Set<string>();
+    let last = '', changed = -10;
+    for (let i = 0; i < 100; i++) {
+      const time = i / 60, on = i < 80;
+      rusty.prepare(w, speed, false);
+      rusty.draw(time, 1/60, i < 40 ? 0.2 : -0.2, Number(on), 'combat');
+      const { x, y } = rusty.muzzle, key = x + ',' + y;
+      if (key !== last) {
+        expect(i - changed).toBeGreaterThanOrEqual(4);
+        changed = i; last = key; poses.add(key);
+      }
+      fx.line.mockClear(); fx.sprite.mockClear();
+      rusty.light(layers);
+      if (on) beams.draw([w], {} as Enemies, rusty.muzzle, time, 1/60);
+      if (on) expect(fx.line.mock.calls.length).toBeGreaterThanOrEqual(3);
+      for (const line of fx.line.mock.calls) expect(line.slice(1, 3)).toEqual([x, y]);
+      expect(fx.line.mock.calls.length + fx.sprite.mock.calls.length).toBeLessThan(30);
+    }
+    expect(poses.size).toBeGreaterThan(7);
+  }
+});
+
+it('keeps new lights off in calm mode, including charge and landing', async () => {
+  const rusty = await load('rusty/plain-rook-rocket', true);
+  const fx = { line: vi.fn(), sprite: vi.fn() };
+  rusty.prepare(undefined, 4, true);
+  rusty.skill();
+  for (let i = 0; i < 60; i++) {
+    rusty.draw(i / 60, 1 / 60, 0, 1, 'combat');
+    rusty.light({ fx, under: fx } as unknown as Layers);
+    expect(rusty.lit).toBe(0);
+  }
+  expect(fx.line).not.toHaveBeenCalled();
+  expect(fx.sprite).not.toHaveBeenCalled();
+});
+
+it('leaves the winding picture on the release frame, even with a long charge', async () => {
+  for (const name of ['rusty/plain-bram-hammer', 'rusty/plain-nix-blade']) {
+    const rusty = await poses(name);
+    for (const speed of [1, 2, 4]) {
+      rusty.clear();
+      for (let i = 30; i >= 0; i--) {
+        rusty.prepare({ weapon: 'buzz-blade', rank: 1, end: null, ramp: 0, targets: [], cooldown: i * speed * 0.6 }, speed, false);
+        if (!i) { rusty.main(); rusty.shoot(1.6); }
+        const picture = show(rusty, 0, 0.01);
+        if (i === 1) expect(picture).toBe('^');
+        if (i === 0) expect(picture).toBe('^!');
+      }
+    }
+  }
 });

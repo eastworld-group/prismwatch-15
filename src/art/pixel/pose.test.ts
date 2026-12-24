@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gripOf } from './looks';
 import { SPRITES } from './manifest';
-import { mouth, pieces, posture, POSES, REST, trail, type Move } from './pose';
+import { mouth, pieces, posture, POSES, REST, trail, type Action, type Move } from './pose';
 
 const rook = SPRITES['rusty/rook']!, looks = Object.entries(SPRITES).filter(([name]) => name.startsWith('rusty/'));
 const now = (change: Partial<Move>): Move => ({ ...REST, calm: false, ...change });
@@ -57,25 +57,43 @@ describe('how Rusty moves', () => {
     }
   });
 
-  it('kicks away from the barrel in three steps, with half the lean at the hips', () => {
-    const kick = (up: boolean, force: number) => [0, 1, 2].map(i => {
-      const { lean, down, hip } = at(now({ up, force, since: i / POSES }));
-      return [lean, down, hip];
-    });
-    expect(kick(false, 1.6)).toEqual([[2, 1, 1], [1, 0, 1], [0, 0, 0]]);
-    expect(kick(false, 2)).toEqual([[3, 2, 2], [2, 1, 1], [0, 0, 0]]);
-    expect(kick(true, 1.6)).toEqual([[0, 2, 0], [0, 1, 0], [0, 0, 0]]);
-    expect(kick(true, 2)).toEqual([[1, 3, 1], [1, 1, 1], [0, 0, 0]]);
-    expect(posture(SPRITES['rusty/hive']!, now({ force: 1.5, since: 0 })).lean).toBe(-2);
+  it('drives the kick along the barrel, bends the knees, rebounds and settles', () => {
+    for (const up of [true, false]) for (const force of [0.5, 1.6, 2]) {
+      const kick = (step: number) => at(now({ up, force, since: step / POSES }));
+      const p = kick(0), power = force === 2 ? 5 : force === 1.6 ? 4 : 2;
+      expect(up ? p.down : p.lean).toBe(power);
+      expect(p.down).toBeGreaterThan(0);
+      expect(p.hip).toBe(Math.ceil(p.lean / 2));
+      expect(kick(1).down).toBeLessThanOrEqual(p.down);
+      expect(kick(2)).toMatchObject({ down: -1, lean: -1 });
+      expect(kick(3)).toMatchObject({ down: 0, lean: 0 });
+    }
+    expect(posture(SPRITES['rusty/hive']!, now({ force: 1.5, since: 0 })).lean).toBe(-4);
   });
 
-  it('holds two rapid poses, braces for beams and settles while watching enemies', () => {
+  it('gives every action a distinct silhouette rhythm and keeps the boots planted', () => {
+    const actions: Action[] = ['shot', 'laser', 'ice', 'flame', 'throw', 'hammer', 'launcher', 'lightning', 'sound'];
+    const sequences = actions.map(action => Array.from({ length: 16 }, (_, step) => {
+      const time = step / POSES, move = now({ action, since: time, time, up: true, force: 1.6, beam: ['laser', 'ice', 'flame'].includes(action) });
+      const p = at(move), rows = pieces(rook, move).filter(q => q.w === rook.box[2]).sort((a, b) => a.dy - b.dy);
+      expect(rows.at(-1)!.dy + rows.at(-1)!.h).toBe(rook.box[3]! - rook.pivot[1]!);
+      for (let i = 1; i < rows.length; i++) expect(rows[i]!.dy).toBe(rows[i-1]!.dy + rows[i-1]!.h);
+      expect(p.head).toBe(p.down);
+      expect(at({ ...move, calm: true })).toEqual(at(now({ calm: true })));
+      return p.lean + ',' + p.down;
+    }).join(' '));
+    expect(new Set(sequences).size).toBe(actions.length);
+  });
+
+  it('alternates rapid volleys, digs into beams and settles while watching enemies', () => {
     for (const up of [true, false]) for (const kind of [{ rapid: true, since: 0 }, { beam: true }]) {
       const poses = Array.from({ length: 120 }, (_, i) => at(now({ up, ...kind, time: i / POSES })));
-      expect(new Set(poses.map(p => JSON.stringify(p))).size).toBe(2);
+      expect(new Set(poses.map(p => JSON.stringify(p))).size).toBeGreaterThanOrEqual(4);
       if (kind.beam) {
-        expect(poses[0]).toEqual(poses[1]);
-        expect(Math.abs(poses[0]!.down - poses[2]!.down) + Math.abs(poses[0]!.lean - poses[2]!.lean)).toBe(1);
+        expect(poses[0]!.down).toBe(5);
+        expect(poses[1]).toEqual(poses[2]);
+        expect(poses[3]).not.toEqual(poses[2]);
+        expect(at(now({ released: 0.1 })).down).toBeLessThan(0);
       }
     }
     for (let i = 0; i < 108; i++) {

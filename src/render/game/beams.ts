@@ -21,6 +21,7 @@ const beside = (a: Muzzle, b: Muzzle, x: number, y: number) => {
 };
 
 export class Beams {
+  private roots = 0;
   private sparkIn = 0;
   /** How hard the gun is burning, for its light. */
   heat = 0;
@@ -50,10 +51,11 @@ export class Beams {
   clear(): void { this.heat = 0; for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
-    this.heat = 0;
+    this.heat = this.roots = 0;
+    if (this.calm) time = 0;
     this.sparkIn -= dt;
     for (const cone of this.cones) cone.lit = false;
-    const spark = this.sparkIn <= 0;
+    const spark = !this.calm && this.sparkIn <= 0;
     if (spark) this.sparkIn = 0.05;
     for (let i = 0; i < weapons.length; i++) {
       if ((i === partnerSlot) !== partner) continue;
@@ -121,7 +123,8 @@ export class Beams {
     const c = Math.cos(jet), s = Math.sin(jet);
     trails.sprite(glow, gun.x + c * reach * 0.55, gun.y + s * reach * 0.55, reach / 62, reach / 62, 0, 0xff5a1e, 0.5 * burn);
     // The body of the flame: a filled wedge under the tongues, so it reads as one jet.
-    const roar = (this.calm ? 0.85 : 0.85 + 0.15 * Math.sin(time * 37)) * burn;
+    const roar = (this.calm ? 0.85 : 0.85 + 0.08 * Math.sin(time * 10)) * burn;
+    this.root(gun, c * reach, s * reach, time, 0xffb04a, burn);
     this.wedge(gun, jet, half * 0.95, reach, 0xff4a14, 0.75 * roar);
     this.wedge(gun, jet, half * 0.62, reach * 0.86, 0xff8a2a, 0.8 * roar);
     this.wedge(gun, jet, half * 0.3, reach * 0.62, 0xffe0a0, 0.95 * burn);
@@ -146,18 +149,29 @@ export class Beams {
       gun.x + Math.cos(r) * reach, gun.y + Math.sin(r) * reach, gun.x + Math.cos(l) * reach, gun.y + Math.sin(l) * reach, tint, alpha, 0);
   }
 
+  /** Share the glint across split beams. Keep the travelling highlights on the first few. */
+  private root(gun: Muzzle, dx: number, dy: number, time: number, tint: number, alpha: number): void {
+    if (this.calm || this.roots >= 3) return;
+    const { fx } = this.layers, { glow, flare } = this.atlas;
+    if (!this.roots++) {
+      fx.sprite(glow, gun.x, gun.y, 0.82, 0.82, 0, tint, 0.82 * alpha);
+      fx.sprite(flare, gun.x, gun.y, 0.95, 0.64, time * 2.6, 0xfff8ef, alpha);
+    }
+    const angle = Math.atan2(dy, dx);
+    for (let i = 0; i < 2; i++) {
+      const f = (time * 1.12 + i / 2) % 1;
+      fx.sprite(glow, gun.x + dx * f, gun.y + dy * f, 1.15, 0.33, angle, tint,
+        alpha * Math.min(1, f * 10, (1 - f) * 8));
+    }
+  }
+
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
-    const w = size * WORLD * lerp(6, 17, ramp) * (this.calm ? 1 : 1 + Math.sin(time * 61) * 0.1), hot = lerp(0.62, 1, ramp);
+    const w = size * WORLD * lerp(6, 17, ramp) * (this.calm ? 1 : 1 + Math.sin(time * 11) * 0.1), hot = lerp(0.62, 1, ramp);
     fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, RED, hot, hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, 1, 1);
-    // Pulses of heat run up the beam, faster as it ramps.
-    const dx = x - gun.x, dy = y - gun.y;
-    for (let i = 0; i < 3; i++) {
-      const f = (time * (1.6 + ramp * 2) + i / 3) % 1;
-      fx.sprite(glow, gun.x + dx * f, gun.y + dy * f, w / 26, w / 26, 0, 0xffa07a, 0.7);
-    }
+    this.root(gun, x - gun.x, y - gun.y, time, 0xffa07a, hot);
     fx.sprite(glow, gun.x, gun.y, 0.3 + w / 34, 0.3 + w / 34, 0, RED, 0.9);
     if (!hits) return;
     fx.sprite(glow, x, y, 0.35 + w / 22, 0.35 + w / 22, 0, RED, 0.9);
@@ -168,6 +182,8 @@ export class Beams {
   /** Two strands that wind round each other: told from the laser by shape, not only by colour. */
   private cryo(gun: Muzzle, x: number, y: number, time: number, spark: boolean, size: number): void {
     const { fx } = this.layers, { soft, glow } = this.atlas, dx = x - gun.x, dy = y - gun.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    this.root(gun, dx, dy, time, ICE, 0.9);
+    if (!this.calm) size *= 1 + 0.08 * Math.sin(time * 7);
     const nx = -dy / d, ny = dx / d, parts = 14;
     fx.line(soft, gun.x, gun.y, x, y, 13 * WORLD * size, 17 * WORLD * size, 0x3f9fff, 0.36, 0.32);
     fx.line(soft, gun.x, gun.y, x, y, 2 * size, 2.4 * size, ICE, 0.5, 0.5);
