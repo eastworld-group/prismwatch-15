@@ -32,6 +32,23 @@ const armed = (gun: GunId, tier: ItemTier = 1, extra: Partial<Save> = {}): Save 
 const upTo = (won: number) => Array.from({ length: won }, (_, i) => i + 1);
 const wonder = (key: ItemKey) => tierOf(key) >= WONDER_TIER;
 
+it('keeps the purchase odds after a reload and more wins', () => {
+  const s = armed('rook-0', 1, { coins: 10000, stagesWon: upTo(4), sinceEpic: 9 });
+  const bought = apply(s, { kind: 'buy-crate', crate: 'prime' })!;
+  const later = clean({ ...bought, stagesWon: upTo(20) })!;
+  expect(openCrate(later, 'prime')!.drops).toEqual(openCrate(bought, 'prime')!.drops);
+});
+
+it.each(['salvage', 'prime'] as const)('keeps the %s sequence across other openings and reloads', crate => {
+  const s = { ...armed('rook-0'), opened: crate === 'prime' ? 212 : 920, crates: { prime: 3, salvage: 3 } };
+  const other = crate === 'prime' ? 'salvage' : 'prime';
+  const next = openCrate(s, crate)!.save;
+  const mixed = clean(openCrate(next, other)!.save)!;
+  const direct = openCrate(next, crate)!.drops;
+  expect(direct.map(tierOf)).toContain(9);
+  expect(openCrate(mixed, crate)!.drops).toEqual(direct);
+});
+
 describe('Legendary and Mythic', () => {
   const late = { ...newSave(), stagesWon: upTo(20), crates: { prime: 1, salvage: 1 } };
   it.each(['prime', 'salvage'] as const)('come out of %s chests at the shown odds', crate => {
@@ -66,13 +83,13 @@ describe('Legendary and Mythic', () => {
     expect(legends).toBeGreaterThan(5);
     expect(myths).toBeGreaterThan(0);
   });
-  it('reset the counters by what is really in the chest, whichever chest it is', () => {
+  it('reset Prime guarantees only on Prime finds', () => {
     let plain = 0, legend = 0, myth = 0;
     for (const crate of ['salvage', 'prime'] as const) for (let opened = 0; opened < 6000; opened++) {
       const s = { ...late, opened, luck: 5, sinceEpic: 5, sinceLegend: 30, sinceMyth: 90 }, on = Number(crate === 'prime');
       const { save, drops } = openCrate(s, crate)!, best = Math.max(...drops.map(tierOf));
-      expect(save.sinceLegend).toBe(best >= 8 ? 0 : 30 + on);
-      expect(save.sinceMyth).toBe(best === 9 ? 0 : 90 + on);
+      expect(save.sinceLegend).toBe(on && best >= 8 ? 0 : 30 + on);
+      expect(save.sinceMyth).toBe(on && best === 9 ? 0 : 90 + on);
       // SS or better is what the ordinary guarantee promises, and a Mythic is better.
       expect(save.sinceEpic).toBe(!on ? 5 : best >= SURE[4]! ? 0 : 6);
       if (!on) { if (best === 9) myth++; else if (best === 8) legend++; else plain++; }
@@ -246,6 +263,13 @@ describe('merging by hand', () => {
 });
 
 describe('merging everything', () => {
+  it('keeps all six matching pieces even with stronger alternatives', () => {
+    const s = bag({ ...full('rook', 1), 'hive-pack:4': 1, 'hive-core:4': 1, 'hive-0:4': 1, 'rook-glove:1': 3 },
+      bySlot(slot => itemKey(place('rook', slot), 1)));
+    const out = apply(s, { kind: 'merge-all' })!;
+    expect(out.worn).toEqual({ ...s.worn, glove: 'rook-glove:2' });
+  });
+
   it('goes up to SSS in one press, makes the set being collected, and wears what is better', () => {
     const s: Save = { ...bag({ 'rook-core:2': 2, 'isla-core:2': 1, 'bram-core:2': 1, 'rook-0:1': 3, 'juno-glove:5': 7, 'hive-glove:5': 2, 'hive-helmet:7': 3 },
       { core: 'isla-core:2', gun: 'rook-0:1' }), goal: 'hive' };
@@ -508,7 +532,7 @@ describe('the rack', () => {
   it('gets a weapon from the boss once, in the tier of his own, and a chest if he has had it', () => {
     const fresh = armed('juno-0', 3, { runs: 4, stagesWon: [] });
     const beat = (s: Save, stage: number, won = true) => finishRun(s, {
-      config: runConfig(s, { ...options, stage }), won, wavesCleared: 15, ticks: 1, level: 1, kills: 0, hp: 0, fusions: [], cards: [], elites: 0, bosses: [], blocked: 0,
+      config: runConfig(s, { ...options, stage }), won, wavesCleared: 15, ticks: 1, level: 1, kills: 1, hp: 0, fusions: [], cards: [], elites: 0, bosses: [], blocked: 0,
       maxHp: 85, bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {}, coins: 0,
     });
     expect(infoFor(fresh).stages[0]!.gun).toBe('hive-0');

@@ -256,6 +256,19 @@ it('offers a short pool, repeats only as needed and skips empty drafts including
   expect(r.state).toMatchObject({ picksOwed: 0, hp: 100, phase: 'combat', draft: null });
 });
 
+it('gives one strong damage choice when a triple Rare runs out', () => {
+  const r = makeRun(0, loadout, 6, 0);
+  Object.assign(r.state, { config: { ...r.state.config, endless: true } });
+  exhaust(r);
+  real.open(r, 'wreck');
+  real.command(r, { kind: 'pick', card: 'wreck-button' });
+  expect(r.state.draft).toMatchObject({ worth: 3, offers: ['rare-damage'] });
+  expect(byId.get('rare-damage')).toMatchObject({ name: 'Extra damage', rarity: 'rare' });
+  const before = r.build.stats.damage;
+  real.command(r, { kind: 'pick', card: 'rare-damage' });
+  expect(r.build.stats.damage - before).toBeCloseTo(1.2);
+});
+
 it('never runs out of cards in an endless run', () => {
   const r = makeRun();
   Object.assign(r.state, { config: { ...r.state.config, endless: true } });

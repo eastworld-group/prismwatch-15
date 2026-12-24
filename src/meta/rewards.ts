@@ -6,7 +6,7 @@ import { openTier } from './awake';
 import { pieces, receive, tierOf } from './items';
 import { bossGun, heldGun, isSpecial } from './guns';
 import { nextGoal } from './info';
-import { bySlot, hasFeature, wonders, type Draft } from './progression';
+import { bySlot, chestWins, hasFeature, wonders, type Draft } from './progression';
 
 function rollTier(rng: Rng, odds: readonly number[]): ItemTier {
   let roll = rng.float() * 100;
@@ -43,18 +43,20 @@ function behind(s: Save) {
   return places(s).reduce((a, b) => worth[b] < worth[a] ? b : a);
 }
 
-export function openCrate(save: Save, crate: CrateId) {
+export function openCrate(save: Draft, crate: CrateId) {
   if (!Object.hasOwn(CRATES, crate) || !save.crates[crate]) return null;
-  const def = CRATES[crate], level = chestLevel(save.stagesWon.length), best = SURE[level]!, rng = new Rng(save.opened), drops: ItemKey[] = [];
-  const sets = setsAt(save.stagesWon.length + 1);
+  const wins = chestWins(save, crate), level = chestLevel(wins), def = CRATES[crate], best = SURE[level]!;
+  const rolls = save.rolls ?? { prime: save.opened, salvage: (save.opened ^ 0x51ed270b) >>> 0 };
+  const seed = rolls[crate], rng = new Rng(seed), drops: ItemKey[] = [];
+  const sets = setsAt(wins + 1), canWonder = wonders(save, wins);
   const forced = !!def.pity && save.sinceEpic + 1 >= def.pity;
   for (let i = 0; i < def.pieces; i++) {
     let tier = rollTier(rng, def.odds[level]!);
     if (forced && i === def.pieces - 1 && !drops.some(key => tierOf(key) >= best)) tier = Math.max(tier, best) as ItemTier;
     drops.push(drop(rng, save, sets[rng.int(sets.length)]!, tier, crate === CHEST_GUN.sure && !i ? 'gun' : undefined));
   }
-  if (wonders(save)) {
-    const [legend, myth] = WONDER.odds[crate], luck = new Rng((save.luck ^ Math.imul(save.opened + 1, 0x9e3779b1)) >>> 0), roll = luck.float() * 100;
+  if (canWonder) {
+    const [legend, myth] = WONDER.odds[crate], luck = new Rng((save.luck ^ Math.imul(seed + 1, 0x9e3779b1)) >>> 0), roll = luck.float() * 100;
     const due = (since: number, i: 0 | 1) => crate === 'prime' && since + 1 >= WONDER.within[i];
     const tier = roll < myth || due(save.sinceMyth, 1) ? 9 : roll < myth + legend || due(save.sinceLegend, 0) ? 8 : null;
     if (tier) {
@@ -63,14 +65,22 @@ export function openCrate(save: Save, crate: CrateId) {
       drops[weapon && crate === CHEST_GUN.sure ? 0 : drops.length - 1] = drop(luck, save, sets[luck.int(sets.length)]!, tier, weapon ? 'gun' : others[luck.int(others.length)]!);
     }
   }
-  // Only what is really in the chest counts. Prime chests move the counters on, a find resets them wherever it comes from.
-  const found = Math.max(...drops.map(tierOf)), prime = crate === 'prime', counts = prime && wonders(save);
+  // Only what is really in the chest counts. Only Prime chests affect Prime guarantees.
+  const found = Math.max(...drops.map(tierOf)), prime = crate === 'prime', counts = prime && canWonder;
   const s: Draft = {
     ...save, crates: { ...save.crates, [crate]: save.crates[crate] - 1 }, opened: save.opened + 1,
+    rolls: { ...rolls, [crate]: (seed + 1) >>> 0 },
     sinceEpic: !prime ? save.sinceEpic : found >= best ? 0 : save.sinceEpic + 1,
-    sinceLegend: found >= WONDER_TIER ? 0 : save.sinceLegend + Number(counts),
-    sinceMyth: found > WONDER_TIER ? 0 : save.sinceMyth + Number(counts),
+    sinceLegend: prime && found >= WONDER_TIER ? 0 : save.sinceLegend + Number(counts),
+    sinceMyth: prime && found > WONDER_TIER ? 0 : save.sinceMyth + Number(counts),
   };
+  const bought = { ...save.bought?.[crate] };
+  if (bought[wins]) {
+    if (--bought[wins] === 0) delete bought[wins];
+    s.bought = { ...save.bought, [crate]: bought };
+    if (!Object.keys(bought).length) delete s.bought[crate];
+    if (!Object.keys(s.bought).length) delete s.bought;
+  }
   receive(s, drops);
   return { save: s, drops };
 }
@@ -104,6 +114,11 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
     unlocks.push({ kind: 'crate', id: crate, title: CRATES[crate].name, text: why });
   };
   add('Run finished', ECONOMY.base * scale);
+  if (!r.kills) {
+    const coins = parts[0]!.amount;
+    s.coins += coins;
+    return { save: s, rewards: { coins, parts, items: [], crates, unlocks, stars: [], newBest: false, boss: null, gun: null, next: nextGoal(s) } };
+  }
   add(`${waves} ${waves === 1 ? 'wave' : 'waves'}`, waves * ECONOMY.perWave * scale);
   add('Attacks stopped', r.blocked * ECONOMY.perBlocked * scale);
   if (r.won) add('Victory', ECONOMY.win * scale);
@@ -125,8 +140,8 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
 
   // A boss gives his weapon up once. Who got it in another way takes a chest instead.
   const gun = firstWin ? bossGun(save, stage) : null;
-  // It comes in the tier of the one he holds, so that he can try it at once.
-  const prize = gun ? [itemKey(gun, Math.max(1, Math.min(openTier(s), WONDER_TIER - 1, tierOf(s.worn.gun))) as ItemTier)] : [];
+  // It comes in the tier he took into battle, so that he can try it at once.
+  const prize = gun ? [itemKey(gun, Math.max(1, Math.min(openTier(s), WONDER_TIER - 1, r.config.gunTier)) as ItemTier)] : [];
   if (!gun && firstWin && GUN_STAGES[stage]) award('prime', 'You have the boss’s weapon');
 
   const items = [...looseItems(s, r, payingStage), ...prize];

@@ -174,7 +174,8 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
   while (offers.length < limit && available.length) draw(() => true);
   // An endless run can take every card there is. Plain damage fills the empty places.
   if (run.state.config.endless) {
-    const spares = CARDS.filter(c => c.spare && !entry.banned.has(c.id));
+    if (entry.core) return offers.length || entry.banned.has('rare-damage') ? offers.map(c => c.id) : ['rare-damage'];
+    const spares = CARDS.filter(c => c.spare && c.rarity === 'common' && !entry.banned.has(c.id));
     for (const again of [false, true]) for (const c of spares) if (offers.length < limit && !offers.includes(c) && (again || !avoid.includes(c.id))) offers.push(c);
   }
   return offers.map(c => c.id);
@@ -183,7 +184,7 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
 /** The picked card, as often as it counts. Where it does not fit again, the rest is plain damage of the same colour. */
 function pickAll(run: Run, id: CardId, worth: number) {
   const card = cards.get(id)!, family = card.family, spare = CARDS.find(c => c.spare && c.family === family)!;
-  for (let n = 0; n < worth; n++) pick(run, n && !fitsAgain(run.state, card) ? spare.id : id);
+  for (let n = 0; n < worth; n++) pick(run, n && id !== 'rare-damage' && !fitsAgain(run.state, card) ? spare.id : id);
 }
 function fitsAgain(s: SimState, { id, effect, maxCopies }: CardDef) {
   if (effect.kind === 'build') return false;

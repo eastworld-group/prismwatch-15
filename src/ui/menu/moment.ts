@@ -51,7 +51,7 @@ export function merge(ctx: Ctx, item?: ItemKey) {
   if (item && !plan?.canMerge) return;
   if (!notice && !plan?.warning && !(plan && isWonder(plan.output))) { doMerge(ctx, item); return; }
   const title = plan ? `Make tier ${tierName(tierOf(plan.output))} ${itemName(plan.output)}?` : 'Merge all?';
-  const use = plan?.warning ? `${plan.warning}.` : plan ? 'Three items become one.' : 'Rusty will merge items and wear better gear.';
+  const use = plan?.warning ? `${plan.warning}.` : plan ? 'Three items become one.' : 'Rusty keeps his weapons and matching gear.';
   ctx.sound('tap');
   ctx.ask({ title, text: [use, notice].filter(Boolean).join(' '), yes: 'Merge', no: 'Keep items', primary: !plan?.warning }, () => doMerge(ctx, item));
 }

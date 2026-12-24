@@ -5,6 +5,7 @@ import { payAchievements } from './counts';
 import { releaseHistory } from './history';
 import { infoFor } from './info';
 import { finishRun, openCrate } from './rewards';
+import { generationOf } from './progression';
 import { PAID } from './validate';
 import { fromText, initialSave, newSave, readSave, storeSave, toText, type Box } from './save';
 
@@ -72,6 +73,7 @@ export function createMeta(box: Box): Meta {
     }),
     runConfig: options => runConfig(save, options),
     finish: ((result, run) => commit(from => {
+      if (generationOf(result.config) !== generationOf(from)) return null;
       if (run !== undefined && from.paid.includes(run)) return null;
       const { save: next, rewards } = finishRun(from, result);
       return { save: run === undefined ? next : { ...next, paid: [run, ...from.paid].slice(0, PAID) }, value: rewards };
@@ -79,7 +81,11 @@ export function createMeta(box: Box): Meta {
     exportText: () => toText(save),
     importText(text) {
       const found = fromText(text);
-      const done = !!found && !!commit(() => ({ save: found, value: true }));
+      const done = !!found && !!commit(from => {
+        // Restoring a backup must not undo a reset in this browser.
+        const generation = Math.max(generationOf(from), generationOf(found));
+        return { save: generation ? { ...found, generation } : found, value: true };
+      });
       if (done) meta.onReplaced?.();
       return done;
     },

@@ -45,6 +45,11 @@ function validCommand(c: Command) {
   }
 }
 
+/** Another tab can suspend a battle after this page opened. */
+export function canUpdate(box: Box, waiting: StoredRun | null): boolean {
+  try { return !waiting && !box.getItem(KEY); } catch { return false; }
+}
+
 export function loadRun(box: Box, onInvalid?: () => void): StoredRun | null {
   let text;
   try { text = box.getItem(KEY); } catch { return null; }

@@ -4,7 +4,7 @@ import { carried, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HER
 import { awake, openTier } from './awake';
 import { heldGun } from './guns';
 import { pieces, ranks, setOf, tierOf } from './items';
-import { bySlot } from './progression';
+import { bySlot, type Generation } from './progression';
 import { armed } from './turrets';
 
 const sets = new Map(SET_DEFS.map(d => [d.id, d]));
@@ -127,11 +127,11 @@ function build(save: Save, lesson = 0, rating = false) {
   return { config: { ...guns, effects, turrets: armed(s) }, abilities };
 }
 
-export function runConfig(s: Save, options: Pick<RunConfig, 'seed' | 'stage' | 'endless'>): RunConfig {
+export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' | 'stage' | 'endless'>): RunConfig {
   const lesson = options.endless || s.ascension ? 0 : lessonOf(s.losses[options.stage]);
   const start = s.colour ? STARTERS[s.colour].filter((_, i) => s.stagesWon.includes(STARTER_STAGES[i]!)) : [];
   const stage = options.endless ? Math.max(1, ...s.stagesWon) as StageId : options.stage;
-  return { ...options, stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...build(s, lesson).config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, ...(s.generation && { generation: s.generation }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...build(s, lesson).config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {

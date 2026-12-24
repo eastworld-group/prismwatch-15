@@ -1,8 +1,18 @@
-import { SLOTS, type Feature, type ItemSlot, type Save } from '../contracts';
+import { SLOTS, type CrateId, type RunConfig, type Feature, type ItemSlot, type Save } from '../contracts';
 import { openLevel } from './awake';
 import { ECONOMY, FEATURE_UNLOCK, slotCost, WONDER } from '../data';
 
-export type Draft = { -readonly [K in keyof Save]: Save[K] };
+export type Generation = { generation?: number };
+export const generationOf = (value: (Save | RunConfig) & Generation) => value.generation ?? 0;
+export type Draft = { -readonly [K in keyof Save]: Save[K] } & Generation & {
+  rolls?: Record<CrateId, number>;
+  bought?: Partial<Record<CrateId, Record<number, number>>>;
+};
+
+/** Open bought chests first, oldest first. Earned chests use today's odds. */
+export function chestWins(s: Draft, crate: CrateId) {
+  return Number(Object.keys(s.bought?.[crate] ?? {})[0] ?? s.stagesWon.length);
+}
 export const bySlot = <T>(get: (slot: ItemSlot) => T) =>
   Object.fromEntries(SLOTS.map(slot => [slot, get(slot)])) as Record<ItemSlot, T>;
 
@@ -16,7 +26,7 @@ export function hasFeature(s: Save, feature: Feature): boolean {
 }
 
 /** Legendary and Mythic pieces can lie in his chests. */
-export const wonders = (s: Pick<Save, 'stagesWon'>) => s.stagesWon.length >= WONDER.from - 1;
+export const wonders = (s: Pick<Save, 'stagesWon'>, wins = s.stagesWon.length) => wins >= WONDER.from - 1;
 
 export function slotPrice(s: Save, slot: ItemSlot) {
   return s.levels[slot] < openLevel(s) ? slotCost(s.levels[slot] + 1) : null;

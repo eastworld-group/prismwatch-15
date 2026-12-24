@@ -190,6 +190,7 @@ export function clean(v: unknown): Save | null {
   const s: Draft = newSave();
   if (!SLOTS.some(slot => finite(fields(v.levels)[slot])) && !Object.keys(fields(v.bag)).some(key => pieces.has(key as ItemKey))) return null;
   s.revision = whole(v.revision, 1e12);
+  if (v.generation) s.generation = whole(v.generation, Number.MAX_SAFE_INTEGER);
   s.coins = whole(v.coins);
   s.runs = whole(v.runs);
   s.stagesWon = STAGES.filter(d => array(v.stagesWon).includes(d.id)).map(d => d.id);
@@ -209,6 +210,17 @@ export function clean(v: unknown): Save | null {
   inventory(v, s);
   s.crates = { salvage: whole(fields(v.crates).salvage), prime: whole(fields(v.crates).prime) };
   s.opened = whole(v.opened);
+  if (record(v.rolls)) s.rolls = { salvage: whole(v.rolls.salvage, 0xffffffff), prime: whole(v.rolls.prime, 0xffffffff) };
+  for (const crate of ['salvage', 'prime'] as const) {
+    const bought = fields(fields(v.bought)[crate]);
+    let left = s.crates[crate];
+    for (let wins = 0; left && wins <= s.stagesWon.length; wins++) {
+      const n = whole(bought[wins], left);
+      if (!n) continue;
+      ((s.bought ??= {})[crate] ??= {})[wins] = n;
+      left -= n;
+    }
+  }
   s.sinceEpic = whole(v.sinceEpic, CRATES.prime.pity! - 1);
   s.sinceLegend = whole(v.sinceLegend, WONDER.within[0] - 1);
   s.sinceMyth = whole(v.sinceMyth, WONDER.within[1] - 1);
@@ -228,7 +240,7 @@ export function clean(v: unknown): Save | null {
   });
   fillOrders(s);
   s.achievements = [...new Set(array(v.achievements))].filter((id): id is string => ACHIEVEMENTS.some(a => a.id === id));
-  s.counts = Object.fromEntries(Object.entries(fields(v.counts)).filter(([, n]) => finite(n)).map(([k, n]) => [k, whole(n)]));
+  s.counts = Object.fromEntries(Object.entries(fields(v.counts)).filter(([, n]) => finite(n)).map(([k, n]) => [k, whole(n, k.startsWith('damage:') ? Number.MAX_SAFE_INTEGER : undefined)]));
   s.colour = hasFeature(s, 'colour') ? FAMILY_IDS.find(f => f === v.colour) ?? null : null;
   // Set first: whoever cleared a level when the campaign was shorter keeps Ascension.
   s.ascensionBest = s.stagesWon.includes(10) ? whole(v.ascensionBest, ASCENSION.length) : 0;
