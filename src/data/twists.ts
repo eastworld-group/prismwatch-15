@@ -7,7 +7,7 @@ export const TWISTS: readonly TwistDef[] = [
   { id: 'horde', name: 'Horde', text: 'Many more machines, each a little weaker', helps: ['fire', 'blast'] },
   { id: 'plated', name: 'Plated', text: 'Machines wear an extra shield, bosses do not', helps: ['ice', 'fire'] },
   { id: 'elites', name: 'Elites', text: 'An elite in every wave before the boss', helps: ['ice', 'fire'] },
-  { id: 'dry', name: 'No repairs', text: 'Repairs do 80% less', helps: ['ice', 'city'] },
+  { id: 'dry', name: 'Weak repairs', text: 'Repairs do 80% less', helps: ['ice', 'city'] },
   { id: 'bombs', name: 'Bombs', text: 'Three times as many bombs', helps: ['force', 'blast'] },
   { id: 'menders', name: 'Fast repair', text: 'Menders heal twice as often', helps: ['ice', 'city'] },
   { id: 'fury', name: 'Fury', text: 'Boss attacks come faster and hit harder', helps: ['force', 'city'] },

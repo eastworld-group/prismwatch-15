@@ -1,5 +1,5 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
-import { BIG_STAGE, CHEST_GUN, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MILESTONES, STAGES, STAR_GOALS, starPay, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
+import { BIG_STAGE, CHEST_GUN, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
@@ -21,7 +21,10 @@ function rollTier(rng: Rng, odds: readonly number[]): ItemTier {
 /** Before he has chosen a weapon he finds neither another one nor a backpack: he starts bare. */
 const places = (s: Save) => SLOTS.filter(slot => s.worn.gun || (slot !== 'gun' && slot !== 'pack'));
 function drop(rng: Rng, s: Save, set: SetId, tier: ItemTier, place?: ItemSlot): ItemKey {
-  const open = places(s), slot = place ?? open[rng.int(open.length)]!;
+  const open = places(s), rolled = place ?? open[rng.int(open.length)]!;
+  // Leave the last recipe to earn. Even a saved pile of chests cannot
+  // finish the whole tier on opening day. Keep the rolled tier and set.
+  const slot = rolled === 'glove' && s.stagesWon.length < MERGE_OPENS.glove[tier - 1]! ? 'core' : rolled;
   if (slot !== 'gun') return itemKey(`${set}-${slot}` as ItemKind, tier);
   // Special weapons are only made, never found.
   const held = heldGun(s), own = rng.int(100) < CHEST_GUN.held, build = rng.int(2) as 0 | 1;
@@ -40,6 +43,7 @@ function behind(s: Save) {
     for (let t = 1; t < tier; t++) each *= MERGE;
     worth[slot] += each;
   }
+  worth.gun *= LOOT.gunShare;
   return places(s).reduce((a, b) => worth[b] < worth[a] ? b : a);
 }
 

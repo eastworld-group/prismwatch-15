@@ -1,7 +1,7 @@
 import { ITEM_TIERS, SETS, SLOTS, type CreateSim, type GunId, type ItemTier, type Meta, type MetaAction, type RunResult, type Save, type Speed, type WeaponId } from '../../src/contracts';
 import { FIRST_GUNS, FORMS, gunId, gunParts, HERO, itemKey, MERGE, setsAt, STAGES, TIER_NAMES } from '../../src/data';
 import { createMeta } from '../../src/meta';
-import { pieces, tierOf } from '../../src/meta/items';
+import { handMerge, pieces, tierOf } from '../../src/meta/items';
 import { buildDef, heldGun } from '../../src/meta/guns';
 import { simulate, type Bot, type Trace } from './play';
 
@@ -12,7 +12,7 @@ export const planOf = (player: number): Plan => {
   return { gun, first: FIRST_GUNS.find(g => gunParts(g)[0] === set) ?? FIRST_GUNS[n % FIRST_GUNS.length]! };
 };
 
-export interface Run { readonly stage: number; readonly won: boolean; readonly wave: number; readonly coins: number; readonly bought: number; readonly power: number; readonly best: boolean }
+export interface Run { readonly stage: number; readonly won: boolean; readonly wave: number; readonly coins: number; readonly bought: number; readonly power: number; readonly best: boolean; readonly worn: Save['worn']; readonly left: number; readonly result?: RunResult }
 export interface Sample extends Trace, Pick<RunResult, 'won' | 'bossLeft' | 'hurtBy' | 'damageByWeapon' | 'powerDamage' | 'damageByTurret'> {
   stage: number; wave: number; main: WeaponId; build: string; held: string[];
   earned: number; spent: number; bought: number; grown: number;
@@ -39,6 +39,10 @@ function equip(meta: Meta, plan: Plan) {
   buildReady(meta);
   if (meta.info.merges) meta.act({ kind: 'merge-all' });
   meta.act({ kind: 'wear-best' });
+  // Follow the gear button through the hand merges that Merge All skips.
+  for (let item = handMerge(meta.save); item; item = handMerge(meta.save)) {
+    if (!meta.act({ kind: 'merge', item })) throw Error('Rejected gear merge');
+  }
   // Special weapons first, then his own weapon goes up with whatever is left over.
   for (const { set, ready } of meta.info.specials) {
     if (ready && ready >= tierOf(meta.save.worn.gun) && !meta.act({ kind: 'fuse', set, tier: ready })) throw Error('Rejected special weapon');
@@ -96,7 +100,7 @@ export function spend(meta: Meta, plan: Plan, ledger?: { spent: number }): numbe
   }
 }
 
-export function career(createSim: CreateSim, player: number, length: number, bot: Bot, speed: Speed = 1, slugs = { fired: 0, hit: 0 }, fromStage?: number, watch?: (save: Save, stage: number) => void): Career {
+export function career(createSim: CreateSim, player: number, length: number, bot: Bot, speed: Speed = 1, slugs = { fired: 0, hit: 0 }, fromStage?: number, watch?: (save: Save, stage: number) => void, capture = false): Career {
   const box = new Map<string, string>(), meta = createMeta({ getItem: (k) => box.get(k) ?? null, setItem: (k, v) => { box.set(k, v); } });
   const plan = planOf(player);
   const c: Career = { player, plan, slugs, samples: [], runs: [], tiers: {}, forms: {}, wins: {}, dry: 0 };
@@ -120,7 +124,8 @@ export function career(createSim: CreateSim, player: number, length: number, bot
           held: [...new Set([...cards, ...trace.taken])], bought, spent: ledger.spent,
           earned: meta.save.coins - before.coins + ledger.spent, grown: meta.save.form - before.form });
       }
-      c.runs.push({ stage, won: result.won, wave, coins, bought, power: meta.info.power, best: newBest || result.won });
+      c.runs.push({ stage, won: result.won, wave, coins, bought, power: meta.info.power, best: newBest || result.won, worn: meta.save.worn, left: meta.save.coins,
+        result: capture ? { ...result, config: { ...result.config, effects: [] } } : undefined });
       dry = newBest || result.won ? 0 : dry + 1;
       c.dry = Math.max(c.dry, dry);
       if (result.won) c.wins[stage] ??= i;

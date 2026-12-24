@@ -78,7 +78,10 @@ it('holds noise and wrong-way slopes, limits rises and never cuts beyond the mea
   expect(propose(plain, 0.52)).toBe(plain.was);
   expect(propose({ ...plain, at: [[0.6, 0.6], [1, 0.5], [1.7, 0.45]] }, 0.8)).toBe(plain.was);
   expect(propose(plain, 1)).toBe(2 * plain.was);
-  expect(propose(plain, 0.1)).toBe(0.81);
+  // The lower bound follows the measured cell, which changes when guns are tuned.
+  const cut = propose(plain, 0.1), floor = plain.was * FACTORS[0];
+  expect(cut).toBeGreaterThanOrEqual(floor);
+  expect(cut).toBeLessThan(floor + 0.01);
   expect(propose(plain, 0.45)).toBeCloseTo(plain.was * Math.sqrt(0.6), 2);
 });
 

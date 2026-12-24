@@ -52,15 +52,20 @@ function unlockLine(name: string, detail: string, sign: HTMLElement | null = nul
   return line;
 }
 
-function familyLine(def: CardDef, state: Readonly<SimState>): HTMLElement | null {
+export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'>): HTMLElement | null {
   const family = FAMILIES.find((f) => f.id === def.family);
   if (!family) return null;
   const count = familyCounts(state.cards)[family.id], step = family.steps.find((s) => s.at > count);
   if (!step) return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', `${family.name} is complete`));
   const { after, added } = familyProgress(count, state.draft?.worth ?? 1);
-  const left = step.at - after, dots = familyDots(count, added);
+  const left = step.at - after;
+  if (after === 6) {
+    const full = h('b', 'pw-full', family.name, h('span', '', ' full'));
+    full.setAttribute('aria-label', `${family.name} complete`);
+    return unlockLine(step.name, step.text, full);
+  }
   if (left <= 0) return unlockLine(step.name, step.text, pic(familySign(family.id)));
-  return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), dots, h('span', 'pw-fam-left', `${left} more: ${step.name}`));
+  return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
 }
 
 function cardButton(id: string, state: Readonly<SimState>, onPress: () => void): PressButton {

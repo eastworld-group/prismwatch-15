@@ -520,7 +520,8 @@ it('pays a chest even on a short first run, then offers the first weapon before 
   expect(infoFor(act(next.save, { kind: 'first-gun', gun: 'rook-0' })).next.text).toMatch(/Open/);
   const armed = act({ ...next.save, crates: s.crates }, { kind: 'first-gun', gun: 'rook-0' });
   expect(infoFor({ ...next.save, crates: s.crates }).next.text).toMatch(/Choose/);
-  expect(infoFor(armed).next.text).toMatch(/wave 7/);
+  expect(infoFor(armed).next.text).toMatch(/Raise/);
+  expect(infoFor({ ...armed, coins: 0 }).next.text).toMatch(/wave 7/);
 });
 
 it('hunts the stage set on half the drops, always from the boss, and never in Endless', () => {
@@ -553,6 +554,28 @@ it('hunts the stage set on half the drops, always from the boss, and never in En
   expect(endless.juno / endless.total).toBeCloseTo(1 / 6, 1);
 });
 
+it('keeps progress and gives a blocked weapon mission one stable replacement across changes and reloads', () => {
+  const start = act(rich({ bag: { 'juno-0:1': 1 }, guns: ['juno-0'] }), { kind: 'first-gun', gun: 'rook-0' });
+  const s: Save = { ...start, ordersDone: 7, orders: [
+    { id: 'rocket-damage', progress: 0 }, { id: 'kills-150', progress: 40 }, { id: 'waves-20', progress: 0 },
+  ] };
+  const change = (from: Save) => act(from, { kind: 'wear', slot: 'gun', item: 'juno-0:1' });
+  const swapped = change(s);
+  expect(swapped.orders).toHaveLength(3);
+  expect(swapped.orders.map(o => o.id)).not.toContain('rocket-damage');
+  expect(swapped.orders).toEqual(expect.arrayContaining(s.orders.slice(1)));
+  let again = swapped;
+  for (let i = 0; i < 4; i++) {
+    const back = act(clean(again)!, { kind: 'wear', slot: 'gun', item: 'rook-0:1' });
+    expect(back.orders).toEqual(swapped.orders);
+    again = change(back);
+    expect(again.orders).toEqual(swapped.orders);
+    expect(again.ordersDone).toBe(s.ordersDone);
+  }
+  const begun = { id: 'rocket-damage', progress: 1 };
+  expect(change({ ...s, orders: [begun, ...s.orders.slice(1)] }).orders).toContainEqual(begun);
+});
+
 it('suggests the next affordable step before a distant milestone and counts pieces still needed', () => {
   const start = act(rich({ milestones: ['2:3'], stagesWon: [1] }), { kind: 'first-gun', gun: 'rook-0' });
   const s = { ...start, bag: { ...start.bag, 'hive-core:3': 1, 'hive-armour:3': 1, 'hive-pack:1': 3 }, goal: 'hive' as const };
@@ -562,6 +585,9 @@ it('suggests the next affordable step before a distant milestone and counts piec
   expect(infoFor({ ...merged, coins: 0 }).next).toEqual({ text: 'Hive: 2 of 6 pieces', have: 2, need: 6 });
   const better = { ...merged, bag: { ...merged.bag, 'rook-0:2': 1 } };
   expect(infoFor(better).next.text).toMatch(/Wear/);
+  for (const save of [s, merged, better]) {
+    expect(infoFor({ ...save, milestones: [] }).next).toEqual(infoFor(save).next);
+  }
 });
 
 it('retains a damaged old save through storage and refunds weapon levels only once', () => {

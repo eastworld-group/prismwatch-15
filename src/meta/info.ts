@@ -1,18 +1,16 @@
 import { FEATURES, SETS, SLOTS, type Feature, type Goal, type ItemKey, type MetaInfo, type Save, type StageId } from '../contracts';
-import { ACHIEVEMENTS, CHEST_STAGES, chestLevel, CRATES, HERO, MERGE, MILESTONES, SET_DEFS, SLOT_MAX, SLOT_DEFS, STAGES, SURE, STAR_GOALS, PROGRESSION, SELL, slotCost, WONDER } from '../data';
+import { ACHIEVEMENTS, CHEST_STAGES, chestLevel, CRATES, HERO, MILESTONES, SET_DEFS, SLOT_MAX, SLOT_DEFS, STAGES, SURE, STAR_GOALS, PROGRESSION, SELL, slotCost, WONDER } from '../data';
 import { apply } from './actions';
 import { awake, limits, openTier } from './awake';
 import { arsenal, bonus, outfit, power, wornSets } from './config';
 import { achievementCount, orderById, orderPay } from './counts';
 import { bossGun, formInfo, gunInfo, heldGun, specialInfo } from './guns';
-import { dressed, heroInfo, mergeCount, mergeOf, pieces, ranks, tierOf } from './items';
+import { dressed, handMerge, heroInfo, mergeCount, mergeOf, pieces, ranks, ready, tierOf } from './items';
 import { bySlot, hasFeature, slotPrice, spent, patrol, wonders } from './progression';
 import { turretInfo } from './turrets';
 
 const milestones = (s: Save, stage: StageId) =>
   MILESTONES.map(m => ({ ...m, done: s.milestones.includes(`${stage}:${m.wave}`) }));
-
-const ready = (s: Save, item: ItemKey) => { const plan = mergeOf(s, item); return plan?.opensAt === null && plan.uses.length === MERGE - 1; };
 
 function inventory(s: Save) {
   const { levels } = awake(s), most = openTier(s), wish = dressed(s), slots = bySlot(slot => {
@@ -38,13 +36,9 @@ export function nextGoal(s: Save, { slots, specials, guns, heroes, merges } = in
     const name = SET_DEFS.find(d => d.id === ready.set)!.name;
     return { text: `${ready.rank ? 'Raise' : 'Build'} ${name}`, have: ready.done, need: SLOTS.length };
   }
-  const stage = STAGES.find(d => !s.stagesWon.includes(d.id)) ?? STAGES.at(-1)!;
-  const have = s.bestWave[stage.id] ?? 0;
-  const milestone = milestones(s, stage.id).find(m => !m.done);
-  if (milestone && milestone.wave - have <= PROGRESSION.milestoneRange) {
-    return { text: `Clear wave ${milestone.wave} for a ${CRATES[milestone.crate].name}`, have, need: milestone.wave };
-  }
   if (merges) return { text: 'Merge items', have: merges, need: merges, now: true };
+  const item = handMerge(s);
+  if (item) return { text: `Merge ${pieces.get(item)!.name}`, have: 1, need: 1, now: true };
   for (const slot of SLOTS) {
     const { better } = slots[slot];
     if (better) return { text: `Wear ${pieces.get(better)!.name}`, have: 1, need: 1, now: true };
@@ -55,8 +49,15 @@ export function nextGoal(s: Save, { slots, specials, guns, heroes, merges } = in
     if (cost !== null && cost <= s.coins && (!cheapest || cost < cheapest.need))
       cheapest = { text: `Raise ${name} to level ${level + 1}`, have: s.coins, need: cost, now: true };
   }
+  if (cheapest) return cheapest;
+  const stage = STAGES.find(d => !s.stagesWon.includes(d.id)) ?? STAGES.at(-1)!;
+  const have = s.bestWave[stage.id] ?? 0;
+  const milestone = milestones(s, stage.id).find(m => !m.done);
+  if (milestone && milestone.wave - have <= PROGRESSION.milestoneRange) {
+    return { text: `Clear wave ${milestone.wave} for a ${CRATES[milestone.crate].name}`, have, need: milestone.wave };
+  }
   const name = SET_DEFS.find(d => d.id === s.goal)!.name;
-  return cheapest ?? { text: `${name}: ${goal.done} of ${SLOTS.length} pieces`, have: goal.done, need: SLOTS.length };
+  return { text: `${name}: ${goal.done} of ${SLOTS.length} pieces`, have: goal.done, need: SLOTS.length };
 }
 
 export function infoFor(s: Save): MetaInfo {

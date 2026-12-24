@@ -1,4 +1,5 @@
 import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
+import { handMerge } from '../../meta/items';
 import { oddSocks, quirkText } from '../../data/quirks';
 import { MERGE, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
@@ -41,6 +42,14 @@ function raise(ctx: Ctx, slot: ItemSlot) {
 
 function bestButton(ctx: Ctx): HTMLElement {
   const pick = suggestion(ctx.meta);
+  const item = handMerge(ctx.meta.save);
+  if (item && (pick.kind === 'wait' || pick.kind === 'level-slot')) {
+    return keyed(button('pw-plate pw-main pm-best-action', () => {
+      ctx.sound('tap');
+      ctx.sheet(itemSheet(ctx, itemDef(item).slot, item));
+      ctx.guard();
+    }, `Merge ${itemName(item)}`), 'upgrade');
+  }
   if (pick.kind === 'wait') return h('div', 'pm-saving', h('strong', '', pick.title), h('span', '', pick.text));
   if (pick.kind === 'level-slot') {
     const label = h('span', 'pm-level-words', h('strong', '', pick.title), h('span', '', pick.gain));
@@ -177,7 +186,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     else if (next) facts.append(line('Next', next));
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
-    if (q) {
+    if (q && (tier >= q.from || selected === next)) {
       const sleeping = tier < q.from;
       facts.append(h('div', sleeping ? 'pm-trait asleep' : 'pm-trait', h('strong', '', q.name),
         h('span', '', quirkText(q, tier), sleeping ? h('small', '', 'wakes at tier ' + tierName(q.from)) : null)));

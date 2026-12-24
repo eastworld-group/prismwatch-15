@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Save } from '../../contracts';
-import { STAGES } from '../../data';
+import { CARDS, FAMILIES, STAGES } from '../../data';
 import { createMeta } from '../../meta';
 import { newSave, toText } from '../../meta/save';
+import { familyLine } from '../game/picker';
 import { createCrates } from './crates';
 import { itemName } from './inventory';
 import { createItems, itemSheet } from './items';
@@ -48,6 +49,21 @@ function menu(change: Partial<Save>) {
   const ctx = { meta, ask, sheet, guard, act: meta.act, sound() {}, refresh() {}, moment() {}, burst() {} } as unknown as Ctx;
   return { ctx, meta, ask, sheet, guard, confirm: () => ask.mock.calls.at(-1)![1]() };
 }
+
+it('marks the last colour card in the unlock row and keeps the power and detail', () => {
+  const fire = CARDS.find(c => c.family === 'fire')!;
+  const line = (held: number, worth: number) => familyLine(fire, {
+    cards: Array<string>(held).fill(fire.id), draft: { offers: [fire.id], level: 1, worth, visitor: null },
+  })!;
+  const last = FAMILIES.find(f => f.id === 'fire')!.steps.at(-1)!;
+  expect(line(2, 1).textContent).not.toContain('full');
+  for (const el of [line(5, 1), line(4, 3)]) {
+    expect(el.className).toBe('pw-fam unlocks');
+    expect(el.textContent).toMatch(/Fire\s+full/);
+    expect(el.textContent).toContain('Unlocks ' + last.name);
+    expect(el.textContent).toContain(last.text);
+  }
+});
 
 it('updates the bag badge and the sheet when Rusty changes weapon', () => {
   const { ctx, meta } = menu({ bag: { 'hive-0:1': 1, 'hive-1:1': 1, 'juno-core:2': 1 }, worn: { ...newSave().worn, gun: 'hive-0:1' } });
@@ -172,18 +188,47 @@ it('previews another tier without changing the current tier or the merge inputs'
   expect(byClass('pm-tier').map(el => el.textContent.trim())).toEqual(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Legendary', 'Mythic']);
   const facts = byClass('pm-tier-facts')[0]!;
   expect(facts.textContent).toMatch(/^Now 3 missiles Next 4 missiles Power Shot /);
-  expect(facts.textContent).toContain('wakes at tier B');
+  expect(facts.textContent).not.toContain('Second Wind');
+  press('tier-B');
+  expect(facts.textContent).toContain('Second Wind');
   press('tier-SSS');
+  expect(facts.textContent).toContain('Second Wind');
   expect(facts.textContent).toContain('Tier SSS 12 missiles');
   expect(byKey('tier-C')?.attrs['aria-current']).toBe('step');
   press('tier-C');
   expect(facts.textContent).toMatch(/^Now 3 missiles Next 4 missiles Power Shot /);
-  expect(facts.textContent).toContain('wakes at tier B');
+  expect(facts.textContent).not.toContain('Second Wind');
   expect(byClass('pm-socket')).toHaveLength(1);
   expect(byClass('pm-recipe')[0]!.textContent).toContain('2 of 3');
   expect(byKey('merge')).toBeUndefined();
   expect(byKey('sell-one')).toBeUndefined();
   expect(meta.save.worn.gun).toBe(gun);
+});
+
+it('offers a hand merge and opens its recipe without spending a piece', () => {
+  const item = 'rook-core:7';
+  const { ctx, meta, sheet } = menu({ stagesWon: STAGES.slice(0, 35).map(s => s.id),
+    bag: { [item]: 3, 'rook-0:1': 1 }, worn: { ...newSave().worn, gun: 'rook-0:1', core: item } });
+  createItems(ctx).draw();
+  expect(byKey('upgrade')!.textContent).toContain(itemName(item));
+  press('upgrade');
+  sheet.mock.calls[0]![0].draw();
+  expect(byKey('merge')!.textContent).toBe('Merge');
+  expect(meta.save.bag[item]).toBe(3);
+});
+
+it('only shows a still sleeping quirk when previewing the next tier', () => {
+  const { ctx } = menu({ bag: { 'nix-glove:1': 1 } });
+  itemSheet(ctx, 'glove', 'nix-glove:1').draw();
+  const facts = byClass('pm-tier-facts')[0]!;
+  expect(facts.textContent).not.toContain('Hat Trick');
+  press('tier-C');
+  expect(facts.textContent).toContain('wakes at tier A');
+  press('tier-B');
+  expect(facts.textContent).not.toContain('Hat Trick');
+  press('tier-A');
+  expect(facts.textContent).toContain('Hat Trick');
+  expect(facts.textContent).not.toContain('wakes at');
 });
 
 it('has no next step or sockets above Mythic and confirms a last weapon sale', () => {

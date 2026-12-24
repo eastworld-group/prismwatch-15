@@ -1,5 +1,5 @@
 import { ITEM_TIERS, SETS, SLOTS, type Form, type GunId, type HeroInfo, type HeroRank, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type MergeInfo, type Save, type SetId } from '../contracts';
-import { gunId, HERO, ITEMS, itemKey, MERGE, nameAt, SPECIAL_FROM, TIER_OPENS, tiersOf, WONDER_TIER } from '../data';
+import { gunId, HERO, ITEMS, itemKey, MERGE, MERGE_OPENS, nameAt, SPECIAL_FROM, TIER_OPENS, tiersOf, WONDER_TIER } from '../data';
 import { openTier } from './awake';
 import { gunTier } from './guns';
 import { bySlot, hasFeature, type Draft } from './progression';
@@ -15,6 +15,7 @@ type Bag = Partial<Record<ItemKey, number>>;
 
 const descending = [...ITEM_TIERS].reverse();
 const ARMOUR_SLOTS: readonly ItemSlot[] = SLOTS.filter(slot => slot !== 'gun' && slot !== 'pack');
+const GEAR = [...ARMOUR_SLOTS, 'pack'] as const;
 const ANY: readonly ItemSlot[] = ['gun', 'pack'];
 function bestTier(bag: Bag, slot: ItemSlot, set: SetId) {
   return descending.find(tier => groups[slot][tier - 1]!.some(key => bag[key] && (ANY.includes(slot) || setOf(key) === set))) ?? 0;
@@ -132,6 +133,29 @@ function spare(bag: Bag, on: Save['worn'], key: ItemKey, keep: readonly SetId[])
   return Math.max(0, count - Number(wanted || on[slot] === key || (keep.includes(set) && ARMOUR_SLOTS.includes(slot) && bestTier(bag, slot, set) === tier)));
 }
 
+const enough = (bag: Bag, keys: readonly ItemKey[]) => keys.reduce((n, key) => n + (bag[key] ?? 0), 0) >= MERGE;
+
+/** The bag only needs a yes or no. Choose the actual ingredients when asked. */
+export function ready(s: Save, item: ItemKey) {
+  const { slot, tier } = pieces.get(item)!;
+  return tier < ITEM_TIERS.length && MERGE_OPENS[slot].at(tier)! <= s.stagesWon.length && enough(s.bag, groups[slot][tier - 1]!);
+}
+
+/** Merge All stops at SSS. Show the worn piece first for a hand merge,
+ * then spare SSS pieces that can make the other two Legendary copies. */
+export function handMerge(s: Save) {
+  for (const slot of GEAR) {
+    const key = s.worn[slot];
+    if (key && tierOf(key) >= WONDER_TIER - 1 && ready(s, key)) return key;
+  }
+  for (const slot of GEAR) {
+    if (tierOf(s.worn[slot]) !== WONDER_TIER || s.stagesWon.length < MERGE_OPENS[slot][WONDER_TIER]!) continue;
+    const spare = groups[slot][WONDER_TIER - 2]!.find(key => s.bag[key] && ready(s, key));
+    if (spare) return spare;
+  }
+  return null;
+}
+
 /** This item goes up. The two others: more of the same, then what is spare, then what there is most of, the worn one last. */
 export function mergeOf(s: Save, item: ItemKey): MergeInfo | null {
   const piece = pieces.get(item);
@@ -147,7 +171,8 @@ export function mergeOf(s: Save, item: ItemKey): MergeInfo | null {
     take(bag, next);
     uses.push(next);
   }
-  return { item, result: higher(item), uses, have, opensAt: tier < openTier(s) ? null : TIER_OPENS[tier]! };
+  const stage = MERGE_OPENS[slot][tier]!;
+  return { item, result: higher(item), uses, have, opensAt: s.stagesWon.length >= stage ? null : stage };
 }
 
 function count(s: Draft, n: number) {
@@ -170,9 +195,10 @@ export function mergeOne(s: Draft, item: ItemKey): boolean {
 /** Low to high, so that one press goes as far as the pieces allow, but never into Legendary: that is done by hand. What he wears goes up first, then the other weapon of its set. */
 function bulk(s: Save, bag: Bag, on: Record<ItemSlot, ItemKey | null>) {
   let total = 0;
-  for (const slot of SLOTS) for (const keys of groups[slot].slice(0, Math.min(openTier(s) - 1, WONDER_TIER - 2))) for (;;) {
+  for (const slot of SLOTS) for (const [i, keys] of groups[slot].slice(0, WONDER_TIER - 2).entries()) for (;;) {
+    if (MERGE_OPENS[slot][i + 1]! > s.stagesWon.length || !enough(bag, keys)) break;
     // Every merge can finish a helper, so what he needs is asked again.
-    const keep = promised({ ...s, bag, worn: on });
+    const keep = ARMOUR_SLOTS.includes(slot) ? promised({ ...s, bag, worn: on }) : [];
     const half = (key: ItemKey) => slot === 'gun' && pieces.get(key)!.build !== 2 && paired(bag, setOf(key)!, tierOf(key) as ItemTier);
     // Half of a special weapon that is ready does not go up alone.
     const worn = on[slot], here = keys.filter(key => (bag[key] ?? 0) > Number(half(key)));
