@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import type { RunConfig, SimEvent, SimState, WeaponId } from '../../contracts';
 import { HOOKS } from '../../contracts';
 import { applyEffect, weaponStats } from '../build';
-import { CARDS, ENEMIES, FAMILIES, ITEMS, kindOf, PAIRS, TUNING, WEAPONS } from '../../data';
+import { CARDS, CROWD_ONLY, ENEMIES, FAMILIES, ITEMS, kindOf, purpose, PAIRS, TUNING, WEAPONS } from '../../data';
 import { Rng } from '../rng';
 import type { Run } from '../run';
 import { draft as real } from './index';
@@ -65,8 +65,8 @@ function exhaust(run: Run, ...except: string[]) {
   Object.assign(run.state.cards, { gone: run.state.cards.length });
 }
 
-it('stops offering a family once its last step is reached, also from a plan or a copier', () => {
-  const swarm = CARDS.filter(c => c.family === 'swarm' && !c.spare && !c.visitor).map(c => c.id);
+it('retires ordinary family cards at six, including plan and copier offers', () => {
+  const swarm = CARDS.filter(c => c.family === 'swarm' && !c.spare && !c.visitor && !c.needs?.weapons && c.effect.kind !== 'build').map(c => c.id);
   const shown = (held: number) => {
     let n = 0;
     for (let seed = 0; seed < 60; seed++) {
@@ -365,29 +365,73 @@ it('spends one core per choice, keeps rarity through replacements and caps extra
   }
 });
 
-it('favours a rank completing an unclaimed fusion by 2.5 to 1', () => {
-  let ready = 0;
-  for (let seed = 1; seed <= 1000; seed++) {
-    const r = makeRun(seed, ['lance-laser', 'seeker-missiles']);
+it('reserves a missing fusion rank even after the weapon family is full', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const r = makeRun(seed, ['lance-laser', 'seeker-missiles'], 6, 3);
     r.state.weapons.push(weapon('seeker-missiles', TUNING.fusion.rank));
+    r.state.cards.push(...Array<string>(6).fill('spare-fire'));
     draft.open(r);
-    if (offers(r)[0] === 'rank-lance-laser') ready++;
+    expect(offers(r)).toContain('rank-lance-laser');
+    draft.command(r, { kind: 'pick', card: 'rank-lance-laser' });
+    expect(offers(r)).toContain('fusion-yellow');
+    real.open(r, 'copier');
+    expect(offers(r)).toContain('rank-lance-laser');
   }
-  // Both rank cards otherwise have the same weight.
-  expect(ready).toBeGreaterThan(670);
-  expect(ready).toBeLessThan(760);
 });
 
-it('checks actual freeze sources, permanent effects and the last useful wave for Energy', () => {
+it('keeps builds, ranks, personal upgrades and pairs after six cards', () => {
+  const r = makeRun(7, ['lance-laser', 'arc-coil'], 8, 6);
+  r.state.cards.push(...Array<string>(6).fill('spare-shock'));
+  r.state.weapons[0]!.rank = 3;
+  draft.open(r);
+  expect(offers(r)).toContain('build-arc-coil');
+  draft.command(r, { kind: 'pick', card: 'build-arc-coil' });
+  expect(offers(r)).toContain('rank-arc-coil');
+  draft.command(r, { kind: 'pick', card: 'rank-arc-coil' });
+  draft.command(r, { kind: 'pick', card: 'fusion-yellow' });
+  r.state.weapons[0]!.rank = 4;
+  draft.command(r, { kind: 'skip' });
+  draft.command(r, { kind: 'pick', card: 'rank-arc-coil' });
+  expect(offers(r)).toContain('pair-live-wire');
+  exhaust(r, 'arc-fork', 'shock-rounds');
+  r.state.cards.push(...Array<string>(6).fill('spare-shock'));
+  r.state.picksOwed = 1;
+  draft.open(r);
+  expect(offers(r)).toEqual(['arc-fork']);
+});
+
+it('checks actual freeze sources and excludes kill and freeze effects at the boss', () => {
   const r = makeRun(10, ['cryo-beam'], 10, 3);
   exhaust(r, 'ice-shards', 'thermal-debt', 'ice-coffin', 'spare-heart', 'salvage', 'scavenger');
   applyEffect(r.build, { kind: 'behaviour', hook: 'spare-heart', params: { hp: 20 } });
-  r.state.wave = TUNING.waves - 1;
   draft.open(r);
-  // A second spare heart still helps.
-  expect(offers(r).slice().sort()).toEqual(['ice-coffin', 'spare-heart']);
+  expect(offers(r)).toContain('ice-coffin');
+  expect(offers(r)).not.toContain('thermal-debt');
   draft.command(r, { kind: 'pick', card: 'ice-coffin' });
-  expect(offers(r).slice().sort()).toEqual(['ice-shards', 'spare-heart', 'thermal-debt']);
+  expect(offers(r).some(id => id === 'ice-shards' || id === 'thermal-debt')).toBe(true);
+  r.state.wave = TUNING.waves - 1;
+  draft.command(r, { kind: 'skip' });
+  expect(offers(r)).toEqual(['spare-heart']);
+});
+
+it('keeps distinct uses through plans, rerolls and bans on the last wave', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const r = makeRun(seed, loadout, 20);
+    r.state.weapons = loadout.map(id => weapon(id, 4));
+    r.state.wave = TUNING.waves - 1;
+    r.state.plan = 'ice';
+    const check = () => {
+      expect(offers(r)).toHaveLength(3);
+      expect(offers(r).filter(id => CROWD_ONLY.has(id))).toEqual([]);
+      expect(new Set(offers(r).map(id => purpose(byId.get(id)!))).size).toBeGreaterThan(1);
+    };
+    draft.open(r);
+    check();
+    draft.command(r, { kind: 'reroll' });
+    check();
+    draft.command(r, { kind: 'ban', card: offers(r)[0]! });
+    check();
+  }
 });
 
 it('offers armour removal only while there is armour left to strip', () => {

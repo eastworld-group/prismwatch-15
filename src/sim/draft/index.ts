@@ -1,5 +1,5 @@
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, Visitor } from '../../contracts';
-import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
+import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
 import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
 import type { Draft, Run } from '../run';
@@ -22,10 +22,11 @@ const fusions = CARDS.filter(c => c.effect.kind === 'fusion');
 const plans = new Map(PLANS.map(p => [p.id, p]));
 const planFamily = (s: SimState): FamilyId | null => s.plan && plans.get(s.plan)!.family;
 const LAST_STEP = new Map(FAMILIES.map(f => [f.id, f.steps[f.steps.length - 1]!.at]));
-/** Families with nothing left to unlock. Their cards make room for the others. */
+/** Completed families give up their ordinary cards, never weapon progression. */
 const complete = (s: SimState) => { const held = familyCounts(s.cards); return new Set(FAMILIES.filter(f => held[f.id] >= LAST_STEP.get(f.id)!).map(f => f.id)); };
 const growth = (c: CardDef) => c.effect.kind === 'build' || c.effect.kind === 'rank';
 const personal = (c: CardDef) => !growth(c) && !!c.needs?.weapons?.length;
+const ordinary = (c: CardDef) => !growth(c) && !personal(c) && c.effect.kind !== 'fusion';
 const fits = (c: CardDef) => c.effect.kind === 'fusion' || personal(c);
 
 // Armour can disappear from a stage before the final draft. Surviving
@@ -47,7 +48,7 @@ function eligible({ state: s, build }: Run) {
   const ranks = new Map(s.weapons.map(w => [w.weapon, w.rank]));
   const colours = new Map<Colour, number>();
   let freeze = build.hooks.has('blackout') || build.hooks.has('frost') || build.hooks.has('power-freeze') || s.skill?.id === 'deep-freeze';
-  let direct = false, slowing = build.hooks.has('ice-rounds') || build.hooks.has('frost'), burning = build.hooks.has('burn-rounds'), blasts = build.hooks.has('blast-rounds') || build.hooks.has('lock-blast') || build.hooks.has('cluster-warheads') || build.hooks.has('airstrike');
+  let direct = false, slowing = build.hooks.has('ice-rounds') || s.fusions.includes('cyan'), burning = build.hooks.has('burn-rounds'), blasts = build.hooks.has('blast-rounds') || build.hooks.has('lock-blast') || build.hooks.has('cluster-warheads') || build.hooks.has('airstrike');
   for (const { weapon, rank } of s.weapons) {
     const colour = weapons.get(weapon)!.colour;
     colours.set(colour, Math.max(rank, colours.get(colour) ?? 0));
@@ -62,13 +63,15 @@ function eligible({ state: s, build }: Run) {
   for (const id of s.cards) copies.set(id, (copies.get(id) ?? 0) + 1);
   const final = !s.config.endless && s.wave >= TUNING.waves - 1, done = complete(s);
 
-  const pool = CARDS.filter(({ id, effect, needs, maxCopies, rarity, visitor, spare, family }) => {
+  const pool = CARDS.filter(card => {
+    const { id, effect, needs, maxCopies, rarity, visitor, spare, family } = card;
     if (visitor || spare || (s.config.robot === 'rusty' && (rarity === 'epic' || rarity === 'legendary'))) return false;
-    if (family && done.has(family)) return false;
+    if (family && done.has(family) && ordinary(card)) return false;
+    if (final && CROWD_ONLY.has(id)) return false;
     if (core && rarity === 'common') return false;
     if (banned.has(id) || (copies.get(id) ?? 0) >= maxCopies) return false;
     if (s.level < (needs?.minLevel ?? 0) || needs?.cards?.some(c => !copies.has(c))) return false;
-    if ((needs?.slowing && !slowing && !freeze) || (needs?.burning && !burning) || (needs?.blasts && !blasts)) return false;
+    if ((needs?.slowing && !slowing && (final || !freeze)) || (needs?.burning && !burning) || (needs?.blasts && !blasts)) return false;
     const required = pairs.has(id) ? DRAFT.pairRank : 1;
     if (needs?.weapons?.some(w => !s.config.loadout.includes(w) || (ranks.get(w) ?? 0) < required)) return false;
     const colourRank = effect.kind === 'fusion' ? TUNING.fusion.rank : 1;
@@ -84,14 +87,13 @@ function eligible({ state: s, build }: Run) {
         if (effect.add?.shake && !hasArmour(s)) return false;
         return !effect.add?.pierce || (stats.pierce ?? 0) < TUNING.maxEnemies;
       }
-      case 'stat': return (effect.stat !== 'energy' || !final) && (effect.stat !== 'skill-rate' || !!s.skill);
+      case 'stat': return effect.stat !== 'skill-rate' || !!s.skill;
       case 'behaviour': {
         const h = effect.hook;
         if (h === 'armour-break' && !hasArmour(s)) return false;
-        if (h === 'salvage' && final) return false;
         if ((h === 'ice-shards' || h === 'thermal-debt') && !freeze) return false;
         if (h === 'tenth-shot' && !s.weapons.some(w => w.weapon !== 'shield-pylon')) return false;
-        if (!direct && (h === 'lock-blast' || h === 'hunter')) return false;
+        if (!direct && DRAFT.direct.includes(h)) return false;
         // Parts and gear can already do what a card offers.
         const own = build.hooks.get(h);
         if (own && h === 'armour-break') return false;
@@ -112,26 +114,30 @@ function eligible({ state: s, build }: Run) {
     const missing = c.needs!.colours!.filter(k => (colours.get(k) ?? 0) < TUNING.fusion.rank);
     if (missing.length === 1) ready.add(missing[0]!);
   }
-  const held = familyCounts(s.cards), wanted = planFamily(s);
-  function weight({ effect, weight, family }: CardDef) {
+  const held = familyCounts(s.cards), plan = planFamily(s), wanted = plan && !done.has(plan) ? plan : null;
+  const completesFusion = ({ effect }: CardDef) => effect.kind === 'rank' && ranks.get(effect.weapon) === TUNING.fusion.rank - 1
+    && ready.has(weapons.get(effect.weapon)!.colour);
+  function weight(card: CardDef) {
+    const { effect, family } = card;
+    let weight = card.weight;
     // What is started comes back more often, so a plan can be followed.
-    if (family && effect.kind !== 'build' && effect.kind !== 'rank') weight *= Math.min(DRAFT.familyMost, 1 + held[family] * DRAFT.familyPull);
+    if (family && !done.has(family) && effect.kind !== 'build' && effect.kind !== 'rank') weight *= Math.min(DRAFT.familyMost, 1 + held[family] * DRAFT.familyPull);
     if (family && family === wanted) weight *= PLAN_FAMILY.pull;
-    return effect.kind === 'rank' && ranks.get(effect.weapon) === TUNING.fusion.rank - 1
-      && ready.has(weapons.get(effect.weapon)!.colour) ? weight * DRAFT.fusionWeight : weight;
+    return completesFusion(card) ? weight * DRAFT.fusionWeight : weight;
   }
-  return { pool, weight };
+  return { pool, weight, wanted, completesFusion };
 }
 
 function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): CardId[] {
-  const { pool, weight } = eligible(run);
+  const { pool, weight, wanted, completesFusion } = eligible(run);
   const entry = record(run.state);
   const limit = Math.min(DRAFT.maxOffers, TUNING.offers + Math.max(0, run.build.flats.offers));
   const offers = keep.map(id => cards.get(id)!);
-  const available = pool.filter(c => c.weight > 0 && !keep.includes(c.id)), wanted = planFamily(run.state);
+  const available = pool.filter(c => c.weight > 0 && !keep.includes(c.id));
 
+  const room = (c: CardDef) => offers.filter(o => purpose(o) === purpose(c)).length < DRAFT.samePurpose;
   function draw(matches: (card: CardDef) => boolean) {
-    const choices = available.filter(matches);
+    const choices = available.filter(c => matches(c) && room(c));
     if (!choices.length || offers.length >= limit) return;
     const fresh = choices.filter(c => !avoid.includes(c.id));
     const seen = fresh.length ? fresh : choices, kinds = new Set(offers.map(kindOf)), other = seen.filter(c => !kinds.has(kindOf(c)) || (wanted && c.family === wanted));
@@ -153,13 +159,17 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
     entry.shown = entry.shown.filter(id => id !== card.id);
     entry.shown.push(card.id);
   }
-  const pair = recipes.find(c => pairs.has(c.id));
-  if (pair && !offers.some(c => pairs.has(c.id)) && offers.length < limit - Number(needGrowth)) offerRecipe(pair);
   const needPersonal = !needGrowth && !offers.some(growth) && !offers.some(personal) && available.some(personal);
-  const reserve = Number(needGrowth || needPersonal);
+  const needPlan = wanted && !offers.some(c => c.family === wanted) && available.some(c => c.family === wanted);
+  const reserve = Number(needGrowth || needPersonal) + Number(needPlan);
+  // With only one recipe slot rotate pairs and fusions together.
+  if (limit - offers.length - reserve > 1) {
+    const pair = recipes.find(c => pairs.has(c.id));
+    if (pair && room(pair) && !offers.some(c => pairs.has(c.id))) offerRecipe(pair);
+  }
   for (const c of recipes) {
     if (offers.length >= limit - reserve) break;
-    if (c.effect.kind === 'fusion') offerRecipe(c);
+    if (room(c) && (c.effect.kind === 'fusion' || !offers.some(o => pairs.has(o.id)))) offerRecipe(c);
   }
   if (entry.first && !avoid.length && !recipes.length) {
     const build = (c: CardDef) => c.effect.kind === 'build';
@@ -167,11 +177,14 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
     for (let n = offers.filter(build).length; n < DRAFT.openingBuilds && offers.length < limit - reservedFit; n++) draw(build);
   }
   // The plan never takes the one place that makes a weapon stronger.
-  if (wanted && !offers.some(c => c.family === wanted) && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
+  if (needPlan && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
+  // Once one colour is in place, reserve the last rank while there is still
+  // a later choice to take the recipe. A reroll may still ask for something fresh.
+  if (!avoid.length && !keep.length && !offers.some(completesFusion) && run.state.wave < TUNING.waves - 1) draw(completesFusion);
   if (!offers.some(growth)) draw(growth);
   if (needPersonal) draw(personal);
   if (!offers.some(fits)) draw(fits);
-  while (offers.length < limit && available.length) draw(() => true);
+  while (offers.length < limit && available.some(room)) draw(() => true);
   // An endless run can take every card there is. Plain damage fills the empty places.
   if (run.state.config.endless) {
     if (entry.core) return offers.length || entry.banned.has('rare-damage') ? offers.map(c => c.id) : ['rare-damage'];
@@ -271,7 +284,7 @@ const repeats = (e: CardEffect): boolean => (e.kind === 'stat' && e.amount > 0) 
 /** Up to three cards of this run that are worth having again, the best ones first. */
 function copies(run: Run): CardId[] {
   const { state: s, draftRng: rng } = run, { banned } = record(s), done = complete(s), held = [...new Set(s.cards)].map(id => cards.get(id)!)
-    .filter(c => !banned.has(c.id) && !(c.family && done.has(c.family)) && !c.spare && !c.visitor && !pairs.has(c.id) && (c.effect.kind === 'rank' ? canRank(s, c.effect.weapon) : repeats(c.effect) || (c.effect.kind === 'behaviour' && c.maxCopies > 1)));
+    .filter(c => !banned.has(c.id) && !(c.family && done.has(c.family) && ordinary(c)) && !c.spare && !c.visitor && !pairs.has(c.id) && (c.effect.kind === 'rank' ? canRank(s, c.effect.weapon) : repeats(c.effect) || (c.effect.kind === 'behaviour' && c.maxCopies > 1)));
   const order = held.map(c => ({ c, by: RARITY.indexOf(c.rarity) + rng.float() * 2 })).sort((a, b) => b.by - a.by);
   return order.slice(0, TUNING.offers).map(({ c }) => c.id);
 }

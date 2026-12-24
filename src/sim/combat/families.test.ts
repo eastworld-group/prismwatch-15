@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CARDS, FAMILIES, familyCounts } from '../../data';
+import { CARDS, FAMILIES, familyCounts, TUNING } from '../../data';
 import type { FamilyId } from '../../contracts';
 import { applyEffect } from '../build';
 import { createBattle, type Battle } from '../core/battle';
@@ -9,6 +9,8 @@ import { step } from '../core/step';
 import { draft } from '../draft';
 import { joinFamily } from './families';
 import { directHit } from './fusions';
+import { startBoss } from '../foes/boss';
+import { onBaseHit } from './skills';
 import { damage } from './damage';
 
 function field() {
@@ -86,7 +88,7 @@ it('makes first hits hard, burning machines spread fire, and raises a shield', (
   const safe = field();
   take(safe, 'city', 3);
   step(safe);
-  expect(safe.state.barrier!.hp).toBeCloseTo(200);
+  expect(safe.state.barrier!.hp).toBeCloseTo(250);
 });
 
 it('lets any weapon burn, slow, jump and burst', () => {
@@ -115,4 +117,36 @@ it('replays the same way with every family', () => {
     return hash(run);
   };
   expect(play()).toBe(play());
+});
+
+it('gives Force ordinary boss damage without cutting a share off bosses', () => {
+  const run = field();
+  run.state.wave = TUNING.waves;
+  startBoss(run);
+  const e = run.state.enemies;
+  const hit = () => {
+    e.hp[0] = 0.1 * e.maxHp[0]!;
+    const before = e.hp[0]!;
+    damage(run, 0, 0, 10, false);
+    return before - e.hp[0]!;
+  };
+  const start = hit();
+  take(run, 'force', 3);
+  expect(hit()).toBeCloseTo(start * 1.08);
+  take(run, 'force', 3);
+  expect(hit()).toBeCloseTo(start * 1.16);
+  expect(run.build.hooks.get('execute')!.params.share).toBe(0.2);
+});
+
+it('counters city hits at six with a cooldown, even on repeated hits', () => {
+  const run = field();
+  take(run, 'city', 6);
+  step(run);
+  expect(run.state.barrier!.hp).toBeCloseTo(550);
+  onBaseHit(run);
+  onBaseHit(run);
+  expect(run.state.projectiles.count).toBe(6);
+  run.state.tick += 240;
+  onBaseHit(run);
+  expect(run.state.projectiles.count).toBe(12);
 });

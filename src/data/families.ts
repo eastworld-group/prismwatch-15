@@ -4,6 +4,8 @@ import { CARDS } from './cards';
 
 const hook = (id: HookId, params: Record<string, number>) => ({ kind: 'behaviour', hook: id, params }) as const;
 
+const boss = (amount: number) => ({ kind: 'stat', stat: 'boss-damage', amount }) as const;
+
 /** Seven ways to win a run. `seconds` and `share` are seconds of all weapons together, so they grow with the robot. */
 export const FAMILIES: readonly FamilyDef[] = [
   { id: 'fire', name: 'Fire', text: 'Burns machines over time', colour: '#ff7a3c', steps: [
@@ -27,12 +29,12 @@ export const FAMILIES: readonly FamilyDef[] = [
     { at: 6, name: 'Hive', text: '6 extra missiles fly out every 1.5 s', effect: hook('wingmen', { every: 90, count: 6, seconds: 2.8 }) },
   ] },
   { id: 'force', name: 'Force', text: 'Fewer, much harder hits', colour: '#c79bff', steps: [
-    { at: 3, name: 'Ambush', text: 'The first hit takes 30% of a machine’s health. Not for bosses', effect: hook('ambush', { share: 0.3 }) },
-    { at: 6, name: 'Executioner', text: 'The first hit takes 45%, and below 25% health machines fall. Not for bosses', effect: { kind: 'all', effects: [hook('ambush', { share: 0.45 }), hook('execute', { share: 0.25 })] } },
+    { at: 3, name: 'Ambush', text: 'First hit takes 30% off machines. +8% boss damage', effect: { kind: 'all', effects: [hook('ambush', { share: 0.3 }), boss(0.08)] } },
+    { at: 6, name: 'Executioner', text: 'Hit for 40%, finish below 20%. Boss damage now +16%', effect: { kind: 'all', effects: [hook('ambush', { share: 0.4 }), hook('execute', { share: 0.2 }), boss(0.08)] } },
   ] },
   { id: 'city', name: 'City', text: 'Keeps the city standing', colour: '#5fd6b4', steps: [
-    { at: 3, name: 'Guard', text: 'Every wave starts with a shield of 20% of city health', effect: hook('guard', { share: 0.2 }) },
-    { at: 6, name: 'Fortress', text: 'The shield is 45%, and a hit throws machines back every 4 s', effect: { kind: 'all', effects: [hook('guard', { share: 0.45 }), hook('repulse', { distance: 170, cooldown: 240 })] } },
+    { at: 3, name: 'Guard', text: 'Each wave shields 25% of city health', effect: hook('guard', { share: 0.25 }) },
+    { at: 6, name: 'Fortress', text: '55% shield. City hits push back and fire 6 missiles every 4 s', effect: { kind: 'all', effects: [hook('guard', { share: 0.55 }), hook('repulse', { distance: 170, cooldown: 240 }), hook('counterweight', { missiles: 6, damage: 14, cooldown: 240 })] } },
   ] },
 ];
 
