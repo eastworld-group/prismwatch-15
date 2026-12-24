@@ -135,23 +135,47 @@ export function paintForm(c: CanvasRenderingContext2D, id: WeaponId, rank: numbe
 
 interface Sample { rank: number; rock: boolean; width: number }
 
-export function paintComparison(c: CanvasRenderingContext2D, id: WeaponId, before: Sample, after: Sample): void {
-  // Tall beams sit side by side. Offset wider silhouettes to keep the arrow clear.
+const mix = (a: number, b: number, f: number) => '#' + [16, 8, 0].map(k => Math.round((a >> k & 255) * (1 - f) + (b >> k & 255) * f).toString(16).padStart(2, '0')).join('');
+
+/** The ground of the painted cards: big pixels in the colour of the family, bright in the middle, with slanted streaks. */
+function ground(c: CanvasRenderingContext2D, colour: number): void {
+  const cell = 8, dark = 0x0a1218;
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 40; x++) {
+    const far = Math.hypot((x - 22) / 24, (y - 21) / 30), rough = ((x * 7 + y * 13) % 5 - 2) * 0.012;
+    const step = Math.max(0, Math.min(4, Math.floor((1.12 - far + rough) * 4.4)));
+    c.fillStyle = mix(dark, colour, [0.14, 0.24, 0.35, 0.46, 0.56][step]!);
+    c.fillRect(x * cell, y * cell, cell, cell);
+  }
+  c.fillStyle = mix(dark, colour, 0.8);
+  for (const [x, y, n] of [[4, 9, 4], [31, 6, 5], [33, 27, 4], [3, 25, 3], [12, 41, 4], [28, 42, 3], [15, 4, 3]] as const) {
+    for (let i = 0; i < n; i++) c.fillRect((x + i) * cell, (y - i) * cell, cell, cell);
+  }
+}
+
+/** What he fires after the upgrade, large. What he fires now stands small beside it. */
+export function paintComparison(c: CanvasRenderingContext2D, id: WeaponId, before: Sample, after: Sample, colour = 0x8a78c8): void {
+  ground(c, colour);
   const tall = !projectiles[id] && id !== 'scorch-jet' && id !== 'shield-pylon';
   const width = Math.max(before.width, after.width);
-  const scale = tall ? 1.1 : id === 'scorch-jet' ? 0.47 : id === 'shield-pylon' ? 0.92 :
-    id === 'ray-gun' ? 1.44 : id === 'gravity-charge' ? 0.98 : id === 'sonic-horn' ? 69 / width :
-    width ? Math.min(1.4, 88 / width) : 1.54;
+  const scale = tall ? 1.28 : id === 'scorch-jet' ? 0.78 : id === 'shield-pylon' ? 1.45 :
+    id === 'ray-gun' ? 2.2 : id === 'gravity-charge' ? 1.5 : id === 'sonic-horn' ? 115 / width :
+    id === 'popgun' ? 3.4 : width ? Math.min(1.95, 150 / width) : 2.5;
   for (const form of [before, after]) {
+    const big = form === after, k = big ? scale : scale * 0.5;
     c.save();
-    const side = form === before ? -1 : 1;
-    c.translate(160 + side * (tall ? 90 : 76), 192 + side * (tall ? 0 : 80));
-    c.scale(scale, scale);
-    paintForm(c, id, form.rank, form.rock, form.width);
+    if (tall) c.translate(big ? 200 : 58, big ? 192 : 252); else c.translate(big ? 196 : 58, big ? 160 : 292);
+    c.scale(k, k);
+    if (!big) c.globalAlpha = 0.8;
+    // The popgun shows its real shots, one beside the other.
+    const shots = id === 'popgun' && form.rank < 4 ? WEAPONS.find(w => w.id === id)!.ranks[form.rank - 1]!.stats['count']! : 1;
+    for (let i = 0; i < shots; i++) {
+      c.save(); c.translate((i - (shots - 1) / 2) * 25, shots > 1 && i ? 7 : 0);
+      paintForm(c, id, id === 'popgun' && form.rank < 3 ? 1 : form.rank, form.rock, form.width);
+      c.restore();
+    }
     c.restore();
   }
-  c.save();
-  if (!tall) { c.translate(160, 192); c.rotate(Math.PI / 4); c.translate(-160, -192); }
-  c.strokeStyle = '#ffdb87'; c.lineWidth = 9; c.lineCap = c.lineJoin = 'round';
-  c.beginPath(); c.moveTo(142, 192); c.lineTo(178, 192); c.moveTo(162, 173); c.lineTo(178, 192); c.lineTo(162, 211); c.stroke(); c.restore();
+  // A small golden arrow in the same big pixels: up.
+  c.fillStyle = '#2a1608'; for (const [x, y, w, h] of [[2, 25, 9, 2], [3, 24, 7, 1], [4, 23, 5, 1], [5, 22, 3, 1], [4, 26, 5, 5]] as const) c.fillRect(x * 8, y * 8 - 44, w * 8, h * 8);
+  c.fillStyle = '#ffd36b'; for (const [x, y, w, h] of [[3, 25, 7, 1], [4, 24, 5, 1], [5, 23, 3, 1], [5, 26, 3, 4]] as const) c.fillRect(x * 8, y * 8 - 44, w * 8, h * 8);
 }
