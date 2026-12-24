@@ -122,3 +122,8 @@
   .pm-ui .pm-crate-art { font-size: 4.35em; }
   .pm-crate { padding: .55em .4em; }
 }
+
+/* The one to save up for lies across, below the two others. */
+.pm-crate.star { grid-column: 1 / -1; grid-row: auto; grid-template: "art name" auto "art what" auto "odds odds" auto "sure sure" auto "buy buy" auto / minmax(0, 2fr) minmax(0, 3fr); align-items: center; box-shadow: inset 0 3px var(--tier-9, #ff9ff0), inset 0 0 0 1px #6a3a66; background: linear-gradient(#3a2145, #171a2e); }
+.pm-crate.star > h2 { grid-area: name; align-self: end; } .pm-crate.star > .pm-crate-art { grid-area: art; font-size: min(5em, 11cqh); } .pm-crate.star > .pm-contents { grid-area: what; align-self: start; }
+.pm-crate.star > .pm-all-odds { grid-area: odds; width: 100%; } .pm-crate.star > :nth-child(5) { grid-area: sure; } .pm-crate.star > button { grid-area: buy; }

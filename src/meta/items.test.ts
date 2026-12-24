@@ -680,3 +680,28 @@ describe('what the campaign has opened', () => {
     expect(apply({ ...once, ...won(3) }, { kind: 'merge', item: 'hive-core:2' })!.bag).toEqual({ 'hive-core:3': 1 });
   });
 });
+
+describe('the Star chest', () => {
+  const rich = { ...newSave(), runs: 60, coins: 1e6, stagesWon: STAGES.slice(0, 20).map(s => s.id), bag: { 'rook-0:1': 1 }, worn: { ...newSave().worn, gun: 'rook-0:1' as const } };
+  it('can be bought only when Legendary items are open, and costs about four Prime chests', () => {
+    expect(apply({ ...rich, stagesWon: STAGES.slice(0, 8).map(s => s.id) }, { kind: 'buy-crate', crate: 'star' })).toBeNull();
+    const s = apply(rich, { kind: 'buy-crate', crate: 'star' })!;
+    expect(s.crates.star).toBe(1);
+    expect(rich.coins - s.coins).toBe(4 * infoFor(rich).crateCost.prime);
+    expect(clean(s)!.crates.star).toBe(1);
+  });
+  it('keeps both promises, holds a weapon, and leaves the Prime promise alone', () => {
+    let s: ReturnType<typeof clean> = { ...rich, crates: { salvage: 0, prime: 0, star: 400 }, sinceLegend: 7, sinceMyth: 9 }, legend = 0, myth = 0, legends = 0, myths = 0;
+    for (let i = 0; i < 400; i++) {
+      const out = openCrate(s!, 'star')!, best = Math.max(...out.drops.map(tierOf));
+      expect(out.drops.some(k => isGun(k))).toBe(true);
+      legend = best >= 8 ? 0 : legend + 1; myth = best >= 9 ? 0 : myth + 1;
+      legends += Number(best === 8); myths += Number(best === 9);
+      expect(legend).toBeLessThan(6); expect(myth).toBeLessThan(25);
+      s = clean(out.save);
+    }
+    expect(s!.sinceLegend).toBe(7);
+    expect(legends / 400).toBeGreaterThan(.12); expect(legends / 400).toBeLessThan(.32);
+    expect(myths / 400).toBeGreaterThan(.04); expect(myths / 400).toBeLessThan(.12);
+  });
+});

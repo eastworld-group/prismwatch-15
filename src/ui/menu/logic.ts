@@ -54,7 +54,7 @@ export const turretDef = (id: TurretId) => data.TURRETS.find((t) => t.id === id)
 export const mark = (n: number) => `Mk ${n}`;
 export const weaponDef = (id: WeaponId) => data.WEAPONS.find((w) => w.id === id)!;
 /** Every crate that is owned, the plain ones first, so the best comes last. */
-export const crateQueue = (save: Save): CrateId[] => (Object.keys(data.CRATES) as CrateId[]).flatMap((id) => Array<CrateId>(save.crates[id]).fill(id));
+export const crateQueue = (save: Save): CrateId[] => (Object.keys(data.CRATES) as CrateId[]).flatMap((id) => Array<CrateId>(save.crates[id] ?? 0).fill(id));
 
 // ---------- Stages ----------
 

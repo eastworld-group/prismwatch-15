@@ -6,6 +6,7 @@ import { Session, WIN_SECONDS } from './game/session';
 import { createMeta } from './meta';
 import { releaseHistory } from './meta/history';
 import { canUpdate, clearRun, loadRun, storeRun, type StoredRun } from './meta/run';
+import { broke, recovery, watch } from './recover';
 import { startOffline } from './offline';
 import type { Box } from './meta/save';
 import { turns } from './turn';
@@ -220,6 +221,10 @@ async function start(): Promise<void> {
   document.addEventListener('visibilitychange', () => audio.setSuspended(document.hidden));
   startOffline(() => menu.visible && !starting && !live && canUpdate(storage, waiting) && meta.saved &&
     !!stage.querySelector('.pm-frame[data-place="home"]:not([hidden], [inert], .sheeted)'));
+  watch(stage, recovery({ shelf: sessionStorage, now: () => Date.now(), live: () => live, reload: () => location.reload(),
+    ask: (why) => notice(`The battle stopped (${why}). Tap here to go on.`, () => location.reload()) }));
+  const why = broke(sessionStorage, Date.now());
+  if (why) notice(`The battle stopped (${why}). ${waiting ? 'Tap Continue to go on.' : ''}`);
   message.remove();
   if (test) await enter(1, false);
   document.documentElement.dataset['ready'] = 'true';

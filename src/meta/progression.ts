@@ -5,7 +5,7 @@ import { ECONOMY, FEATURE_UNLOCK, slotCost, WONDER } from '../data';
 export type Generation = { generation?: number };
 export const generationOf = (value: (Save | RunConfig) & Generation) => value.generation ?? 0;
 export type Draft = { -readonly [K in keyof Save]: Save[K] } & Generation & {
-  rolls?: Record<CrateId, number>;
+  rolls?: Partial<Record<CrateId, number>>;
   bought?: Partial<Record<CrateId, Record<number, number>>>;
 };
 

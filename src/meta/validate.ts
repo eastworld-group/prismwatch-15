@@ -212,11 +212,12 @@ export function clean(v: unknown): Save | null {
   cleanTurrets(s, fields(v.turrets), array(v.pads));
   inventory(v, s);
   s.crates = { salvage: whole(fields(v.crates).salvage), prime: whole(fields(v.crates).prime) };
+  if (whole(fields(v.crates).star)) s.crates = { ...s.crates, star: whole(fields(v.crates).star) };
   s.opened = whole(v.opened);
-  if (record(v.rolls)) s.rolls = { salvage: whole(v.rolls.salvage, 0xffffffff), prime: whole(v.rolls.prime, 0xffffffff) };
-  for (const crate of ['salvage', 'prime'] as const) {
+  if (record(v.rolls)) s.rolls = { salvage: whole(v.rolls.salvage, 0xffffffff), prime: whole(v.rolls.prime, 0xffffffff), ...(finite(v.rolls.star) && { star: whole(v.rolls.star, 0xffffffff) }) };
+  for (const crate of ['salvage', 'prime', 'star'] as const) {
     const bought = fields(fields(v.bought)[crate]);
-    let left = s.crates[crate];
+    let left = s.crates[crate] ?? 0;
     for (let wins = 0; left && wins <= s.stagesWon.length; wins++) {
       const n = whole(bought[wins], left);
       if (!n) continue;
@@ -227,6 +228,8 @@ export function clean(v: unknown): Save | null {
   s.sinceEpic = whole(v.sinceEpic, CRATES.prime.pity! - 1);
   s.sinceLegend = whole(v.sinceLegend, WONDER.within[0] - 1);
   s.sinceMyth = whole(v.sinceMyth, WONDER.within[1] - 1);
+  const star = array(v.starLuck).map((n, i) => whole(n, (WONDER.starWithin[i] ?? 1) - 1));
+  if (star.length === 2 && (star[0] || star[1])) s.starLuck = [star[0]!, star[1]!];
   s.luck = whole(v.luck, 0xffffffff);
   const valid = new Set(STAGES.flatMap(d => MILESTONES.map(m => `${d.id}:${m.wave}`)));
   s.milestones = [...new Set(array(v.milestones))].filter((id): id is string => typeof id === 'string' && valid.has(id));

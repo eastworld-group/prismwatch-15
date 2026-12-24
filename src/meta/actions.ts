@@ -3,7 +3,7 @@ import { ASCENSION, chestLevel, CRATES, FIRST_GUNS, itemKey, seenItem, SELL, slo
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
-import { hasFeature, slotPrice, patrol, spent, type Draft } from './progression';
+import { hasFeature, slotPrice, patrol, spent, wonders, type Draft } from './progression';
 import { cleanSettings, newSave } from './save';
 import { buyTurret, levelTurret, place } from './turrets';
 
@@ -56,8 +56,8 @@ export function apply(save: Save, action: MetaAction): Save | null {
     case 'merge-all': if (!mergeAll(s)) return null; break;
     case 'buy-crate': {
       const { crate } = action;
-      if (!hasFeature(s, 'crates') || !Object.hasOwn(CRATES, crate) || !pay(CRATES[crate].cost[chestLevel(s.stagesWon.length)]!)) return null;
-      s.crates = { ...s.crates, [crate]: s.crates[crate] + 1 };
+      if (!hasFeature(s, 'crates') || !Object.hasOwn(CRATES, crate) || (crate === 'star' && !wonders(s)) || !pay(CRATES[crate].cost[chestLevel(s.stagesWon.length)]!)) return null;
+      s.crates = { ...s.crates, [crate]: (s.crates[crate] ?? 0) + 1 };
       const wins = s.stagesWon.length, bought = s.bought?.[crate];
       s.bought = { ...s.bought, [crate]: { ...bought, [wins]: (bought?.[wins] ?? 0) + 1 } };
       break;

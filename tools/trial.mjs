@@ -29,12 +29,27 @@ function publish() {
   if (!existsSync(join(OUT, 'index.html'))) throw new Error('Build it first.');
   if (!git(['remote', 'get-url', REMOTE]).includes('prismwatch-15')) throw new Error('This uploads to the repository of version 15 only.');
   writeFileSync(join(OUT, '.nojekyll'), '');
+  writeFileSync(join(OUT, 'files.txt'), readdirSync(join(OUT, 'assets')).map(f => `assets/${f}`).join('\n'));
   const temp = mkdtempSync(join(tmpdir(), 'prismwatch-'));
   try {
     const env = { GIT_INDEX_FILE: join(temp, 'index') };
     git(['--work-tree', resolve(OUT), 'add', '--all', '--force', '.'], env);
-    const tree = git(['write-tree'], env), before = git(['ls-remote', REMOTE, 'refs/heads/gh-pages']).split(/\s/)[0];
+    const before = git(['ls-remote', REMOTE, 'refs/heads/gh-pages']).split(/\s/)[0];
     if (before) git(['fetch', '--quiet', REMOTE, 'gh-pages']);
+    // Whoever plays right now still asks for the files of the last builds. Their names never repeat, so those of three builds stay.
+    if (before) {
+      const have = new Set(git(['ls-files'], env).split('\n'));
+      for (const old of git(['log', '-3', '--format=%H', before]).split('\n')) {
+        // Only what that build brought itself, or everything would stay for ever.
+        let own = null;
+        try { own = new Set(git(['show', `${old}:files.txt`]).split('\n')); } catch { /* An older build without the list. */ }
+        for (const line of git(['ls-tree', '-r', old, '--', 'assets/']).split('\n').filter(Boolean)) {
+          const [, mode, hash, name] = /^(\d+) blob (\S+)\t(.+)$/.exec(line);
+          if (!have.has(name) && (!own || own.has(name))) { git(['update-index', '--add', '--cacheinfo', `${mode},${hash},${name}`], env); have.add(name); }
+        }
+      }
+    }
+    const tree = git(['write-tree'], env);
     const build = readFileSync(join(OUT, 'version.txt'), 'utf8').trim();
     const commit = git(['commit-tree', tree, ...(before ? ['-p', before] : []), '-m', `Publish ${build}`]);
     git(['push', '--quiet', REMOTE, `${commit}:refs/heads/gh-pages`]);

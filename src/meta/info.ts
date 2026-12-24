@@ -83,8 +83,8 @@ export function infoFor(s: Save): MetaInfo {
       const stars = starsOf(s, item) - i, count = copies(s, item, stars), worn = !i && s.worn[pieces.get(item)!.slot] === item;
       return { item, ...(stars && { stars }), count, worn, spare: count - Number(worn), merges: ready(s, item, stars), price: SELL[tierOf(item) - 1]! };
     }).filter(row => row.count)),
-    crateCost: { salvage: CRATES.salvage.cost[chest]!, prime: CRATES.prime.cost[chest]! },
-    chests: { level: chest + 1, better: chest + 1 < CRATES.prime.odds.length ? (chest + 1) * CHEST_STAGES : null, odds: { salvage: CRATES.salvage.odds[chest]!, prime: CRATES.prime.odds[chest]! }, sure: SURE[chest]! },
+    crateCost: { salvage: CRATES.salvage.cost[chest]!, prime: CRATES.prime.cost[chest]!, star: CRATES.star.cost[chest]! },
+    chests: { level: chest + 1, better: chest + 1 < CRATES.prime.odds.length ? (chest + 1) * CHEST_STAGES : null, odds: { salvage: CRATES.salvage.odds[chest]!, prime: CRATES.prime.odds[chest]!, star: CRATES.star.odds[chest]! }, sure: SURE[chest]! },
     pity: CRATES.prime.pity! - s.sinceEpic, wonder: { open: wonders(s), from: WONDER.from, odds: WONDER.odds, within: [WONDER.within[0] - s.sinceLegend, WONDER.within[1] - s.sinceMyth] }, patrol: now => patrol(s, now), milestones: stage => milestones(s, stage),
     orders: s.orders.map(o => {
       const { text, need, coins } = orderById.get(o.id)!;

@@ -64,5 +64,5 @@ export type GunId = `${SetId}-${GunBuild}`;
 export type ItemKind = GunId | `${SetId}-${Exclude<ItemSlot, 'gun'>}`;
 /** Kind and tier, for example "rook-0:2" or "isla-core:5". Equal keys are equal items, so a bag is only counts. */
 export type ItemKey = `${ItemKind}:${ItemTier}`;
-export type CrateId = 'salvage' | 'prime';
+export type CrateId = 'salvage' | 'prime' | 'star';
 export type StageId = number;

@@ -19,6 +19,7 @@ const crate = (paint: string, band: string, mark: string) => svg(
   + `<g class="crate-lid"><path fill="#0c1c21" d="M10 22 18 14H102L110 22V48H4V30Z"/><path fill="${band}" d="M13 24 20 18H100L107 24V44H8V31Z"/><path fill="#fff6de" opacity=".35" d="M20 18H100L103 21H17Z"/><path fill="${paint}" d="M36 18H84V44H36Z"/><path fill="#0c1c21" d="M50 34H70V56H50Z"/><path class="e" d="M55 39H65V51H55Z"/></g>`, '0 0 120 112');
 export const CRATE_ART: Readonly<Record<CrateId, string>> = {
   salvage: crate('#6d8388', '#d5c8a3', '<path fill="#8fa5a9" d="M49 84 58 75A8 8 0 0 1 68 65L64 70 66 74 71 73 73 69A8 8 0 0 1 63 80L54 89Z"/>'),
+  star: crate('#7a2f6b', '#ffd36b', '<path fill="#fff1b8" d="M60 58 64 70 77 70 67 78 71 90 60 83 49 90 53 78 43 70 56 70Z"/>'),
   prime: crate('#5b4a8f', '#e4b672', '<path fill="#b98bff" d="M60 63 73 76 60 89 47 76Z"/><path fill="#efe2ff" d="M60 63 66.500 76 60 89 53.500 76Z"/>'),
 };
 

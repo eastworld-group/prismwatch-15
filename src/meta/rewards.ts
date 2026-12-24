@@ -1,5 +1,5 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
-import { BIG_STAGE, CHEST_GUN, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
+import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
 import { ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
 import { tourWin } from './tour';
@@ -55,33 +55,39 @@ export function openCrate(save: Draft, crate: CrateId) {
   if (!Object.hasOwn(CRATES, crate) || !save.crates[crate]) return null;
   const wins = chestWins(save, crate), level = chestLevel(wins), def = CRATES[crate], best = SURE[level]!;
   const rolls = save.rolls ?? { prime: save.opened, salvage: (save.opened ^ 0x51ed270b) >>> 0 };
-  const seed = rolls[crate], rng = new Rng(seed), drops: ItemKey[] = [];
+  const seed = rolls[crate] ?? (save.opened ^ 0x2f6e2b1d) >>> 0, rng = new Rng(seed), drops: ItemKey[] = [];
   const sets = setsAt(wins + 1), canWonder = wonders(save, wins);
   const forced = !!def.pity && save.sinceEpic + 1 >= def.pity;
   for (let i = 0; i < def.pieces; i++) {
     let tier = rollTier(rng, def.odds[level]!);
     if (forced && i === def.pieces - 1 && !drops.some(key => tierOf(key) >= best)) tier = Math.max(tier, best) as ItemTier;
-    drops.push(drop(rng, save, sets[rng.int(sets.length)]!, tier, crate === CHEST_GUN.sure && !i ? 'gun' : undefined));
+    drops.push(drop(rng, save, sets[rng.int(sets.length)]!, tier, holdsGun(crate) && !i ? 'gun' : undefined));
   }
   if (canWonder) {
     const [legend, myth] = WONDER.odds[crate], luck = new Rng((save.luck ^ Math.imul(seed + 1, 0x9e3779b1)) >>> 0), roll = luck.float() * 100;
-    const due = (since: number, i: 0 | 1) => crate === 'prime' && since + 1 >= WONDER.within[i];
-    const tier = roll < myth || due(save.sinceMyth, 1) ? 9 : roll < myth + legend || due(save.sinceLegend, 0) ? 8 : null;
+    const within = crate === 'star' ? WONDER.starWithin : crate === 'prime' ? WONDER.within : null;
+    const since = crate === 'star' ? save.starLuck ?? [0, 0] : [save.sinceLegend, save.sinceMyth];
+    const due = (i: 0 | 1) => !!within && since[i]! + 1 >= within[i];
+    const tier = roll < myth || due(1) ? 9 : roll < myth + legend || due(0) ? 8 : null;
     if (tier) {
       // A prime chest keeps its one weapon: a wonder of another kind takes the last place instead.
       const { weapon, item } = wonderDrop(luck, save, tier, sets);
-      drops[weapon && crate === CHEST_GUN.sure ? 0 : drops.length - 1] = item;
+      drops[weapon && holdsGun(crate) ? 0 : drops.length - 1] = item;
     }
   }
-  // Only what is really in the chest counts. Only Prime chests affect Prime guarantees.
+  // Only what is really in the chest counts. Prime and Star chests each count for their own promise.
   const found = Math.max(...drops.map(tierOf)), prime = crate === 'prime', counts = prime && canWonder;
   const s: Draft = {
-    ...save, crates: { ...save.crates, [crate]: save.crates[crate] - 1 }, opened: save.opened + 1,
+    ...save, crates: { ...save.crates, [crate]: save.crates[crate]! - 1 }, opened: save.opened + 1,
     rolls: { ...rolls, [crate]: (seed + 1) >>> 0 },
     sinceEpic: !prime ? save.sinceEpic : found >= best ? 0 : save.sinceEpic + 1,
     sinceLegend: prime && found >= WONDER_TIER ? 0 : save.sinceLegend + Number(counts),
     sinceMyth: prime && found > WONDER_TIER ? 0 : save.sinceMyth + Number(counts),
   };
+  if (crate === 'star' && canWonder) {
+    const [legend, myth] = save.starLuck ?? [0, 0];
+    s.starLuck = [found >= WONDER_TIER ? 0 : legend + 1, found > WONDER_TIER ? 0 : myth + 1];
+  }
   const bought = { ...save.bought?.[crate] };
   if (bought[wins]) {
     if (--bought[wins] === 0) delete bought[wins];
@@ -118,7 +124,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   };
   const award = (crate: CrateId, why: string) => {
     crates.push({ crate, why });
-    s.crates = { ...s.crates, [crate]: s.crates[crate] + 1 };
+    s.crates = { ...s.crates, [crate]: (s.crates[crate] ?? 0) + 1 };
     unlocks.push({ kind: 'crate', id: crate, title: CRATES[crate].name, text: why });
   };
   add('Run finished', ECONOMY.base * scale);

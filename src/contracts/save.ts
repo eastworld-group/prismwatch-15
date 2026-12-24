@@ -64,7 +64,9 @@ export interface SaveV6 {
   readonly partner: SetId | null;
   /** The set whose helper comes next. Merging everything makes armour of it where it has the choice. */
   readonly goal: SetId;
-  readonly crates: Readonly<Record<CrateId, number>>;
+  readonly crates: Readonly<Record<Exclude<CrateId, 'star'>, number> & { star?: number }>;
+  /** Star chests opened since the last Legendary, and since the last Mythic. */
+  readonly starLuck?: readonly [number, number];
   /** Crates opened in all. Also seeds what the next one holds. */
   readonly opened: number;
   /** Prime chests since the last sure piece, see `SURE`. */

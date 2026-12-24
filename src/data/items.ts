@@ -437,14 +437,19 @@ export const CRATES: Readonly<Record<CrateId, CrateDef>> = {
     [92, 8, 0, 0, 0, 0, 0], [82, 17, 1, 0, 0, 0, 0], [62, 32, 6, 0, 0, 0, 0], [38, 44, 17, 1, 0, 0, 0], [10, 48, 35, 7, 0, 0, 0], [0, 25, 50, 22, 3, 0, 0]], pity: null },
   prime: { id: 'prime', name: 'Prime chest', pieces: 3, cost: [300, 500, 750, 1050, 1400, 1900], odds: [
     [45, 50, 5, 0, 0, 0, 0], [20, 62, 17, 1, 0, 0, 0], [0, 58, 36, 6, 0, 0, 0], [0, 30, 50, 18, 2, 0, 0], [0, 0, 52, 38, 10, 0, 0], [0, 0, 24, 48, 24, 4, 0]], pity: 10 },
+  // What he saves up for: about four Prime chests, for a far better chance of the two highest tiers. Only coins he has earned buy it.
+  star: { id: 'star', name: 'Star chest', pieces: 3, cost: [1200, 2000, 3000, 4200, 5600, 7600], odds: [
+    [0, 58, 36, 6, 0, 0, 0], [0, 58, 36, 6, 0, 0, 0], [0, 30, 50, 18, 2, 0, 0], [0, 0, 52, 38, 10, 0, 0], [0, 0, 24, 48, 24, 4, 0], [0, 0, 0, 46, 42, 12, 0]], pity: null },
 };
+/** These always hold a weapon. */
+export const holdsGun = (crate: CrateId) => crate !== 'salvage';
 /** After `pity` prime chests without one, the next holds a piece of this tier, by chest level. */
 export const SURE: readonly ItemTier[] = [3, 4, 5, 5, 6, 6];
 /**
  * The gamble: once for every chest, from this stage on, whatever tier is open. `odds`: chance of a Legendary and of a Mythic in percent. `within`: Prime chests after which each is certain.
  * It takes the place of one piece. `weapon`: how often it is a weapon, in percent, because only weapons have a power of their own.
  */
-export const WONDER = { from: 10, odds: { salvage: [0.3, 0.06], prime: [2.5, 0.8] }, within: [50, 150], weapon: 60 } as const;
+export const WONDER = { from: 10, odds: { salvage: [0.3, 0.06], prime: [2.5, 0.8], star: [15, 5] }, within: [50, 150], starWithin: [6, 25], weapon: 60 } as const;
 /** Every stage pays a chest the first time the player gets this far. */
 export const MILESTONES: readonly { readonly wave: number; readonly crate: CrateId }[] = [
   { wave: 3, crate: 'salvage' }, { wave: 7, crate: 'salvage' }, { wave: 11, crate: 'salvage' }, { wave: 15, crate: 'prime' },

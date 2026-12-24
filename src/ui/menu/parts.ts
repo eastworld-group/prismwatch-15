@@ -177,11 +177,13 @@ export function weaponPic(id: WeaponId, className = ''): HTMLElement {
 
 export const coinPic = (): HTMLElement => symbol('coin', COIN);
 
+/** The Star chest is the prism one. */
+const CHEST_LOOK: Readonly<Record<CrateId, string>> = { salvage: 'common', prime: 'prime', star: 'mythic' };
 /** All chests share the size of the largest picture, so that a rattling or open one keeps its pixels. */
 const CHEST: readonly [number, number] = [98, 92];
 /** `rattle`: a closed chest that shakes now and then. */
 export function cratePic(id: CrateId, className = '', rattle = false): HTMLElement {
-  const name = `chest/${id === 'salvage' ? 'common' : id}`, older = () => pic(CRATE_ART[id], `pm-crate-pic ${className}`);
+  const name = `chest/${CHEST_LOOK[id]}`, older = () => pic(CRATE_ART[id], `pm-crate-pic ${className}`);
   const el = !hasSprite(`${name}-closed`) ? older() : rattle
     ? h('span', `pm-crate-pic ${className}`, h('span', 'pm-chest-two', still(`${name}-closed`, '', older, CHEST), still(`${name}-shake`, '', older, CHEST)))
     : still(`${name}-${className.includes('open') ? 'open' : 'closed'}`, `pm-crate-pic ${className}`, older, className.includes('open') ? CHEST : [85, 74]);
@@ -189,4 +191,4 @@ export function cratePic(id: CrateId, className = '', rattle = false): HTMLEleme
   return el;
 }
 /** A chest in a line of text or on the wave line. */
-export const chestMark = (id: CrateId): HTMLElement => still(`chest/${id === 'salvage' ? 'common' : id}-closed`, 'pm-chest-mark', () => pic(CRATE_ART[id]));
+export const chestMark = (id: CrateId): HTMLElement => still(`chest/${CHEST_LOOK[id]}-closed`, 'pm-chest-mark', () => pic(CRATE_ART[id]));
