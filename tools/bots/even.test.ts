@@ -78,7 +78,7 @@ it('holds noise and wrong-way slopes, limits rises and never cuts beyond the mea
   expect(propose(plain, 0.52)).toBe(plain.was);
   expect(propose({ ...plain, at: [[0.6, 0.6], [1, 0.5], [1.7, 0.45]] }, 0.8)).toBe(plain.was);
   expect(propose(plain, 1)).toBe(2 * plain.was);
-  expect(propose(plain, 0.1)).toBeCloseTo(plain.was * 0.6, 2);
+  expect(propose(plain, 0.1)).toBe(Math.ceil(plain.was * 60) / 100);
   expect(propose(plain, 0.45)).toBeCloseTo(plain.was * Math.sqrt(0.6), 2);
 });
 
