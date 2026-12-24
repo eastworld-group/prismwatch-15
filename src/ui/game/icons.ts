@@ -6,7 +6,6 @@ import { COLOUR_SHAPE, type CardDef, type CardEffect, type Colour, type FlatId, 
  */
 const svg = (inner: string, box = 32) => `<svg viewBox="0 0 ${box} ${box}" focusable="false">${inner}</svg>`;
 const p = (cls: string, d: string) => `<path class="${cls}" d="${d}"/>`;
-const disc = (cls: string, x: number, y: number, r: number) => `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}"/>`;
 const line = (cls: string, d: string, w: number) => `<path class="${cls}l" stroke-width="${w}" d="${d}"/>`;
 const at = (x: number, y: number, k: number, inner: string, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${inner}</g>`;
 
@@ -201,7 +200,7 @@ export const ICONS = {
   core: svg(p('b', 'M16 1 29 16 16 31 3 16Z') + p('d', 'M16 6 24.500 16 16 26 7.500 16Z') + p('e', 'M16 10 21 16 16 22 11 16Z')),
   scrap: svg(p('o', 'M10 4H22L29 16 22 28H10L3 16Z') + p('d', 'M16 9.500A6.500 6.500 0 1 1 15.900 9.500Z') + p('w', 'M10 4H22L23.500 6.600H11.500L6 16H3Z')),
   battle: svg(at(9.500, 21, .9, MISSILE) + at(22.500, 21, .9, MISSILE) + p('e', 'M16 1 22 9H18V15H14V9H10Z')),
-  robots: svg(p('s', 'M7 13C7 6 12 3 17 3S26 6 26 12L31 15 30 17H6Z') + p('b', 'M7 17H27V22L23 26H12L7 22Z') + p('d', 'M10 14H29V21H10Z') + disc('o', 15, 17.500, 4) + disc('o', 24.500, 17.500, 4) + disc('w', 15, 17.500, 1.900) + disc('w', 24.500, 17.500, 1.900) + disc('d', 6.500, 18.500, 3) + `<path fill="#dc3432" d="M9 25H24L26 30H7Z"/>`),
+  robots: svg(`<path fill="#8f5a1e" d="M5 13h3v7H5ZM24 13h3v7h-3Z"/><path fill="#e0a13c" d="M7 13C7 6 11 3 16 3s9 3 9 10v6l-3 5H10l-3-5Z"/><path fill="#ffdc8a" d="M10 10c1-3 3-5 6-5v3c-2 0-3 1-4 3Z"/><path fill="#140f17" d="M8 13l7 2v4l-5 1-2-3ZM24 13l-7 2v4l5 1 2-3Z"/><path fill="#ffb45c" d="M11 16h2v1.500h-2ZM19 16h2v1.500h-2Z"/><path fill="#8f5a1e" d="M13 21.500h6v1.200h-6Z"/><path fill="#dc3432" d="M8 24h16l2 6H6Z"/><path fill="#9c1f24" d="M8 24h16l.5 1.600h-17Z"/>`),
   weapons: svg(at(9, 17, 1.150, MISSILE) + line('e', 'M23 20V2', 4) + p('b', 'M18 18H28V25H18Z') + p('s', 'M16 25H30V30H16Z')),
   base: svg(p('b', 'M3 10H8V6H12V10H20V6H24V10H29V29H3Z') + p('d', 'M12.500 20H19.500V29H12.500Z') + p('e', 'M7 14H11V17H7ZM21 14H25V17H21Z')),
   modules: svg(p('s', 'M11 1H13.500V5H11ZM18.500 1H21V5H18.500ZM11 27H13.500V31H11ZM18.500 27H21V31H18.500ZM1 11H5V13.500H1ZM1 18.500H5V21H1ZM27 11H31V13.500H27ZM27 18.500H31V21H27Z') + p('b', 'M5 5H27V27H5Z') + p('d', 'M9 9H23V23H9Z') + LOCK_MARK),
