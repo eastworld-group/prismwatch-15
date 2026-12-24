@@ -12,6 +12,15 @@ export class Marvels {
     if (!list) return;
     for (const m of list) {
       const age = (m.age + alpha) / 60, fade = clamp(m.left / 14, 0, 1) * clamp(age * 6, 0, 1);
+      if ('storm' in m) {
+        const { glow, disc, soft } = this.atlas, { shots, fx } = this.layers;
+        fx.sprite(glow, m.x, m.y, 1.35, 0.68, 0, BLUE, fade);
+        for (const side of [-1, 0, 1]) {
+          shots.sprite(disc, m.x + side * 19, m.y - (side ? 6 : 11), 0.25, side ? 0.15 : 0.23, 0, 0x444983, fade);
+        }
+        fx.line(soft, m.x - 30, m.y, m.x + 30, m.y, 6, 6, ICE, fade, fade);
+        continue;
+      }
       switch (m.kind) {
         case 'geyser': this.geyser(m, age, fade); break;
         case 'star': this.star(m, m.age + alpha, fade); break;

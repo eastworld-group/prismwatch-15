@@ -74,16 +74,20 @@ export function directHit(run: Battle, source: number, i: number, base: number, 
   if (stats.burnDps && (!stats.splash || stats.dps || run.state.weapons[source]?.weapon === 'buzz-blade')) setAlight(run, source, i, stats);
   const cold = fused(run, 'cyan');
   if (cold) slow(run, i);
-  if (cold || stats.pierce) {
-    const count = alignedHits ? alignedHits - 1 : trace(run, x, y, x - TUNING.gun.x, y - TUNING.gun.y, Math.max(cold ? 1 : 0, stats.pierce ?? 0));
+  if (cold || stats.pierce || stats.fullLine) {
+    const reach = stats.fullLine ? TUNING.maxEnemies : Math.max(cold ? 1 : 0, stats.pierce ?? 0);
+    const count = alignedHits ? alignedHits - 1 : trace(run, x, y, x - TUNING.gun.x, y - TUNING.gun.y, reach);
     for (let j = 0; j < count; j++) {
       const next = run.combat.line[j + (alignedHits ? 1 : 0)]!;
       if (cold && !j) {
         damage(run, source, next, base * cyan.pierceShare, true, 'cyan');
         slow(run, next);
       }
-      if (j < (stats.pierce ?? 0)) {
-        damage(run, source, next, base, true);
+      if (j < (stats.pierce ?? 0) || stats.fullLine) {
+        // Existing pierce upgrades reinforce the first bodies behind the target.
+        const boost = stats.fullLine && j < (stats.pierce ?? 0) ? stats.extraPierceShare! : 0;
+        damage(run, source, next, base * (1 + boost), true);
+        if (stats.fullLine && stats.burnDps) setAlight(run, source, next, stats);
         if (stats.dps) beamHit(run, source, next, base, true);
         chill(run, source, next, stats);
       }

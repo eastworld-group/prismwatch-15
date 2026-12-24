@@ -85,7 +85,9 @@ export class Beams {
         if (aimed && end && beside(TUNING.gun, end, e.x, e.y) <= e.size + 8.5) continue;
         aimed = false;
         if (w.weapon === 'lance-laser') {
-          this.lance(gun, e.x, e.y, w.ramp, time, spark, true, size);
+          const dx = e.x - gun.x, dy = e.y - gun.y;
+          const scale = w.rank === 4 ? Math.max(1, 1100 / Math.max(1, Math.hypot(dx, dy))) : 1;
+          this.lance(gun, gun.x + dx * scale, gun.y + dy * scale, w.ramp, time, spark, true, size);
           this.heat = Math.max(this.heat, 0.45 + w.ramp * 0.55);
         } else {
           this.cryo(gun, e.x, e.y, time + id, spark, size);

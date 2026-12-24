@@ -10,7 +10,7 @@ import { seekers, target } from './targeting';
 /** What waits in a launcher. Part of `progress`, so a replay knows it. */
 export interface Rack {
   /** Oldest first. Each keeps the size and the giants it was loaded with, so a card taken in between changes only the next one. `next` is the place of the missile that leaves next. */
-  readonly volleys: { readonly size: number; readonly queens: number; next: number }[];
+  readonly volleys: { readonly size: number; readonly queens: number; next: number; hunted?: number[] }[];
   /** How many leave at once. */
   batch: number;
   wait: number;
@@ -58,7 +58,20 @@ function fire(run: Battle, slot: number, w: WeaponState, stats: Stats, rack: Rac
   const volley = rack.volleys[0]!, k = volley.next++, big = k >= volley.size - volley.queens;
   if (volley.next >= volley.size) rack.volleys.shift();
   const amount = stats.damage! * (big ? SWARM.queen.damage : 1);
-  const i = prey(run, slot, amount);
+  let i = -1;
+  if (stats.spread) {
+    const hunted = volley.hunted ??= [];
+    const { taken } = run.combat;
+    for (let j = 0; j < e.count; j++) taken[j] = Number(hunted.includes(e.id[j]!));
+    i = target(run, seekers, taken);
+    if (i < 0) hunted.length = 0;
+    else {
+      const by = onTheWay(run), id = e.id[i]!;
+      by.set(id, (by.get(id) ?? 0) + amount * strength(run, slot));
+    }
+  }
+  if (i < 0) i = prey(run, slot, amount);
+  if (i >= 0) volley.hunted?.push(e.id[i]!);
   if (i >= 0 && !w.targets.includes(e.id[i]!)) w.targets.push(e.id[i]!);
   const from = main ? TUNING.gun : TUNING.racks[k % TUNING.racks.length]!;
   let dx = main ? aim.x - from.x : i < 0 ? 0 : e.x[i]! - from.x, dy = main ? aim.y - from.y : i < 0 ? -1 : e.y[i]! - from.y;

@@ -6,7 +6,8 @@ import { isJammed } from '../foes/boss';
 import { directHit, fused } from './fusions';
 import { isFront, sendFronts } from './fronts';
 import { edge, trace } from './rays';
-import { aftermath } from './ground';
+import { aftermath, ignite } from './ground';
+import { storm } from './legends';
 import { launch, launchFromRack, shotDamage } from './launch';
 import { raiseBarrier } from './skills';
 import { statsOf, type Stats } from './state';
@@ -32,6 +33,7 @@ function instant(run: Battle, slot: number, i: number, stats: Stats, def: Weapon
   run.emit({ tick, kind: 'fire', slot, weapon: def.id, target: e.id[i] ?? 0 });
   if (def.id === 'arc-coil') {
     run.emit({ tick, kind: 'arc', from: gun, to: { x: e.x[i]!, y: e.y[i]! }, colour: def.colour, rail: false });
+    if (stats.stormTicks) storm(run, slot, e.x[i]!, e.y[i]!, amount, stats);
     strike(run, slot, i, amount, stats);
     return;
   }
@@ -130,7 +132,7 @@ function beamTarget(run: Battle, slot: number, i: number, stats: Stats, fire: bo
 function aimedBeam(run: Battle, w: WeaponState, stats: Stats) {
   const { aim } = run.state;
   const dx = aim.x - gun.x, dy = aim.y - gun.y;
-  const through = stats.pierce ?? 0;
+  const through = stats.fullLine ? TUNING.maxEnemies : stats.pierce ?? 0;
   const count = trace(run, gun.x, gun.y, dx, dy, 1 + Math.max(through, Number(fused(run, 'cyan'))), true, 8);
   const distance = count > through ? run.combat.entry[through]! : edge(dx, dy);
   w.end!.x = gun.x + dx * distance;
@@ -156,7 +158,7 @@ function beam(run: Battle, slot: number, w: WeaponState, def: WeaponDef, stats: 
   wait[slot]! += due * BEAM_PERIOD;
   wait[slot]! -= rate;
   for (let j = 0; j < count; j++) {
-    const hits = aimed && !j ? aimedBeam(run, w, stats) : 0;
+    let hits = aimed && !j ? aimedBeam(run, w, stats) : 0;
     if (aimed && !j && !hits) {
       cool();
       continue;
@@ -168,6 +170,18 @@ function beam(run: Battle, slot: number, w: WeaponState, def: WeaponDef, stats: 
       if (e.hp[at]! > 0 && e.y[at]! >= 0) i = at;
     }
     if (i < 0) break;
+    // A shoulder laser or Splitter lens also cuts the entire ray, including
+    // bodies between the muzzle and its chosen target. Keep that target first.
+    const extraLine = stats.fullLine && !hits;
+    if (extraLine) {
+      const { line } = run.combat;
+      hits = trace(run, gun.x, gun.y, e.x[i]! - gun.x, e.y[i]! - gun.y, e.count, true, 8);
+      const at = line.subarray(0, hits).indexOf(i);
+      if (at > 0) {
+        line.copyWithin(1, 0, at);
+        line[0] = i;
+      }
+    }
     const id = e.id[i]!;
     if (laser && j === 0) {
       if (id !== heated[slot] && !hot) w.ramp *= Math.min(1, stats.keep!);
@@ -183,15 +197,22 @@ function beam(run: Battle, slot: number, w: WeaponState, def: WeaponDef, stats: 
       amount = 0;
       for (let n = 0; n < due; n++) amount += shotDamage(run, slot, stats, pulse);
     }
+    if (fire && stats.groundDps) {
+      const { clocks } = run.combat.progress, key = 'inferno' + slot + '/' + j;
+      if (tick >= (clocks[key] ?? 0)) {
+        ignite(run, slot, e.x[i]!, e.y[i]!, stats.groundRadius! * run.build.stats['splash-radius'], stats.groundDps, stats.groundTicks!);
+        clocks[key] = tick + stats.groundEvery!;
+      }
+    }
     beamTarget(run, slot, i, stats, fire, amount, hits);
     if (fire) {
       beamHit(run, slot, i, amount);
       if (!slot) opposite(run, amount, e.x[i]! - gun.x, e.y[i]! - gun.y);
     }
-    for (let k = 1; k < hits && k <= (stats.pierce ?? 0); k++) {
+    for (let k = 1; k < hits && (stats.fullLine || k <= (stats.pierce ?? 0)); k++) {
       const other = run.combat.line[k]!;
       run.selected[other] = 1;
-      w.targets.push(e.id[other]!);
+      if (!extraLine) w.targets.push(e.id[other]!);
     }
     if (!stats.cone) continue;
     const ax = e.x[i]! - gun.x, ay = e.y[i]! - gun.y;

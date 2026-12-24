@@ -82,15 +82,15 @@ export const FORM_NAMES = {
 } as const satisfies Record<WeaponId | 'boulder', readonly [string, string, string, string]>;
 
 const benefits: Record<WeaponId, readonly [string, string, string]> = {
-  popgun: ['Fires an extra shot', 'Fires faster and hits harder', 'Pierces two enemies'],
-  'seeker-missiles': ['Ends with a heavy missile', 'More missiles, harder hits', 'Each splits into two'],
-  'buzz-blade': ['Slows enemies on contact', 'Cuts wider and deeper', 'Throws another blade'],
-  'lance-laser': ['Keeps half its heat on a switch', 'Burns hotter', 'Adds another beam'],
-  'siege-rocket': ['Leaves burning ground', 'Bigger, stronger blasts', 'Fires another shot'],
-  'cryo-beam': ['Reaches another target', 'Slows more for longer', 'Freezes enemies solid'],
-  'scorch-jet': ['Wider flames slow enemies', 'Burns hotter for longer', 'Finishes weak enemies'],
+  popgun: ['Two shots at once', 'Fires faster and hits harder', 'Pierces two enemies'],
+  'seeker-missiles': ['Ends with a heavy missile', 'More missiles, harder hits', 'Hunt separate foes, then burst'],
+  'buzz-blade': ['Slows enemies on contact', 'Cuts wider and deeper', 'Jumps twice before returning'],
+  'lance-laser': ['Keeps half its heat on a switch', 'Burns hotter', 'Pierces every enemy in its path'],
+  'siege-rocket': ['Leaves burning ground', 'Bigger, stronger blasts', 'One bomb, one huge blast'],
+  'cryo-beam': ['Reaches another target', 'Slows more for longer', 'Frozen foes burst when killed'],
+  'scorch-jet': ['Wider flames slow enemies', 'Burns hotter for longer', 'Flames leave burning ground'],
   'rail-driver': ['Sparks jump to a neighbour', 'Sparks reach farther', 'Fires down two lines'],
-  'arc-coil': ['Slows and jumps farther', 'Stronger, longer jumps', 'First hit explodes'],
+  'arc-coil': ['Slows and jumps farther', 'Stronger, longer jumps', 'A cloud strikes foes for 3 seconds'],
   'gravity-charge': ['Slows enemies as it pulls', 'Wider, stronger pull', 'Blasts again at half power'],
   'shield-pylon': ['Burst slows enemies', 'Builds more shield faster', 'Burst drops three mines'],
   'ray-gun': ['Adds a second ring', 'Rings hit harder', 'Rings slow enemies'],

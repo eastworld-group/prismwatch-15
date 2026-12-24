@@ -10,7 +10,8 @@ import { launch, launchFromRack, salvo } from './launch';
 import { absorb, hitGrowth, onBaseHit } from './skills';
 import { freeze } from './statuses';
 import { seekers, target } from './targeting';
-import { alight, WALL } from './state';
+import { splash } from './damage';
+import { alight, statsOf, WALL } from './state';
 
 function onKill(run: Battle, i: number, source: number) {
   const { enemies: e, tick } = run.state;
@@ -45,6 +46,8 @@ export function resolveDeaths(run: Battle) {
   const e = state.enemies;
   // Machines may have moved to other slots since the last time, and what bursts here must not hit the old ones.
   run.grid.rebuild();
+  const frost = state.weapons.findIndex(w => w.weapon === 'cryo-beam');
+  const ice = frost < 0 ? undefined : statsOf(run, frost);
   let kegs = 0;
   // A blast can append more victims. Keep all indices stable until the queue is empty.
   for (let j = 0; j < deaths.count; j++) {
@@ -78,6 +81,10 @@ export function resolveDeaths(run: Battle) {
       tick: state.tick, kind: 'death', id: e.id[i]!, enemy: ENEMIES[e.kind[i]!]!.id,
       x: e.x[i]!, y: e.y[i]!, light: points * TUNING.energyPerPoint * run.build.stats.energy, elite: !!e.elite[i],
     });
+    // Even secondary kills can shatter. Each body enters this queue only once.
+    if (ice?.shatter && e.frozenUntil[i]! > state.tick) {
+      splash(run, frost, e.x[i]!, e.y[i]!, ice.shardRadius! * run.build.stats['splash-radius'], ice.shatter, 'blue', i);
+    }
     if (!deaths.secondary[j]) onKill(run, i, deaths.source[j]!);
     kegs += fallen(run, i, source, kegs);
   }

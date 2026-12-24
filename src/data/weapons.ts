@@ -9,8 +9,8 @@ export const WEAPONS: readonly WeaponDef[] = [
     id: 'popgun', name: 'Popgun', colour: 'green', role: 'damage', range: 1100,
     job: 'One barrel. It mostly works',
     ranks: [
-      { text: 'Fires single shots at the nearest machine', stats: { power: 1, cooldown: 34, count: 1, damage: 12, speed: 13 } },
-      { text: 'A second barrel, and heavier shots', behaviour: 'double', stats: { power: 1, cooldown: 34, count: 2, damage: 14, speed: 13 } },
+      { text: 'Fires single shots at the nearest machine', stats: { power: 1, cooldown: 34, count: 1, damage: 20, speed: 13 } },
+      { text: 'Two shots at once', behaviour: 'double', stats: { power: 1, cooldown: 34, count: 2, damage: 14, speed: 13 } },
       { text: 'Heavier shots, fired faster', stats: { power: 1, cooldown: 29, count: 2, damage: 16, speed: 14 } },
       { text: 'Shots go through 2 enemies', behaviour: 'pierce', stats: { power: 1, cooldown: 27, count: 2, damage: 18, speed: 15, pierce: 2 } },
     ],
@@ -20,9 +20,9 @@ export const WEAPONS: readonly WeaponDef[] = [
     job: 'Homing volleys that hunt',
     ranks: [
       { text: 'Fires homing missiles one by one', stats: { power: 1, cooldown: 66, count: 3, damage: 2.8, splash: 0, turn: 0.12, speed: 7.5 } },
-      { text: '1 more missile, all heavier, and a giant at the end', behaviour: 'queen', stats: { power: 1, cooldown: 66, count: 4, damage: 3.5, splash: 0, turn: 0.14, speed: 8, queens: 1 } },
+      { text: 'Heavier missiles, plus a giant at the end', behaviour: 'queen', stats: { power: 1, cooldown: 66, count: 4, damage: 3.5, splash: 0, turn: 0.14, speed: 8, queens: 1 } },
       { text: '1 more missile, and all hit harder', stats: { power: 1, cooldown: 60, count: 5, damage: 4, splash: 0, turn: 0.15, speed: 8.5, queens: 1 } },
-      { text: 'Every missile bursts into 2 small ones', behaviour: 'burst', stats: { power: 1, cooldown: 60, count: 5, damage: 4.8, splash: 0, turn: 0.16, speed: 9, queens: 1, minis: 2, miniDamage: 1.7 } },
+      { text: 'Missiles split up, then burst into two', behaviour: 'burst', stats: { power: 1, cooldown: 60, count: 5, damage: 4.8, splash: 0, turn: 0.16, speed: 9, queens: 1, spread: 1, minis: 2, miniDamage: 1.7 } },
     ],
   },
   {
@@ -32,7 +32,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'Cuts through enemies twice, out and back', stats: { power: 1, cooldown: 72, count: 1, damage: 4.5, speed: 42, width: 46, reach: 800 } },
       { text: 'Slows enemies for the return cut', behaviour: 'snag', stats: { power: 1, cooldown: 72, count: 1, damage: 8, speed: 42, width: 50, reach: 800, slow: 0.35, slowTicks: 90 } },
       { text: 'A wider blade bites deeper', stats: { power: 1, cooldown: 70, count: 1, damage: 14, speed: 44, width: 60, reach: 800, slow: 0.35, slowTicks: 90 } },
-      { text: 'Throws 1 more blade', behaviour: 'twin', stats: { power: 1, cooldown: 70, count: 2, damage: 18, speed: 44, width: 60, reach: 800, slow: 0.35, slowTicks: 90 } },
+      { text: 'Jumps to two more enemies before returning', behaviour: 'star', stats: { power: 1, cooldown: 70, count: 1, damage: 25, hops: 2, speed: 44, width: 60, reach: 800, slow: 0.35, slowTicks: 90 } },
     ],
   },
   {
@@ -42,7 +42,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'A beam that gets stronger the longer it hits', stats: { power: 1, dps: 14.5, rampMax: 2.4, rampTicks: 150, beams: 1, keep: 0 } },
       { text: 'Keeps half its strength when it changes target', behaviour: 'keep-ramp', stats: { power: 1, dps: 17.5, rampMax: 2.6, rampTicks: 140, beams: 1, keep: 0.5 } },
       { text: 'Burns hotter', stats: { power: 1, dps: 24, rampMax: 2.8, rampTicks: 130, beams: 1, keep: 0.5 } },
-      { text: 'Splits off 1 more beam', behaviour: 'split', stats: { power: 1, dps: 25.5, rampMax: 3, rampTicks: 120, beams: 2, keep: 0.6 } },
+      { text: 'Pierces every enemy in its path', behaviour: 'pierce', stats: { power: 1, dps: 25.5, rampMax: 3, rampTicks: 120, beams: 1, fullLine: 1, extraPierceShare: 0.2, keep: 0.6 } },
     ],
   },
   {
@@ -52,7 +52,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'A heavy rocket with a big blast', stats: { power: 1, cooldown: 170, count: 1, damage: 78, splash: 72, turn: 0.05, speed: 4.6 } },
       { text: 'Leaves burning ground', behaviour: 'burn', stats: { power: 1, cooldown: 165, count: 1, damage: 90, splash: 78, turn: 0.05, speed: 4.8, burnDps: 27, burnTicks: 120 } },
       { text: 'Bigger warhead', stats: { power: 1, cooldown: 155, count: 1, damage: 126, splash: 92, turn: 0.055, speed: 5, burnDps: 36, burnTicks: 130 } },
-      { text: 'Fires 1 more', behaviour: 'twin', stats: { power: 1, cooldown: 155, count: 2, damage: 126, splash: 96, turn: 0.06, speed: 5.2, burnDps: 42, burnTicks: 140 } },
+      { text: 'One bomb, one huge blast', behaviour: 'bomb', stats: { power: 1, cooldown: 155, count: 1, damage: 265, splash: 152, turn: 0.06, speed: 5.2, bomb: 1 } },
     ],
   },
   {
@@ -62,7 +62,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'Slows its target by 45%', stats: { power: 1, dps: 30, slow: 0.45, slowTicks: 50, beams: 1 } },
       { text: 'Reaches 1 more target', behaviour: 'split', stats: { power: 1, dps: 36, slow: 0.45, slowTicks: 60, beams: 2 } },
       { text: 'Colder, for longer', stats: { power: 1, dps: 48, slow: 0.55, slowTicks: 80, beams: 2 } },
-      { text: 'Reaches 1 more target and freezes all solid for a moment', behaviour: 'freeze', stats: { power: 1, dps: 60, slow: 0.6, slowTicks: 90, beams: 3, freezeEvery: 180, freezeTicks: 45 } },
+      { text: 'Frozen enemies shatter on death, hurting neighbours', behaviour: 'freeze', stats: { power: 1, dps: 57, shatter: 26, shardRadius: 89, slow: 0.6, slowTicks: 90, beams: 3, freezeEvery: 180, freezeTicks: 45 } },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'Scorches nearby enemies and sets them on fire', stats: { power: 1, beams: 1, dps: 36, cone: 0.94, burnDps: 20, burnTicks: 90 } },
       { text: 'A wider flame slows enemies', behaviour: 'smoke', stats: { power: 1, beams: 1, dps: 48, cone: 0.9, burnDps: 28, burnTicks: 100, slow: 0.2, slowTicks: 45 } },
       { text: 'Hotter flames burn longer', stats: { power: 1, beams: 1, dps: 68, cone: 0.9, burnDps: 40, burnTicks: 120, slow: 0.25, slowTicks: 60 } },
-      { text: 'Flames finish off weak enemies', behaviour: 'cull', stats: { power: 1, beams: 1, dps: 88, cone: 0.85, burnDps: 56, burnTicks: 150, slow: 0.3, slowTicks: 75, execute: 0.15 } },
+      { text: 'Flames leave burning ground', behaviour: 'inferno', stats: { power: 1, beams: 1, dps: 88, cone: 0.85, burnDps: 56, burnTicks: 150, slow: 0.3, slowTicks: 75, groundDps: 16, groundRadius: 78, groundTicks: 120, groundEvery: 30 } },
     ],
   },
   {
@@ -92,7 +92,7 @@ export const WEAPONS: readonly WeaponDef[] = [
       { text: 'Lightning jumps twice', stats: { power: 1, cooldown: 60, count: 1, damage: 32, jumps: 2, jumpRange: 130, jumpShare: 0.5 } },
       { text: 'Lightning slows enemies and jumps once more', behaviour: 'shock', stats: { power: 1, cooldown: 60, count: 1, damage: 42, jumps: 3, jumpRange: 140, jumpShare: 0.5, slow: 0.2, slowTicks: 45 } },
       { text: 'Longer jumps and stronger shocks', stats: { power: 1, cooldown: 55, count: 1, damage: 51, jumps: 4, jumpRange: 165, jumpShare: 0.55, slow: 0.25, slowTicks: 60 } },
-      { text: 'The first hit also explodes', behaviour: 'thunder', stats: { power: 1, cooldown: 50, count: 1, damage: 55, jumps: 5, jumpRange: 180, jumpShare: 0.6, slow: 0.3, slowTicks: 75, splash: 65 } },
+      { text: 'A storm cloud strikes nearby foes for three seconds', behaviour: 'thunder', stats: { power: 1, cooldown: 50, count: 1, damage: 55, jumps: 5, jumpRange: 180, jumpShare: 0.6, slow: 0.3, slowTicks: 75, stormTicks: 180, stormEvery: 30, stormRange: 148, stormShare: 0.22, stormLimit: 6, stormHeight: 62 } },
     ],
   },
   {
@@ -139,6 +139,7 @@ export const WEAPONS: readonly WeaponDef[] = [
 
 /** Defaults shared by rank, trait, card and skill effects. */
 export const COMBAT = {
+  starRock: { count: 2, damage: 126, splash: 96, burnDps: 42, burnTicks: 140 },
   /** Fixed damage from a card or part is worth at least this many seconds of all weapons for each point. */
   flatSeconds: 0.025,
   beamPeriod: 6, pullTicks: 90, echoTicks: 45, salvoDelay: 24,
