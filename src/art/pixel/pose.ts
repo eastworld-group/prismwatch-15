@@ -1,3 +1,4 @@
+import { frameOf, knotOf, SCARF, windOf } from './scarf';
 import { gripOf } from './looks';
 import type { PixelSprite } from './types';
 
@@ -162,8 +163,6 @@ export function posture(sprite: PixelSprite, move: Move, size = 1, out: Pose = P
 /** Where his boots begin. They stay on the ground, and what he sinks is taken out of his shins right above them. */
 const bootsOf = (sprite: PixelSprite, size: number) => sprite.box[3]! - 9 * size;
 
-/** Width of the strips a scarf is waved in, and how many pixels its loose end goes up and down. */
-const STRIP = 2, WAVE = 6;
 let count = 0;
 // A bent knee may need more strips than a straight one. Keep spares across changes in length.
 const spares = new WeakMap<Piece[], Piece[]>();
@@ -196,18 +195,14 @@ function legs(out: Piece[], sprite: PixelSprite, pose: Pose, size: number, belt:
 }
 
 /** The pieces of Rusty for this moment, back to front, facing the way he is drawn. They are written into `out`, which is used again. */
-export function pieces(sprite: PixelSprite, move: Move, size = 1, out: Piece[] = []): Piece[] {
-  const pose = posture(sprite, move, size), { down, lean, hop } = pose, px = sprite.pivot[0]!, py = sprite.pivot[1]!, tall = sprite.box[3]!, belt = sprite.belt ?? 0, { scarf } = sprite;
+export function pieces(sprite: PixelSprite, move: Move, size = 1, out: Piece[] = [], home?: Pose): Piece[] {
+  const pose = home ?? posture(sprite, move, size), { down, lean, hop } = pose, px = sprite.pivot[0]!, py = sprite.pivot[1]!, tall = sprite.box[3]!, belt = sprite.belt ?? 0, { scarf } = sprite;
   count = 0;
   if (scarf) {
-    const sx = scarf.box[0]!, sy = scarf.box[1]!, sw = scarf.box[2]!, sh = scarf.box[3]!, ax = scarf.at[0]!, ay = scarf.at[1]!, knot = lean;
-    // Loose at its end and tied at the knot, so the wave grows on the way out.
-    const wide = STRIP * size, limp = move.slump > 0.3, still = move.calm && !limp, time = Math.floor(move.time * POSES + 1e-6) / POSES;
-    for (let at = 0; at < sw; at += wide) {
-      const far = (scarf.side < 0 ? sw - at : at) / sw;
-      const wave = still ? 0 : limp ? far * far * 20 : (Math.sin(time * 6.2 - far * 3.6) * WAVE - pose.gust / size * 1.4) * far ** 1.3 + hop / size * far * 0.35;
-      add(out, scarf.sheet, sx + at, sy, Math.min(wide, sw - at), sh, ax + at - px + knot, ay - py + down - hop + Math.round(wave * size));
-    }
+    const knot = knotOf(sprite, size), tick = move.calm ? 2 : Math.floor(move.time * POSES + 1e-6);
+    const wind = move.calm ? 0 : windOf(!!home || move.slump > 0.3, pose.gust / size);
+    const f = frameOf(size, scarf.side, wind, tick);
+    add(out, SCARF, f.x, f.y, f.w, f.h, knot.x - f.knot - px + lean, knot.y - f.row - py + down - hop);
   }
   if (belt > 0) {
     const [bx, by, w] = sprite.box as [number, number, number];

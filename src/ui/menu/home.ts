@@ -1,3 +1,5 @@
+import { atmosphere } from './atmosphere';
+import { greet } from './pixelRusty';
 import { worldOf } from '../../art/pixel/looks';
 import { outfitKey } from '../../art/registry';
 import { button, h, pic } from '../game/dom';
@@ -17,7 +19,7 @@ const PAD = svg('0 0 300 84', `<ellipse cx="150" cy="50" rx="146" ry="32" fill="
 <ellipse cx="150" cy="36" rx="122" ry="26" fill="none" stroke="#d4a861" stroke-width="5" stroke-dasharray="26 15"/><ellipse cx="150" cy="36" rx="100" ry="20" fill="#24505a"/><ellipse cx="150" cy="36" rx="100" ry="20" fill="none" stroke="#0c242b" stroke-width="2"/>`);
 
 export interface Home extends Screen {
-  /** The robot flashes and hops, and the new Power floats up. */
+  /** The robot hops, and the new Power floats up. */
   cheer(gain: number): void;
 }
 
@@ -27,7 +29,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   let wears = '', seen = '', mate = '';
 
   // The robot stays on the page between draws, so it never stops breathing.
-  const robot = keyed(button('pm-robot', () => { ctx.sound('tap'); ctx.go('items'); }), 'robot'), floats = h('span', 'pm-floats');
+  const robot = keyed(button('pm-robot', () => { ctx.sound('tap'); if (!greet(robot)) ctx.go('items'); }), 'robot'), floats = h('span', 'pm-floats');
   // His helper hovers at his side, with its name. A tap opens the crew.
   const buddy = keyed(button('pm-buddy', () => { ctx.sound('tap'); ctx.go('robots'); }), 'helper');
   const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, floats);
@@ -59,7 +61,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   return {
     get title() { return meta.info.form.name; },
     cheer(gain) {
-      replay(robot, 'hop');
+      if (!greet(robot)) replay(robot, 'hop');
       const text = h('i', '', `+${amount(gain)} Power`);
       setTimeout(() => text.remove(), FLOAT_MS);
       floats.replaceChildren(text);
@@ -68,7 +70,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       const { info } = meta, partner = info.outfit.partner, key = `${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
       if (key !== wears) {
         wears = key;
-        robot.replaceChildren(living(info.outfit));
+        robot.replaceChildren(living(info.outfit, 'pm-home-rusty'));
         // The helper keeps out of the way of his weapon.
         buddy.classList.toggle('left', pointsRight(info.outfit));
       }
@@ -80,8 +82,14 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       }
       mate = beside;
       const place = `${look}-${worldOf(stages.stage)?.image}`;
-      if (place !== seen) { seen = place; door.replaceChildren(sky(look, 0.9, stages.stage, (world) => { if (seen === place) hero.classList.toggle('in-world', world); })); }
-      robot.setAttribute('aria-label', 'See Rusty’s items');
+      if (place !== seen) {
+        seen = place;
+        const backdrop = sky(look, 0.9, stages.stage, (world) => { if (seen === place) hero.classList.toggle('in-world', world); });
+        door.replaceChildren(backdrop);
+        const world = worldOf(stages.stage);
+        if (world) atmosphere(backdrop, world);
+      }
+      robot.setAttribute('aria-label', 'Greet Rusty');
       return { body: [hero, suggestion(), stages.line()], foot: playButtons() };
     },
   };

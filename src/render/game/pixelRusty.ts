@@ -1,3 +1,4 @@
+import { SCARF } from '../../art/pixel/scarf';
 import type Phaser from 'phaser';
 import { SPRITES } from '../../art/pixel/manifest';
 import { strikes, throwsIt } from '../../art/pixel/looks';
@@ -37,7 +38,7 @@ export function sheetsOf(name: string | null): string[] {
   if (name) for (const suffix of ['', '!', '^', '^!']) {
     const look = SPRITES[name + suffix];
     if (look) sheets.add(look.sheet);
-    if (look?.scarf) sheets.add(look.scarf.sheet);
+    if (look?.scarf) sheets.add(SCARF);
   }
   return [...sheets];
 }
@@ -197,7 +198,7 @@ export class PixelRusty {
     const have = (sheet: string) => loaded[sheets.indexOf(sheet)];
     const get = (suffix: string) => {
       const s = sprite(name + suffix);
-      return s && have(s.sheet) && (!s.scarf || have(s.scarf.sheet)) ? s : null;
+      return s && have(s.sheet) && (!s.scarf || have(SCARF)) ? s : null;
     };
     const rest = get('');
     if (!rest) return null;
@@ -340,8 +341,8 @@ export class PixelRusty {
           y0 + body.dy * unit, this.colour, (0.34 - i * 0.085) * this.lit, FILL);
       }
     }
-    // Over him, but not over the strips of his scarf.
-    if (this.shimmers && !lost) for (const p of parts) if (p.w > 6) { this.part = p; opal(p.y, p.h, move.calm ? 0 : time, 1, this.gleam); }
+    // Over him, but not over his scarf.
+    if (this.shimmers && !lost) for (const p of parts) if (p.sheet !== SCARF && p.w > 6) { this.part = p; opal(p.y, p.h, move.calm ? 0 : time, 1, this.gleam); }
     if (this.soon) { if (this.blink > 8) this.blink = 0; } else if (this.blink < 8 && this.blink > 0.5) this.blink = 9;
     if (!lost && !move.calm && (this.blink < 0.16 || (this.blink > 0.28 && this.blink < 0.44))) lenses(look, move, 1, this.dot);
     mouth(look, move, this.at);

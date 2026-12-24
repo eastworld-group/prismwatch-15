@@ -1,8 +1,11 @@
+import scarf from './scarf.png?url';
+import { SCARF } from './scarf';
+
 /** The built pictures as addresses the page can load. Only the browser build knows this, so tools read the manifest alone. */
 const sheets = import.meta.glob<string>('./sheets/*.png', { eager: true, query: '?url', import: 'default' });
 const worlds = import.meta.glob<string>('./worlds/*.jpg', { eager: true, query: '?url', import: 'default' });
 
-export const sheetFile = (name: string): string | undefined => sheets[`./sheets/${name}.png`];
+export const sheetFile = (name: string): string | undefined => name === SCARF ? scarf : sheets[`./sheets/${name}.png`];
 export const worldFile = (image: string): string | undefined => worlds[`./worlds/${image}.jpg`];
 
 /** A picture that has not come by then counts as failed, so that the next call asks for it anew. */
