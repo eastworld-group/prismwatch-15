@@ -25,6 +25,17 @@ export const lookOf = (tier: ItemTier): Look => tier <= 3 ? 'plain' : tier <= 6 
 export const SLOT_MAX = 60;
 /** How many stages must be won before each tier works and can be merged, D first. So every few stages bring a new tier, for everybody. */
 export const TIER_OPENS: PerTier<number> = [0, 1, 3, 6, 11, 17, 24, 35, 45];
+/** First stage win that allows each place to merge into a tier. A lucky
+ * find still works at the ordinary tier gate. Stagger the six recipes so
+ * saved spares go on Rusty a piece at a time. */
+export const MERGE_OPENS: Readonly<Record<ItemSlot, PerTier<number>>> = {
+  gun:    TIER_OPENS,
+  core:   [0, 1, 3, 6, 12, 17, 24, 35, 45],
+  armour: [0, 1, 3, 7, 13, 19, 25, 37, 46],
+  pack:   [0, 1, 3, 6, 11, 20, 26, 39, 47],
+  helmet: [0, 1, 4, 9, 15, 21, 28, 41, 48],
+  glove:  [0, 2, 5, 10, 16, 22, 31, 43, 49],
+};
 /** The highest level of a place and of a wall gun: at the start, and what each won stage adds. */
 export const LEVELS_OPEN = { slot: 8, slotPerStage: 3, wall: 4, wallPerStage: 1 } as const;
 
@@ -339,7 +350,7 @@ const ARMOUR: Readonly<Record<SetId, Readonly<Record<Armour, readonly [string, F
     armour: ['Shadow Cloak', focus('Rage', [[0.2, 1.2], [0.25, 1.35], [0.3, 1.5], [0.35, 1.75], [0.4, 2], [0.45, 2.25], [0.5, 2.5], [0.55, 2.85], [0.6, 3.25]] as PerTier<Pair>, ([b, m]) => `Below ${share(b)} city health, +${share(m - 1)} damage`, ([below, multiplier]) => hook('last-stand', { below, multiplier }))],
     core: ['Stolen Heart', focus('Energy', [[40, 5], [32, 5], [25, 6], [20, 7], [15, 8], [12, 9], [10, 10], [9, 12], [8, 14]] as PerTier<Pair>, ([k, e]) => `Every ${k} kills give ${e} energy`, ([every, energy]) => hook('salvage', { every, energy }))],
     helmet: ['Hood', focus('Critical', [[20, 4], [17, 5], [14, 6], [11, 7], [9, 8], [7, 9], [6, 10], [5, 11], [4, 12]] as PerTier<Pair>, ([n, m]) => `Every ${n}th shot hits ${m} times as hard`, ([every, multiplier]) => hook('tenth-shot', { every, multiplier }))],
-    glove: ['Claws', focus('Finish', [0.03, 0.05, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.36], n => `Finishes machines below ${share(n)} health`, n => hook('execute', { share: n }))],
+    glove: ['Claws', focus('Finish', [0.08, 0.1, 0.12, 0.14, 0.16, 0.2, 0.25, 0.3, 0.36], n => `Finishes machines below ${share(n)} health`, n => hook('execute', { share: n }))],
   },
   hive: {
     armour: ['Honeycomb', focus('Revenge', [[4, 8, 480], [6, 10, 420], [8, 12, 360], [12, 15, 300], [16, 18, 240], [22, 23, 210], [28, 28, 180], [32, 34, 150], [36, 42, 120]] as PerTier<Triple>, ([n, , t]) => `City hits fire ${n} missiles, every ${t / 60} s`, ([missiles, damage, cooldown]) => hook('counterweight', { missiles, damage, cooldown }))],
@@ -444,12 +455,12 @@ export const CRATES: Readonly<Record<CrateId, CrateDef>> = {
 /** These always hold a weapon. */
 export const holdsGun = (crate: CrateId) => crate !== 'salvage';
 /** After `pity` prime chests without one, the next holds a piece of this tier, by chest level. */
-export const SURE: readonly ItemTier[] = [3, 4, 5, 5, 6, 6];
+export const SURE: readonly ItemTier[] = [3, 4, 4, 5, 6, 6];
 /**
  * The gamble: once for every chest, from this stage on, whatever tier is open. `odds`: chance of a Legendary and of a Mythic in percent. `within`: Prime chests after which each is certain.
  * It takes the place of one piece. `weapon`: how often it is a weapon, in percent, because only weapons have a power of their own.
  */
-export const WONDER = { from: 10, odds: { salvage: [0.3, 0.06], prime: [2.5, 0.8], star: [15, 5] }, within: [50, 150], starWithin: [6, 25], weapon: 60 } as const;
+export const WONDER = { from: 10, odds: { salvage: [0.3, 0.06], prime: [2.5, 0.8], star: [15, 5] }, within: [50, 150], starWithin: [6, 25], weapon: 40 } as const;
 /** Every stage pays a chest the first time the player gets this far. */
 export const MILESTONES: readonly { readonly wave: number; readonly crate: CrateId }[] = [
   { wave: 3, crate: 'salvage' }, { wave: 7, crate: 'salvage' }, { wave: 11, crate: 'salvage' }, { wave: 15, crate: 'prime' },
@@ -457,11 +468,12 @@ export const MILESTONES: readonly { readonly wave: number; readonly crate: Crate
 
 /** What machines drop, by stage: chance of each tier, in percent. The last line that fits counts. */
 const DROPS: readonly (readonly [from: StageId, odds: Ordinary])[] = [
-  [1, [95, 5, 0, 0, 0, 0, 0]], [4, [85, 14, 1, 0, 0, 0, 0]], [8, [70, 26, 4, 0, 0, 0, 0]], [11, [50, 38, 11, 1, 0, 0, 0]],
-  [16, [30, 44, 22, 4, 0, 0, 0]], [21, [8, 45, 37, 9, 1, 0, 0]], [26, [0, 25, 48, 23, 4, 0, 0]],
+  [1, [95, 5, 0, 0, 0, 0, 0]], [4, [85, 14, 1, 0, 0, 0, 0]], [8, [70, 26, 4, 0, 0, 0, 0]], [11, [20, 40, 30, 10, 0, 0, 0]],
+  [16, [0, 25, 40, 30, 5, 0, 0]], [21, [0, 0, 30, 45, 25, 0, 0]], [26, [0, 0, 25, 45, 30, 0, 0]],
+  [31, [0, 0, 5, 35, 45, 15, 0]], [36, [0, 0, 0, 25, 45, 30, 0]], [41, [0, 0, 0, 0, 40, 50, 10]],
 ];
 export const dropOdds = (stage: StageId): Ordinary => DROPS.filter(([from]) => stage >= from).at(-1)![1];
-/** Loose pieces of a run: one for this many waves, one for each elite up to a limit, and one from the boss of a won stage that is a tier better. `hunt` is how many of a hundred pieces belong to the set of the stage. */
-export const LOOT = { wavesPerPiece: 7, fromElites: 1, bossBetter: 1, bossBest: 5, hunt: 50 } as const;
+/** Loose pieces of a run: one for this many waves, one for each elite up to a limit, and one from the boss of a won stage that is a tier better. `gunShare` discounts the rack because merging keeps favourite weapons. `hunt` is how many of a hundred pieces belong to the set of the stage. */
+export const LOOT = { wavesPerPiece: 7, fromElites: 1, gunShare: 0.75, bossBetter: 1, bossBest: 5, hunt: 50 } as const;
 /** The set a stage drops more often than any other. A new set begins with the stage that brings it. */
 export const huntOf = (stage: StageId): SetId => { const all = setsAt(stage); return all === firstSets ? all[(stage - 1) % all.length]! : all[(stage - SPACE + firstSets.length) % all.length]!; };

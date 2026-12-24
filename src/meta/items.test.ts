@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_TIERS, SETS, SLOTS, type GunId, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type Save, type SetId } from '../contracts';
-import { CHEST_GUN, CHEST_STAGES, CRATES, EVEN, FIRST_GUNS, FORMS, GUN_STAGES, gunParts, gunWeapon, HERO, itemKey, keepsBoth, lessonOf, PACK_POWER, PAIRS, powersOf, RESALE, SELL, SET_DEFS, SPECIAL_FROM, STAGES, SURE, TIER_OPENS, WONDER, WONDER_TIER } from '../data';
+import { CHEST_GUN, CHEST_STAGES, CRATES, EVEN, FIRST_GUNS, FORMS, GUN_STAGES, gunParts, gunWeapon, HERO, itemKey, keepsBoth, lessonOf, MERGE_OPENS, PACK_POWER, PAIRS, powersOf, RESALE, SELL, SET_DEFS, SPECIAL_FROM, STAGES, SURE, TIER_OPENS, WONDER, WONDER_TIER } from '../data';
 import { openTier } from './awake';
 import { power } from './config';
 import { gunTier, heldGun, isSpecial, RACK } from './guns';
-import { kindOf, mergeOf, tierOf } from './items';
+import { handMerge, kindOf, mergeOf, tierOf } from './items';
 import { apply, finishRun, runConfig } from './index';
 import { infoFor } from './info';
 import { bySlot } from './progression';
@@ -667,6 +667,66 @@ describe('what the campaign has opened', () => {
     const s = bag({ 'juno-0:1': 1, 'nix-core:1': 1 });
     expect(apply(s, { kind: 'sell', item: 'juno-0:1', count: 1 })).toBeNull();
     expect(apply({ ...s, bag: { 'juno-0:1': 2 } }, { kind: 'sell', item: 'juno-0:1', count: 1 })!.bag).toEqual({ 'juno-0:1': 1 });
+  });
+
+  it('gives early Claws a higher finish threshold than the level 5 weapon', () => {
+    for (const tier of [1, 2, 3, 4] as const) {
+      const glove = itemKey('nix-glove', tier);
+      const s = bag({ [glove]: 1 }, { glove });
+      const effects = runConfig({ ...s, levels: { ...s.levels, gun: 5 } }, options).effects;
+      const finishes = effects.flatMap(e => e.kind === 'behaviour' && e.hook === 'execute' ? [e.params.share] : []);
+      expect(finishes).toEqual([0.06, [0.08, 0.1, 0.12, 0.14][tier - 1]]);
+    }
+  });
+
+  it('spreads recipes across stages and agrees in the bag, the recipe and both merge actions', () => {
+    for (const slot of SLOTS) for (const tier of ITEM_TIERS.slice(0, -1)) {
+      const at = MERGE_OPENS[slot].at(tier)!;
+      expect(at).toBeGreaterThanOrEqual(TIER_OPENS.at(tier)!);
+      const item = itemKey(place('rook', slot), tier);
+      const s = { ...bag({ [item]: 3 }, { [slot]: item }), ...won(at - 1) };
+      const action = { kind: 'merge', item } as const;
+      expect(infoFor(s).bag[0]!.merges).toBe(false);
+      expect(mergeOf(s, item)?.opensAt).toBe(at);
+      expect(apply(s, action)).toBeNull();
+      expect(apply(s, { kind: 'merge-all' })).toBeNull();
+      const open = { ...s, ...won(at) };
+      expect(infoFor(open).bag[0]!.merges).toBe(true);
+      expect(tierOf(apply(open, action)!.worn[slot])).toBe(tier + 1);
+      expect(!!apply(open, { kind: 'merge-all' })).toBe(tier + 1 < WONDER_TIER);
+    }
+  });
+
+  it('leaves a place to earn after each gate even with saved chests', () => {
+    for (const tier of ITEM_TIERS.slice(1)) {
+      const at = TIER_OPENS[tier - 1]!;
+      expect(MERGE_OPENS.glove[tier - 1]!).toBeGreaterThan(at);
+      const s = { ...armed('rook-0'), ...won(at), crates: { prime: 1, salvage: 1 }, sinceEpic: 9, sinceMyth: 149 };
+      for (let opened = 0; opened < 100; opened++) {
+        for (const crate of ['prime', 'salvage'] as const) {
+          const { drops } = openCrate({ ...s, opened }, crate)!;
+          expect(drops.some(key => key.includes('-glove:') && tierOf(key) >= tier)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('keeps S out of early chests even on a guaranteed opening', () => {
+    for (const n of [0, 5, WONDER.from - 2]) {
+      const s = { ...armed('rook-0'), ...won(n), crates: { prime: 1, salvage: 1 }, sinceEpic: 9, sinceMyth: 149 };
+      for (let opened = 0; opened < 200; opened++) {
+        expect(openCrate({ ...s, opened }, 'prime')!.drops.every(k => tierOf(k) < 5)).toBe(true);
+      }
+    }
+  });
+
+  it('suggests the worn SSS piece and leaves the choice to the player', () => {
+    const item = 'rook-core:7';
+    const s = { ...bag({ [item]: 3, 'rook-0:1': 1 }, { core: item, gun: 'rook-0:1' }), ...won(35) };
+    expect(handMerge(s)).toBe(item);
+    expect(infoFor(s).next.text).toMatch(/^Merge /);
+    expect(apply(s, { kind: 'merge-all' })).toBeNull();
+    expect(apply(s, { kind: 'merge', item })!.worn.core).toBe('rook-core:8');
   });
 
   it('merges only into tiers that are open', () => {
