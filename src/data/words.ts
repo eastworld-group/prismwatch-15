@@ -53,6 +53,7 @@ export function wordOf(id: string): { word: string; family?: FamilyId } {
   if (id.startsWith('rank-')) return { word: 'Level up', family: WEAPON_FAMILY[id.slice(5) as WeaponId] };
   if (id.startsWith('pair-')) return { word: 'Combo' };
   if (id.startsWith('fusion-')) return { word: 'Fusion' };
+  if (id === 'rare-damage') return { word: 'Rare card' };
   if (id === 'spare-plain') return { word: 'Power' };
   const plan = PLANS.find(p => `plan-${p.id}` === id);
   if (plan) return { word: plan.name };

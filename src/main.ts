@@ -5,7 +5,7 @@ import { STAGES } from './data';
 import { Session, WIN_SECONDS } from './game/session';
 import { createMeta } from './meta';
 import { releaseHistory } from './meta/history';
-import { clearRun, loadRun, storeRun, type StoredRun } from './meta/run';
+import { canUpdate, clearRun, loadRun, storeRun, type StoredRun } from './meta/run';
 import { startOffline } from './offline';
 import type { Box } from './meta/save';
 import { turns } from './turn';
@@ -218,7 +218,7 @@ async function start(): Promise<void> {
   const wake = () => audio.unlock();
   for (const kind of ['pointerup', 'touchend', 'keydown', 'click'] as const) window.addEventListener(kind, wake, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => audio.setSuspended(document.hidden));
-  startOffline(() => menu.visible && !starting && !live && (!waiting || kept) && meta.saved &&
+  startOffline(() => menu.visible && !starting && !live && canUpdate(storage, waiting) && meta.saved &&
     !!stage.querySelector('.pm-frame[data-place="home"]:not([hidden], [inert], .sheeted)'));
   message.remove();
   if (test) await enter(1, false);

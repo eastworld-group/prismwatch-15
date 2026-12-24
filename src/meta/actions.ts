@@ -58,6 +58,8 @@ export function apply(save: Save, action: MetaAction): Save | null {
       const { crate } = action;
       if (!hasFeature(s, 'crates') || !Object.hasOwn(CRATES, crate) || !pay(CRATES[crate].cost[chestLevel(s.stagesWon.length)]!)) return null;
       s.crates = { ...s.crates, [crate]: s.crates[crate] + 1 };
+      const wins = s.stagesWon.length, bought = s.bought?.[crate];
+      s.bought = { ...s.bought, [crate]: { ...bought, [wins]: (bought?.[wins] ?? 0) + 1 } };
       break;
     }
     case 'refund': {
@@ -109,7 +111,8 @@ export function apply(save: Save, action: MetaAction): Save | null {
       if (s.seen.includes(action.id)) return null;
       s.seen = [...s.seen, action.id];
       break;
-    case 'reset': return { ...newSave(), revision: save.revision, settings: save.settings };
+    case 'reset':
+      return Object.assign(newSave(), { revision: save.revision, settings: save.settings, generation: (s.generation ?? 0) + 1 });
     default: return null;
   }
   // What he wears he has seen.

@@ -3,6 +3,7 @@ import type { Save } from '../../contracts';
 import { STAGES } from '../../data';
 import { createMeta } from '../../meta';
 import { newSave, toText } from '../../meta/save';
+import { createGoals } from './goals';
 import { createCrates } from './crates';
 import { itemName } from './inventory';
 import { createItems, itemSheet } from './items';
@@ -61,7 +62,7 @@ it('puts two sentences above the first stage 50 report only', () => {
   const report = createResults(ctx, vi.fn(), vi.fn());
   const result = {
     config: meta.runConfig({ stage: 50, seed: 17, endless: false }), won: true, wavesCleared: 15,
-    ticks: 1, level: 1, kills: 0, hp: 1, maxHp: 85, cards: [], bosses: [], blocked: 0, coins: 0, fusions: [], elites: 0,
+    ticks: 1, level: 1, kills: 1, hp: 1, maxHp: 85, cards: [], bosses: [], blocked: 0, coins: 0, fusions: [], elites: 0,
     bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {},
   };
   report.show(result, meta.finish(result));
@@ -99,10 +100,21 @@ it('updates the bag badge and the sheet when Rusty changes weapon', () => {
   expect(head()).not.toContain('Fits');
 });
 
+it('lets Collect restart a patrol after the clock goes back without paying', () => {
+  const future = Date.now() + 3600000;
+  const { ctx, meta } = menu({ stagesWon: [1], achievements: ['stages-1'], patrolSince: future });
+  createGoals(ctx).draw();
+  expect(byKey('claim')!.disabled).toBe(false);
+  press('claim');
+  expect(meta.save.patrolSince).toBeLessThan(future);
+  expect(meta.save.coins).toBe(0);
+});
+
 it('shows stages remaining for better odds and guards the new Open button', () => {
   const { ctx, meta, guard } = menu({ coins: 500, stagesWon: [1, 2, 3, 4] });
   createCrates(ctx).draw();
   expect(byClass('pm-chest-level')[0]!.textContent).toContain('Win 1 more stage for better odds');
+  expect(byClass('pm-dim').some(el => el.textContent.includes('Earned chests grow'))).toBe(true);
   press('buy-salvage');
   expect(meta.save.crates.salvage).toBe(1);
   expect(guard).toHaveBeenCalled();

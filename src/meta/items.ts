@@ -46,7 +46,7 @@ export function buildHero(s: Draft, set: SetId) {
 export const ranks = (s: Save) => Object.values(s.heroes).reduce<number>((n, rank) => n + rank, 0);
 
 /** The highest tier. Between equals the worn one stays, so a set bonus is never lost by surprise. A weapon is a choice: only a better one of the same kind takes its place. */
-export function best(s: Save, slot: ItemSlot) {
+export function best(s: Save, slot: ItemSlot, merging = false) {
   const worn = s.worn[slot];
   if (slot === 'gun') {
     if (!worn) return null;
@@ -59,6 +59,7 @@ export function best(s: Save, slot: ItemSlot) {
   const bound = slot !== 'pack' && worn && [2, 4].includes(ARMOUR_SLOTS.filter(other => setOf(s.worn[other]) === setOf(worn)).length);
   let choice = worn;
   for (const keys of groups[slot]) for (const key of keys) {
+    if (merging && worn && kindOf(key) !== kindOf(worn)) continue;
     if (!s.bag[key] || (bound && setOf(key) !== setOf(worn) && works(key) < works(worn) + 2)) continue;
     const more = works(key) - works(choice) || (most === MYTHIC ? starsOf(s, key) - starsOf(s, choice) : 0), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
     if (more > 0 || (!more && alike && (up > 0 || (!up && choice !== worn && setOf(key) === s.goal)))) choice = key;
@@ -75,13 +76,13 @@ export function put(s: Draft, slot: ItemSlot, item: ItemKey | null) {
   if (slot === 'gun') grow(s);
 }
 /** Everything that is better, put on. One piece can free another from its set bonus, so it goes round until nothing changes. */
-export function dressed(s: Save, batch = false): Save['worn'] {
+export function dressed(s: Save, merging = false): Save['worn'] {
   let { worn } = s;
   for (let last = null as Save['worn'] | null; last !== worn;) {
     last = worn;
     for (const slot of SLOTS) {
-      const item = best({ ...s, worn }, slot);
-      if (batch && (tierOf(worn[slot]) >= WONDER_TIER || tierOf(item) >= WONDER_TIER)) continue;
+      const item = best({ ...s, worn }, slot, merging);
+      if (merging && (tierOf(worn[slot]) >= WONDER_TIER || tierOf(item) >= WONDER_TIER)) continue;
       if (item !== worn[slot]) worn = { ...worn, [slot]: item };
     }
   }

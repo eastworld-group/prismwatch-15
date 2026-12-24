@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearRun, loadRun, REPLAY_VERSION, storeRun, type StoredRun } from './run';
+import { clearRun, canUpdate, loadRun, REPLAY_VERSION, storeRun, type StoredRun } from './run';
 
 const run: StoredRun = {
   version: REPLAY_VERSION, tick: 36000, wave: 30, hash: 0xffffffff,
@@ -13,6 +13,15 @@ function storage() {
 }
 
 describe('stored runs', () => {
+  it('blocks updates for a waiting battle in memory or another tab', () => {
+    const box = storage();
+    expect(canUpdate(box, run)).toBe(false);
+    storeRun(box, { ...run, commands: [] });
+    expect(canUpdate(box, null)).toBe(false);
+    clearRun(box);
+    expect(canUpdate(box, null)).toBe(true);
+  });
+
   it('fits ten minutes of aiming every other tick in 600 kB of UTF-16', () => {
     const box = storage();
     expect(storeRun(box, run)).toBe(true);

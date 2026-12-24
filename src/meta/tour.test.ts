@@ -17,7 +17,7 @@ const ready = clean({
 function run(s: Save, stage = 50, endlessWave = 0, seed = 19): RunResult {
   return {
     config: runConfig(s, { stage, seed, endless: !!endlessWave }), won: !endlessWave, wavesCleared: endlessWave ? endlessWave - 1 : 15,
-    ticks: 1, level: 1, kills: 0, hp: 0, maxHp: 85, cards: [], bosses: [], blocked: 0, coins: 0, fusions: [], elites: 0,
+    ticks: 1, level: 1, kills: 1, hp: 0, maxHp: 85, cards: [], bosses: [], blocked: 0, coins: 0, fusions: [], elites: 0,
     bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {},
   };
 }

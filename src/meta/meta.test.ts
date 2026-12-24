@@ -15,7 +15,7 @@ const OLD_SETS = ['rook', 'juno', 'nix', 'hive', 'isla', 'bram'] as const;
 const rich = (extra: Partial<Save> = {}): Save => ({ ...newSave(), runs: 6, coins: 100000, ...extra });
 function result(s: Save, wavesCleared: number, extra: Partial<RunResult> = {}): RunResult {
   return {
-    config: runConfig(s, options), won: false, wavesCleared, ticks: 1, level: 1, kills: 0, hp: 0,
+    config: runConfig(s, options), won: false, wavesCleared, ticks: 1, level: 1, kills: 1, hp: 0,
     fusions: [], cards: [], elites: 0, bosses: [], blocked: 0, maxHp: 85, bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {}, coins: 0, ...extra,
   };
 }
@@ -135,6 +135,37 @@ describe('slot abilities', () => {
     expect(apply(s, { kind: 'level-slot', slot })).toBeNull();
     expect(infoFor({ ...s, stagesWon: [1] }).slots[slot].cost).toBe(slotCost(s.levels[slot] + 1));
   });
+});
+
+it('pays the boss weapon at the starting tier after changing guns', () => {
+  const s = rich({ stagesWon: [2, 3, 4], bag: { 'juno-0:3': 1, 'juno-0:1': 1 }, worn: { ...newSave().worn, gun: 'juno-0:3' } });
+  const win = result(s, 15, { won: true });
+  const changed = act(s, { kind: 'wear', slot: 'gun', item: 'juno-0:1' });
+  expect(finishRun(changed, win).rewards.items.at(-1)).toBe('hive-0:3');
+});
+
+it('pays only base coins and no lesson without a kill', () => {
+  const s = newSave(), out = finishRun(s, result(s, 7, { kills: 0, blocked: 3, coins: 60 }));
+  expect(out.rewards.coins).toBe(ECONOMY.base);
+  expect(out.save).toMatchObject({ coins: ECONOMY.base, losses: {}, bag: {}, crates: s.crates });
+});
+
+it('keeps lifetime weapon and colour damage through reload', () => {
+  const counts = { 'damage:popgun': 3e9, 'damage:red': Number.MAX_SAFE_INTEGER };
+  expect(clean({ ...newSave(), counts })!.counts).toEqual(counts);
+});
+
+it('refuses a victory from before another tab reset even after syncing', () => {
+  const box = memory(), one = createMeta(box), two = createMeta(box);
+  const win = result(one.save, 15, { won: true, config: one.runConfig(options) });
+  const backup = two.exportText();
+  two.act({ kind: 'reset' });
+  expect(two.importText(backup)).toBe(true);
+  one.act({ kind: 'seen', id: 'sync' });
+  expect(one.finish(win, 17)).toBeNull();
+  expect(loadSave(box)).toMatchObject({ runs: 0, coins: 0, stagesWon: [] });
+  const fresh = createMeta(box);
+  expect(fresh.finish({ ...win, config: fresh.runConfig(options) }, 17)).not.toBeNull();
 });
 
 describe('a career', () => {

@@ -181,6 +181,7 @@ const all: readonly CardDef[] = [
   // After wave 5. A friend, so nothing here has a price.
   // A card that counts twice or three times, but fits only once, turns the rest into these.
   ...([...FAMILY_IDS, 'plain'] as const).map((family): CardDef => ({ id: `spare-${family}`, name: 'More power', text: '+20% damage', spare: true, rarity: 'common', weight: 0, maxCopies: 99, effect: stat('damage', 0.2) })),
+  { id: 'rare-damage', name: 'Extra damage', text: '+40% damage', spare: true, rarity: 'rare', weight: 0, maxCopies: 99, effect: stat('damage', 0.4) },
   ...ROADS.map(({ id, name, text, hard }): CardDef => ({ id: `road-${id}`, name, text, visitor: 'crossroads', rarity: hard ? 'epic' : 'common', weight: 0, maxCopies: 1, effect: { kind: 'road', road: id } })),
   ...PLANS.map(({ id, name, text, price, family }): CardDef => ({ id: `plan-${id}`, name, text: price ? `${text}. ${price}` : text, visitor: 'planner', rarity: family ? 'rare' : 'epic', weight: 0, maxCopies: 1, effect: { kind: 'plan', plan: id } })),
   visit('mechanic', 'patch-up', 'Patch the walls', 'Repairs 40% of the city', { heal: 0.4 }),
