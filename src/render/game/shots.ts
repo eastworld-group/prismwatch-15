@@ -1,3 +1,4 @@
+import { formsFor } from './forms';
 import type { Point } from '../../contracts/art';
 import type { EntityId, WeaponId } from '../../contracts/ids';
 import { PROJECTILE_KINDS, type ProjectilePool, type SimState } from '../../contracts/sim';
@@ -8,7 +9,7 @@ import type { CardEffect } from '../../contracts/content';
 import { JOIN } from './aim';
 import type { Atlas } from './atlas';
 import type { Effects } from './effects';
-import { AMBER, arc, BLUE, GREEN, type Layers, type Pic, settings, WHITE, WORLD } from './paint';
+import { AMBER, arc, BLUE, GREEN, type Layers, type Pic, WHITE, WORLD } from './paint';
 
 export const CHARGE = PROJECTILE_KINDS.indexOf('charge'), DRONE = PROJECTILE_KINDS.indexOf('drone'), BOLT = PROJECTILE_KINDS.indexOf('bolt'), SLUG = PROJECTILE_KINDS.indexOf('slug'), BLADE = PROJECTILE_KINDS.indexOf('blade'), BOULDER = PROJECTILE_KINDS.indexOf('boulder'), ROCKET = PROJECTILE_KINDS.indexOf('rocket');
 
@@ -115,11 +116,14 @@ export class Shots {
   private readonly px = new Float32Array(POINTS + 1);
   private readonly py = new Float32Array(POINTS + 1);
 
+  private readonly forms;
   constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects?: Effects) {
+    this.forms = formsFor(atlas, layers);
     this.bodies = PROJECTILE_KINDS.map((k) => k === 'bounce' ? atlas.slug : k === 'queen' ? atlas.missile : k === 'wave' ? atlas.shock : atlas[k]);
   }
 
   sizeFrom(state: Readonly<SimState>): void {
+    this.forms.sizeFrom(state);
     this.blade = weaponNumber(state, 'buzz-blade', 'width') || 48;
     this.roll = weaponNumber(state, 'siege-rocket', 'roll') || 96;
     this.splash = weaponNumber(state, 'siege-rocket', 'splash') || ROCKET_RADIUS;
@@ -127,6 +131,7 @@ export class Shots {
   }
 
   clear(): void {
+    this.forms.clear();
     for (let i = 0; i < this.count; i++) this.spare.push(this.live[i]!);
     for (let i = 0; i < this.fading; i++) this.spare.push(this.embers[i]!);
     this.fading = this.count = 0;
@@ -158,10 +163,10 @@ export class Shots {
   }
 
   draw(pool: ProjectilePool, alpha: number, dt: number, launched: (x: number, y: number, kind: number, partner?: boolean) => void, muzzle?: Point, partnerSlot = -1, partnerMuzzle?: Point, partnerWeapon?: WeaponId, screenDt = dt): void {
+    this.forms.begin(dt, this.calm, this.quiet || pool.count > 40);
     this.match(pool);
     let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
-    const quiet = this.quiet || pool.count > 160;
     this.rings = this.waves = 0;
     for (let i = 0; i < pool.count; i++) if (pool.size?.[i]) { this.rings += Number(pool.kind[i] === RING); this.waves += Number(pool.kind[i] === WAVE); }
     // Past a few hundred, trails are drawn with fewer pieces. In such a crowd nobody can tell.
@@ -224,6 +229,7 @@ export class Shots {
 
       this.trail(v, 1, step, light);
       const body = this.bodies[v.kind]!, width = previewWidth?.[i] || (v.kind === BLADE || v.kind === BOULDER ? pool.size?.[i] || undefined : undefined);
+      if (this.forms.shot(pool, i, x, y, v.turn, v.age, width || pool.size?.[i] || (v.kind === BLADE ? this.blade : v.kind === BOULDER ? this.roll : 0), fresh)) continue;
       const flick = this.calm ? 1 : 0.88 + 0.12 * Math.sin(v.age * 49 + id);
       if (swarm(v.kind) || v.kind === ROCKET) {
         const heavy = v.kind === ROCKET, big = v.kind === QUEEN;
@@ -254,23 +260,22 @@ export class Shots {
         layers.foes.sprite(body, x, y, beat * WORLD, beat * WORLD, v.turn, WHITE, 1);
       } else if (v.kind === BLADE) {
         // Its path is straight, so its trail is one streak: long when it is fast, gone where it turns round.
-        const across = width || this.blade, k = across / 48, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = v.age * 26 + id;
+        const across = width || this.blade, k = across / 48, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = (this.calm ? 0 : v.age * 26) + id;
         layers.trails.line(atlas.soft, tx, ty, x, y, 26 * k, 62 * k, look.tint, 0, 0.8); layers.trails.line(atlas.soft, tx, ty, x, y, 14 * k, 30 * k, look.hot, 0, 0.6);
         layers.trails.sprite(atlas.glow, x, y, 0.95 * k, 0.95 * k, 0, look.tint, 0.7);
         layers.shots.sprite(bladePic(atlas, across), x, y, k, k, spin, WHITE, 1);
         layers.fx.sprite(atlas.ring, x, y, 0.3 * k, 0.3 * k, 0, look.hot, 0.6);
       } else if (v.kind === BOULDER) {
-        // It rolls the way it goes, and shakes dust off.
-        const across = width || this.roll, k = across / 96, side = vx < 0 ? -1 : 1, puff = v.age * 5 % 1;
-        if (!quiet && !previewWidth) layers.ground.sprite(atlas.smoke, x - Math.sin(id + Math.floor(v.age * 5)) * 26 * k, y + (46 + puff * 34) * k, (0.9 + puff) * k, (0.9 + puff) * k, id, 0xb79a7e, 0.55 * (1 - puff) * settings.effects);
-        layers.shots.sprite(across >= 86 ? atlas.armouredRock : body, x, y, k, k, side * v.age * 7, WHITE, 1);
+        // It rolls the way it goes,.
+        const across = width || this.roll, k = across / 96, side = vx < 0 ? -1 : 1;
+        layers.shots.sprite(across >= 86 ? atlas.armouredRock : body, x, y, k, k, this.calm ? 0 : side * v.age * 7, WHITE, 1);
       } else if (v.kind === CHARGE && v.own) {
         // The main gun throws a black hole: a dark ball in a bright rim, with two rings that turn against each other.
-        const k = this.gravity / GRAVITY, beat = k * (1 + 0.06 * Math.sin(v.age * 14));
+        const k = this.gravity / GRAVITY, beat = k * (this.calm ? 1 : 1 + 0.06 * Math.sin(v.age * 14));
         layers.trails.sprite(atlas.glow, x, y, 1.5 * beat, 1.5 * beat, 0, 0x9a5cff, 0.9);
         layers.shots.sprite(atlas.glow, x, y, 0.75 * k, 0.75 * k, 0, 0x0a0418, 1); layers.shots.sprite(atlas.glow, x, y, 0.6 * k, 0.6 * k, 0, 0x0a0418, 1);
         layers.fx.sprite(atlas.ring, x, y, 0.36 * beat, 0.36 * beat, 0, 0xf0dcff, 0.95);
-        layers.fx.sprite(atlas.ring, x, y, 0.78 * k, 0.2 * k, v.age * 5, 0xc79bff, 0.9); layers.fx.sprite(atlas.ring, x, y, 0.72 * k, 0.16 * k, 1.2 - v.age * 4, 0x8fd8ff, 0.8);
+        layers.fx.sprite(atlas.ring, x, y, 0.78 * k, 0.2 * k, this.calm ? 0 : v.age * 5, 0xc79bff, 0.9); layers.fx.sprite(atlas.ring, x, y, 0.72 * k, 0.16 * k, 1.2 - (this.calm ? 0 : v.age * 4), 0x8fd8ff, 0.8);
       } else if (v.kind === CHARGE) {
         layers.trails.sprite(atlas.glow, x, y, 0.7 * WORLD * flick, 0.7 * WORLD * flick, 0, BLUE, 0.9);
         layers.shots.sprite(body, x, y, WORLD * this.gravity / GRAVITY, WORLD * this.gravity / GRAVITY, v.age * 9, WHITE, 1);
@@ -301,7 +306,7 @@ export class Shots {
     if (lines > 1) arc(layers.fx, atlas.solid, x, y, size - line * 1.9, size + line * 1.1, 0, Math.PI * 2, parts, look.tint, 0.75);
     arc(layers.fx, atlas.solid, x, y, size - line * 0.7, size + line * 0.3, 0, Math.PI * 2, parts, look.hot, 1);
     if (this.quiet || lines < 2) return;
-    for (const at of [v.age * 9 + v.id, v.age * 9 + v.id + Math.PI]) layers.fx.sprite(atlas.glow, x + Math.cos(at) * size, y + Math.sin(at) * size, 0.3, 0.3, 0, look.hot, 0.95);
+    for (let i = 0; i < 2; i++) { const at = (this.calm ? 0 : v.age * 9) + v.id + i * Math.PI; layers.fx.sprite(atlas.glow, x + Math.cos(at) * size, y + Math.sin(at) * size, 0.3, 0.3, 0, look.hot, 0.95); }
   }
 
   /** Curved lines of sound, the first one bright, the others following it. */

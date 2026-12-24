@@ -1,4 +1,5 @@
-import { AMBER, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
+import { impactForm } from './forms';
+import { AMBER, GREEN, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
 import { drawBit } from './pixels';
 import type { Atlas } from './atlas';
 
@@ -134,6 +135,7 @@ export class Effects {
   }
 
   private flash(x: number, y: number, tint: number, focused: boolean): void {
+    impactForm(this.fx, x, y, tint);
     this.pop(this.atlas.flare, x, y, (focused ? 0.55 : 0.42) * WORLD, (focused ? 1 : 0.75) * WORLD, 0.11, tint, 1, 0.3, this.fx, Math.random() * 1.5);
     this.burst(x, y, focused ? 4 : 2, 230 * WORLD, 0.22, 3.4 * WORLD, tint);
   }
@@ -189,7 +191,7 @@ export class Effects {
     }
     const b = this.beats[this.beat]!;
     this.beat = (this.beat + 1) % this.beats.length;
-    b.age = 0; b.x = x; b.y = y; b.radius = 17;
+    b.age = 0; b.x = x; b.y = y; b.radius = 17; impactForm(this.fx, x, y, GREEN);
   }
 
   private impacts(dt: number): void {

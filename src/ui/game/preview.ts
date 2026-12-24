@@ -1,3 +1,4 @@
+import { FORM_NAMES } from '../../data/words';
 import { TICKS_PER_SECOND, type CardDef, type CardEffect, type HookId, type SimState, type StatId, type WeaponId } from '../../contracts';
 import { CARDS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
 import { applyEffect, createBuild, weaponStats } from '../../sim/build';
@@ -134,4 +135,17 @@ export function changesOf(card: CardDef, state: PreviewState, worth = state.draf
     const to = after.get(key), from = before.get(key) ?? 0;
     return !label || to === undefined || show(to) === show(from) ? [] : [{ label, from: show(from), to: show(to) }];
   }).slice(0, 2);
+}
+
+/** Use the actual destination, including the smith and the cap at four. */
+export function rankPicture(card: CardDef, state: PreviewState, worth = state.draft?.worth ?? 1) {
+  if (card.effect.kind !== 'rank') return null;
+  const id = card.effect.weapon, from = state.weapons.find(w => w.weapon === id)?.rank;
+  if (!from) return null;
+  const to = from + copiesOf(card, state, worth), build = buildOf(state);
+  const sample = (rank: number) => {
+    const stats = weaponStats(build, id, rank), rock = !!stats['roll'];
+    return { rank, rock, width: stats['roll'] || stats['width'] || 0, name: FORM_NAMES[rock ? 'boulder' : id][rank - 1]! };
+  };
+  return { id, before: sample(from), after: sample(to) };
 }
