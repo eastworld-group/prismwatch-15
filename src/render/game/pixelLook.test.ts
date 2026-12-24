@@ -30,28 +30,22 @@ const { gun } = TUNING;
 
 describe('the guide of the gun', () => {
   const muzzle = { x: gun.x - 70, y: gun.y - 40 };
-  it.each([0, 0.6, -1.1])('lies on the way of the slugs at every distance, aiming at %s', turn => {
+  it.each([0, 0.6, -1.1])('is one straight line, and the slugs fly on it, aiming at %s', turn => {
     const { spies, layers } = board(), dx = Math.sin(turn), dy = -Math.cos(turn), aim = { x: gun.x + dx * 400, y: gun.y + dy * 400, auto: false, handUntil: 0 };
     new Aim(atlas, layers).draw(aim, muzzle, false, true, false, 0, 0.016);
-    const beam = spies.under.line.mock.calls.filter(([, x, y]) => Math.hypot(x - muzzle.x, y - muzzle.y) > 5);
+    const beam = spies.under.line.mock.calls, end = { x: gun.x + dx * JOIN, y: gun.y + dy * JOIN }, long = Math.hypot(end.x - muzzle.x, end.y - muzzle.y);
+    /** How far a point lies beside the straight line from the muzzle to where the slugs reach the line of fire. */
+    const beside = (x: number, y: number) => Math.abs((x - muzzle.x) * (end.y - muzzle.y) - (y - muzzle.y) * (end.x - muzzle.x)) / long;
     expect(beam.length).toBeGreaterThan(4);
-    for (const [, x, y] of beam) {
-      // How far along the true line this piece of the beam begins.
-      let away = (x - gun.x) * dx + (y - gun.y) * dy;
-      const drift = (muzzle.x - gun.x) * dx + (muzzle.y - gun.y) * dy;
-      if (away < JOIN) away = (away - drift) / (1 - drift / JOIN);
+    for (const [, x, y, x2, y2] of beam) { expect(beside(x, y)).toBeLessThan(0.01); expect(beside(x2, y2)).toBeLessThan(0.01); }
+    // The cone lies evenly round the same straight line.
+    for (const [, ax, ay, bx, by] of spies.under.quad.mock.calls) { expect(beside(ax, ay)).toBeLessThan(0.01); expect(beside(bx, by)).toBeLessThan(0.01); }
+    for (const away of [40, 150, 300, 480, JOIN]) {
       const at = board(), shots = new Shots(atlas, at.layers), tx = gun.x + dx * away, ty = gun.y + dy * away;
       const pool: ProjectilePool = { count: 1, capacity: 1, id: Uint32Array.of(1), kind: Uint16Array.of(SLUG), x: f(1, tx), y: f(1, ty), prevX: f(1, tx), prevY: f(1, ty), vx: f(1, dx * 9), vy: f(1, dy * 9), damage: f(1), target: new Uint32Array(1) };
       shots.draw(pool, 1, 0.016, vi.fn(), muzzle);
       const [, sx, sy] = at.spies.shots.sprite.mock.calls[0]!;
-      expect(Math.hypot(sx - x, sy - y)).toBeLessThan(1);
-    }
-    // Past the bend the cone is the zone of the lock, the same width on both sides of the true line.
-    for (const [, ax, ay, , , , , dx2, dy2] of spies.under.quad.mock.calls) {
-      const away = (ax - gun.x) * dx + (ay - gun.y) * dy;
-      if (away < JOIN) continue;
-      expect(Math.abs((ax - gun.x) * dy - (ay - gun.y) * dx)).toBeLessThan(0.01);
-      expect(Math.hypot(dx2 - ax, dy2 - ay) / (away * TUNING.lock.halfWidth)).toBeCloseTo(1.15);
+      expect(beside(sx, sy)).toBeLessThan(1);
     }
   });
 });

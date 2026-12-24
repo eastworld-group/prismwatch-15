@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { JOIN } from './aim';
 import { expect, it, vi } from 'vitest';
 import { SPRITES } from '../../art/pixel/manifest';
 import type { PixelSprite } from '../../art/pixel/types';
@@ -177,7 +178,7 @@ it('starts hand shots at release and leaves them independent of the next pose an
   expect(pool.x).toEqual(column(TUNING.gun.x));
   show(rusty, 45, 0.2);
   expect(rusty.launches.shots(pool).x[0]).toBeCloseTo(start.x);
-  pool.y.fill(TUNING.gun.y - 250);
+  pool.y.fill(TUNING.gun.y - JOIN - 30);
   expect(rusty.launches.shots(pool).x).toEqual(pool.x);
   pool.y.fill(TUNING.gun.y - 50);
   expect(rusty.launches.shots(pool).x[kinds.indexOf(BLADE)]).toBe(TUNING.gun.x);
