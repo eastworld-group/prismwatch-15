@@ -87,6 +87,7 @@ export function moveFoes(run: Battle) {
   const { rules, state: { enemies: e } } = run;
   for (let i = 0; i < e.count; i++) {
     const def = ENEMIES[e.kind[i]!]!;
+    if (run.combat.burns.slamAt[i]! > run.state.tick) continue;
     switch (def.id) {
       case 'warden': {
         // Every hit starts it over, see `damage`.

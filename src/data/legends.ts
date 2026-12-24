@@ -24,7 +24,7 @@ export const LEGENDS: Readonly<Record<SetId, readonly [Legend, Legend]>> = {
   nix: [
     power('legend-carousel', 'The Carousel', ['A ring of five blades circles the crowd', 'A ring of eight blades circles the crowd, for longer'],
       { every: 270, blades: 5, radius: 72, width: 34, ticks: 120, pulse: 12, seconds: 0.3 }, { blades: 8, radius: 92, ticks: 170 }),
-    power('legend-vanish', 'The Vanishing Act', ['Black holes drop machines out again at the top', 'They also lose a third of their health on the way'],
+    power('legend-vanish', 'The Vanishing Act', ['Gravity slams send machines back to the top', 'They also lose a third of their health on the way'],
       { most: 4, y: 26, hurt: 0 }, { most: 7, hurt: 0.33 }),
   ],
   hive: [

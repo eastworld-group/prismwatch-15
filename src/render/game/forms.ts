@@ -256,12 +256,18 @@ export class Forms {
       }
       if (mega) fx.sprite(corona, x, y, size / 119, size / 119, t * 2, GREEN, light);
     } else if (id === 'gravity-charge') {
-      for (let i = 0; i < r - 1; i++) {
-        const at = t * 3 + i * 2 * Math.PI / (r - 1);
-        fx.sprite(this.a.cell, x + Math.cos(at) * 46, y + Math.sin(at) * 46, 0.57, 0.57, at, ICE, light);
+      // A floating collar, a broad brass yoke, then twin orbiting lights.
+      const width = r === 2 ? 0.36 : 0.52;
+      fx.sprite(ring, x, y, width, 0.14, 0.35, violet, light);
+      if (r >= 3) for (const side of sides) {
+        fx.sprite(this.a.star, x + side * 32, y, 0.65, 0.65, 0, AMBER, light);
+        trails.line(soft, x + side * 32, y + 22, x + side * 32, y, 0, 4, GREEN, 0, light);
       }
-      if (r === 2) fx.sprite(ring, x, y, 0.56, 0.56, 0, ICE, light);
-      if (r >= 3) fx.sprite(mega ? corona : this.a.swirl, x, y, 0.79, 0.79, -t * 2, violet, light);
+      if (mega) for (const side of sides) {
+        const px = x + side * Math.cos(t * 4) * 40, py = y + side * Math.sin(t * 4) * 20;
+        fx.sprite(glow, px, py, 0.45, 0.45, 0, violet, light);
+        fx.sprite(ring, px, py, 0.09, 0.09, 0, WHITE, light);
+      }
     } else {
       const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = rock || id === 'popgun' ? AMBER : BLUE;
       const radius = wave ? size : blade || rock ? Math.min(72, size / 2) : 9 + r * 2;

@@ -1,4 +1,5 @@
 import { GROUND_KINDS, type GroundPool } from '../../contracts/sim';
+import { COMBAT } from '../../data/weapons';
 import { drawBit } from './pixels';
 import type { Atlas } from './atlas';
 import { arc, clamp, GREEN, ICE, type Layers, noise, settings, WHITE, WORLD } from './paint';
@@ -9,9 +10,21 @@ const FIRE = GROUND_KINDS.indexOf('fire'), FROST = GROUND_KINDS.indexOf('frost')
 export class Ground {
   private readonly still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
+  // Splash events have no weapon id. Remember the sites drawn on the previous frame.
+  private fields: number[] = [];
+  private next: number[] = [];
+
+  atField(x: number, y: number): boolean {
+    for (let i = 0; i < this.fields.length; i += 2) {
+      if (this.fields[i] === x && this.fields[i + 1] === y) return true;
+    }
+    return false;
+  }
+
   constructor(private readonly atlas: Atlas, private readonly layers: Layers) {}
 
   draw(pool: GroundPool, time: number, strength = 1): void {
+    this.next.length = 0;
     const busy = strength < 0.6, scale = 0.62 + strength * 0.38;
     for (let i = 0; i < pool.count; i++) {
       // Slots move when one ends, so a patch is known by its place.
@@ -19,9 +32,13 @@ export class Ground {
       const fade = clamp((left - 5) / 36, 0, 1) * strength * 0.72;
       if (kind === FIRE) this.fire(x, y, r * scale, seed, time, fade, busy);
       else if (kind === FROST) this.frost(x, y, r * scale, seed, time, fade);
-      else if (kind === PULL) this.pull(x, y, r, time, fade);
+      else if (kind === PULL || (left <= COMBAT.echoTicks && this.atField(x, y))) {
+        this.next.push(x, y);
+        this.field(x, y, r, time, strength, kind !== PULL);
+      }
       else this.mine(x, y, r * scale, seed, time, fade);
     }
+    const previous = this.fields; this.fields = this.next; this.next = previous;
   }
 
   private fire(x: number, y: number, r: number, seed: number, time: number, fade: number, busy: boolean): void {
@@ -47,19 +64,21 @@ export class Ground {
     }
   }
 
-  /** A hole in the air with arms that turn inwards. */
-  private pull(x: number, y: number, r: number, time: number, fade: number): void {
-    const { ground, fx, under } = this.layers, { disc, swirl, glow, soft, ring } = this.atlas, k = r / 80, open = 0.6 + 0.4 * fade;
-    ground.sprite(disc, x, y, k * 0.98, k * 0.98, 0, 0x030a1e, 0.72 * fade);
-    under.sprite(swirl, x, y, k * open, k * open, -time * 5.2, 0x4aa0ff, 0.95 * fade);
-    under.sprite(swirl, x, y, k * 0.66 * open, k * 0.66 * open, -time * 8.4 + 1, 0xbfe4ff, 0.85 * fade);
-    fx.sprite(ring, x, y, k, k, 0, 0x5ab8ff, 0.4 * fade);
-    for (let i = 0; i < 2; i++) { const f = 1 - ((time * 1.5 + i / 2) % 1); fx.sprite(ring, x, y, k * f, k * f, 0, 0x7fc4ff, (1 - f) * 0.7 * fade); }
-    for (let i = 0; i < 9; i++) {
-      const f = 1 - ((time * 1.3 + noise(i)) % 1), a = noise(i * 3 + 1) * 6.283 - (1 - f) * 2.4, d = r * f, b = a - 0.32;
-      fx.line(soft, x + Math.cos(a) * d, y + Math.sin(a) * d, x + Math.cos(b) * d * 0.82, y + Math.sin(b) * d * 0.82, 2, 5, 0xd6eeff, 0, fade * (1 - f * 0.6));
+  private field(x: number, y: number, r: number, time: number, strength: number, echo: boolean): void {
+    const { fx, under } = this.layers, { glow, soft, ring } = this.atlas;
+    const k = r / 80, violet = 0xb18aff, mint = 0x81ffbd;
+    const light = (echo ? 0.38 : 0.8) * strength;
+    fx.sprite(ring, x, y, k, k, 0, mint, light * 0.65);
+    under.sprite(ring, x, y, k * 0.94, k * 0.94, 0, violet, light * 0.5);
+    under.sprite(glow, x, y, k * 1.6, k * 1.6, 0, violet, light * 0.32);
+    if (echo) return;
+    const count = strength < 0.6 ? 4 : 8;
+    for (let i = 0; i < count; i++) {
+      const t = ((this.still?.matches ? 0 : time * 1.8) + noise(i + 1)) % 1;
+      const dx = (2 * (i + 0.5) / count - 1) * r, px = x + dx;
+      const span = Math.sqrt(r * r - dx * dx), py = y + (0.6 - t) * span;
+      under.line(soft, px, py, px, py - span * 0.44, 1, 3, i % 2 ? mint : violet, 0, light * Math.sin(t * Math.PI));
     }
-    fx.sprite(glow, x, y, 0.34 * k + 0.1, 0.34 * k + 0.1, 0, ICE, 0.45 * fade);
   }
 
   private mine(x: number, y: number, r: number, seed: number, time: number, fade: number): void {

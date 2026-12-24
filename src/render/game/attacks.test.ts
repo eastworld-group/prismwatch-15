@@ -137,6 +137,20 @@ describe('weapon sizes', () => {
     expect(sprites('fx', 'ring')[0]![3] * 80).toBeCloseTo(120, 0);
   });
 
+  it('raises thin lights over a field and flattens the shock ring on impact', () => {
+    const { board, layers, effects, sprites, wipe } = setup(), ground = new Ground(atlas, board);
+    const f = Float64Array.of(80);
+    ground.draw({ count: 1, capacity: 1, kind: Uint16Array.of(2), x: f, y: f, radius: f, remaining: Uint16Array.of(20) }, 0.2);
+    expect(ground.atField(80, 80)).toBe(true);
+    expect(layers.under.line.mock.calls.length).toBeGreaterThan(0);
+    for (const line of layers.under.line.mock.calls) expect(line[4]).toBeLessThan(line[2]);
+    wipe();
+    effects.slam(80, 80, 80);
+    effects.draw(0.08);
+    const rim = sprites('fx', 'ring')[0]!;
+    expect(rim[4]).toBeLessThan(rim[3] * 0.3);
+  });
+
   it('narrows each lightning jump and starts a fresh bolt at full width', () => {
     const { layers, board } = setup(), arcs = new Arcs(atlas, board);
     for (let i = 0; i < 4; i++) arcs.lightning(10, i * 40, 100, i * 40 + 40, 100, 1, i % 3 === 0);

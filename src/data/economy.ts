@@ -122,7 +122,7 @@ export const ORDERS: readonly OrderDef[] = [
   { id: 'arc-damage', text: 'Deal 6,000 damage with Arc Coil', count: 'damage:arc-coil', need: 6000, coins: 35, weapon: 'arc-coil' },
   { id: 'block-run', text: 'Stop 4 boss attacks in one run', count: 'blocked', need: 4, coins: 45, oneRun: true, stage: 2 },
   { id: 'kills-600', text: 'Destroy 600 machines', count: 'kills', need: 600, coins: 50, stage: 2 },
-  { id: 'gravity-damage', text: 'Deal 3,000 damage with Gravity Charge', count: 'damage:gravity-charge', need: 3000, coins: 35, weapon: 'gravity-charge' },
+  { id: 'gravity-damage', text: 'Deal 3,000 damage with Gravity Staff', count: 'damage:gravity-charge', need: 3000, coins: 35, weapon: 'gravity-charge' },
   { id: 'win-3', text: 'Win 3 runs', count: 'wins', need: 3, coins: 60, stage: 2 },
   { id: 'scorch-damage', text: 'Deal 6,000 damage with Scorch Jet', count: 'damage:scorch-jet', need: 6000, coins: 35, weapon: 'scorch-jet' },
   { id: 'fusion-3-run', text: 'Make all 3 fusions in one run', count: 'fusions', need: 3, coins: 60, oneRun: true, stage: 3 },

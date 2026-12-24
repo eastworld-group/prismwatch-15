@@ -1,9 +1,9 @@
 import { appetite, blastSize, widerKills } from './quirks';
-import { GROUND_KINDS, TICKS_PER_SECOND, type Colour, type FusionColour } from '../../contracts';
+import { FIELD_W, GROUND_KINDS, TICKS_PER_SECOND, type Colour, type FusionColour } from '../../contracts';
 import { Q } from '../../data/quirks';
 import { COMBAT } from '../../data';
 import type { Battle } from '../core/battle';
-import { gripOn } from '../foes/fall';
+import { gripOn, tooHeavy } from '../foes/fall';
 import { splash, strength } from './damage';
 import { jump } from './fusions';
 import { ricochet } from './ricochet';
@@ -11,7 +11,7 @@ import { launch } from './launch';
 import { vanish } from './legends';
 import { isBoss, statsOf, type Stats } from './state';
 import { BEAM_PERIOD, chill } from './statuses';
-import { definitions, seekers, target } from './targeting';
+import { definitions, radiusOf, seekers, target } from './targeting';
 
 const fire = GROUND_KINDS.indexOf('fire'), mine = GROUND_KINDS.indexOf('mine'), pull = GROUND_KINDS.indexOf('pull');
 
@@ -48,7 +48,26 @@ export function plant(run: Battle, source: number, x: number, y: number, radius:
 
 export function gravity(run: Battle, source: number, x: number, y: number, amount: number, rank: number) {
   const stats = statsOf(run, source, rank);
-  patch(run, source, pull, x, y, stats.splash! * run.build.stats['splash-radius'], amount, COMBAT.pullTicks, rank);
+  patch(run, source, pull, x, y, stats.splash! * run.build.stats['splash-radius'], amount, COMBAT.gravity.ticks, rank);
+}
+
+function suspend(run: Battle, x: number, y: number, radius: number, pullDistance: number) {
+  const { grid, state: { enemies: e, tick }, combat: { burns: b } } = run;
+  const { ticks, rest, height, gather } = COMBAT.gravity;
+  const hook = run.build.hooks.get('undertow');
+  const reach = pullDistance * gather + (hook ? hook.params.pull! * hook.copies : 0);
+  const count = grid.circle(x, y, radius);
+  for (let j = 0; j < count; j++) {
+    const i = grid.matches[j]!;
+    if (isBoss(run, i) || tooHeavy(run, i) || !gripOn(run, i)) continue;
+    if (b.slamAt[i] && tick < b.slamAt[i]! + rest) continue;
+    const edge = radiusOf(e, i);
+    const centre = Math.max(edge, Math.min(FIELD_W - edge, x));
+    b.slamAt[i] = tick + ticks - 1;
+    b.startY[i] = e.y[i]!;
+    b.rise[i] = Math.min(height * gripOn(run, i), Math.max(0, e.y[i]! - edge));
+    b.gather[i] = e.x[i]! + Math.max(-reach, Math.min(reach, centre - e.x[i]!));
+  }
 }
 
 export function drawIn(run: Battle, source: number, x: number, y: number, radius: number, distance: number, stats: Stats) {
@@ -93,11 +112,16 @@ export function aftermath(run: Battle, source: number, x: number, y: number, ene
   const w = run.state.weapons[source]!;
   const colour = definitions.get(w.weapon)!.colour;
   const hook = run.build.hooks.get('undertow');
-  const distance = (gravitational ? 0 : stats.pull ?? 0) + (hook ? hook.params.pull! * hook.copies : 0);
-  if (distance || (radius && (stats.slow || stats.freezeEvery))) {
+  const distance = (stats.pull ?? 0) + (hook ? hook.params.pull! * hook.copies : 0);
+  if (gravitational) {
+    if (stats.slow || stats.freezeEvery) {
+      const count = run.grid.circle(x, y, radius);
+      for (let j = 0; j < count; j++) chill(run, source, run.grid.matches[j]!, stats, true);
+    }
+    ricochet(run, source, -1, x, y, amount);
+  } else if (distance || (radius && (stats.slow || stats.freezeEvery))) {
     drawIn(run, source, x, y, radius || COMBAT.pullRadius, distance, stats);
   }
-  if (gravitational) ricochet(run, source, -1, x, y, amount);
   if (radius) {
     blast(run, source, x, y, radius, amount, colour, enemy, stats.echo);
     if (stats.burnDps && !stats.dps) ignite(run, source, x, y, radius,
@@ -132,8 +156,16 @@ export function burn(run: Battle) {
       }
     } else if (f.kind[i] === pull) {
       const stats = statsOf(run, source, patches.rank[i]!);
-      drawIn(run, source, x, y, radius, stats.pull! / COMBAT.pullTicks, stats);
+      if (f.remaining[i] === COMBAT.gravity.ticks) suspend(run, x, y, radius, stats.pull!);
       if (f.remaining[i] === 1) {
+        // Restore only the height this field took, before checking the blast rim.
+        const { enemies: e } = run.state, b = run.combat.burns;
+        for (let k = 0; k < e.count; k++) {
+          if (b.slamAt[k] !== tick || !b.rise[k]) continue;
+          e.y[k] = Math.min(b.startY[k]!, e.y[k]! + b.rise[k]!);
+          b.rise[k] = 0;
+        }
+        run.grid.rebuild();
         run.removeFire(i);
         aftermath(run, source, x, y, -1, appetite(run, x, y, radius, amount), stats, radius, true);
         vanish(run, x, y, radius);

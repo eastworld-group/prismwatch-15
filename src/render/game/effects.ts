@@ -9,7 +9,7 @@ interface Spark { x: number; y: number; vx: number; vy: number; age: number; lif
 /** `hot` pieces burn as they fall. */
 interface Chunk { shard: string; hot: boolean; pic: Pic; layer: Painter; tint: number; fall: number; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; turn: number; spin: number }
 /** A picture that grows and fades: a flash, a ring, a puff, or the white ghost of something just destroyed. */
-interface Pop { exact: boolean; pic: Pic; layer: Painter; x: number; y: number; from: number; to: number; age: number; life: number; tint: number; alpha: number; turn: number; mode: number; hold: number }
+interface Pop { aspect: number; exact: boolean; pic: Pic; layer: Painter; x: number; y: number; from: number; to: number; age: number; life: number; tint: number; alpha: number; turn: number; mode: number; hold: number }
 
 /**
  * Every short-lived bit of light and scrap. Fixed pools: when one is full the oldest is reused,
@@ -47,7 +47,7 @@ export class Effects {
 
   constructor(private readonly atlas: Atlas, private readonly fx: Painter, private readonly debris: Painter, private readonly front: Painter = fx) {
     this.chunks = Array.from({ length: CHUNKS }, () => ({ shard: '', hot: false, pic: atlas.chunk, layer: debris, tint: WHITE, fall: 420, x: 0, y: 0, vx: 0, vy: 0, age: 1, life: 0, size: 0, turn: 0, spin: 0 }));
-    this.pops = Array.from({ length: POPS }, () => ({ exact: false, pic: atlas.glow, layer: fx, x: 0, y: 0, from: 0, to: 0, age: 1, life: 0, tint: 0, alpha: 0, turn: 0, mode: 0, hold: 0 }));
+    this.pops = Array.from({ length: POPS }, () => ({ aspect: 1, exact: false, pic: atlas.glow, layer: fx, x: 0, y: 0, from: 0, to: 0, age: 1, life: 0, tint: 0, alpha: 0, turn: 0, mode: 0, hold: 0 }));
   }
 
   clear(): void {
@@ -66,7 +66,7 @@ export class Effects {
   }
 
   /** `hold` is the share of its life a pop stays at full strength before it fades. `wait` delays it, in seconds. */
-  pop(pic: Pic, x: number, y: number, from: number, to: number, life: number, tint: number, alpha: number, hold = 0, layer: Painter = this.fx, turn = 0, mode = TINT, wait = 0, exact = false): void {
+  pop(pic: Pic, x: number, y: number, from: number, to: number, life: number, tint: number, alpha: number, hold = 0, layer: Painter = this.fx, turn = 0, mode = TINT, wait = 0, exact = false, aspect = 1): void {
     if (this.quiet && layer === this.debris && pic === this.atlas.smoke) return;
     const p = this.pops[this.nextPop]!;
     this.nextPop = (this.nextPop + 1) % POPS;
@@ -78,7 +78,7 @@ export class Effects {
       life *= 0.55 + 0.25 * strength;
     }
     if (p.age >= p.life) this.live++;
-    p.exact = exact; p.pic = pic; p.layer = layer; p.x = x; p.y = y; p.from = from; p.to = to; p.age = -wait; p.life = life; p.tint = tint; p.alpha = alpha; p.turn = turn; p.mode = mode; p.hold = hold;
+    p.aspect = aspect; p.exact = exact; p.pic = pic; p.layer = layer; p.x = x; p.y = y; p.from = from; p.to = to; p.age = -wait; p.life = life; p.tint = tint; p.alpha = alpha; p.turn = turn; p.mode = mode; p.hold = hold;
   }
 
   burst(x: number, y: number, count: number, speed: number, life: number, size: number, tint: number): void {
@@ -138,6 +138,12 @@ export class Effects {
     impactForm(this.fx, x, y, tint);
     this.pop(this.atlas.flare, x, y, (focused ? 0.55 : 0.42) * WORLD, (focused ? 1 : 0.75) * WORLD, 0.11, tint, 1, 0.3, this.fx, Math.random() * 1.5);
     this.burst(x, y, focused ? 4 : 2, 230 * WORLD, 0.22, 3.4 * WORLD, tint);
+  }
+
+  slam(x: number, y: number, radius: number): void {
+    const k = radius / 80;
+    this.pop(this.atlas.ring, x, y, k * 0.3, k, 0.3, 0xc1ffdf, 1, 0.36, this.fx, 0, TINT, 0, true, 0.24);
+    this.pop(this.atlas.glow, x, y, k, k * 2, 0.24, 0xc298ff, 0.8, 0.1, this.fx, 0, TINT, 0, true, 0.3);
   }
 
   splash(x: number, y: number, radius: number, tint: number): void {
@@ -338,7 +344,7 @@ export class Effects {
       const f = p.age / p.life, t = p.exact ? Math.min(1, f * 2) : f;
       const open = 1 - (1 - t) * (1 - t) * (1 - t), size = p.from + (p.to - p.from) * open;
       const fade = f < p.hold ? 1 : 1 - (f - p.hold) / (1 - p.hold);
-      p.layer.sprite(p.pic, p.x, p.y, size, size, p.turn, p.tint, p.alpha * fade, p.mode);
+      p.layer.sprite(p.pic, p.x, p.y, size, size * p.aspect, p.turn, p.tint, p.alpha * fade, p.mode);
       p.age += dt;
       if (p.age < p.life) this.live++;
     }

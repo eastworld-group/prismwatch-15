@@ -3,6 +3,7 @@ import { TICKS_PER_SECOND } from '../../contracts';
 import { COMBAT, TUNING } from '../../data';
 import { Q } from '../../data/quirks';
 import type { Battle } from '../core/battle';
+import { tooHeavy } from '../foes/fall';
 import { damage } from './damage';
 import { isBoss, type Stats } from './state';
 import { atLeast } from './power';
@@ -30,7 +31,7 @@ export function freeze(run: Battle, source: number, i: number, ticks: number) {
   refreshSlow(run, i);
 }
 
-export function chill(run: Battle, source: number, i: number, stats: Stats) {
+export function chill(run: Battle, source: number, i: number, stats: Stats, slam = false) {
   const { tick, enemies: e } = run.state;
   if (stats.slow) {
     const speed = 1 - stats.slow;
@@ -40,7 +41,7 @@ export function chill(run: Battle, source: number, i: number, stats: Stats) {
       refreshSlow(run, i);
     }
   }
-  if (stats.freezeEvery && tick % stats.freezeEvery === 0) freeze(run, source, i, stats.freezeTicks ?? COMBAT.freezeTicks);
+  if (stats.freezeEvery && (slam ? !tooHeavy(run, i) : tick % stats.freezeEvery === 0)) freeze(run, source, i, stats.freezeTicks ?? COMBAT.freezeTicks);
 }
 
 export function setAlight(run: Battle, source: number, i: number, stats: Stats) {

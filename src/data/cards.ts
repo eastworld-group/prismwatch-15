@@ -31,7 +31,7 @@ const pairText: Readonly<Record<string, string>> = {
   'pair-sawtooth': 'Blades jump twice. Coils slow by 30%',
   'pair-grindstone': 'Blades lay 1 mine. Rails jump twice more',
   'pair-orbit': 'Rails pull foes in. Gravity jumps 4 times',
-  'pair-collapse': 'Rockets pull foes in. Wells burn for 2.5 s',
+  'pair-collapse': 'Rockets pull foes in. Fields burn for 2.5 s',
   'pair-sunburst': 'Laser hits burst. Rockets fire 3 missiles',
   'pair-radio-hour': 'Rings jump twice. Waves burn for 2 s',
   'pair-moonlight': 'Rings explode. Coils slow foes by 30%',
@@ -190,10 +190,10 @@ const all: readonly CardDef[] = [
   mod('arc-coil', 'spark-gap', 'Spark gap', 'Arc Coil goes through 2 more enemies', { pierce: 2 }),
   mod('arc-coil', 'surge', 'Power surge', 'Every 3rd bolt hits 4 times as hard', { every: 3, everyMul: 4 }),
 
-  mod('gravity-charge', 'satellites', 'Satellites', 'Gravity blasts fire 6 small missiles', { minis: 6, miniDamage: 4 }),
-  mod('gravity-charge', 'event-horizon', 'Event horizon', 'Wells freeze for 1 s and hit 25% harder', { freezeEvery: 60, freezeTicks: 60 }, 'rare', { damage: 1.25 }),
-  mod('gravity-charge', 'fault', 'Fault line', 'Gravity blasts leave 2 more mines', { mines: 2, mineDamage: 10 }),
-  mod('gravity-charge', 'binary', 'Binary orbit', 'Fire 1 more Gravity Charge', { count: 1 }, 'epic'),
+  mod('gravity-charge', 'satellites', 'Satellites', 'Gravity slams fire 6 small missiles', { minis: 6, miniDamage: 4 }),
+  mod('gravity-charge', 'event-horizon', 'Event horizon', 'Slams freeze light foes for 1 s and hit 25% harder', { freezeEvery: 60, freezeTicks: 60 }, 'rare', { damage: 1.25 }),
+  mod('gravity-charge', 'fault', 'Fault line', 'Gravity slams leave 2 more mines', { mines: 2, mineDamage: 10 }),
+  mod('gravity-charge', 'binary', 'Binary orbit', 'Launch 1 more gravity field', { count: 1 }, 'epic'),
 
   mod('shield-pylon', 'shockwave', 'Shockwave', 'Repeat shield bursts for 60% extra damage', { echo: 0.6 }, 'epic'),
   mod('shield-pylon', 'firewall', 'Firewall', 'Shield bursts burn for 12 damage/s for 2 s', { burnDps: 12, burnTicks: 120 }),

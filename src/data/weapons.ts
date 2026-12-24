@@ -96,13 +96,13 @@ export const WEAPONS: readonly WeaponDef[] = [
     ],
   },
   {
-    id: 'gravity-charge', name: 'Gravity Charge', colour: 'green', role: 'control', range: 900,
-    job: 'Pulls a crowd together, then bursts',
+    id: 'gravity-charge', name: 'Gravity Staff', colour: 'green', role: 'control', range: 900,
+    job: 'Lifts a crowd, then slams it down',
     ranks: [
-      { text: 'Pulls a crowd together for 1.5 seconds', stats: { power: 1, cooldown: 198, count: 1, damage: 6, speed: 6, turn: 0.1, splash: 79, pull: 80 } },
-      { text: 'The pull also slows enemies', behaviour: 'drag', stats: { power: 1, cooldown: 186, count: 1, damage: 8, speed: 6, turn: 0.1, splash: 86, pull: 92, slow: 0.35, slowTicks: 60 } },
-      { text: 'A wider, stronger pull', stats: { power: 1, cooldown: 174, count: 1, damage: 11, speed: 7, turn: 0.12, splash: 101, pull: 108, slow: 0.4, slowTicks: 75 } },
-      { text: 'The blast repeats at half strength', behaviour: 'echo', stats: { power: 1, cooldown: 162, count: 1, damage: 14, speed: 7, turn: 0.12, splash: 108, pull: 120, slow: 0.45, slowTicks: 90, echo: 0.5 } },
+      { text: 'One field lifts and slams a crowd', stats: { power: 1, cooldown: 198, count: 1, damage: 6, speed: 6, turn: 0.1, splash: 79, pull: 80 } },
+      { text: 'Slows enemies after the slam', behaviour: 'drag', stats: { power: 1, cooldown: 186, count: 1, damage: 8, speed: 6, turn: 0.1, splash: 86, pull: 92, slow: 0.35, slowTicks: 60 } },
+      { text: 'A wider, stronger slam', stats: { power: 1, cooldown: 174, count: 1, damage: 11, speed: 7, turn: 0.12, splash: 101, pull: 108, slow: 0.4, slowTicks: 75 } },
+      { text: 'Slam again at half strength', behaviour: 'echo', stats: { power: 1, cooldown: 162, count: 1, damage: 14, speed: 7, turn: 0.12, splash: 108, pull: 120, slow: 0.45, slowTicks: 90, echo: 0.5 } },
     ],
   },
   {
@@ -142,6 +142,7 @@ export const COMBAT = {
   starRock: { count: 2, damage: 126, splash: 96, burnDps: 42, burnTicks: 140 },
   /** Fixed damage from a card or part is worth at least this many seconds of all weapons for each point. */
   flatSeconds: 0.025,
+  gravity: { ticks: 37, rest: 72, height: 24, gather: 0.25, heavyRadius: 24 },
   beamPeriod: 6, pullTicks: 90, echoTicks: 45, salvoDelay: 24,
   mineTicks: 60, mineRadius: 85, pullRadius: 110, jumpRange: 130, jumpShare: 0.5,
   freezeTicks: 45, slowTicks: 60, burnTicks: 90,

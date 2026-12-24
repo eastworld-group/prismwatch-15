@@ -3,7 +3,7 @@ import { COMBAT, SHAPES, TUNING } from '../../data';
 import type { Battle } from '../core/battle';
 import { crowd } from './crowd';
 import { damage, splash } from './damage';
-import { gripOn } from '../foes/fall';
+import { gripOn, tooHeavy } from '../foes/fall';
 import { jump } from './fusions';
 import { ignite } from './ground';
 import { launch } from './launch';
@@ -133,7 +133,7 @@ export function anotherRound(run: Battle, i: number, width: number): boolean {
   return true;
 }
 
-/** What a black hole does with its catch at the end. */
+/** The Vanishing Act sends survivors back to the top. */
 export function vanish(run: Battle, x: number, y: number, radius: number) {
   const p = power(run, 'legend-vanish');
   if (!p) return;
@@ -141,7 +141,7 @@ export function vanish(run: Battle, x: number, y: number, radius: number) {
   let moved = 0;
   for (let i = 0; i < e.count && moved < p.most!; i++) {
     const dx = e.x[i]! - x, dy = e.y[i]! - y, id = e.id[i]!;
-    if (e.hp[i]! <= 0 || e.y[i]! < p.y! * 4 || isBoss(run, i) || vanished.has(id) || dx * dx + dy * dy > radius * radius) continue;
+    if (e.hp[i]! <= 0 || e.y[i]! < p.y! * 4 || isBoss(run, i) || tooHeavy(run, i) || vanished.has(id) || dx * dx + dy * dy > radius * radius) continue;
     vanished.add(id);
     if (!moved) show(run, 'portal', x, y, radius, 30);
     moved++;

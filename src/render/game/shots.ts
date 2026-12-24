@@ -57,7 +57,7 @@ const LOOK = [
   { gap: 11, width: 8, tint: GREEN, hot: 0xd9ffe0, flame: 0.34 },
   { gap: 6, width: 4.5, tint: 0x9af5b4, hot: 0xeafff0, flame: 0.2 },
   { gap: 11, width: 13, tint: 0xff7a3c, hot: 0xffe2b0, flame: 0.62 },
-  { gap: 9, width: 10, tint: BLUE, hot: 0xbfe4ff, flame: 0.7 },
+  { gap: 9, width: 10, tint: 0x9c80ff, hot: 0x9affcc, flame: 0.7 },
   { gap: 5, width: 3.6, tint: 0x8dffae, hot: 0xd9ffe0, flame: 0.24 },
   { gap: 7, width: 9, tint: 0xff3a2a, hot: 0xff8a5a, flame: 0.5 },
   { gap: 9, width: 9, tint: AMBER, hot: 0xfff0c0, flame: 0.3 },
@@ -269,16 +269,12 @@ export class Shots {
         // It rolls the way it goes,.
         const across = width || this.roll, k = across / 96, side = vx < 0 ? -1 : 1;
         layers.shots.sprite(across >= 86 ? atlas.armouredRock : body, x, y, k, k, this.calm ? 0 : side * v.age * 7, WHITE, 1);
-      } else if (v.kind === CHARGE && v.own) {
-        // The main gun throws a black hole: a dark ball in a bright rim, with two rings that turn against each other.
-        const k = this.gravity / GRAVITY, beat = k * (this.calm ? 1 : 1 + 0.06 * Math.sin(v.age * 14));
-        layers.trails.sprite(atlas.glow, x, y, 1.5 * beat, 1.5 * beat, 0, 0x9a5cff, 0.9);
-        layers.shots.sprite(atlas.glow, x, y, 0.75 * k, 0.75 * k, 0, 0x0a0418, 1); layers.shots.sprite(atlas.glow, x, y, 0.6 * k, 0.6 * k, 0, 0x0a0418, 1);
-        layers.fx.sprite(atlas.ring, x, y, 0.36 * beat, 0.36 * beat, 0, 0xf0dcff, 0.95);
-        layers.fx.sprite(atlas.ring, x, y, 0.78 * k, 0.2 * k, this.calm ? 0 : v.age * 5, 0xc79bff, 0.9); layers.fx.sprite(atlas.ring, x, y, 0.72 * k, 0.16 * k, 1.2 - (this.calm ? 0 : v.age * 4), 0x8fd8ff, 0.8);
       } else if (v.kind === CHARGE) {
-        layers.trails.sprite(atlas.glow, x, y, 0.7 * WORLD * flick, 0.7 * WORLD * flick, 0, BLUE, 0.9);
-        layers.shots.sprite(body, x, y, WORLD * this.gravity / GRAVITY, WORLD * this.gravity / GRAVITY, v.age * 9, WHITE, 1);
+        const k = Math.min(1.6, this.gravity / GRAVITY);
+        layers.trails.sprite(atlas.glow, x, y, k, k, 0, 0xb18aff, 0.72);
+        layers.fx.sprite(atlas.glow, x, y, 0.48 * k, 0.48 * k, 0, GREEN, 1);
+        layers.fx.sprite(atlas.ring, x, y, 0.28 * k, 0.1 * k, -0.35, 0x91ffca, 0.96);
+        layers.fx.sprite(atlas.star, x, y, 0.66 * k, 0.66 * k, 0, WHITE, 0.95);
       } else {
         const back = body.h * 0.46 * WORLD, bx = x - Math.sin(v.turn) * back, by = y + Math.cos(v.turn) * back;
         layers.trails.sprite(atlas.glow, bx, by, look.flame * 0.62 * WORLD * flick, look.flame * WORLD * flick, v.turn, look.hot, 0.95);

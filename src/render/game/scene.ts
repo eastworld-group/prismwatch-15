@@ -497,6 +497,7 @@ export class BattleScene extends Phaser.Scene {
         effects.bounce(e.x, e.y, LIGHT[e.colour] ?? AMBER);
         break;
       case 'splash':
+        if (this.ground.atField(e.x, e.y)) { effects.slam(e.x, e.y, e.radius); break; }
         effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         if (e.radius > 90) this.jolt(0.12);
         break;

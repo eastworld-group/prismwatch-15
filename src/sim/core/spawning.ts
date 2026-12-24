@@ -155,6 +155,7 @@ export function spawnEnemy(run: Battle, kind: number, hp: number, x: number, poi
   e.slow[i] = e.cryoSlow[i] = 1;
   e.vx[i] = e.lockUntil[i] = 0;
   e.lit[i] = e.cryoUntil[i] = e.frozenUntil[i] = e.cyanUntil[i] = e.timer[i] = e.held[i] = e.sheltered[i] = e.link[i] = e.shaken[i] = e.wrap[i] = e.soaked[i] = e.drummed[i] = 0;
+  run.combat.burns.slamAt[i] = 0;
   e.landingX[i] = x;
   if (FALLS[kind]) {
     const left = Math.max(FOES.margin, x - FOES.slant);

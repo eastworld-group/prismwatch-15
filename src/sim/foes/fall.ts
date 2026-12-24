@@ -1,9 +1,14 @@
 import { TICKS_PER_SECOND } from '../../contracts';
-import { ELITE, ENEMIES, FALLS, FOES, TUNING } from '../../data';
+import { COMBAT, ELITE, ENEMIES, FALLS, FOES, TUNING } from '../../data';
 import { radiusOf } from '../combat/targeting';
 import type { Battle } from '../core/battle';
 
 const meteor = ENEMIES.findIndex(enemy => enemy.id === 'meteor');
+export function tooHeavy(run: Battle, i: number) {
+  const kind = run.state.enemies.kind[i]!;
+  return kind === meteor || ENEMIES[kind]!.radius >= COMBAT.gravity.heavyRadius;
+}
+
 const speedPerTick = ENEMIES.map(enemy => enemy.speed / TICKS_PER_SECOND);
 
 /** How well cold and pushes still hold this machine: 1 when new, 0 once it is used to them. A meteor is too heavy for most of it. */
@@ -84,6 +89,15 @@ export function advanceEnemies(run: Battle) {
   for (let i = 0; i < e.count; i++) {
     e.prevX[i] = e.x[i]!;
     e.prevY[i] = e.y[i]!;
+    const { slamAt, startY, rise, gather } = run.combat.burns;
+    if (slamAt[i]! > run.state.tick) {
+      const left = slamAt[i]! - run.state.tick;
+      const progress = 1 - (left - 1) / (COMBAT.gravity.ticks - 1);
+      e.y[i] = Math.min(e.y[i]!, startY[i]! - rise[i]! * progress * (2 - progress));
+      e.x[i]! += (gather[i]! - e.x[i]!) / left;
+      e.held[i]! += fallSpeed(run, i, true);
+      continue;
+    }
     if (e.slow[i]! < 1) e.held[i]! += fallSpeed(run, i, true) - fallSpeed(run, i);
     e.y[i]! += fallVelocity(run, i);
     e.x[i]! += e.vx[i]!;

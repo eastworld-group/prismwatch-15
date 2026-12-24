@@ -24,7 +24,7 @@ const entries = {
   },
   nix: {
     guns: [['home', 'Homesick', 'Returning blades hit twice as hard.'],
-      ['eat', 'Big Appetite', 'Each machine inside a black hole strengthens its burst.']],
+      ['eat', 'Big Appetite', 'Each machine in the field makes the slam stronger.']],
     helmet: ['spare', 'Hidden Edge', 'Golden Power Shots throw a spare blade.'],
     armour: ['trick', 'Illusion', 'Ignore one city hit each wave.'],
     glove: ['hat', 'Hat Trick', 'Every 40th kill gives extra energy.'],

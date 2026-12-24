@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
 import { GROUND_KINDS, PROJECTILE_KINDS, type CardEffect, type WeaponId } from '../../contracts';
-import { TRAITS, TUNING, WEAPONS, restingBoss, restingTrait } from '../../data';
+import { COMBAT, FOES, TRAITS, TUNING, WEAPONS, restingBoss, restingTrait } from '../../data';
 import { applyEffect } from '../build';
 import { addEnemy, arena } from '../core/fixtures';
 import { hash } from '../core/hash';
 import { step } from '../core/step';
 import { resolveDeaths } from './deaths';
 import { directHit } from './fusions';
-import { burn } from './ground';
+import { advanceEnemies } from '../foes/fall';
+import { moveFoes } from '../foes/enemies';
+import { burn, gravity } from './ground';
 import { expireSlows } from './statuses';
 import { flyProjectiles } from './projectiles';
 import { absorb, fireWeapons } from './weapons';
@@ -51,7 +53,7 @@ it('Arc Coil draws the first strike, each jump and the separate magenta chain', 
   expect(run.state.enemies.hp[3]).toBe(100);
 });
 
-it('Gravity Charge picks a crowd, draws it in for 90 ticks and only then bursts', () => {
+it('Gravity Staff picks a crowd, lifts it and deals damage only on landing', () => {
   const run = arena('gravity-charge');
   const { enemies: e, projectiles: p, ground } = run.state;
   for (const x of [20, 305, 230, 380]) addEnemy(run, x, 450);
@@ -63,16 +65,84 @@ it('Gravity Charge picks a crowd, draws it in for 90 ticks and only then bursts'
   p.y[0] = 450;
   flyProjectiles(run);
   expect(GROUND_KINDS[ground.kind[0]!]).toBe('pull');
-  for (let t = 0; t < 89; t++) {
+  for (let t = 0; t < COMBAT.gravity.ticks - 1; t++) {
     run.state.tick = t;
     burn(run);
+    advanceEnemies(run);
   }
-  expect(e.x[2]).toBeGreaterThan(260);
+  expect(e.x[2]).toBeGreaterThan(230);
+  expect(e.y[2]).toBe(450 - COMBAT.gravity.height);
   expect(e.hp[2]).toBe(100);
   run.state.tick++;
   burn(run);
+  expect(e.y[2]).toBe(450);
   expect(ground.count).toBe(0);
   expect([...e.hp.slice(0, 4)]).toEqual([100, 94, 94, 94]);
+});
+
+it.each([false, true])('slams and slows bosses (mini %s) and heavy machines without moving them', mini => {
+  const run = arena('gravity-charge', 2), { state: s } = run, e = s.enemies;
+  for (const kind of ['rivetmaw', 'hulk', 'meteor', 'carrier'] as const) addEnemy(run, 200, 400, 100, kind);
+  s.boss = { id: e.id[0]!, boss: 'rivetmaw', mini, second: false, stunned: 0, attack: null, ...restingBoss(), trait: restingTrait() };
+  run.grid.rebuild();
+  gravity(run, 0, 210, 400, 20, 2);
+  for (; s.tick < COMBAT.gravity.ticks; s.tick++) burn(run);
+  for (let i = 0; i < e.count; i++) {
+    expect(run.combat.burns.slamAt[i]).toBe(0);
+    expect(e.hp[i]).toBeLessThan(100);
+    expect(e.slow[i]).toBeGreaterThan(0);
+    expect(e.slow[i]).toBeLessThan(1);
+  }
+});
+
+it('blocks firing during lift, then allows movement and fire through overlapping fields until rested', () => {
+  const run = arena('gravity-charge'), s = run.state, e = s.enemies;
+  const y = FOES.bomberY + COMBAT.gravity.height + 1;
+  addEnemy(run, 200, y, 100, 'bomber');
+  e.slow[0] = 1;
+  e.timer[0] = run.rules.boltTicks - 1;
+  const slam = COMBAT.gravity.ticks - 1, ready = slam + COMBAT.gravity.rest;
+  for (; s.tick <= ready; s.tick++) {
+    run.grid.rebuild();
+    if ([0, slam - 1, ready - 1, ready].includes(s.tick)) gravity(run, 0, 200, y, 1, 1);
+    burn(run);
+    advanceEnemies(run);
+    moveFoes(run);
+    if (s.tick < slam) expect(run.bolts).toBe(0);
+    if (s.tick === slam) expect(run.bolts).toBe(1);
+    if (s.tick >= slam && s.tick < ready) expect(e.y[0]).toBeCloseTo(y);
+  }
+  expect(e.y[0]).toBeLessThan(y);
+});
+
+it('keeps the top edge and original height, then echoes at half strength', () => {
+  const run = arena('gravity-charge', 4), s = run.state, e = s.enemies;
+  addEnemy(run, 20, 20);
+  run.grid.rebuild();
+  gravity(run, 0, 0, 65, 20, 4);
+  for (; s.tick < COMBAT.gravity.ticks; s.tick++) {
+    burn(run);
+    if (s.tick < COMBAT.gravity.ticks - 1) advanceEnemies(run);
+    expect(e.x[0]).toBeGreaterThanOrEqual(13);
+    expect(e.y[0]).toBeGreaterThanOrEqual(13);
+    expect(e.y[0]).toBeLessThanOrEqual(20);
+  }
+  expect(e.y[0]).toBe(20);
+  expect(e.hp[0]).toBe(80);
+  s.tick += COMBAT.echoTicks - 1;
+  burn(run);
+  expect(e.hp[0]).toBe(70);
+});
+
+it('repeats the same seeded Gravity Staff battle', () => {
+  function play() {
+    const run = arena('gravity-charge', 4);
+    for (const x of [215, 245, 270, 290]) addEnemy(run, x, 450, 500);
+    for (let t = 0; t < 360; t++) step(run);
+    expect(run.state.enemies.hp[2]).toBeLessThan(500);
+    return hash(run);
+  }
+  expect(play()).toBe(play());
 });
 
 it('Shield Pylon caps charge, absorbs only what it has and bursts once within 220 units', () => {

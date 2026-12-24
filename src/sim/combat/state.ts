@@ -21,6 +21,7 @@ export function statsOf(run: Battle, slot: number, rank?: number) {
 export function createCombat(quirks = false) {
   const n = TUNING.maxEnemies, m = TUNING.maxProjectiles;
   const burns = {
+    slamAt: new Uint32Array(n), startY: new Float64Array(n), rise: new Float64Array(n), gather: new Float64Array(n),
     burningId: new Uint32Array(n), burnUntil: new Uint32Array(n), burnSource: new Uint16Array(n),
     burnDps: new Float64Array(n), thawSource: new Uint16Array(n),
   };

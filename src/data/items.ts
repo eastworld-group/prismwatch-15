@@ -125,7 +125,7 @@ const FIRE = steps([[1, 70], [1, 150], [1, 230], [1, 330], [2, 330], [2, 400], [
   ([n, far]) => gun('scorch-jet', {}, { far, beams: n - 1 }));
 const BLADE = steps([[1, 0.8], [1, 1.1], [2, 1], [2, 1.2], [3, 1.2], [4, 1.2], [5, 1.35], [6, 1.4], [7, 1.5]] as PerTier<Pair>, ([n, w]) => `${many(n, 'blade')}, ${Math.round(46 * w)} wide`,
   ([n, w]) => gun('buzz-blade', { width: w }, { count: n - 1 }));
-const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${many(n, 'black hole')}, ${Math.round(79 * w)} wide`,
+const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${many(n, 'gravity field')}, ${Math.round(79 * w)} wide`,
   ([n, w]) => gun('gravity-charge', { cooldown: 0.5, pull: w, splash: w }, { count: n - 1 }));
 const PRISM = steps([2, 3, 4, 5, 6, 7, 9, 10, 12], n => `${n} beams`, n => gun('lance-laser', { dps: 0.55 }, { beams: n - 1 }));
 const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${many(n, 'cold beam')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
@@ -163,12 +163,12 @@ export const SET_DEFS: readonly SetDef[] = ([
     { name: 'Laser', gun: 'Lance Laser', text: 'One beam that heats up and goes through machines', steps: LASER, shape: 1 },
     { name: 'Fire', gun: 'Flame Jet', text: 'A flamethrower that reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
     { name: 'Comet', gun: 'Comet', text: 'A piercing beam, and a flamethrower beside it', steps: COMET, shape: 2 }] },
-  { id: 'nix', name: 'Nix', text: 'One more card to choose from, and black holes', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
+  { id: 'nix', name: 'Nix', text: 'One more card to choose from, and gravity fields', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
     { pieces: 2, text: 'Finishes machines below 10% health', effect: hook('execute', { share: 0.1 }) },
     { pieces: 4, text: '2 more cards at the start and +25% to all damage', effect: flat('start-picks', 2), share: SHARE }], builds: [
     { name: 'Blade', gun: 'Blade Thrower', text: 'Blades that fly out and come back, more of them with every tier', steps: BLADE, shape: 1 },
-    { name: 'Gravity', gun: 'Void Caster', text: 'Black holes that swallow crowds', swap: true, steps: GRAVITY, shape: 2 },
-    { name: 'Doomcaller', gun: 'Doomcaller', text: 'Many blades, and black holes that pull the crowd into them', steps: DOOMCALLER, shape: 2 }] },
+    { name: 'Staff', gun: 'Gravity Staff', text: 'Lifts a crowd into the air, then slams it down', swap: true, steps: GRAVITY, shape: 2 },
+    { name: 'Doomcaller', gun: 'Doomcaller', text: 'Blades cut through crowds as gravity lifts and slams them', steps: DOOMCALLER, shape: 2 }] },
   { id: 'hive', name: 'Hive', text: 'A cloud of missiles, and lightning', shot: 'rocket', weapons: ['seeker-missiles', 'arc-coil', 'gravity-charge', 'siege-rocket'], pack: 'arc-coil', bonuses: [
     { pieces: 2, text: 'A drone flies along and fires missiles', effect: hook('escort', { every: 60, count: 1, seconds: 0.35 }) },
     { pieces: 4, text: '2 more drones and +25% to all damage', effect: hook('escort', { every: 60, count: 2, seconds: 0.35 }), share: SHARE }], builds: [
@@ -205,7 +205,7 @@ export const setsAt = (stage: StageId): readonly SetId[] => stage < SPACE ? firs
 export const EVEN: Readonly<Record<SetId, readonly [PerTier<number>, PerTier<number>, PerTier<number>]>> = {
   rook: [[1.33, 1.95, 1.76, 1.86, 1.47, 0.96, 2.12, 2.46, 2.9], [0.83, 1.23, 1.18, 1.84, 1.81, 2.27, 4.19, 4.35, 4.82], [1, 1, 1, 1.49, 1.45, 1.44, 3.03, 3.77, 4.23]],
   juno: [[0.97, 1.2, 1.1, 1.4, 1.39, 1.11, 1.57, 1.8, 2.08], [0.47, 0.52, 0.59, 0.4, 0.52, 0.64, 1.05, 1.46, 1.7], [1, 1, 1, 0.84, 0.76, 0.55, 0.79, 1.13, 1.52]],
-  nix: [[3.23, 4.44, 2.2, 2.6, 2.36, 2.55, 4.05, 4.93, 5.99], [5.96, 2.62, 2.3, 5.94, 5.91, 9.28, 13.6, 12.2, 10.4], [1, 1, 1, 1.43, 1.75, 2.33, 4.09, 4.15, 4.21]],
+  nix: [[3.23, 4.44, 2.2, 2.6, 2.36, 2.55, 4.05, 4.93, 5.99], [5.96, 4.41, 2.72, 7.5, 5.91, 9.28, 13.6, 12.2, 10.4], [1, 1, 1, 1.43, 1.75, 2.33, 4.09, 4.15, 4.21]],
   hive: [[0.84, 1.3, 1.45, 1.81, 1.99, 2.56, 5.54, 7.1, 8.67], [0.44, 0.47, 0.69, 1.23, 0.85, 1.44, 2.68, 2.87, 3.09], [1, 1, 1, 1.51, 1.54, 1.93, 2.73, 3.02, 3.28]],
   isla: [[1.28, 1.57, 1.1, 1.32, 1.43, 1.75, 2.4, 2.63, 2.82], [0.58, 0.33, 0.38, 0.69, 0.75, 0.88, 1.74, 1.8, 2.04], [1, 1, 1, 0.77, 0.83, 0.94, 1.15, 1.28, 1.41]],
   bram: [[1.59, 0.7, 0.7, 0.85, 1.26, 1.29, 5.56, 7.48, 9.78], [1.72, 0.46, 0.4, 0.6, 0.84, 1.74, 9.24, 13.2, 20], [1, 1, 1, 0.99, 1.7, 2.39, 4.73, 4.94, 5.33]],
@@ -261,7 +261,7 @@ const GUN_FOCUS: Readonly<Record<SetId, readonly [Focus, Focus]>> = {
     focus('Burn', [0.05, 0.08, 0.12, 0.16, 0.2, 0.26, 0.34, 0.43, 0.54], n => `Burning machines take ${share(n)} more damage`, n => hook('kindling', { bonus: n }))],
   nix: [
     focus('Speed', [0.04, 0.08, 0.12, 0.16, 0.21, 0.27, 0.35, 0.44, 0.55], n => `Weapons fire ${share(n)} faster`, n => stat('fire-rate', n)),
-    focus('Pull', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Black holes are ${share(n - 1)} wider`, n => gun('gravity-charge', { splash: n, pull: n }))],
+    focus('Lift', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Gravity fields are ${share(n - 1)} wider`, n => gun('gravity-charge', { splash: n, pull: n }))],
   hive: [
     focus('Power Shot', [0.1, 0.2, 0.35, 0.5, 0.75, 1.1, 1.6, 2.2, 3], n => `Power Shots hit ${share(n)} harder`, n => stat('power-damage', n)),
     focus('Chain', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Lightning jumps ${share(n - 1)} farther`, n => gun('arc-coil', { jumpRange: n }))],
@@ -388,7 +388,7 @@ const NAMES: Readonly<Record<SetId, { readonly guns: readonly [Names, Names, Nam
   juno: { guns: [['Lamp Laser', 'Lance Laser', 'Sun Lance'], ['Blow Torch', 'Flame Jet', 'Inferno Jet'], ['Comet', 'Comet', 'Great Comet']],
     pack: ['Petrol Can', 'Juno Pack', 'Racing Engine'], armour: ['Tyre Vest', 'Bumper', 'Golden Bumper'], core: ['Lawnmower Motor', 'Turbo', 'Twin Turbo'],
     helmet: ['Dust Goggles', 'Racing Goggles', 'Grand Prix Goggles'], glove: ['Oily Glove', 'Pit Glove', 'Champion’s Glove'] },
-  nix: { guns: [['Tin Lid Thrower', 'Blade Thrower', 'Star Blade Thrower'], ['Vacuum Caster', 'Void Caster', 'Abyss Caster'], ['Doomcaller', 'Doomcaller', 'Great Doomcaller']],
+  nix: { guns: [['Tin Lid Thrower', 'Blade Thrower', 'Star Blade Thrower'], ['Brass Staff', 'Gravity Staff', 'Star Staff'], ['Doomcaller', 'Doomcaller', 'Great Doomcaller']],
     pack: ['Swag Bag', 'Nix Pack', 'Magic Trunk'], armour: ['Patched Cloak', 'Shadow Cloak', 'Midnight Cloak'], core: ['Clockwork Heart', 'Stolen Heart', 'Diamond Heart'],
     helmet: ['Sack Hood', 'Hood', 'Phantom Hood'], glove: ['Garden Claws', 'Claws', 'Panther Claws'] },
   hive: { guns: [['Firework Box', 'Swarm Launcher', 'Royal Swarm'], ['Spark Coil', 'Lightning Coil', 'Thunder Coil'], ['Stormcaller', 'Stormcaller', 'Great Stormcaller']],

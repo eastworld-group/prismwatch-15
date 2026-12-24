@@ -16,6 +16,7 @@ import { BOSS, restingBoss, restingTrait } from '../../data/bosses';
 import { ENEMIES } from '../../data/enemies';
 import { powersOf, SET_DEFS, TIER_NAMES } from '../../data/items';
 import { ROADS } from '../../data/roads';
+import { COMBAT } from '../../data/weapons';
 import { TUNING } from '../../data/tuning';
 import { TURRET, TURRETS } from '../../data/turrets';
 import { createFakeSim } from '../../dev/fakeSim';
@@ -136,6 +137,7 @@ function fly(): void {
   for (let i = 0; i < G.count; i++) if (G.remaining[i]! > 0 && G.remaining[i]! < 5000) G.remaining[i]!--;
 }
 const hurtAt = (i: number, amount: number, colour: 'red' | 'green' | 'blue') => emit({ tick: state.tick, kind: 'hit', target: E.id[i]!, x: E.x[i]!, y: E.y[i]!, amount, colour, focused: false, armoured: false });
+const floating = new Map<number, number>();
 function weapon(t: number): void {
   const w = state.weapons[0]!, tick = state.tick;
   w.rank = num('rank', 3);
@@ -152,10 +154,26 @@ function weapon(t: number): void {
     const cycle = t % 170;
     if (cycle === 4) { emit({ tick, kind: 'fire', slot: 0, weapon: WEAPON, target: 1 }); const i = put(P, shotOf('charge'), gun.x, gun.y); P.vx[i] = -1.6; P.vy[i] = -9; }
     fly();
-    if (cycle === 56) { P.count = 0; patch('pull', 232, 318, 110, 90); }
-    if (cycle === 146) { G.count = 0; emit({ tick, kind: 'splash', x: 232, y: 318, radius: 120, colour: 'blue' }); for (let i = 0; i < E.count; i++) if (Math.hypot(E.x[i]! - 232, E.y[i]! - 318) < 120) hurtAt(i, 30, 'blue'); }
-    march(cycle < 56 ? 0.3 : 0, 60, 640);
-    if (cycle > 56 && cycle < 146) for (let i = 0; i < E.count; i++) { const dx = 232 - E.x[i]!, dy = 318 - E.y[i]!, d = Math.hypot(dx, dy); if (d < 190 && d > 20) { E.x[i]! += (dx / d) * 1.4; E.y[i]! += (dy / d) * 1.4; } }
+    const age = cycle - 56, duration = COMBAT.gravity.ticks - 1;
+    march(age < 0 || age > duration ? 0.3 : 0, 60, 640);
+    if (!age) {
+      P.count = 0;
+      patch('pull', 232, 318, 110, COMBAT.gravity.ticks);
+      for (let i = 0; i < E.count; i++) {
+        const def = ENEMIES[E.kind[i]!]!;
+        if (def.id !== 'meteor' && def.radius < COMBAT.gravity.heavyRadius && Math.hypot(E.x[i]! - 232, E.y[i]! - 318) <= 110) floating.set(i, E.y[i]!);
+      }
+    }
+    if (age >= 0 && age < duration) {
+      const f = (age + 1) / duration;
+      for (const [i, y] of floating) E.y[i] = y - COMBAT.gravity.height * f * (2 - f);
+    } else if (age === duration) {
+      G.count = 0;
+      for (const [i, y] of floating) E.y[i] = y;
+      floating.clear();
+      emit({ tick, kind: 'splash', x: 232, y: 318, radius: 110, colour: 'green' });
+      for (let i = 0; i < E.count; i++) if (Math.hypot(E.x[i]! - 232, E.y[i]! - 318) <= 110) hurtAt(i, 30, 'green');
+    }
   } else if (WEAPON === 'shield-pylon') {
     march(0.8, 500, 846);
     const max = 100, hp = Math.max(0, max - Math.floor((t % 260) / 20) * (num('drain', 9)));
