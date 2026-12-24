@@ -41,6 +41,9 @@ def find(base, names, folder=''):
 def heroes(base, old, folder=None):
     marks = base / 'hero/aim-muzzles.json' if base else None
     muzzles = json.loads(marks.read_text()) if marks and marks.is_file() else {}
+    # The cosmic costumes of the Mythic looks. They take the place of the first ones in all four pictures.
+    new_marks = base / 'hero/mythic2/marks.json' if base else None
+    cosmic = json.loads(new_marks.read_text()) if new_marks and new_marks.is_file() else {}
     if folder is None and base:
         folder = base / 'hero/parts'
     available = parts.read(folder) if folder else None
@@ -76,6 +79,21 @@ def heroes(base, old, folder=None):
                 if pose.stem.endswith('-wind'):
                     opts['wind'] = True
             painted[tag] = pose, opts
+
+        outfit = look.removeprefix('mythic-')
+        if look.startswith('mythic-') and f'mythic2/{outfit}.png' in cosmic:
+            for tag, suffix in (('', ''), ('!', '-shot'), ('^', '-aim'), ('^!', '-aim-shot')):
+                key = f'mythic2/{outfit}{suffix}.png'
+                pose = find(base, f'hero/{key}')
+                if not pose or key not in cosmic:
+                    continue
+                m = cosmic[key]
+                opts = dict(row, kind='rusty', tall=table.HERO, painted=True, feet=m['feet'], body=m['body'], lens=m['lens'], muzzle=[m['x'], m['y']])
+                if tag:
+                    opts['optional'] = True
+                if tag == '^' and outfit in ('nix', 'bram'):
+                    opts['wind'] = True
+                painted[tag] = pose, opts
 
         # A painting wins for the entire look, including paintings available only in the old sheets.
         name = f'rusty/{look}'

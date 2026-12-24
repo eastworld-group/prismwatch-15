@@ -1,6 +1,6 @@
 import { awakeEffect, oddSocks, trait } from '../data/quirks';
 import { SLOTS, type CardEffect, type ItemTier, type Outfit, type RunConfig, type Save, type SlotDef, type StageId, type WeaponId } from '../contracts';
-import { carried, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, powersOf } from '../data';
+import { carried, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, WONDER_TIER, powersOf } from '../data';
 import { tierBuff } from '../data/mythic';
 import { starsOf } from './mythic';
 import { awake, openTier } from './awake';
@@ -28,7 +28,8 @@ export function outfit(save: Save): Outfit {
   });
   const gun = heldGun(s), [robot, build] = gun ? gunParts(gun) : [null, null];
   const weapons = carried(items.gun && { ...items.gun, build: build! }, items.pack?.set ?? null);
-  return { form: s.form, robot, build, items, weapons, partner: s.partner && { set: s.partner, rank: s.heroes[s.partner]! } };
+  const held = tierOf(save.worn.gun), costume = held >= WONDER_TIER && held > most ? { costume: held as ItemTier } : {};
+  return { form: s.form, robot, build, items, ...costume, weapons, partner: s.partner && { set: s.partner, rank: s.heroes[s.partner]! } };
 }
 
 export function arsenal({ items, weapons, partner, robot: own, build }: Outfit) {

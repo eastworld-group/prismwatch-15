@@ -30,6 +30,8 @@ export interface Outfit {
   /** Which weapon of the set he holds, 2 for the special one. Null without one. His body shows it from form 5 on. */
   readonly build: GunBuild | null;
   readonly items: Readonly<Record<ItemSlot, { readonly set: SetId; readonly tier: ItemTier } | null>>;
+  /** The tier of the weapon in his hands when it is Legendary or Mythic and still sleeps. He wears its costume already; its strength wakes later. */
+  readonly costume?: ItemTier;
   /** What he carries besides his main gun: the weapon in the backpack and the third. Null is an empty place. */
   readonly weapons: readonly (WeaponId | null)[];
   readonly partner: { readonly set: SetId; readonly rank: HeroRank } | null;

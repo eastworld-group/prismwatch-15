@@ -7,6 +7,7 @@ export interface Wears {
   readonly robot: string | null;
   readonly build: number | null;
   readonly items: { readonly gun: { readonly tier: number } | null };
+  readonly costume?: number;
 }
 
 type Arsenal = Readonly<Record<string, Readonly<Record<number, string>>>>;
@@ -25,8 +26,8 @@ for (const [name, width] of Object.entries(legacy.grip)) {
 const FINE = 4, GRAND = 7, MYTHIC = 9;
 
 /** The pictures that fit, best first. He always holds the weapon he wears: plain, fine or grand. Only bare hands get the popgun suit. */
-export function wishes({ robot, build, items }: Wears): string[] {
-  const tier = items.gun?.tier ?? 0;
+export function wishes({ robot, build, items, costume }: Wears): string[] {
+  const tier = costume ?? items.gun?.tier ?? 0;
   if (!robot || !tier) return ['d'];
   const later = build ? WEAPONS[robot]?.[build] : undefined, fine = later ? `${robot}-${later}` : robot;
   // Special weapons begin with the fine look. Below it they work like the first weapon, and so he holds that one.
@@ -36,7 +37,7 @@ export function wishes({ robot, build, items }: Wears): string[] {
 }
 
 /** A Mythic weapon without a picture of its own shimmers like opal. */
-export const opalOf = ({ items }: Wears, look: string | null): boolean => (items.gun?.tier ?? 0) >= MYTHIC && !!look && !look.startsWith('rusty/mythic-');
+export const opalOf = ({ items, costume }: Wears, look: string | null): boolean => (costume ?? items.gun?.tier ?? 0) >= MYTHIC && !!look && !look.startsWith('rusty/mythic-');
 
 export const throwsIt = (look: string): boolean => SPRITES[look]?.throws ?? oldThrows.has(look);
 export const strikes = (look: string): boolean => SPRITES[look]?.strikes ?? oldStrikes.has(look);

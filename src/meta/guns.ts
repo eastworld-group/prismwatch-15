@@ -1,7 +1,7 @@
 import { ITEM_TIERS, SETS, type Form, type FormInfo, type GunBuild, type GunId, type GunInfo, type ItemKey, type ItemTier, type Save, type SetId, type SpecialInfo } from '../contracts';
 import { copies } from './mythic';
 import { openTier } from './awake';
-import { FORMS, GUN_STAGES, gunId, gunParts, ITEMS, itemKey, keepsBoth, nameAt, SET_DEFS, SPECIAL_FROM } from '../data';
+import { COSMIC, FORMS, GUN_STAGES, gunId, gunParts, ITEMS, itemKey, keepsBoth, nameAt, SET_DEFS, SPECIAL_FROM } from '../data';
 
 const setDef = (id: SetId) => SET_DEFS.find(d => d.id === id)!;
 export const buildDef = (gun: GunId) => { const [set, build] = gunParts(gun); return setDef(set).builds[build]; };
@@ -54,5 +54,6 @@ export function formInfo(s: Save): FormInfo {
 /** What Rusty is called: how far he has grown, and how he fights. */
 export function named(s: Pick<Save, 'worn' | 'form'>, form: Form = s.form): string {
   const gun = heldGun(s), [rank] = FORMS[form - 1]!.name.split(' ');
+  if (gun && s.worn.gun!.endsWith(`:${ITEM_TIERS.length}`)) return `${COSMIC[gunParts(gun)[0]]} Rusty`;
   return gun ? `${rank} ${buildDef(gun).name} Rusty` : FORMS[form - 1]!.name;
 }

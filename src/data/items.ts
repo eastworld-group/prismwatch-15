@@ -241,6 +241,8 @@ export const FORMS: readonly FormDef[] = [
   { name: 'Midnight Rusty', needs: 8, text: '+30% to all damage and +100 city health', effect: flat('base-hp', 100), share: 0.3 },
   { name: 'Radiant Rusty', needs: 9, text: '+40% to all damage, and all weapons fire 20% faster', effect: stat('fire-rate', 0.2), share: 0.4 },
 ];
+/** With a Mythic weapon he wears the costume of its set, and its name. */
+export const COSMIC: Readonly<Record<SetId, string>> = { rook: 'Thousand Suns', juno: 'Supernova', nix: 'Black Hole', hive: 'Storm King', isla: 'Frozen Aurora', bram: 'Meteor Forge', cosmo: 'Galaxy Ruler' };
 /** Two sets share each main gun. The first takes the first way at every trait, the second the other, so they never play alike. */
 const SECOND: ReadonlySet<SetId> = new Set(['hive', 'isla', 'bram', 'cosmo']);
 
