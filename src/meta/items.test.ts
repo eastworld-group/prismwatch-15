@@ -119,7 +119,7 @@ describe('Legendary and Mythic', () => {
     expect(apply(s, { kind: 'merge', item: 'juno-core:8' })!.bag['juno-core:9']).toBe(1);
     expect(mergeOf({ ...s, stagesWon: upTo(TIER_OPENS[7] - 1) }, 'rook-core:7')!.opensAt).toBe(TIER_OPENS[7]);
     expect(apply({ ...s, stagesWon: upTo(TIER_OPENS[7] - 1) }, { kind: 'merge', item: 'rook-core:7' })).toBeNull();
-    expect(mergeOf({ ...s, bag: { 'rook-core:9': 3 } }, 'rook-core:9')).toBeNull();
+    expect(mergeOf({ ...s, bag: { 'rook-core:9': 3 } }, 'rook-core:9')).toMatchObject({ resultStars: 1, have: 2, need: 2 });
   });
   it('sleep at the highest open tier, but the power works at once', () => {
     const won = upTo(12), at = (tier: ItemTier) => ({ ...armed('juno-0', tier), stagesWon: won }), open = openTier(at(1));
@@ -225,7 +225,7 @@ describe('merging by hand', () => {
     expect(mergeOf(out, b)).toMatchObject({ uses: [c], have: 2 });
     const small = bag({ [a]: 1, [b]: 1, [c]: 1 }, { helmet: c });
     expect(apply(small, { kind: 'merge', item: a })).toMatchObject({ bag: { 'juno-helmet:3': 1 }, worn: { helmet: 'juno-helmet:3' } });
-    expect(mergeOf(bag({ 'nix-helmet:9': 5 }), 'nix-helmet:9')).toBeNull();
+    expect(mergeOf(bag({ 'nix-helmet:9': 5 }), 'nix-helmet:9')).toMatchObject({ resultStars: 1, have: 4, need: 2 });
     expect(mergeOf(s, 'rook-core:1')).toBeNull();
   });
 

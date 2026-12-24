@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_TIERS, SETS, SLOTS, type CardEffect, type CardId, type MetaAction, type RunResult, type Save } from '../contracts';
 import { LESSON, lessonOf, ECONOMY, PLANS_FROM, SCAR, LOOT, slotCost, STAGES, starPay, STAR_FAMILY, STAR_GOALS, MILESTONES, ORDERS, SLOT_MAX, SPECIAL_FROM, SLOT_DEFS, turretCost, TURRET_MAX, TURRETS } from '../data';
+import { ENDLESS_PAY } from '../data/tour';
 import { Rng } from '../sim/rng';
 import { power } from './config';
 import { openCrate } from './rewards';
@@ -155,7 +156,7 @@ describe('a career', () => {
     expect(repeat.save.ordersDone).toBe(3);
     expect(repeat.rewards.crates).toEqual([{ crate: 'salvage', why: 'Missions' }]);
     const endless = finishRun(newSave(), result(s, 19, { config: { ...win.config, endless: true } }));
-    expect(endless.rewards.crates).toEqual([]);
+    expect(endless.rewards.crates).toEqual([{ crate: 'salvage', why: 'Endless wave 15' }]);
     expect(endless.save.bestEndless).toBe(20);
     expect(endless.save.bestWave).toEqual({});
     expect(endless.save.achievements).toContain('endless-20');
@@ -194,7 +195,7 @@ describe('a career', () => {
     expect(runConfig(s, { ...options, endless: true }).ascension).toBe(0);
     // Endless starts where the player is, whatever stage was picked before.
     expect(runConfig({ ...s, stagesWon: [1, 2, 3] }, { ...options, stage: 1, endless: true }).stage).toBe(3);
-    const out = finishRun(s, result(s, 15, { config, won: true }));
+    const out = finishRun({ ...s, tourWins: all.filter(n => n % 5 === 0 && n < 50) }, result(s, 15, { config, won: true }));
     expect(out.save.achievements).toContain('ascension-1');
     expect(act(out.save, { kind: 'ascension', level: 2 }).ascension).toBe(2);
   });
@@ -526,8 +527,8 @@ it('pays a chest even on a short first run, then offers the first weapon before 
 it('hunts the stage set on half the drops, always from the boss, and never in Endless', () => {
   const s = act(rich({ stagesWon: [1, 26] }), { kind: 'first-gun', gun: 'nix-0' });
   const win = result(s, 15, { won: true, elites: 12 });
-  const loose = Math.floor(15 / LOOT.wavesPerPiece) + LOOT.fromElites;
   const sample = (endless: boolean) => {
+    const loose = Math.floor(15 / LOOT.wavesPerPiece / (endless ? ENDLESS_PAY.pieceInterval : 1)) + LOOT.fromElites;
     const counts = { all: 0, total: 0, rook: 0, juno: 0, d: 0 };
     for (let seed = 0; seed < 450; seed++) {
       const { rewards, save } = finishRun(s, { ...win, won: !endless, config: { ...win.config, seed, endless } });

@@ -1,5 +1,6 @@
 import { FAMILY_IDS, SETS, SLOTS, type ItemKey, type MetaAction, type Save } from '../contracts';
 import { ASCENSION, chestLevel, CRATES, FIRST_GUNS, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
+import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
 import { hasFeature, slotPrice, patrol, spent, type Draft } from './progression';
@@ -51,7 +52,7 @@ export function apply(save: Save, action: MetaAction): Save | null {
       break;
     }
     case 'wear-best': wearBest(s); break;
-    case 'merge': if (!action.item || !mergeOne(s, action.item)) return null; break;
+    case 'merge': if (!action.item || !mergeOne(s, action.item, action.stars)) return null; break;
     case 'merge-all': if (!mergeAll(s)) return null; break;
     case 'buy-crate': {
       const { crate } = action;
@@ -75,11 +76,12 @@ export function apply(save: Save, action: MetaAction): Save | null {
       break;
     }
     case 'sell': {
-      const { item, count } = action, have = s.bag[item] ?? 0;
-      const worn = have > 0 && s.worn[pieces.get(item)!.slot] === item;
-      if (!Number.isSafeInteger(count) || count < 1 || count > have - Number(worn)) return null;
+      const { item, count, stars = 0 } = action, have = s.bag[item] ?? 0;
+      const worn = have > 0 && s.worn[pieces.get(item)!.slot] === item && stars === starsOf(s, item);
+      if (!Number.isSafeInteger(count) || count < 1 || count > copies(s, item, stars) - Number(worn)) return null;
       // He never sells his very last weapon.
       if (pieces.get(item)!.slot === 'gun' && count === have && Object.keys(s.bag).filter(key => pieces.get(key as ItemKey)!.slot === 'gun').length === 1) return null;
+      changeStars(s, item, stars, -count);
       const rest = { ...s.bag }; delete rest[item];
       s.bag = have === count ? rest : { ...rest, [item]: have - count };
       s.coins += count * SELL[pieces.get(item)!.tier - 1]!;

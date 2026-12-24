@@ -1,6 +1,8 @@
 import { awakeEffect, oddSocks, trait } from '../data/quirks';
 import { SLOTS, type CardEffect, type ItemTier, type Outfit, type RunConfig, type Save, type SlotDef, type StageId, type WeaponId } from '../contracts';
 import { carried, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, powersOf } from '../data';
+import { tierBuff } from '../data/mythic';
+import { starsOf } from './mythic';
 import { awake, openTier } from './awake';
 import { heldGun } from './guns';
 import { pieces, ranks, setOf, tierOf } from './items';
@@ -63,8 +65,8 @@ function primary(effect: CardEffect): number {
   return 0;
 }
 
-export function bonus(def: SlotDef, level: number, tier: number) {
-  const value = primary(def.perLevel) * (level - 1) + (tier ? primary(def.perTier[tier - 1]!) : 0);
+export function bonus(def: SlotDef, level: number, tier: number, stars = 0) {
+  const value = primary(def.perLevel) * (level - 1) + (tier ? primary(tierBuff(def, tier, stars)) : 0);
   return def.step.endsWith('%') ? `+${Math.round(value * 100)}%` : `+${value}`;
 }
 
@@ -101,7 +103,7 @@ function build(save: Save, lesson = 0, rating = false) {
     const { tier: made, ...item } = pieces.get(key)!, tier = Math.min(made, most), { focus, perks } = fitted(item, pack ?? null);
     const active = item.quirk && awakeEffect(item.quirk, tier);
     if (active && !rating) effects.push(active);
-    effects.push(def.perTier[tier - 1]!);
+    effects.push(tierBuff(def, tier, starsOf(s, key)));
     if (rating) abilities += tier; else effects.push(focus.effect[tier - 1]!);
     for (const perk of perks) {
       if (perk.tier > tier) break;
@@ -131,7 +133,7 @@ export function runConfig(s: Save, options: Pick<RunConfig, 'seed' | 'stage' | '
   const lesson = options.endless || s.ascension ? 0 : lessonOf(s.losses[options.stage]);
   const start = s.colour ? STARTERS[s.colour].filter((_, i) => s.stagesWon.includes(STARTER_STAGES[i]!)) : [];
   const stage = options.endless ? Math.max(1, ...s.stagesWon) as StageId : options.stage;
-  return { ...options, stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...build(s, lesson).config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, ...(options.endless && { smoothEndless: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...build(s, lesson).config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {

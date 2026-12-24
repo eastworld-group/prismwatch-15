@@ -1,5 +1,7 @@
 import { DEFAULT_SETTINGS, FAMILY_IDS, SAVE_VERSION, SETS, SLOTS, SPEEDS, TRACKS, type Form, type GunId, type HeroRank, type ItemKey, type ItemSlot, type ItemTier, type Save, type SetId, type Settings } from '../contracts';
 import { ACHIEVEMENTS, ASCENSION, CRATES, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
+import { cleanStars } from './mythic';
+import { TOUR } from '../data/tour';
 import { arsenal, outfit } from './config';
 import { isSpecial, ownSet, RACK } from './guns';
 import { fillOrders, orderById } from './counts';
@@ -47,6 +49,7 @@ function inventory(v: Fields, s: Draft) {
     if (count) bag[key] = count;
   }
   s.bag = bag;
+  cleanStars(s, fields(v.mythicStars));
   const owned = (Object.keys(bag) as ItemKey[]).filter(key => pieces.get(key)!.slot === 'gun').sort((a, b) => tierOf(b) - tierOf(a));
   s.guns = [...new Set([...array(v.guns).filter((gun): gun is GunId => RACK.includes(gun as GunId)), ...owned.map(key => kindOf(key) as GunId)])];
   s.levels = bySlot(slot => whole(fields(v.levels)[slot], SLOT_MAX, 1));
@@ -235,6 +238,11 @@ export function clean(v: unknown): Save | null {
   // It opened after stage 30 while that was the last one. A save without the mark is from that time.
   s.ascensionKept = typeof v.ascensionKept === 'boolean' ? v.ascensionKept : s.stagesWon.includes(30);
   if (hasFeature(s, 'ascension')) {
+    if (s.ascensionBest < ASCENSION.length) {
+      const wins = TOUR.filter(id => s.stagesWon.includes(id) && array(v.tourWins).includes(id));
+      // A complete tour is settled in the same write as its last win.
+      if (wins.length) s.tourWins = wins.slice(0, TOUR.length - 1);
+    }
     s.ascension = whole(v.ascension, Math.min(ASCENSION.length, s.ascensionBest + 1));
   }
   s.paid = array(v.paid).filter((n): n is number => Number.isSafeInteger(n)).slice(0, PAID);

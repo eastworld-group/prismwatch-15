@@ -1,5 +1,7 @@
 import type { FamilyId, Rewards, StageDef, StageId } from '../../contracts';
-import { CARDS, CHAPTERS, FAMILIES, huntOf, lessonOf, STAR_GOALS, starPay, STARTERS, STARTER_STAGES } from '../../data';
+import { TOUR, nextChest } from '../../data/tour';
+import { beaten, nextWorld } from '../../meta/tour';
+import { ASCENSION, CARDS, CHAPTERS, FAMILIES, huntOf, lessonOf, STAR_GOALS, starPay, STARTERS, STARTER_STAGES } from '../../data';
 import { worldFile } from '../../art/pixel/files';
 import { worldOf } from '../../art/pixel/looks';
 import { paintCity } from '../../render/game/city';
@@ -118,12 +120,12 @@ export function createStages(ctx: Ctx): Stages {
   const { meta } = ctx;
   let stage: StageId | null = null, endless = false;
   // A loaded or deleted save can close what was chosen before.
-  const current = () => meta.info.stages.find((s) => s.open && s.id === stage)?.id ?? frontier(meta);
+  const current = () => meta.info.stages.find((s) => s.open && s.id === stage)?.id ?? nextWorld(meta.save) ?? frontier(meta);
   const isEndless = () => endless && meta.info.features.endless;
   const pick = (id: StageId, noEnd: boolean) => { stage = id; endless = noEnd; ctx.sound('tap'); ctx.sheet(null); };
 
   function map(): Sheet {
-    let note = '', open: StageId | null = null, chapter = chapterOf(current());
+    let open: StageId | null = null, chapter = chapterOf(current());
     const turn = (by: number) => { 
       const used = document.activeElement?.closest('.pm-chapter');
       chapter += by; open = null; ctx.sound('tap'); ctx.refresh();
@@ -132,13 +134,18 @@ export function createStages(ctx: Ctx): Stages {
     };
     const ascension = (by: number) => {
       const { save } = meta;
-      note = ctx.act({ kind: 'ascension', level: save.ascension + by }, 'tap', true) ? '' : `Win the last stage at Ascension ${save.ascension} first`;
+      if (!ctx.act({ kind: 'ascension', level: save.ascension + by }, 'tap', true)) return;
+      stage = null;
+      endless = false;
+      open = null;
+      chapter = chapterOf(current());
       ctx.refresh();
     };
     return {
       id: 'map', title: 'Where to?',
       draw() {
         const { save, info } = meta;
+        const wins = beaten(save), wave = nextChest(save.bestEndless);
         const row = (key: string, look: StageDef['look'] | null, on: boolean, title: string, text: string, tag: HTMLElement | null, press: () => void, ...extra: HTMLElement[]) => {
           const el = keyed(button(`pm-place ${on ? 'on' : ''}`, press, look ? sky(look, 0.45, Number(key.slice(6)) as StageId) : null, h('span', 'pm-place-words', h('strong', '', title), text ? h('span', 'pm-dim', text) : null, ...extra), tag), key);
           if (on) el.setAttribute('aria-current', 'true');
@@ -157,19 +164,22 @@ export function createStages(ctx: Ctx): Stages {
           })));
         return [
           info.features.ascension ? h('div', 'pm-ascension', stepper('Lower Ascension', ICONS.left, save.ascension > 0, () => ascension(-1), 'asc-down'),
-            h('span', '', pic(ICONS.ascension), `Ascension ${save.ascension}`), stepper('Higher Ascension', ICONS.right, true, () => ascension(1), 'asc-up')) : null,
-          note ? h('p', 'pm-note', note) : null,
+            h('span', '', save.ascension ? `Ascension ${save.ascension}: ${wins.length} of ${TOUR.length} worlds beaten` : 'Ascension off'),
+            stepper('Higher Ascension', ICONS.right, save.ascension < Math.min(ASCENSION.length, save.ascensionBest + 1), () => ascension(1), 'asc-up')) : null,
           isEndless() ? null : waveLine(ctx, current(), info.stages.find((s) => s.id === current())!.best),
           colours,
           h('div', 'pm-chapter', stepper('Chapter before', ICONS.left, chapter > 0, () => turn(-1), 'chapter-down'),
-            h('span', '', medal(part.first), h('strong', '', `Chapter ${chapter + 1}: ${part.name}`), h('span', 'pm-dim', done ? `${done} of ${here.length} won` : part.text)),
+            h('span', '', medal(part.first), h('strong', '', `Chapter ${chapter + 1}: ${part.name}`), save.ascension ? null : h('span', 'pm-dim', done ? `${done} of ${here.length} won` : part.text)),
             stepper('Next chapter', ICONS.right, chapter < CHAPTERS.length - 1, () => turn(1), 'chapter-up')),
           ...here.map((s) => {
             const left = info.milestones(s.id).filter((m) => !m.done).length, boss = stageBoss(s.id);
             const set = huntOf(s.id), gun = info.guns.find(g => g.gun === s.gun);
             const drop = gun ? `Boss has: ${gun.name}` : `Drops ${setDef(set).name} pieces`;
             const picture = gun ? gunArt(gun.gun, save.worn.gun ? tierOf(save.worn.gun) : 1) : portrait(set, 1);
-            const tag = h('span', 'pm-place-tag', stageStars(s.stars),
+            const tour = save.ascension && TOUR.includes(s.id);
+            const mark = tour ? h('span', 'pm-left', pic(ICONS.ascension), wins.includes(s.id) ? 'Won' : chestMark('prime')) : null;
+            mark?.setAttribute('aria-label', wins.includes(s.id) ? 'Ascension won' : 'Ascension, Prime chest');
+            const tag = h('span', 'pm-place-tag', mark ?? stageStars(s.stars),
               !s.open ? symbol('lock', ICONS.padlock) : left ? h('span', 'pm-left', chestMark('salvage'), `x${left}`) : null);
             const goals = starGoals(STAR_GOALS.map(({ text }, i) => ({ text, have: s.stars[i]!, fresh: false })));
             const choose = s.open ? keyed(button('pw-plate pw-main', () => pick(s.id, false), `Choose stage ${s.id}`), `choose-${s.id}`)
@@ -209,7 +219,7 @@ export function createStages(ctx: Ctx): Stages {
             const entry = h('div', 'pm-stage-entry', place, detail);
             return entry;
           }),
-          info.features.endless ? row('endless', null, isEndless(), 'Endless', save.bestEndless ? `Best: wave ${save.bestEndless}` : 'No final wave. How far can you get?', null, () => pick(current(), true)) : null,
+          info.features.endless ? row('endless', null, isEndless(), 'Endless', wave ? `Next chest: wave ${wave}` : `Best: wave ${save.bestEndless}`, null, () => pick(current(), true)) : null,
         ];
       },
     };
@@ -222,9 +232,11 @@ export function createStages(ctx: Ctx): Stages {
     choose(next, noEnd) { stage = next; endless = noEnd; },
     line() {
       const { save, info } = meta, id = current(), noEnd = isEndless(), where = noEnd ? 'Endless' : `Stage ${id}`;
+      const wave = nextChest(save.bestEndless);
+      const name = noEnd ? wave ? `Next chest: wave ${wave}` : `Best: wave ${save.bestEndless}` : stageName(id);
       const el = keyed(button('pm-where', () => { ctx.sound('tap'); ctx.sheet(map()); },
-        h('strong', '', where), h('span', '', stageName(id), !noEnd && stageTwists(id).length ? `: ${stageTwists(id).map((t) => t.name).join(' and ')}` : null, info.features.ascension && save.ascension && !noEnd ? `, Ascension ${save.ascension}` : null), pic(ICONS.right)), 'map');
-      el.setAttribute('aria-label', `${where}, ${stageName(id)}. ${noEnd ? '' : [...stageTwists(id).map((t) => `${t.name}. `), save.ascension ? `Ascension ${save.ascension}. ` : ''].join('')}Choose another`);
+        h('strong', '', where), h('span', '', name, !noEnd && stageTwists(id).length ? `: ${stageTwists(id).map((t) => t.name).join(' and ')}` : null, info.features.ascension && save.ascension && !noEnd ? `, Ascension ${save.ascension}` : null), pic(ICONS.right)), 'map');
+      el.setAttribute('aria-label', `${where}, ${name}. ${noEnd ? '' : [...stageTwists(id).map((t) => `${t.name}. `), save.ascension ? `Ascension ${save.ascension}. ` : ''].join('')}Choose another`);
       return el;
     },
   };

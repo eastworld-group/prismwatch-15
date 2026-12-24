@@ -9,13 +9,15 @@ import { createItems, itemSheet } from './items';
 import { merge } from './moment';
 import type { Ctx } from './parts';
 import { weaponSheet } from './rack';
+import { createResults } from './results';
+import { createStages } from './stage';
 import { createSettings } from './settings';
 import { wallSheet } from './wall';
 
 // Keep the real buttons and their handlers. Only the browser's element tree is missing.
 class ElementStub {
   className = '';
-  classList = { add: (name: string) => { this.className += ' ' + name; } };
+  classList = { add: (name: string) => { this.className += ' ' + name; }, remove() {} };
   disabled = false;
   dataset: Record<string, string> = {};
   attrs: Record<string, string> = {};
@@ -48,6 +50,41 @@ function menu(change: Partial<Save>) {
   const ctx = { meta, ask, sheet, guard, act: meta.act, sound() {}, refresh() {}, moment() {}, burst() {} } as unknown as Ctx;
   return { ctx, meta, ask, sheet, guard, confirm: () => ask.mock.calls.at(-1)![1]() };
 }
+
+it('puts two sentences above the first stage 50 report only', () => {
+  vi.stubGlobal('Image', class {});
+  vi.stubGlobal('window', { setTimeout() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  const { ctx, meta } = menu({ stagesWon: STAGES.slice(0, -1).map(s => s.id), colour: 'fire',
+    bag: { 'rook-0:9': 1 }, worn: { ...newSave().worn, gun: 'rook-0:9' } });
+  const report = createResults(ctx, vi.fn(), vi.fn());
+  const result = {
+    config: meta.runConfig({ stage: 50, seed: 17, endless: false }), won: true, wavesCleared: 15,
+    ticks: 1, level: 1, kills: 0, hp: 1, maxHp: 85, cards: [], bosses: [], blocked: 0, coins: 0, fusions: [], elites: 0,
+    bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {},
+  };
+  report.show(result, meta.finish(result));
+  expect(report.el.textContent).toContain('Ascension is open. Beat each world’s last stage for a Prime chest.');
+  expect(report.el.textContent).toContain('Play stage 5');
+  report.show(result, meta.finish(result));
+  expect(report.el.textContent).not.toContain('Ascension is open.');
+});
+
+it('points home at the first missing finale and shows the next Endless goal', () => {
+  vi.stubGlobal('Image', class {});
+  vi.stubGlobal('window', { setTimeout() {} });
+  const { ctx } = menu({ stagesWon: STAGES.map(s => s.id), ascension: 3, ascensionBest: 2, tourWins: [5, 25], bestEndless: 15 });
+  const stages = createStages(ctx);
+  expect(stages.stage).toBe(10);
+  stages.map().draw();
+  expect(byClass('pm-ascension')[0]!.textContent).toContain('Ascension 3: 2 of 10 worlds beaten');
+  expect(byKey('asc-up')!.disabled).toBe(true);
+  expect(byKey('endless')!.textContent).toContain('Next chest: wave 30');
+  expect(byKey('stage-10')!.attrs['aria-current']).toBe('true');
+  press('endless');
+  expect(stages.line().textContent).toContain('Next chest: wave 30');
+});
 
 it('updates the bag badge and the sheet when Rusty changes weapon', () => {
   const { ctx, meta } = menu({ bag: { 'hive-0:1': 1, 'hive-1:1': 1, 'juno-core:2': 1 }, worn: { ...newSave().worn, gun: 'hive-0:1' } });
@@ -186,11 +223,49 @@ it('previews another tier without changing the current tier or the merge inputs'
   expect(meta.save.worn.gun).toBe(gun);
 });
 
-it('has no next step or sockets above Mythic and confirms a last weapon sale', () => {
+it.each(['rook-0:9', 'juno-0:9', 'hive-0:1'] as const)('counts one plain Mythic as 1 of 2 with %s worn', gun => {
+  const item = 'rook-0:9';
+  const { ctx } = menu({ stagesWon: STAGES.map(s => s.id), bag: { [item]: 1, 'juno-0:9': 1, 'hive-0:1': 1 },
+    mythicStars: { [item]: [1] }, worn: { ...newSave().worn, gun } });
+  createItems(ctx).draw();
+  expect(byClass('pm-can-merge')).toHaveLength(0);
+  itemSheet(ctx, 'gun', item).draw();
+  expect(byClass('pm-recipe')[0]!.textContent).toContain('1 of 2');
+  expect(byClass('pm-socket').map(el => el.textContent)).toEqual(['Mythic']);
+  expect(byKey('merge')).toBeUndefined();
+});
+
+it('shows stars on Rusty, loose copies, the ladder and the hand merge, stopping at five', () => {
+  const gun = 'rook-0:9';
+  const { ctx, meta, ask, confirm } = menu({ stagesWon: STAGES.map(s => s.id), bag: { [gun]: 4 },
+    mythicStars: { [gun]: [2] }, worn: { ...newSave().worn, gun } });
+  createItems(ctx).draw();
+  expect(byKey('slot-gun')!.textContent).toContain('M★1');
+  expect(byKey('item-' + gun)!.textContent).not.toContain('★');
+  expect(byKey('item-' + gun + '★1')!.textContent).toContain('M★1');
+  const sheet = itemSheet(ctx, 'gun', gun);
+  expect(sheet.head!().line.textContent).toContain('Mythic★1 · +1500% damage');
+  sheet.draw();
+  expect(byClass('pm-tier').at(-1)!.textContent).toContain('Mythic★1');
+  expect(byClass('pm-recipe')[0]!.textContent).toContain('M★2');
+  expect(byClass('pm-recipe')[0]!.textContent).toContain('2 of 2');
+  expect(byClass('pm-letter').slice(-4).map(el => el.textContent)).toEqual(['M★1', 'M', 'M', 'M★2']);
+  press('merge');
+  expect(ask.mock.calls[0]![0].title).toContain('Mythic★2');
+  confirm();
+  expect(meta.save.mythicStars?.[gun]).toEqual([1, 1]);
+  nodes.length = 0;
+  const capped = menu({ stagesWon: STAGES.map(s => s.id), bag: { [gun]: 1 }, mythicStars: { [gun]: [0, 0, 0, 0, 1] } });
+  itemSheet(capped.ctx, 'gun', gun).draw();
+  expect(byClass('pm-recipe')).toHaveLength(0);
+});
+
+it('shows star sockets on plain Mythic and confirms a last weapon sale', () => {
   const { ctx, meta, ask, confirm, sheet } = menu({ stagesWon: STAGES.map(s => s.id), bag: { 'rook-0:9': 1, 'hive-0:1': 1 }, worn: { ...newSave().worn, gun: 'hive-0:1' } });
   itemSheet(ctx, 'gun', 'rook-0:9').draw();
   expect(byClass('pm-tier-power')[0]!.textContent).toContain('Old Faithful');
-  expect(byClass('pm-recipe')).toHaveLength(0);
+  expect(byClass('pm-recipe')[0]!.textContent).toContain('M★1');
+  expect(byClass('pm-socket').map(el => el.textContent)).toEqual(['Mythic', 'Mythic']);
   expect(byKey('sell-all')).toBeUndefined();
   press('sell-one');
   expect(ask.mock.calls[0]![0].text).toBe('This is a Mythic item. This is your last Old Faithful.');
