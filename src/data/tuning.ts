@@ -10,7 +10,7 @@ export const TUNING = {
   /** One choice after a wave, never more. It takes up to this many earned cards at once, and the card counts that often. The rest waits. */
   cardsPerPick: 3,
   /** Cards still waiting when the last boss comes turn into this much damage each. */
-  spareCard: 0.1,
+  spareCard: 0.25,
   /** Boss health on each stage, on top of the numbers in bosses.ts and `stageHp`. */
   bossHp: [5, 10, 18, 30, 42, 44, 43, 49, 51, 48, 16, 18, 17, 20, 29, 32, 22, 21, 32, 36, 16, 16, 12, 18, 18, 18, 16, 15, 18, 17,
     16, 16, 17, 16, 17, 17, 16, 18, 18, 19, 17, 17, 18, 18, 18, 18, 18, 17, 20, 20],
