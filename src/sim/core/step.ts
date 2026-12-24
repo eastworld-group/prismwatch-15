@@ -1,6 +1,7 @@
 import { repaired, tickQuirks } from '../combat/quirks';
 import type { Command, Visitor, HurtBy } from '../../contracts';
-import { TUNING, WAVE } from '../../data';
+import { TUNING } from '../../data';
+import { endlessGrowth } from '../../data/tour';
 import { baseHits, resolveDeaths, hurt } from '../combat/deaths';
 import { aimCommand, periodicEffects, updateAim } from '../combat/aim';
 import { burn } from '../combat/ground';
@@ -77,7 +78,7 @@ function nextWave(run: Battle) {
   if (s.phase !== 'combat') return;
   do {
     s.wave++;
-    if (s.config.endless) run.growth *= WAVE.endlessGrowth;
+    if (s.config.endless) run.growth *= endlessGrowth(s.wave, s.config.smoothEndless);
   } while (skips(run, s.wave));
   s.waveTick = 0;
   useSpareCards(run);

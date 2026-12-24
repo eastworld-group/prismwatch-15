@@ -1,5 +1,7 @@
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
-import { CRATES, FAMILIES, LESSON, lessonOf } from '../../data';
+import { nextWorld } from '../../meta/tour';
+import { nextChest } from '../../data/tour';
+import { CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -124,7 +126,10 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         drawFind(li, key);
         return li;
       });
-      const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy').map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
+      const campaignClear = stage === STAGES.at(-1)!.id && rewards.unlocks.some(u => u.kind === 'trophy');
+      const target = !endless && result.won && nextWorld(meta.save);
+      const wave = endless && nextChest(meta.save.bestEndless);
+      const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy' && !(campaignClear && u.id === 'ascension')).map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
 
       const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage]);
       robot = living(meta.info.outfit, result.won ? 'cheer' : 'slump');
@@ -140,6 +145,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
       const scroll = h('div', 'pm-scroll',
+        campaignClear ? h('p', 'pm-prize new', 'Ascension is open. Beat each world’s last stage for a Prime chest.') : null,
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey) : null,
         progress ? bossBar(stage, progress) : null,
@@ -151,7 +157,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && meta.save.losses[stage]! <= LESSON.most ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
         ...rewards.unlocks.filter((u) => u.kind === 'trophy').map((u) => h('p', 'pm-prize new', symbol('trophy', ICONS.goals), h('span', '', h('strong', '', u.title), u.text))),
         endless ? null : waveLine(ctx, stage, result.wavesCleared, 0),
-        goalBar(nextGoal(rewards.next, stage, endless)),
+        wave ? h('p', 'pm-dim', `Next chest: wave ${wave}`) : goalBar(nextGoal(rewards.next, stage, endless)),
         rows.length ? h('ul', 'pm-unlocks', ...rows) : null,
         damage.length ? group('What did the damage', h('ul', 'pm-damage', ...damage.slice(0, 6).map((d) => {
           const li = h('li', '', d.wall ? turretPic(d.id as TurretId, config.turrets.find((t) => t.turret === d.id)?.level) : d.id === 'power-shot' ? pic(ICONS.energy) : weaponPic(d.id as WeaponId), h('span', '', d.name), h('i'), h('strong', '', `${d.percent}%`));
@@ -162,7 +168,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       scroll.setAttribute('role', 'region');
       scroll.setAttribute('aria-label', 'Run report');
       el.className = `pm-results ${endless ? 'endless' : 'campaign'} ${result.won ? 'won' : 'lost'}`;
-      const again = mustChoose(meta) ? keyed(button('pw-plate pw-main', choose, 'Choose your first weapon'), 'first-gun') : wantsColour(meta) ? button('pw-plate pw-main', leave(() => { onHome(); ctx.chooseColour(); }), 'Choose your colour') : opened ? button('pw-plate pw-main', leave(() => onPlay(Number(opened.id), false)), 'Next stage') : button('pw-plate pw-main', leave(() => onPlay(stage, endless)), 'Play again');
+      const again = mustChoose(meta) ? keyed(button('pw-plate pw-main', choose, 'Choose your first weapon'), 'first-gun') : wantsColour(meta) ? button('pw-plate pw-main', leave(() => { onHome(); ctx.chooseColour(); }), 'Choose your colour') : target ? button('pw-plate pw-main', leave(() => onPlay(target, false)), `Play stage ${target}`) : opened ? button('pw-plate pw-main', leave(() => onPlay(Number(opened.id), false)), 'Next stage') : button('pw-plate pw-main', leave(() => onPlay(stage, endless)), 'Play again');
       el.replaceChildren(
         h('header', 'pm-result-head', sky(stageLook(stage), 0.7, stage), robot, h('div', '', h('p', 'pm-eyebrow', endless ? 'Endless' : `Stage ${stage}, ${stageName(stage)}`), heading, h('p', '', line), rewards.newBest && !progress ? h('span', 'pm-new', 'New best') : null)),
         scroll, advice, h('div', 'pm-foot-row pm-ways', button('pw-plate pw-side', leave(onHome), 'Home'), again));

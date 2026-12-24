@@ -13,7 +13,7 @@ export type MetaAction =
   /** Null takes it off. A weapon can only be changed for another. */
   | { readonly kind: 'wear'; readonly slot: ItemSlot; readonly item: ItemKey | null }
   /** This item goes up a tier. It uses up two others of the same place and tier: copies first, then what is not worn. */
-  | { readonly kind: 'merge'; readonly item: ItemKey }
+  | { readonly kind: 'merge'; readonly item: ItemKey; readonly stars?: number }
   /** Every merge that costs nothing dear: worn items first, and never the only copy of a weapon. Wears what is better. */
   | { readonly kind: 'merge-all' }
   /** Merges the two weapons of a set, both of this tier, into its special weapon of the same tier. He holds it at once, unless he has a better one in his hands. */
@@ -35,7 +35,7 @@ export type MetaAction =
   /** Every coin spent on it comes back. */
   | { readonly kind: 'refund'; readonly what: { readonly slot: ItemSlot } | { readonly turret: TurretId } }
   /** Turns this many spare copies into coins. Never what he wears. */
-  | { readonly kind: 'sell'; readonly item: ItemKey; readonly count: number }
+  | { readonly kind: 'sell'; readonly item: ItemKey; readonly stars?: number; readonly count: number }
   | { readonly kind: 'claim-patrol'; readonly now: number }
   | { readonly kind: 'ascension'; readonly level: number }
   | { readonly kind: 'settings'; readonly settings: Partial<Settings> }
@@ -132,6 +132,9 @@ export interface FormInfo {
 }
 /** What a merge would do, for the button under an item. Null when it cannot be merged. */
 export interface MergeInfo {
+  readonly resultStars?: number;
+  /** For stars, have and need count only the extra plain Mythics. */
+  readonly need?: number;
   readonly item: ItemKey;
   readonly result: ItemKey;
   /** The two others that it uses up. */
@@ -168,7 +171,7 @@ export interface MetaInfo {
   /** Pieces worn of each set, most first. Only sets with at least one. */
   readonly sets: readonly { readonly set: SetId; readonly pieces: number }[];
   /** Every kind of item owned: best tier first, then by slot. `spare` leaves out a worn one. */
-  readonly bag: readonly { readonly item: ItemKey; readonly count: number; readonly spare: number; readonly worn: boolean; readonly merges: boolean; /** Coins for one spare copy. */ readonly price: number }[];
+  readonly bag: readonly { readonly item: ItemKey; readonly stars?: number; readonly count: number; readonly spare: number; readonly worn: boolean; readonly merges: boolean; /** Coins for one spare copy. */ readonly price: number }[];
   readonly limits: Limits;
   readonly form: FormInfo;
   /** The weapon in his hands. Null with the popgun. */

@@ -1,4 +1,6 @@
 import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
+import { MYTHIC } from '../../data/mythic';
+import { starsOf } from '../../meta/mythic';
 import { oddSocks, quirkText } from '../../data/quirks';
 import { MERGE, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
@@ -7,7 +9,7 @@ import { symbol } from './sprite';
 import { itemArt, living } from './art';
 import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
-import { bagRows, fitHint, itemDef, itemName, levelView, mergeView, pieceView, powersAt, saleView, setBonuses, setDef, sleepText, slotDef, suggestion, tierBadge, tierName, tierOf, tierText } from './inventory';
+import { bagRows, fitHint, itemDef, itemName, levelView, mergeView, pieceView, powersAt, saleView, setBonuses, setDef, sleepText, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
 import { merge, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
 
@@ -15,8 +17,8 @@ function fitBadge(hint: string) {
   return h('strong', 'pm-fit-badge', h('span', '', '✦'), hint);
 }
 
-function label(key: ItemKey, sleeping: boolean) {
-  const v = pieceView(key);
+function label(key: ItemKey, sleeping: boolean, stars: number) {
+  const v = pieceView(key, null, undefined, stars);
   return `${v.name}, tier ${v.tierName}, ${setDef(v.set).name}${sleeping ? ', sleeping' : ''}`;
 }
 
@@ -31,7 +33,7 @@ function sleepNote(ctx: Ctx) {
     ctx.guard();
   }, pic(ICONS.ban)), 'dismiss-sleep');
   close.setAttribute('aria-label', 'Dismiss sleeping item tip');
-  return h('div', 'pm-sleep-note', h('p', '', `Your ${tierName(tierOf(item))} ${name} is sleeping. It wakes up step by step as you win stages.`), close);
+  return h('div', 'pm-sleep-note', h('p', '', `Your ${tierName(tierOf(item), starsOf(save, item))} ${name} is sleeping. It wakes up step by step as you win stages.`), close);
 }
 
 function raise(ctx: Ctx, slot: ItemSlot) {
@@ -71,24 +73,26 @@ export function createItems(ctx: Ctx): Screen {
   const drawn = new Map<string, HTMLButtonElement>();
   bag.setAttribute('aria-label', 'Bag');
   bag.setAttribute('role', 'region');
-  const inspect = (slot: ItemSlot, key: ItemKey | null) => {
+  const inspect = (slot: ItemSlot, key: ItemKey | null, stars = starsOf(meta.save, key)) => {
     ctx.sound(key ? 'item-look' : 'tap');
     if (key && unseen(meta.save, key)) ctx.act({ kind: 'seen', id: seenItem(itemDef(key).kind) }, undefined, true);
-    ctx.sheet(itemSheet(ctx, slot, key));
+    ctx.sheet(itemSheet(ctx, slot, key, undefined, stars));
     ctx.guard();
   };
   function place(slot: ItemSlot) {
     const { item, level, better } = meta.info.slots[slot], { name } = slotDef(slot);
+    const stars = starsOf(meta.save, item);
+    const ready = item && tierOf(item) === MYTHIC && meta.info.bag.some(b => b.item === item && b.worn && b.merges);
     const sleeping = !!item && tierOf(item) > meta.info.limits.tier;
     const fresh = slot === 'gun' && unseenGuns(meta).length > 0;
     const el = keyed(button('pm-slot', () => {
       if (slot === 'gun') { ctx.sound('tap'); ctx.weapons(); }
       else inspect(slot, item);
     },
-      item ? itemArt(item, sleeping) : h('span', 'pm-vacant', pic(emptyIcon(slot)), h('strong', '', name)),
-      fresh ? h('span', 'pm-dot') : null, h('strong', 'pm-slot-level', `Lv ${level}`), better ? h('span', 'pm-better', pic(ICONS.right)) : null), `slot-${slot}`);
-    const worn = item ? label(item, sleeping) : 'empty';
-    el.setAttribute('aria-label', `${name} level ${level}, ${worn}${fresh ? ', new weapon' : ''}${better ? ', better item in bag' : ''}`);
+      item ? itemArt(item, sleeping, stars) : h('span', 'pm-vacant', pic(emptyIcon(slot)), h('strong', '', name)),
+      ready ? pic(MERGE_ICON, 'pm-can-merge') : null, fresh ? h('span', 'pm-dot') : null, h('strong', 'pm-slot-level', `Lv ${level}`), better ? h('span', 'pm-better', pic(ICONS.right)) : null), `slot-${slot}`);
+    const worn = item ? label(item, sleeping, stars) : 'empty';
+    el.setAttribute('aria-label', `${name} level ${level}, ${worn}${ready ? ', can merge' : ''}${fresh ? ', new weapon' : ''}${better ? ', better item in bag' : ''}`);
     return el;
   }
 
@@ -98,16 +102,16 @@ export function createItems(ctx: Ctx): Screen {
     draw() {
       const { info, save } = meta, rows = bagRows(info);
       let fits: string | null = null;
-      const tiles = rows.map(({ item, spare, merges }) => {
+      const tiles = rows.map(({ item, spare, merges, stars = 0 }) => {
         const hint = fitHint(info, item);
         fits ??= hint;
         const sleeping = tierOf(item) > info.limits.tier;
-        const fresh = unseen(save, item), id = `${item} ${spare} ${fresh} ${merges} ${hint} ${sleeping}`, old = drawn.get(id);
+        const fresh = unseen(save, item), id = `${item} ${stars} ${spare} ${fresh} ${merges} ${hint} ${sleeping}`, old = drawn.get(id);
         if (old) return old;
-        const tile = keyed(button('pm-tile', () => inspect(itemDef(item).slot, item), itemArt(item, sleeping),
+        const tile = keyed(button('pm-tile', () => inspect(itemDef(item).slot, item, stars), itemArt(item, sleeping, stars),
           merges ? pic(MERGE_ICON, 'pm-can-merge') : null, hint ? h('span', 'pm-fit-mark', '✦') : null,
-          h('span', 'pm-count', `×${spare}`), fresh ? h('span', 'pm-dot') : null), `item-${item}`);
-        tile.setAttribute('aria-label', `${label(item, sleeping)}, ${spare} in bag${hint ? ', ' + hint : ''}${merges ? ', can merge' : ''}${fresh ? ', new' : ''}`);
+          h('span', 'pm-count', `×${spare}`), fresh ? h('span', 'pm-dot') : null), `item-${item}${starMark(stars)}`);
+        tile.setAttribute('aria-label', `${label(item, sleeping, stars)}, ${spare} in bag${hint ? ', ' + hint : ''}${merges ? ', can merge' : ''}${fresh ? ', new' : ''}`);
         drawn.set(id, tile);
         return tile;
       });
@@ -156,7 +160,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
   const facts = h('div', 'pm-tier-facts');
   facts.setAttribute('aria-live', 'polite');
   const buttons = ITEM_TIERS.map(tier => {
-    const current = tier === v.tier, name = tierName(tier), locked = tier > limits.tier;
+    const current = tier === v.tier, name = current ? v.tierName : tierName(tier), locked = tier > limits.tier;
     const el = keyed(button(`pm-tier${tier < v.tier && !locked ? ' filled' : ''}`, () => {
       ctx.sound('tap');
       preview(el.getAttribute('aria-pressed') === 'true' || (current && !locked) ? null : tier);
@@ -210,31 +214,32 @@ export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
     next ? h('p', 'pm-dim', `Level ${next.level} · ${next.text}`) : null);
 }
 
-function recipe(key: ItemKey, plan: NonNullable<ReturnType<typeof mergeView>>) {
-  const made = pieceView(plan.output);
+function recipe(key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>) {
+  const made = pieceView(plan.output, null, undefined, plan.resultStars);
   const sockets = Array.from({ length: MERGE }, (_, i) => {
     const input = plan.inputs[i];
-    return input ? itemArt(input) : h('span', 'pm-socket', tierBadge(tierOf(key)));
+    if (input) return itemArt(input, false, i === 0 ? stars : 0);
+    return plan.resultStars ? h('span', 'pm-socket', h('small', '', tierName(MYTHIC))) : h('span', 'pm-socket', tierBadge(tierOf(key)));
   });
-  const count = `${plan.inputs.length} of ${MERGE}`, full = plan.have >= MERGE;
+  const count = `${Math.min(plan.have, plan.need)} of ${plan.need}`, full = plan.have >= plan.need;
   const need = `${slotDef(made.slot).name} · Tier ${tierName(tierOf(key))}`;
-  const preview = h('div', 'pm-recipe', ...sockets, pic(ICONS.right), itemArt(plan.output),
+  const preview = h('div', 'pm-recipe', ...sockets, pic(ICONS.right), itemArt(plan.output, false, plan.resultStars),
     h('span', 'pm-merge-count', h('strong', '', count), full ? null : h('span', 'pm-dim', need)));
   preview.setAttribute('role', 'img');
   preview.setAttribute('aria-label', full ? `${count}. ${plan.inputs.map(itemName).join(', ')} make ${made.tierName} ${made.name}` : `${count}. ${need}`);
   return h('div', 'pm-combine', preview, plan.warning ? h('strong', 'pm-warning', plan.warning) : null);
 }
 
-function sellButtons(ctx: Ctx, item: ItemKey) {
-  const { info } = ctx.meta, row = info.bag.find(b => b.item === item);
+function sellButtons(ctx: Ctx, item: ItemKey, stars: number) {
+  const { info } = ctx.meta, row = info.bag.find(b => b.item === item && (b.stars ?? 0) === stars);
   if (!row?.spare) return null;
   function offer(count: number) {
-    const sale = saleView(info, item, count);
+    const sale = saleView(info, item, count, stars);
     if (!sale) return null;
     const { warning, coins } = sale, total = `+${amount(coins)} coins`;
     const sell = () => {
-      if (!ctx.act({ kind: 'sell', item, count }, 'buy', true)) return;
-      if (ctx.meta.save.bag[item]) ctx.refresh();
+      if (!ctx.act({ kind: 'sell', item, count, stars }, 'buy', true)) return;
+      if (ctx.meta.info.bag.some(b => b.item === item && (b.stars ?? 0) === stars)) ctx.refresh();
       else ctx.sheet(null);
       ctx.guard();
     };
@@ -247,8 +252,8 @@ function sellButtons(ctx: Ctx, item: ItemKey) {
   return h('div', 'pm-two pm-sell', offer(1), row.spare > 1 ? offer(row.spare) : null);
 }
 
-export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: HTMLElement): Sheet {
-  const { meta } = ctx, def = slotDef(slot), v = key && pieceView(key, meta.save.worn.gun, meta.info.limits);
+export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: HTMLElement, stars = starsOf(ctx.meta.save, key)): Sheet {
+  const { meta } = ctx, def = slotDef(slot), v = key && pieceView(key, meta.save.worn.gun, meta.info.limits, stars);
   const tiers = v && key && ladder(ctx, key, v), hint = key && fitHint(meta.info, key);
   const list = v?.perks.length ? perks(v) : null;
   let expanded = false;
@@ -256,19 +261,19 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
     id: `item-${slot}`,
     title: v ? v.name : def.name,
     head: () => ({
-      art: key ? itemArt(key) : pic(emptyIcon(slot)),
+      art: key ? itemArt(key, false, stars) : pic(emptyIcon(slot)),
       line: h('p', 'pm-dim', v ? `${setDef(v.set).name} · Tier ${v.tierName} · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
     }),
     draw() {
       const { item, better } = meta.info.slots[slot], target = key ?? better;
-      const plan = key && mergeView(meta, key);
+      const plan = key && mergeView(meta, key, stars);
       // Before the first choice his hands stay empty.
       const closed = slot === 'gun' && !item && !mustChoose(meta);
-      const wear = target && target !== item && !closed ? keyed(button(`pw-plate ${plan?.canMerge ? 'pw-side' : 'pw-main'} pm-wear`, () => {
+      const wear = target && target !== item && (!key || stars === starsOf(meta.save, key)) && !closed ? keyed(button(`pw-plate ${plan?.canMerge ? 'pw-side' : 'pw-main'} pm-wear`, () => {
         if (slot === 'gun' && mustChoose(meta)) { ctx.sheet(null); ctx.chooseWeapon(); } else if (wearItem(ctx, slot, target)) ctx.guard();
       }, key ? 'Wear' : `Wear ${itemName(target)}`), 'wear') : null;
-      const combine = key && plan?.canMerge ? keyed(button('pw-plate pw-main', () => merge(ctx, key), 'Merge'), 'merge')
-        : plan && plan.have >= MERGE && plan.opensAt !== null ? stageButton('merge', `Opens after stage ${plan.opensAt}`) : null;
+      const combine = key && plan?.canMerge ? keyed(button('pw-plate pw-main', () => merge(ctx, key, stars), 'Merge'), 'merge')
+        : plan && plan.have >= plan.need && plan.opensAt !== null ? stageButton('merge', `Opens after stage ${plan.opensAt}`) : null;
       const more = list ? keyed(button('pm-perk-toggle', () => {
         expanded = !expanded;
         ctx.sound('tap');
@@ -278,9 +283,9 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       more?.setAttribute('aria-expanded', String(expanded));
       return [
         tiers,
-        key && plan ? recipe(key, plan) : null,
+        key && plan ? recipe(key, stars, plan) : null,
         wear || combine ? h('div', 'pm-two pm-item-actions', wear, combine) : null,
-        levelPanel(ctx, slot, !!(wear || plan?.canMerge)), key && sellButtons(ctx, key), more, expanded ? list : null, back ?? null,
+        levelPanel(ctx, slot, !!(wear || plan?.canMerge)), key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
       ];
     },
   };

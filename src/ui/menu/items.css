@@ -143,6 +143,7 @@
 .pm-recipe { display: grid; grid-template-columns: repeat(3, minmax(0, 3em)) auto minmax(0, 3.45em) auto; gap: .38em; align-items: center; justify-content: center; }
 .pm-recipe .pm-item, .pm-socket { width: 100%; }
 .pm-socket { display: grid; place-items: center; aspect-ratio: 1; background: var(--deep); border: 2px dashed var(--edge); color: var(--steel); }
+.pm-socket small { font-size: min(.75em, 3.3cqw); }
 .pm-merge-count { display: grid; margin-left: .2em; color: var(--lamp); text-align: center; }
 .pm-merge-count .pm-dim { font-size: max(12px, .8em); }
 .pm-sell .pw-btn { padding: .35em .55em; color: var(--bone); }
@@ -200,6 +201,7 @@
 .pm-identity .pm-dim { font-size: clamp(12px, 3.6cqw, .93em); }
 .pm-slot .pm-dot { left: auto; right: .34em; top: .34em; box-shadow: 0 0 0 2px #07161a; }
 .pm-slot:has(.pm-better) .pm-dot { top: 45%; }
+.pm-slot .pm-can-merge { bottom: calc(max(12px, .8em) * 1.18 + 3px); }
 .pm-can-merge { position: absolute; bottom: 2px; left: 2px; padding: .1em; background: var(--ink); --t: var(--green); }
 .pm-ui .pm-power { flex-wrap: wrap; }
 .pm-ui .pm-power:has(> :only-child) { justify-content: center; min-height: 2.1em; }

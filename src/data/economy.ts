@@ -85,7 +85,7 @@ export const FEATURE_UNLOCK: Readonly<Record<Feature, { readonly runs?: number; 
   patrol: { stage: 1, title: 'Patrol', text: 'Rusty gathers coins while you are away' },
   endless: { stage: 3, title: 'Endless', text: 'No final wave. How far can you get?' },
   colour: { stage: 10, title: 'Your colour', text: 'Choose a colour. Every run now starts with a card of it' },
-  ascension: { stage: 50, title: 'Ascension', text: 'Ten harder versions of the whole campaign, with better pay' },
+  ascension: { stage: 50, title: 'Ascension', text: 'Beat the last stage of each world in any order. Each win earns a Prime chest once.' },
 };
 
 export interface OrderDef {

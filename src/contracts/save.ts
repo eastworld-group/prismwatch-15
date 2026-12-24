@@ -52,6 +52,8 @@ export interface SaveV6 {
   readonly worn: Readonly<Record<ItemSlot, ItemKey | null>>;
   /** Every item owned, worn ones included. */
   readonly bag: Readonly<Partial<Record<ItemKey, number>>>;
+  /** Of the copies in the bag, counts with one through five stars. Worn means the strongest copy of the key. */
+  readonly mythicStars?: Readonly<Partial<Record<ItemKey, readonly number[]>>>;
   /** The best tier of weapon Rusty ever held. Never goes back. */
   readonly form: Form;
   /** Every weapon ever found, in the order he got them, even if it has been merged since. Empty until he chooses the first. */
@@ -86,6 +88,8 @@ export interface SaveV6 {
   readonly colour: FamilyId | null;
   readonly ascension: number;
   readonly ascensionBest: number;
+  /** World finales already paid at ascensionBest + 1. */
+  readonly tourWins?: readonly StageId[];
   /** He had Ascension when it still opened after stage 30, and keeps it. Missing in older saves, where the wins decide. */
   readonly ascensionKept?: boolean;
   /** Numbers of the last runs that were paid, newest first. */

@@ -1,5 +1,7 @@
 import { ITEM_TIERS, SETS, SLOTS, type Form, type GunId, type HeroInfo, type HeroRank, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type MergeInfo, type Save, type SetId } from '../contracts';
 import { gunId, HERO, ITEMS, itemKey, MERGE, nameAt, SPECIAL_FROM, TIER_OPENS, tiersOf, WONDER_TIER } from '../data';
+import { MAX_STARS, MYTHIC } from '../data/mythic';
+import { changeStars, copies, starsOf } from './mythic';
 import { openTier } from './awake';
 import { gunTier } from './guns';
 import { bySlot, hasFeature, type Draft } from './progression';
@@ -58,7 +60,7 @@ export function best(s: Save, slot: ItemSlot) {
   let choice = worn;
   for (const keys of groups[slot]) for (const key of keys) {
     if (!s.bag[key] || (bound && setOf(key) !== setOf(worn) && works(key) < works(worn) + 2)) continue;
-    const more = works(key) - works(choice), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
+    const more = works(key) - works(choice) || (most === MYTHIC ? starsOf(s, key) - starsOf(s, choice) : 0), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
     if (more > 0 || (!more && alike && (up > 0 || (!up && choice !== worn && setOf(key) === s.goal)))) choice = key;
   }
   return choice;
@@ -73,12 +75,13 @@ export function put(s: Draft, slot: ItemSlot, item: ItemKey | null) {
   if (slot === 'gun') grow(s);
 }
 /** Everything that is better, put on. One piece can free another from its set bonus, so it goes round until nothing changes. */
-export function dressed(s: Save): Save['worn'] {
+export function dressed(s: Save, batch = false): Save['worn'] {
   let { worn } = s;
   for (let last = null as Save['worn'] | null; last !== worn;) {
     last = worn;
     for (const slot of SLOTS) {
       const item = best({ ...s, worn }, slot);
+      if (batch && (tierOf(worn[slot]) >= WONDER_TIER || tierOf(item) >= WONDER_TIER)) continue;
       if (item !== worn[slot]) worn = { ...worn, [slot]: item };
     }
   }
@@ -133,20 +136,22 @@ function spare(bag: Bag, on: Save['worn'], key: ItemKey, keep: readonly SetId[])
 }
 
 /** This item goes up. The two others: more of the same, then what is spare, then what there is most of, the worn one last. */
-export function mergeOf(s: Save, item: ItemKey): MergeInfo | null {
+export function mergeOf(s: Save, item: ItemKey, stars = starsOf(s, item)): MergeInfo | null {
   const piece = pieces.get(item);
-  if (!piece || !s.bag[item] || piece.tier === ITEM_TIERS.length) return null;
-  const { slot, tier } = piece, keep = promised(s), bag = { ...s.bag }, keys = groups[slot][tier - 1]!, uses: ItemKey[] = [];
+  if (!piece || !copies(s, item, stars) || stars >= MAX_STARS) return null;
+  const { slot, tier } = piece, keep = promised(s), keys = groups[slot][tier - 1]!, uses: ItemKey[] = [];
+  const bag: Bag = tier === MYTHIC ? Object.fromEntries(keys.map(key => [key, copies(s, key, 0)])) : { ...s.bag };
   const have = keys.reduce((sum, key) => sum + (bag[key] ?? 0), 0);
-  take(bag, item);
+  if (!stars) take(bag, item);
   while (uses.length < MERGE - 1) {
     const left = keys.filter(key => bag[key]);
     if (!left.length) break;
-    const cost = (key: ItemKey) => key === s.worn[slot] && bag[key] === 1 && key !== item ? 3 : key === item ? 0 : spare(bag, s.worn, key, keep) ? 1 : 2;
+    const cost = (key: ItemKey) => key === s.worn[slot] && !starsOf(s, key) && bag[key] === 1 && key !== item ? 3 : key === item ? 0 : spare(bag, s.worn, key, keep) ? 1 : 2;
     const next = left.reduce((a, b) => cost(b) < cost(a) || (cost(b) === cost(a) && bag[b]! > bag[a]!) ? b : a);
     take(bag, next);
     uses.push(next);
   }
+  if (tier === MYTHIC) return { item, result: item, resultStars: stars + 1, uses, have: have - Number(!stars), need: MERGE - 1, opensAt: tier <= openTier(s) ? null : TIER_OPENS[tier - 1]! };
   return { item, result: higher(item), uses, have, opensAt: tier < openTier(s) ? null : TIER_OPENS[tier]! };
 }
 
@@ -154,15 +159,19 @@ function count(s: Draft, n: number) {
   s.counts = { ...s.counts, merges: (s.counts.merges ?? 0) + n };
 }
 
-export function mergeOne(s: Draft, item: ItemKey): boolean {
-  const plan = mergeOf(s, item);
+export function mergeOne(s: Draft, item: ItemKey, stars = starsOf(s, item)): boolean {
+  const plan = mergeOf(s, item, stars);
   if (!plan || plan.opensAt !== null || plan.uses.length < MERGE - 1) return false;
   const bag = { ...s.bag }, { slot } = pieces.get(item)!, worn = s.worn[slot];
-  for (const key of [item, ...plan.uses]) take(bag, key);
+  const wornStars = starsOf(s, worn);
+  take(bag, item);
+  changeStars(s, item, stars, -1);
+  for (const key of plan.uses) take(bag, key);
+  if (plan.resultStars) changeStars(s, item, plan.resultStars, 1);
   give(bag, plan.result);
   s.bag = bag;
   // What he wore went up or was used up. Without anything there he puts the new one on, but never a weapon before his first.
-  if (worn ? worn === item || !bag[worn] : slot !== 'gun') put(s, slot, plan.result);
+  if (worn ? worn === item || !copies(s, worn, wornStars) : slot !== 'gun') put(s, slot, plan.result);
   count(s, 1);
   return true;
 }
@@ -206,8 +215,8 @@ function rounds(s: Draft) {
     if (!n) return total;
     total += n;
     s.bag = bag;
-    s.worn = on;
-    wearBest(s);
+    s.worn = dressed({ ...s, worn: on }, true);
+    grow(s);
   }
 }
 export const mergeCount = (s: Save) => rounds({ ...s });
@@ -222,7 +231,7 @@ export function fuse(s: Draft, set: SetId, tier: ItemTier): boolean {
   if (!SETS.includes(set) || !(tier >= SPECIAL_FROM && ITEM_TIERS.includes(tier))) return false;
   if (tier > openTier(s)) return false;
   const parents = [gunId(set, 0), gunId(set, 1)].map(gun => itemKey(gun as ItemKind, tier)), result = itemKey(gunId(set, 2), tier);
-  if (!parents.every(key => s.bag[key])) return false;
+  if (!parents.every(key => copies(s, key, 0))) return false;
   const bag = { ...s.bag };
   for (const key of parents) take(bag, key);
   give(bag, result);
@@ -230,7 +239,7 @@ export function fuse(s: Draft, set: SetId, tier: ItemTier): boolean {
   found(s, [result]);
   const { gun } = s.worn;
   // His first weapon he still chooses himself.
-  if (gun && (!bag[gun] || tierOf(gun) <= tier)) put(s, 'gun', result); else grow(s);
+  if (gun && (!bag[gun] || (tierOf(gun) <= tier && !starsOf(s, gun)))) put(s, 'gun', result); else grow(s);
   count(s, 1);
   return true;
 }

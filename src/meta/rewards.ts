@@ -1,6 +1,8 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
-import { BIG_STAGE, CHEST_GUN, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MILESTONES, STAGES, STAR_GOALS, starPay, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
+import { BIG_STAGE, CHEST_GUN, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
+import { ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
+import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
 import { pieces, receive, tierOf } from './items';
@@ -43,6 +45,13 @@ function behind(s: Save) {
   return places(s).reduce((a, b) => worth[b] < worth[a] ? b : a);
 }
 
+function wonderDrop(luck: Rng, save: Save, tier: 8 | 9) {
+  const sets = setsAt(save.stagesWon.length + 1);
+  const weapon = luck.int(100) < WONDER.weapon, others = places(save).filter(slot => slot !== 'gun');
+  const item = drop(luck, save, sets[luck.int(sets.length)]!, tier, weapon ? 'gun' : others[luck.int(others.length)]!);
+  return { weapon, item };
+}
+
 export function openCrate(save: Save, crate: CrateId) {
   if (!Object.hasOwn(CRATES, crate) || !save.crates[crate]) return null;
   const def = CRATES[crate], level = chestLevel(save.stagesWon.length), best = SURE[level]!, rng = new Rng(save.opened), drops: ItemKey[] = [];
@@ -59,8 +68,8 @@ export function openCrate(save: Save, crate: CrateId) {
     const tier = roll < myth || due(save.sinceMyth, 1) ? 9 : roll < myth + legend || due(save.sinceLegend, 0) ? 8 : null;
     if (tier) {
       // A prime chest keeps its one weapon: a wonder of another kind takes the last place instead.
-      const weapon = luck.int(100) < WONDER.weapon, others = places(save).filter(slot => slot !== 'gun');
-      drops[weapon && crate === CHEST_GUN.sure ? 0 : drops.length - 1] = drop(luck, save, sets[luck.int(sets.length)]!, tier, weapon ? 'gun' : others[luck.int(others.length)]!);
+      const { weapon, item } = wonderDrop(luck, save, tier);
+      drops[weapon && crate === CHEST_GUN.sure ? 0 : drops.length - 1] = item;
     }
   }
   // Only what is really in the chest counts. Prime chests move the counters on, a find resets them wherever it comes from.
@@ -75,10 +84,10 @@ export function openCrate(save: Save, crate: CrateId) {
   return { save: s, drops };
 }
 
-function looseItems(s: Save, r: RunResult, stage: number) {
+function looseItems(s: Save, r: RunResult, stage: number, waves: number) {
   const rng = new Rng(r.config.seed), odds = dropOdds(stage), hunt = huntOf(stage);
   const sets = setsAt(stage), others = sets.filter(set => set !== hunt);
-  const amount = Math.floor(r.wavesCleared / LOOT.wavesPerPiece) + Math.min(r.elites, LOOT.fromElites);
+  const amount = Math.floor(waves / LOOT.wavesPerPiece / (r.config.endless ? ENDLESS_PAY.pieceInterval : 1)) + Math.min(r.elites, LOOT.fromElites);
   const items = Array.from({ length: amount }, (_, i) => {
     const set = r.config.endless ? sets[rng.int(sets.length)]! : rng.int(100) < LOOT.hunt ? hunt : others[rng.int(others.length)]!;
     return drop(rng, s, set, rollTier(rng, odds), i ? undefined : behind(s));
@@ -94,7 +103,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const firstWin = r.won && !endless && !save.stagesWon.includes(stage);
   const waves = Math.min(r.wavesCleared, endless ? ECONOMY.endlessWaves : TUNING.waves);
   const payingStage = endless ? Math.max(1, ...save.stagesWon) : stage;
-  const scale = (1 + ECONOMY.perStage * (payingStage - 1)) * (1 + ECONOMY.perAscension * ascension);
+  const scale = (1 + ECONOMY.perStage * (payingStage - 1)) * (endless ? ENDLESS_PAY.share : 1 + ECONOMY.perAscension * ascension);
   const add = (label: string, amount: number) => {
     if (Math.round(amount) > 0) parts.push({ label, amount: Math.round(amount) });
   };
@@ -105,10 +114,12 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   };
   add('Run finished', ECONOMY.base * scale);
   add(`${waves} ${waves === 1 ? 'wave' : 'waves'}`, waves * ECONOMY.perWave * scale);
-  add('Attacks stopped', r.blocked * ECONOMY.perBlocked * scale);
+  const budget = endless ? Math.floor(waves * ECONOMY.perWave * scale * ENDLESS_PAY.bonus) : Infinity;
+  const blocks = Math.min(budget, Math.round(r.blocked * ECONOMY.perBlocked * scale));
+  add('Attacks stopped', blocks);
   if (r.won) add('Victory', ECONOMY.win * scale);
   if (firstWin) add('First win here', ECONOMY.firstWin * scale);
-  add('Found in battle', r.coins);
+  add('Found in battle', Math.min(budget - blocks, r.coins));
 
   const stars = endless ? [] : STAR_GOALS.map(({ text, met }, i) => {
     const owned = save.stars[stage]?.includes(i) ?? false;
@@ -129,10 +140,21 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const prize = gun ? [itemKey(gun, Math.max(1, Math.min(openTier(s), WONDER_TIER - 1, tierOf(s.worn.gun))) as ItemTier)] : [];
   if (!gun && firstWin && GUN_STAGES[stage]) award('prime', 'You have the boss’s weapon');
 
-  const items = [...looseItems(s, r, payingStage), ...prize];
+  const tour = tourWin(s, r, firstWin);
+  if (tour) award('prime', tour.tier ? `Ascension ${ascension} complete · ${TIER_NAMES[tour.tier - 1]} item` : `Ascension ${ascension} · Stage ${stage}`);
+  const items = looseItems(s, r, payingStage, waves);
+  if (tour?.tier) {
+    // The last run's saved seed is already folded into luck. No chest or pity counter is spent.
+    const luck = new Rng(s.luck ^ Math.imul(ascension, 0x9e3779b1));
+    items.push(wonderDrop(luck, s, tour.tier).item);
+  }
+  items.push(...prize);
   receive(s, items);
   let newBest: boolean, boss: Rewards['boss'] = null;
   if (endless) {
+    for (const { wave, crate } of ENDLESS_GOALS) {
+      if (save.bestEndless < wave && waveReached(r) >= wave) award(crate, `Endless wave ${wave}`);
+    }
     newBest = waveReached(r) > s.bestEndless;
     s.bestEndless = Math.max(s.bestEndless, waveReached(r));
   } else {
@@ -166,7 +188,6 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
       if (next) unlocks.push({ kind: 'stage', id: String(next.id), title: next.name, text: `Stage ${next.id} is open` });
       if (stage % BIG_STAGE === 0) award('prime', `Stage ${stage} won`);
     }
-    if (r.won && stage === STAGES.at(-1)!.id) s.ascensionBest = Math.max(s.ascensionBest, ascension);
   }
 
   const counts = countRun(r), life = { ...s.counts };

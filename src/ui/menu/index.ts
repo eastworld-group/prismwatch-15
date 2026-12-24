@@ -8,6 +8,7 @@ import './items.css';
 import './rack.css';
 import './pixel.css';
 import type { Menu, MenuActions, Meta } from '../../contracts';
+import { nextWorld } from '../../meta/tour';
 import { buzz as shake } from '../buzz';
 import { button, dialog, h, pic, watchSafeArea } from '../game/dom';
 import { ICONS } from '../game/icons';
@@ -327,7 +328,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       show();
       clear();
       const next = rewards.unlocks.find((u) => u.kind === 'stage');
-      stages.choose(next ? Number(next.id) : result.config.stage, result.config.endless);
+      stages.choose(nextWorld(meta.save) ?? (next ? Number(next.id) : result.config.stage), result.config.endless);
       results.show(result, rewards);
       draw();
       settle(RESULT_PAUSE);

@@ -1,3 +1,4 @@
+import { starsOf } from '../../meta/mythic';
 import { CARDS, CHAPTERS as JOURNEY, FAMILIES, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS, shapeSvg } from '../game/icons';
@@ -45,7 +46,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(symbol('trophy', ICONS.goals), 'Trophies', 'The boss of every stage leaves one. It makes Rusty stronger for good.')),
       group(`The road ahead: ${won} of ${STAGES.length} stages won`, h('ol', 'pm-journey', ...stages.filter((s) => chapterOf(s.id) === chapterOf(frontier(meta))).map((s) => h('li', s.won ? 'done' : s.open ? 'next' : 'later',
         h('span', 'pm-road-node', s.won ? pic(ICONS.check) : String(s.id)), h('span', 'pm-journey-words', h('strong', '', stageName(s.id)), h('span', 'pm-dim', `Boss: ${stageBoss(s.id)}`)))))),
-      h('p', 'pm-dim', 'Endless has no final wave and opens early. After the last stage comes Ascension: ten harder versions of the whole campaign.'),
+      h('p', 'pm-dim', 'Endless has no final wave. In Ascension, beat all ten world bosses in any order. Tours 1–4 give a Legendary item. Tours 5–10 give a Mythic item.'),
     ];
   }
 
@@ -56,11 +57,11 @@ export function createGuide(ctx: Ctx): Guide {
       return badge;
     }));
     return [tiers, h('div', 'pm-weapon-guide',
-      fact(itemArt(meta.save.worn.gun ?? 'rook-0:1'), 'Rusty grows with his weapon', 'Choose one after two runs. Wear a higher tier to grow for good.'),
+      fact(itemArt(meta.save.worn.gun ?? 'rook-0:1', false, starsOf(meta.save, meta.save.worn.gun)), 'Rusty grows with his weapon', 'Choose one after two runs. Wear a higher tier to grow for good.'),
       fact(pic(MERGE_ICON), `Merge ${MERGE} items`, 'Match the place and tier. The item you tap goes up one tier.'),
       fact(itemArt('rook-2:4'), 'Make a special weapon', `Merge both weapons of a set at the same tier, ${tierName(SPECIAL_FROM)} or higher.`),
       fact(itemArt('rook-armour:3'), 'Each armour piece boosts one thing', 'It has a quirk too, from tier A on. Match two, four or all six pieces for a set bonus.'),
-      fact(itemArt('rook-0:8'), 'Legendary and Mythic', 'Every such weapon has a power of its own. Find them in chests, or merge by hand.'),
+      fact(itemArt('rook-0:8'), 'Legendary and Mythic', 'Add two more Mythic items of the same place to give a Mythic item a star. Five stars is the most.'),
       fact(coinPic(), 'Raise a place', 'Spend coins to level it up. Swap gear for free and keep the level.'))];
   }
 

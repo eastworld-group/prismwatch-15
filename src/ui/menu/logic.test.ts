@@ -238,11 +238,22 @@ describe('bag and sheet', () => {
   it('uses the exact two inputs from the rules and keeps the opened kind', () => {
     const state = inventory({ 'rook-0:1': 1, 'nix-core:1': 1, 'juno-core:1': 1, 'rook-core:1': 2 }, 'rook-0:1', { core: 'nix-core:1' });
     expect(mergeView(state, 'juno-core:1')).toEqual({
-      inputs: ['juno-core:1', 'rook-core:1', 'rook-core:1'], output: 'juno-core:2', canMerge: true, have: 4, opensAt: null, warning: null,
+      inputs: ['juno-core:1', 'rook-core:1', 'rook-core:1'], output: 'juno-core:2', canMerge: true, have: 4, need: 3, opensAt: null, warning: null,
     });
     expect(mergeView(state, 'rook-0:1')).toMatchObject({ canMerge: false, have: 1, warning: null });
     expect(mergeView(state, 'rook-0:7')).toBeNull();
   });
+  it('warns before selling one of two plain materials or the only ready star target', () => {
+    const key = 'rook-core:9', plain = 'juno-core:9';
+    const state = (n: number) => known({}, { stagesWon: STAGES.map(s => s.id), bag: { [key]: 1, [plain]: n }, mythicStars: { [key]: [1] } });
+    const { info } = state(2);
+    expect(saleView(info, plain, 1)?.warning).toContain('ready merge');
+    expect(saleView(info, key, 1, 1)?.warning).toContain('ready merge');
+    expect(saleView(state(1).info, plain, 1)?.warning).not.toContain('ready merge');
+    expect(saleView(state(5).info, plain, 1)?.warning).not.toContain('ready merge');
+    expect(mergeView(state(2), key)).toMatchObject({ have: 2, need: 2, canMerge: true });
+  });
+
   it('warns for worn ingredients, never the piece being upgraded', () => {
     const state = inventory({ 'rook-0:1': 1, 'nix-core:1': 1, 'rook-core:1': 2 }, 'rook-0:1', { core: 'nix-core:1' });
     expect(mergeView(state, 'rook-core:1')?.warning).toContain('wears');

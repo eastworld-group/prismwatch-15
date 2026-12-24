@@ -8,6 +8,8 @@ export interface RunConfig {
   readonly stage: StageId;
   /** Waves never end. A boss comes every 15th. */
   readonly endless: boolean;
+  /** Older replays keep their constant growth rate. */
+  readonly smoothEndless?: boolean;
   readonly robot: RobotId;
   /** Tier of the weapon he wears, 0 for the popgun. Sets the skill and its upgrades. */
   readonly gunTier: ItemTier | 0;
