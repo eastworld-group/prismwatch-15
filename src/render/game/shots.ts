@@ -85,7 +85,7 @@ export function weaponNumber({ weapons, config, cards }: Readonly<SimState>, wea
   return sum * mul;
 }
 
-interface ShotView { id: EntityId; target: EntityId; kind: number; x: number; y: number; turn: number; age: number; fade: number; /** From the robot's gun, not from the wall. */ own: boolean; partner: boolean; /** Of the partner, but still waiting at the gun. */ waits: boolean; offsetX: number; offsetY: number; n: number; head: number; readonly tx: Float32Array; readonly ty: Float32Array }
+interface ShotView { lift: number; startX: number; startY: number; id: EntityId; target: EntityId; kind: number; x: number; y: number; turn: number; age: number; fade: number; /** From the robot's gun, not from the wall. */ own: boolean; partner: boolean; /** Of the partner, but still waiting at the gun. */ waits: boolean; offsetX: number; offsetY: number; n: number; head: number; readonly tx: Float32Array; readonly ty: Float32Array }
 
 /** What he shoots stays smooth and glowing. Only figures are drawn in pixels. */
 export class Shots {
@@ -98,7 +98,7 @@ export class Shots {
   private readonly embers: ShotView[] = new Array(EMBERS);
   private fading = 0;
   private readonly spare: ShotView[] = Array.from({ length: TUNING.maxProjectiles + EMBERS }, () => ({
-    id: 0, target: 0, kind: 0, x: 0, y: 0, turn: 0, age: 0, fade: 1, own: false, partner: false, waits: false,
+    lift: 1, startX: 0, startY: 0, id: 0, target: 0, kind: 0, x: 0, y: 0, turn: 0, age: 0, fade: 1, own: false, partner: false, waits: false,
     offsetX: 0, offsetY: 0, n: 0, head: 0, tx: new Float32Array(POINTS), ty: new Float32Array(POINTS),
   }));
   private readonly bodies: readonly Pic[];
@@ -157,8 +157,9 @@ export class Shots {
     this.count = pool.count;
   }
 
-  draw(pool: ProjectilePool, alpha: number, dt: number, launched: (x: number, y: number, kind: number, partner?: boolean) => void, muzzle?: Point, partnerSlot = -1, partnerMuzzle?: Point, partnerWeapon?: WeaponId): void {
+  draw(pool: ProjectilePool, alpha: number, dt: number, launched: (x: number, y: number, kind: number, partner?: boolean) => void, muzzle?: Point, partnerSlot = -1, partnerMuzzle?: Point, partnerWeapon?: WeaponId, screenDt = dt): void {
     this.match(pool);
+    let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
     const quiet = this.quiet || pool.count > 160;
     this.rings = this.waves = 0;
@@ -197,6 +198,23 @@ export class Shots {
       } else if (!previewWidth && (v.kind === SLUG || v.kind === BLADE || v.kind === BOULDER || v.kind === MISSILE || v.kind === QUEEN) && v.own && muzzle) {
         const dx = x - TUNING.gun.x, dy = y - TUNING.gun.y, off = 1 - Math.sqrt(dx * dx + dy * dy) / JOIN;
         if (off > 0) { x += (muzzle.x - TUNING.gun.x) * off; y += (muzzle.y - TUNING.gun.y) * off; }
+      }
+      // Bend just the first fraction of a second. The trail samples the drawn path too.
+      if (fresh) {
+        const missile = v.kind === MISSILE || v.kind === QUEEN || v.kind === ROCKET;
+        v.lift = missile && !this.calm && !previewWidth && !v.partner && source && source[i]! < 0x8000 &&
+          Math.abs(y - TUNING.gun.y) < 100 && Math.abs(x - TUNING.gun.x) < 155 ? 0 : 1;
+        v.startX = x; v.startY = y;
+      }
+      if (v.lift < 1 && !this.calm) {
+        const t = v.lift, travel = t * (2 - t), pop = 4 * t * (1 - t) * (1 - t);
+        x = v.startX + (x - v.startX) * travel;
+        y = v.startY + (y - v.startY) * travel - 12 * pop;
+        if (bursts++ < 6 && t < 0.7) {
+          layers.fx.line(atlas.soft, v.startX, v.startY, v.startX, v.startY - 28, 13, 0, 0xffebac, 0.85 - t, 0);
+          layers.fx.sprite(atlas.glow, v.startX, v.startY, 0.44, 0.44, 0, 0xffaf54, 0.7 - t);
+        }
+        v.lift += screenDt / 0.13;
       }
       if (fresh) this.remember(v, x, y);
       this.live[i] = v; v.target = pool.target[i]!; v.x = x; v.y = y; v.age += dt;
