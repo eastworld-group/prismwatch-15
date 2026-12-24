@@ -41,6 +41,15 @@ function raise(ctx: Ctx, slot: ItemSlot) {
   ctx.act({ kind: 'level-slot', slot }, 'level-up');
 }
 
+/** His weapon stays in his hands: without one he has nothing to shoot with. */
+const GEAR = SLOTS.filter(slot => slot !== 'gun');
+function undress(ctx: Ctx) {
+  for (const slot of GEAR) if (ctx.meta.save.worn[slot]) ctx.act({ kind: 'wear', slot, item: null }, undefined, true);
+  ctx.sound('tap');
+  ctx.refresh();
+  ctx.guard();
+}
+
 function bestButton(ctx: Ctx): HTMLElement {
   const pick = suggestion(ctx.meta);
   if (pick.kind === 'wait') return h('div', 'pm-saving', h('strong', '', pick.title), h('span', '', pick.text));
@@ -58,7 +67,6 @@ function bestButton(ctx: Ctx): HTMLElement {
     if (pick.kind === 'first-gun') { ctx.sound('tap'); ctx.chooseWeapon(); }
     else if (pick.kind === 'special') { ctx.sound('tap'); ctx.weapons(pick.gun); }
     else if (pick.kind === 'upgrade') { ctx.sound('tap'); ctx.sheet(itemSheet(ctx, 'gun', pick.item)); ctx.guard(); }
-    else if (pick.kind === 'merge-all') merge(ctx);
     else {
       ctx.burst(...SLOTS.filter(s => ctx.meta.info.slots[s].better).map(s => `slot-${s}`));
       ctx.act({ kind: 'wear-best' }, 'unlock');
@@ -101,10 +109,8 @@ export function createItems(ctx: Ctx): Screen {
     enter() { bag.scrollTop = 0; },
     draw() {
       const { info, save } = meta, rows = bagRows(info);
-      let fits: string | null = null;
       const tiles = rows.map(({ item, spare, merges, stars = 0 }) => {
         const hint = fitHint(info, item);
-        fits ??= hint;
         const sleeping = tierOf(item) > info.limits.tier;
         const fresh = unseen(save, item), id = `${item} ${stars} ${spare} ${fresh} ${merges} ${hint} ${sleeping}`, old = drawn.get(id);
         if (old) return old;
@@ -127,7 +133,12 @@ export function createItems(ctx: Ctx): Screen {
       const power = h('div', 'pm-power', h('span', '', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)),
         odd ? h('span', '', 'Odd Socks · Quirks 25% more often') : sets.length ? keyed(button('pm-set-chip', () => { ctx.sound('tap'); ctx.sheet(setSheet(ctx)); }, 'Set bonus', ...sets.map(s => h('strong', '', s.label)), pic(ICONS.right)), 'sets') : null);
       const note = sleepNote(ctx);
-      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('h2', 'pm-bag-title', 'Bag', fits ? fitBadge(fits) : null), bag] };
+      // Always in the same place, so that nobody has to look for it. It sleeps while there is nothing to merge.
+      const all = keyed(button(`pw-plate ${info.merges ? 'pw-main' : 'pw-side'}`, () => merge(ctx), info.merges ? `Merge all · ${info.merges}` : 'Merge all'), 'merge-all');
+      all.disabled = !info.merges;
+      const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
+      off.disabled = !GEAR.some(slot => save.worn[slot]);
+      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag'), off, all), bag] };
     },
   };
 }
@@ -274,6 +285,11 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       }, key ? 'Wear' : `Wear ${itemName(target)}`), 'wear') : null;
       const combine = key && plan?.canMerge ? keyed(button('pw-plate pw-main', () => merge(ctx, key, stars), 'Merge'), 'merge')
         : plan && plan.have >= plan.need && plan.opensAt !== null ? stageButton('merge', `Opens after stage ${plan.opensAt}`) : null;
+      const off = key && key === item && slot !== 'gun' && stars === starsOf(meta.save, key) ? keyed(button('pw-plate pw-side', () => {
+        if (!ctx.act({ kind: 'wear', slot, item: null }, 'tap', true)) return;
+        ctx.sheet(null);
+        ctx.guard();
+      }, 'Take off'), 'take-off') : null;
       const more = list ? keyed(button('pm-perk-toggle', () => {
         expanded = !expanded;
         ctx.sound('tap');
@@ -284,7 +300,7 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       return [
         tiers,
         key && plan ? recipe(key, stars, plan) : null,
-        wear || combine ? h('div', 'pm-two pm-item-actions', wear, combine) : null,
+        wear || off || combine ? h('div', 'pm-two pm-item-actions', wear ?? off, combine) : null,
         levelPanel(ctx, slot, !!(wear || plan?.canMerge)), key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
       ];
     },

@@ -51,7 +51,8 @@ describe('campaign limits', () => {
     expect(saleView(before.info, gun, 1)?.warning).toBe('');
     expect(mergeView(after, gun)).toMatchObject({ have: 3, canMerge: true, opensAt: null });
     expect(saleView(after.info, gun, 1)?.warning).toContain('ready merge');
-    expect(suggestion(after).kind).toBe('merge-all');
+    expect(after.info.merges).toBe(1);
+    expect(suggestion(after).kind).toBe('upgrade');
   });
 });
 
@@ -156,12 +157,11 @@ describe('one next step', () => {
     armour: { ...max, level: 5, cost: 32, now: '+40', after: '+48' } };
   const powerAfter: MetaInfo['powerAfter'] = a => a.kind !== 'level-slot' || a.slot === 'pack' ? null : a.slot === 'gun' ? 104 : 108;
 
-  it('orders first weapon, safe merges, better items, special, levels, then a merge that costs a last copy', () => {
+  it('orders first weapon, better items, special, levels, then a merge that costs a last copy', () => {
     const gun = 'rook-0:2';
     const state = inventory({ [gun]: 1, 'rook-1:2': 1, 'juno-0:2': 1 }, gun);
     const info = { ...state.info, slots: better, merges: 4, specials: inventory({ 'rook-0:4': 1, 'rook-1:4': 1 }, 'rook-0:4', {}, 6).info.specials };
     expect(suggestion(known(info)).kind).toBe('first-gun');
-    expect(suggestion({ ...state, info })).toMatchObject({ kind: 'merge-all' });
     expect(suggestion({ ...state, info: { ...state.info, slots: better } }).title).toBe('Wear 2 better items');
     expect(suggestion({ ...state, info: { ...info, slots: state.info.slots, merges: 0 } })).toMatchObject({ kind: 'special', title: 'Make Volcano' });
     expect(suggestion(state).kind).toBe('level-slot');

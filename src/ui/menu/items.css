@@ -55,7 +55,11 @@
 .pm-power span:empty { display: none; }
 .pm-ui .pm-best-action, .pm-saving { min-height: 3em; padding: .3em .8em; font-size: 1.2em; }
 .pm-ui .pm-best-action.pm-buy { justify-content: space-between; text-align: left; font-size: 1.05em; }
+.pm-ui .pm-best-action.pm-buy { min-height: 3.7em; padding-bottom: .62em; }
 .pm-level-words span { font-size: .88em; }
+.pm-bag-head { display: flex; align-items: center; gap: .5em; } .pm-bag-head > h2 { flex: 1; min-width: 2.6em; }
+.pm-bag-head > button { min-height: 2.75em; padding: .3em .9em .45em; white-space: nowrap; }
+.pm-slot > .pm-vacant > strong { display: none; }
 .pm-saving { display: flex; justify-content: space-between; gap: .45em; align-items: center; font-size: 1.05em; color: var(--dim); background: var(--panel); }
 .pm-saving strong { color: var(--bone); }
 .pm-ui .pm-bag-title { display: flex; align-items: center; gap: .6em; color: var(--ochre); font-size: 1.07em; }

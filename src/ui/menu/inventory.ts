@@ -108,10 +108,10 @@ export function newParts(before: Save['worn'], { worn, seen }: Save) {
   });
 }
 
+/** The one next step. Merging has a button of its own at the bag. */
 export function suggestion(known: Known) {
   const { info, save } = known;
   if (mustChoose(known)) return { kind: 'first-gun', title: 'Choose your first weapon' } as const;
-  if (info.merges) return { kind: 'merge-all', title: `Merge all · ${info.merges}` } as const;
   const better = SLOTS.filter(s => info.slots[s].better).length;
   if (better) return { kind: 'wear-best', title: `Wear ${better} better item${better === 1 ? '' : 's'}` } as const;
   const special = info.specials.find(s => s.wanted);

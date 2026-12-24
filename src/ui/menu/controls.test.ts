@@ -186,7 +186,7 @@ it('keeps all three sockets full while the merge is locked, without a badge', ()
   expect(byClass('pm-can-merge')).toHaveLength(0);
   expect(byKey('item-' + gun)!.attrs['aria-label']).not.toContain('merge');
   expect(byKey('merge')).toMatchObject({ disabled: true, textContent: 'Opens after stage 6' });
-  expect(byKey('merge-all')).toBeUndefined();
+  expect(byKey('merge-all')!.disabled).toBe(true);
   expect(byKey('upgrade')).toBeUndefined();
 });
 
@@ -245,6 +245,27 @@ it.each(['rook-0:9', 'juno-0:9', 'hive-0:1'] as const)('counts one plain Mythic 
   expect(byClass('pm-recipe')[0]!.textContent).toContain('1 of 2');
   expect(byClass('pm-socket').map(el => el.textContent)).toEqual(['Mythic']);
   expect(byKey('merge')).toBeUndefined();
+});
+
+it('takes one piece or all of them off, keeps the weapon, and always shows Merge all', () => {
+  const { ctx, meta, sheet } = menu({ stagesWon: STAGES.slice(0, 12).map(s => s.id),
+    bag: { 'rook-0:1': 1, 'rook-core:2': 1, 'rook-helmet:2': 1 }, worn: { ...newSave().worn, gun: 'rook-0:1', core: 'rook-core:2', helmet: 'rook-helmet:2' } });
+  createItems(ctx).draw();
+  expect(byKey('merge-all')!.disabled).toBe(true);
+  itemSheet(ctx, 'core', 'rook-core:2').draw();
+  press('take-off');
+  expect(sheet).toHaveBeenLastCalledWith(null);
+  expect(meta.save.worn).toMatchObject({ gun: 'rook-0:1', core: null, helmet: 'rook-helmet:2' });
+  expect(meta.save.bag['rook-core:2']).toBe(1);
+  press('take-off-all');
+  expect(meta.save.worn).toMatchObject({ gun: 'rook-0:1', core: null, helmet: null });
+  nodes.length = 0;
+  createItems(ctx).draw();
+  expect(byKey('take-off-all')!.disabled).toBe(true);
+  expect(byKey('wear-best')).toBeTruthy();
+  nodes.length = 0;
+  itemSheet(ctx, 'gun', 'rook-0:1').draw();
+  expect(byKey('take-off')).toBeUndefined();
 });
 
 it('shows stars on Rusty, loose copies, the ladder and the hand merge, stopping at five', () => {
