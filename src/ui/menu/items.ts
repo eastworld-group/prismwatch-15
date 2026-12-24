@@ -198,7 +198,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     const next = ITEM_TIERS.at(v.works);
     facts.replaceChildren(line('Now', v.works));
     if (selected) facts.append(line('Tier ' + tierName(selected), selected));
-    else if (next) facts.append(line('Next', next));
+    else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
     if (q && (tier >= q.from || selected === next)) {
@@ -208,12 +208,23 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     }
     // A power works at once, even while the strength sleeps.
     for (const p of powersAt(key, selected ?? v.tier)) facts.append(h('p', 'pm-tier-power', h('strong', '', p.name), h('span', '', p.text)));
-    facts.append(setLine(ctx, key));
+    const set = setLine(ctx, key);
+    set.className += ' pm-more-only';
+    facts.append(set);
     if (selected && selected > limits.tier) facts.append(h('div', 'pm-tier-note', opens(selected)));
   }
   preview(null);
   const sleeping = v.works < v.tier ? h('div', 'pm-tier-note', sleepText(limits, v) + (powersAt(key).length ? ' Its power works now.' : '')) : null;
-  return h('div', 'pm-ladder', h('div', 'pm-tier-strip', ...buttons), sleeping, facts);
+  return h('div', 'pm-ladder', h('div', 'pm-tier-strip pm-more-only', ...buttons), sleeping, facts);
+}
+
+/** The one thing to know about a loose piece: is he better with it? */
+function verdict(ctx: Ctx, slot: ItemSlot, key: ItemKey) {
+  const { info } = ctx.meta, after = info.powerAfter({ kind: 'wear', slot, item: key });
+  if (after === null) return null;
+  const by = after - info.power, worn = info.slots[slot].item;
+  const text = by > 0 ? `Stronger: Power +${by.toLocaleString('en')}` : by < 0 ? `Weaker: Power −${(-by).toLocaleString('en')}` : 'Same Power';
+  return h('p', `pm-verdict ${by > 0 ? 'up' : by < 0 ? 'down' : ''}`, h('strong', '', text), h('span', '', worn ? `than ${itemName(worn)}` : `for his empty ${slotDef(slot).name.toLowerCase()} place`));
 }
 
 function perks(v: ReturnType<typeof pieceView>) {
@@ -299,18 +310,21 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
         ctx.sheet(null);
         ctx.guard();
       }, 'Take off'), 'take-off') : null;
-      const more = list ? keyed(button('pm-perk-toggle', () => {
+      const loose = !!key && target !== item;
+      const more = key ? keyed(button('pm-perk-toggle', () => {
         expanded = !expanded;
         ctx.sound('tap');
         ctx.refresh();
-        if (expanded) list.scrollIntoView({ block: 'nearest' });
-      }, 'Tier perks', pic(ICONS.right)), 'perks') : null;
+        if (expanded) list?.scrollIntoView({ block: 'nearest' });
+      }, expanded ? 'Less' : 'More', pic(ICONS.right)), 'perks') : null;
       more?.setAttribute('aria-expanded', String(expanded));
+      if (tiers) tiers.className = expanded ? 'pm-ladder' : 'pm-ladder brief';
       return [
+        loose && stars === starsOf(meta.save, key) ? verdict(ctx, slot, key) : null,
         tiers,
         key && plan ? recipe(key, stars, plan) : null,
         wear || off || combine ? h('div', 'pm-two pm-item-actions', wear ?? off, combine) : null,
-        levelPanel(ctx, slot, !!(wear || plan?.canMerge)), key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
+        !loose || expanded ? levelPanel(ctx, slot, !!(wear || plan?.canMerge)) : null, key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
       ];
     },
   };

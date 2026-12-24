@@ -235,3 +235,9 @@
 .pm-lamps { display: flex; gap: .25em; margin-top: .28em; }
 .pm-lamps i { width: .68em; height: .68em; border-radius: 50%; background: #243f46; box-shadow: inset 0 0 0 1px #557079; }
 .pm-lamps i.on { background: var(--lamp); box-shadow: 0 0 4px #ffcb6966; }
+
+/* The window of a piece answers one question first. Everything else waits behind More. */
+.pm-ladder.brief .pm-more-only { display: none; }
+.pm-verdict { display: grid; gap: .1em; margin: 0; padding: .55em .7em; background: #20333b; box-shadow: inset 4px 0 0 #7f949b; }
+.pm-verdict strong { font-size: 1.16em; } .pm-verdict.up { background: #15402f; box-shadow: inset 4px 0 0 #6be3a0; } .pm-verdict.up strong { color: #8df0b8; }
+.pm-verdict.down { background: #45242a; box-shadow: inset 4px 0 0 #ff8d7a; } .pm-verdict.down strong { color: #ffb3a4; }
