@@ -113,7 +113,8 @@ it('replays draft history and replaces a leave once after a verified reload, eve
   next.frame();
   expect(next.results).toHaveLength(1);
   const result = next.results[0]!;
-  expect(loadHistory(box)).toMatchObject([{ won: result.won, wave: result.wavesCleared + 1, left: false, taken: [card],
+  // He may live long enough to choose a road as well.
+  expect(loadHistory(box)).toMatchObject([{ won: result.won, wave: result.wavesCleared + 1, left: false, taken: expect.arrayContaining([card]) as string[],
     power, hurtBy: result.hurtBy, damageByWeapon: result.damageByWeapon, seconds: Math.round(10 + (result.ticks - 1200) / 240) }]);
   expect(loadHistory(box)[0]!.passed.slice(0, old.length + 1 + passed.length)).toEqual([...old, banned, ...passed]);
   expect(next.meta.save.runs).toBe(1);

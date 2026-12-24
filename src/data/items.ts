@@ -115,7 +115,7 @@ const SWARM = steps([2, 3, 4, 5, 7, 9, 12, 14, 16], (n, t) => `${n} missiles${t 
   (n, t) => gun('seeker-missiles', {}, { count: n - 3, queens: t >= 7 ? 2 : t >= 5 ? 1 : 0 }));
 const LIGHTNING = steps([[1, 2], [1, 3], [1, 4], [1, 6], [2, 6], [2, 8], [3, 10], [3, 12], [4, 12]] as PerTier<Pair>, ([bolts, n]) => `${many(bolts, 'bolt')}, ${bolts > 1 ? 'each jumps' : 'jumps'} ${n} times`,
   ([bolts, n]) => gun('arc-coil', {}, { count: bolts - 1, jumps: n - 2 }));
-const ROCKET = steps([[1, 0.75], [1, 0.95], [1, 1.15], [1, 1.4], [2, 1.4], [2, 1.65], [3, 1.8], [3, 2], [4, 2]] as PerTier<Pair>, ([n, w], t) => `${many(n, ['small rocket', 'rocket', 'big rocket'][t - 1] ?? 'giant rocket')}, blast ${Math.round(72 * w)} wide`,
+const ROCKET = steps([[1, 0.75], [1, 0.95], [1, 1.15], [1, 1.4], [2, 1.4], [2, 1.65], [3, 1.8], [3, 2], [4, 2]] as PerTier<Pair>, ([n, w], t) => `${many(n, ['small rocket', 'rocket', 'big rocket'][t - 1] ?? 'heavy rocket')}, blast ${Math.round(72 * w)} wide`,
   ([n, w]) => gun('siege-rocket', { splash: w }, { count: n - 1 }));
 const BOULDER = steps([[1, 44], [1, 56], [1, 70], [1, 90], [2, 90], [2, 108], [3, 120], [3, 132], [4, 132]] as PerTier<Pair>, ([n, w], t) => `${many(n, ['pebble', 'stone', 'rock', 'huge rock', 'huge rock'][t - 1] ?? 'giant rock')}, ${w} wide`,
   ([n, w]) => gun('siege-rocket', {}, { roll: w, shove: 40 + w / 3, count: n - 1 }));
@@ -154,7 +154,7 @@ export const SET_DEFS: readonly SetDef[] = ([
   { id: 'rook', name: 'Rook', text: 'Huge blasts from a walking castle', shot: 'rocket', weapons: ['seeker-missiles', 'siege-rocket', 'arc-coil', 'gravity-charge'], pack: 'siege-rocket', bonuses: [
     { pieces: 2, text: 'Every blast is 25% wider', effect: stat('splash-radius', 0.25) },
     { pieces: 4, text: '+50% boss damage and +25% to all damage', effect: stat('boss-damage', 0.5), share: SHARE }], builds: [
-    { name: 'Rocket', gun: 'Siege Rocket', text: 'One rocket with a wide blast. It grows into a giant', swap: true, steps: ROCKET, shape: 2 },
+    { name: 'Rocket', gun: 'Siege Rocket', text: 'One rocket with a wide blast. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
     { name: 'Boulder', gun: 'Boulder Thrower', text: 'A rock that rolls through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
     { name: 'Volcano', gun: 'Volcano', text: 'Burning rocks with a huge blast roll through everything', swap: true, steps: VOLCANO, shape: 2 }] },
   { id: 'juno', name: 'Juno', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [
