@@ -72,15 +72,16 @@ it('repulses all survivors on first contact, then observes the cooldown', () => 
   addEnemy(run, 260, 500);
   baseHits(run);
   expect(e.count).toBe(2);
-  expect(e.y[0]).toBe(350);
-  expect(e.y[1]).toBe(TUNING.baseLine - 150);
+  const { distance, cooldown } = run.build.hooks.get('repulse')!.params;
+  expect(e.y[0]).toBe(500 - distance!);
+  expect(e.y[1]).toBe(TUNING.baseLine - distance!);
   e.y[1] = TUNING.baseLine;
   baseHits(run);
-  expect(e.y[0]).toBe(350);
-  run.state.tick = 480;
+  expect(e.y[0]).toBe(500 - distance!);
+  run.state.tick = cooldown!;
   addEnemy(run, 100, TUNING.baseLine);
   baseHits(run);
-  expect(e.y[0]).toBe(200);
+  expect(e.y[0]).toBe(500 - 2 * distance!);
 });
 
 it('repairs for each copy at wave end without overhealing or resurrecting', () => {

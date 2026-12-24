@@ -13,8 +13,8 @@ export const RHYTHM = {
   convoy: { size: 6, spread: 90, delay: 24 },
   /** So many from one edge, then as many from the other. */
   pincer: { edge: 130, turn: 4 },
-  /** Nothing, and then all of them. */
-  silence: { wait: 240, lasts: 240 },
+  /** A two-second pause, then a steady stream almost to the spawn cutoff. */
+  silence: { wait: 120, lasts: 810 },
 } as const;
 
 const LETTERS: Readonly<Record<string, WaveShape>> = { r: 'rain', w: 'wall', c: 'convoy', p: 'pincer', q: 'silence' };
