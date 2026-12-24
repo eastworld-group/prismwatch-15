@@ -64,8 +64,8 @@ describe('the look of Rusty', () => {
       bram bram-hammer bram-stronghold legendary-bram legendary-bram-hammer legendary-bram-stronghold mythic-bram plain-bram-saw plain-bram-hammer
       cosmo cosmo-sonic cosmo-bigbang legendary-cosmo legendary-cosmo-sonic legendary-cosmo-bigbang mythic-cosmo plain-cosmo-ray plain-cosmo-sonic
     `.trim().split(/\s+/);
-    const thrown = ['rook-boulder', 'legendary-rook-boulder', 'plain-rook-boulder', 'nix', 'nix-void', 'legendary-nix',
-      'legendary-nix-void', 'mythic-nix', 'plain-nix-blade', 'plain-nix-void', 'bram', 'legendary-bram', 'mythic-bram', 'plain-bram-saw'];
+    const thrown = ['rook-boulder', 'legendary-rook-boulder', 'plain-rook-boulder', 'nix', 'legendary-nix',
+      'mythic-nix', 'plain-nix-blade', 'bram', 'legendary-bram', 'mythic-bram', 'plain-bram-saw'];
     const swung = ['bram-hammer', 'legendary-bram-hammer', 'plain-bram-hammer'];
     const widths: Record<string, number> = {
       bram: 26, 'legendary-bram': 28, 'mythic-bram': 28, 'plain-bram-saw': 22,

@@ -38,12 +38,18 @@ def find(base, names, folder=''):
     return None
 
 
+# Pictures of the Gravity Staff. A grand one still missing borrows the fine one.
+STAFF = {'plain-nix-void': ['plain'], 'nix-void': ['fine'], 'legendary-nix-void': ['legendary', 'fine']}
+
+
 def heroes(base, old, folder=None):
     marks = base / 'hero/aim-muzzles.json' if base else None
     muzzles = json.loads(marks.read_text()) if marks and marks.is_file() else {}
     # The cosmic costumes of the Mythic looks. They take the place of the first ones in all four pictures.
     new_marks = base / 'hero/mythic2/marks.json' if base else None
     cosmic = json.loads(new_marks.read_text()) if new_marks and new_marks.is_file() else {}
+    staff_marks = base / 'hero/staff/marks.json' if base else None
+    staff = json.loads(staff_marks.read_text()) if staff_marks and staff_marks.is_file() else {}
     if folder is None and base:
         folder = base / 'hero/parts'
     available = parts.read(folder) if folder else None
@@ -80,18 +86,23 @@ def heroes(base, old, folder=None):
                     opts['wind'] = True
             painted[tag] = pose, opts
 
-        outfit = look.removeprefix('mythic-')
-        if look.startswith('mythic-') and f'mythic2/{outfit}.png' in cosmic:
+        folder2, mark_of = None, cosmic
+        if look.startswith('mythic-') and f"mythic2/{look.removeprefix('mythic-')}.png" in cosmic:
+            folder2 = f"mythic2/{look.removeprefix('mythic-')}"
+        elif look in STAFF:
+            mark_of = staff
+            folder2 = next((f'staff/{name}' for name in STAFF[look] if f'staff/{name}.png' in staff), None)
+        if folder2:
             for tag, suffix in (('', ''), ('!', '-shot'), ('^', '-aim'), ('^!', '-aim-shot')):
-                key = f'mythic2/{outfit}{suffix}.png'
+                key = f'{folder2}{suffix}.png'
                 pose = find(base, f'hero/{key}')
-                if not pose or key not in cosmic:
+                if not pose or key not in mark_of:
                     continue
-                m = cosmic[key]
+                m = mark_of[key]
                 opts = dict(row, kind='rusty', tall=table.HERO, painted=True, feet=m['feet'], body=m['body'], lens=m['lens'], muzzle=[m['x'], m['y']])
                 if tag:
                     opts['optional'] = True
-                if tag == '^' and outfit in ('nix', 'bram'):
+                if tag == '^' and look in ('mythic-nix', 'mythic-bram'):
                     opts['wind'] = True
                 painted[tag] = pose, opts
 

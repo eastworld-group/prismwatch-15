@@ -24,7 +24,7 @@ WEAPON_PARTS = {
     'flame': dict(grip='hands', file='flame', slot=('juno', 1)),
     'comet': dict(grip='hands', file='comet', slot=('juno', 2)),
     'blade': dict(grip='throw', file='blade', slot=('nix', 0)),
-    'void': dict(grip='throw', file='void', slot=('nix', 1)),
+    'void': dict(grip='hands', file='void', slot=('nix', 1)),
     'doom': dict(grip='hands', file='doom', slot=('nix', 2)),
     'swarm': dict(grip='shoulder', file='swarm', slot=('hive', 0)),
     'lightning': dict(grip='hands', file='lightning', slot=('hive', 1)),

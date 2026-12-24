@@ -44,7 +44,7 @@ it('gives every player a favourite of the twelve weapons, records the timing and
   expect(players.every(c => !c.error && c.gunAt === 2)).toBe(true);
   const report = careerReport(players, 'lazy', 3, 1);
   expect(report).toContain('First weapon after run | 2 / 2 / 2');
-  for (const name of ['Likes Rocket', 'Likes Prism', 'Likes Gravity', 'Special weapon after run']) expect(report).toContain(name);
+  for (const name of ['Likes Rocket', 'Likes Prism', 'Likes Staff', 'Special weapon after run']) expect(report).toContain(name);
   for (const tier of ['B', 'A', 'S', 'SS', 'SSS']) expect(report).toContain('tier ' + tier + ' ');
   expect(report).toContain('First helper');
   expect(report).toContain('Won in run');
