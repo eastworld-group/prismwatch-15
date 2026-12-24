@@ -64,6 +64,10 @@ def heroes(base, old, folder=None):
                 if isinstance(point, dict):
                     if 'lens' in point:
                         opts['lens'] = point['lens']
+                    # A raised master may be taller than the one at rest: it says itself where he stands and how tall he is.
+                    if 'feet' in point and 'body' in point:
+                        opts.pop('like', None)
+                        opts.update(feet=point['feet'], body=point['body'], painted=True)
                     point = [point['x'], point['y']] if 'x' in point and 'y' in point else point.get('muzzle')
                 if point is not None:
                     opts['muzzle'] = point
@@ -317,7 +321,8 @@ def make(job):
     if o['kind'] == 'rusty':
         a = np.array(sprite)[..., 3] > 0
         if 'feet' in o:
-            data['parts'] = True
+            if not o.get('painted'):
+                data['parts'] = True
             data['pivot'] = [int(round((o['feet'][0] - left) / px)), int(round((o['feet'][1] - top) / py))]
             if 'held' in o:
                 data['grip'] = max(0, min(sprite.width - 1, int(round((o['held'] - left) / px))))

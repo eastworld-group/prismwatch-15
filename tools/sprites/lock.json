@@ -40377,14 +40377,15 @@
 },
 "rusty/bram": {
 "box": [
-915,
-503,
+806,
+1144,
 64,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 26,
 "muzzle": [
 13,
 55
@@ -40397,12 +40398,14 @@
 9,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-461,
-1089,
+353,
+1621,
 20,
 23
 ],
@@ -40413,14 +40416,15 @@
 },
 "rusty/bram!": {
 "box": [
-0,
-581,
+871,
+1144,
 64,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 55
@@ -40433,12 +40437,14 @@
 42,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-700,
-1137,
+236,
+1690,
 21,
 16
 ],
@@ -40449,14 +40455,15 @@
 },
 "rusty/bram-hammer": {
 "box": [
-764,
-581,
+653,
+1222,
 68,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 36,
 "muzzle": [
 3,
 62
@@ -40469,12 +40476,14 @@
 3,
 0,
 -1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
-853,
-1089,
+978,
+1621,
 32,
 22
 ],
@@ -40485,14 +40494,15 @@
 },
 "rusty/bram-hammer!": {
 "box": [
-660,
-807,
+0,
+1448,
 69,
 72
 ],
 "data": {
 "belt": 43,
 "faces": -1,
+"grip": 34,
 "muzzle": [
 2,
 60
@@ -40505,12 +40515,14 @@
 40,
 0,
 1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
-412,
-1026,
+727,
+1521,
 29,
 30
 ],
@@ -40529,6 +40541,7 @@
 "data": {
 "belt": 78,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 109
@@ -40541,7 +40554,9 @@
 5,
 0,
 -1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -40557,73 +40572,102 @@
 },
 "rusty/bram-hammer^": {
 "box": [
-474,
-1026,
-37,
-27
+445,
+1521,
+77,
+63
 ],
 "data": {
-"belt": -2,
+"belt": 34,
 "faces": -1,
+"grip": 0,
+"lens": [
+46,
+11
+],
 "muzzle": [
-13,
-2
+19,
+53
 ],
 "pivot": [
--1,
-27
+43,
+63
 ],
 "scarf": [
-0,
-3,
+21,
+2,
 -1
 ],
+"strikes": true,
+"throws": false,
 "wind": true
 },
 "scarf": {
 "box": [
-813,
-1157,
-11,
-8
+145,
+1669,
+16,
+19
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "26b0db97eb5bb2ca"
+"stamp": "035d213d2a257847"
 },
 "rusty/bram-hammer^!": {
 "box": [
-319,
-1026,
-29,
-38
+437,
+479,
+71,
+86
 ],
 "data": {
-"belt": 9,
+"belt": 56,
 "faces": -1,
+"grip": 0,
+"lens": [
+50,
+25
+],
 "muzzle": [
-4,
-2
+19,
+13
 ],
 "pivot": [
--1,
-38
-]
+27,
+85
+],
+"scarf": [
+7,
+24,
+-1
+],
+"strikes": true,
+"throws": false
+},
+"scarf": {
+"box": [
+258,
+1690,
+25,
+16
+],
+"sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "782b72e68a9fff39"
+"stamp": "08fa44b37cb77420"
 },
 "rusty/bram-stronghold": {
 "box": [
-65,
-581,
+936,
+1144,
 66,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 26
@@ -40636,12 +40680,14 @@
 11,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-427,
-1114,
+775,
+1646,
 20,
 20
 ],
@@ -40652,14 +40698,15 @@
 },
 "rusty/bram-stronghold!": {
 "box": [
-730,
-807,
+70,
+1448,
 71,
 72
 ],
 "data": {
 "belt": 43,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 23
@@ -40672,12 +40719,14 @@
 39,
 6,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-722,
-1137,
+284,
+1690,
 32,
 16
 ],
@@ -40696,6 +40745,7 @@
 "data": {
 "belt": 79,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 13,
 44
@@ -40708,7 +40758,9 @@
 18,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -40724,47 +40776,89 @@
 },
 "rusty/bram-stronghold^": {
 "box": [
-74,
-1026,
-48,
-61
+888,
+567,
+67,
+84
 ],
 "data": {
-"belt": 32,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+41,
+20
+],
 "muzzle": [
-6,
-11
+15,
+3
 ],
 "pivot": [
-12,
-61
-]
+20,
+83
+],
+"scarf": [
+49,
+19,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+147,
+1708,
+18,
+14
+],
+"sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "bb171a3682c830dd"
+"stamp": "7528d293573fa902"
 },
 "rusty/bram-stronghold^!": {
 "box": [
-123,
-1026,
-50,
-59
+551,
+739,
+69,
+82
 ],
 "data": {
-"belt": 30,
+"belt": 52,
 "faces": -1,
+"grip": 0,
+"lens": [
+39,
+22
+],
 "muzzle": [
-6,
-12
+15,
+3
 ],
 "pivot": [
-12,
-59
-]
+20,
+81
+],
+"scarf": [
+49,
+21,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+448,
+1708,
+20,
+13
+],
+"sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "9148c52b93297612"
+"stamp": "19dd10493e0ae481"
 },
 "rusty/bram@menu": {
 "box": [
@@ -40776,6 +40870,7 @@
 "data": {
 "belt": 79,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 24,
 97
@@ -40788,7 +40883,9 @@
 17,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -40804,87 +40901,102 @@
 },
 "rusty/bram^": {
 "box": [
-214,
-1026,
-47,
-54
+69,
+298,
+76,
+90
 ],
 "data": {
-"belt": 25,
+"belt": 59,
 "faces": -1,
+"grip": 0,
+"lens": [
+52,
+21
+],
 "muzzle": [
-2,
-24
+18,
+12
 ],
 "pivot": [
-9,
-53
+37,
+88
 ],
 "scarf": [
-4,
-8,
+16,
+24,
 -1
 ],
+"strikes": false,
+"throws": true,
 "wind": true
 },
 "scarf": {
 "box": [
-351,
-1157,
-13,
-14
+453,
+1646,
+24,
+21
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "4677886a3de4710b"
+"stamp": "3c6e92ef8fba1df3"
 },
 "rusty/bram^!": {
 "box": [
-174,
-1026,
-39,
-55
+509,
+479,
+63,
+86
 ],
 "data": {
-"belt": 26,
+"belt": 56,
 "faces": -1,
+"grip": 0,
+"lens": [
+37,
+16
+],
 "muzzle": [
-6,
-2
+17,
+6
 ],
 "pivot": [
-3,
-54
+26,
+85
 ],
 "scarf": [
-23,
-9,
-1
-]
+0,
+12,
+-1
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-739,
-1157,
-16,
-11
+769,
+1593,
+26,
+24
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "332c05b23a28e66a"
+"stamp": "d1c890438757f823"
 },
 "rusty/c": {
 "box": [
-833,
-581,
+722,
+1222,
 51,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 5,
 47
@@ -40897,12 +41009,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-729,
-1026,
+336,
+1593,
 26,
 25
 ],
@@ -40913,14 +41027,15 @@
 },
 "rusty/c!": {
 "box": [
-143,
-954,
+78,
+1521,
 66,
 70
 ],
 "data": {
 "belt": 41,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 44
@@ -40933,12 +41048,14 @@
 38,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-886,
-1089,
+0,
+1646,
 28,
 22
 ],
@@ -40957,6 +41074,7 @@
 "data": {
 "belt": 79,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 83
@@ -40969,7 +41087,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -40985,86 +41105,101 @@
 },
 "rusty/c^": {
 "box": [
-802,
-807,
-54,
-72
+941,
+739,
+59,
+81
 ],
 "data": {
-"belt": 43,
+"belt": 52,
 "faces": -1,
+"grip": 0,
+"lens": [
+25,
+13
+],
 "muzzle": [
-13,
+12,
 2
 ],
 "pivot": [
-18,
-72
+19,
+81
 ],
 "scarf": [
-31,
-14,
+33,
+15,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-48,
-1157,
-23,
-15
+529,
+1669,
+26,
+18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "4b654137272bb935"
+"stamp": "a777e9a0db7d3a2b"
 },
 "rusty/c^!": {
 "box": [
-443,
-954,
-55,
-69
+88,
+985,
+61,
+78
 ],
 "data": {
-"belt": 40,
+"belt": 49,
 "faces": -1,
+"grip": 0,
+"lens": [
+26,
+12
+],
 "muzzle": [
 13,
 1
 ],
 "pivot": [
-18,
-69
+19,
+78
 ],
 "scarf": [
-30,
-10,
+33,
+11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-469,
-1137,
-25,
-17
+796,
+1646,
+28,
+20
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "a4f2770358277580"
+"stamp": "ba9de2717b1eabc9"
 },
 "rusty/cosmo": {
 "box": [
-132,
-581,
+0,
+1222,
 75,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 3
@@ -41077,12 +41212,14 @@
 46,
 7,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-444,
-1157,
+224,
+1708,
 29,
 14
 ],
@@ -41093,14 +41230,15 @@
 },
 "rusty/cosmo!": {
 "box": [
-52,
-503,
+270,
+1144,
 75,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 2,
 5
@@ -41113,12 +41251,14 @@
 46,
 7,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-495,
-1137,
+992,
+1669,
 29,
 17
 ],
@@ -41129,14 +41269,15 @@
 },
 "rusty/cosmo-bigbang": {
 "box": [
-852,
-265,
+150,
+985,
 78,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 12
@@ -41149,12 +41290,14 @@
 51,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-386,
-1157,
+166,
+1708,
 27,
 14
 ],
@@ -41165,14 +41308,15 @@
 },
 "rusty/cosmo-bigbang!": {
 "box": [
-931,
-265,
+229,
+985,
 77,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 12
@@ -41185,12 +41329,14 @@
 50,
 9,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-51,
-1137,
+556,
+1669,
 27,
 18
 ],
@@ -41209,6 +41355,7 @@
 "data": {
 "belt": 86,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 22
@@ -41221,7 +41368,9 @@
 89,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -41237,86 +41386,101 @@
 },
 "rusty/cosmo-bigbang^": {
 "box": [
+343,
 0,
-345,
-53,
-78
+64,
+99
 ],
 "data": {
-"belt": 49,
+"belt": 69,
 "faces": -1,
+"grip": 0,
+"lens": [
+30,
+27
+],
 "muzzle": [
-9,
-1
+12,
+10
 ],
 "pivot": [
-19,
-78
+22,
+98
 ],
 "scarf": [
+35,
 33,
-26,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-681,
-1157,
-20,
-12
+689,
+1690,
+29,
+15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "97adc441080b3a08"
+"stamp": "d65086af80315c20"
 },
 "rusty/cosmo-bigbang^!": {
 "box": [
-128,
-503,
-52,
-76
+807,
+0,
+66,
+97
 ],
 "data": {
-"belt": 47,
+"belt": 67,
 "faces": -1,
+"grip": 0,
+"lens": [
+30,
+26
+],
 "muzzle": [
-10,
-1
+12,
+10
 ],
 "pivot": [
-19,
-76
+22,
+96
 ],
 "scarf": [
-32,
-23,
+34,
+25,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-365,
-1157,
-20,
-14
+584,
+1669,
+32,
+18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "e82c61c27caec0c6"
+"stamp": "c0136f13d9d5bc5c"
 },
 "rusty/cosmo-sonic": {
 "box": [
-758,
-183,
+910,
+823,
 78,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 12
@@ -41329,12 +41493,14 @@
 49,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-414,
-1157,
+194,
+1708,
 29,
 14
 ],
@@ -41345,14 +41511,15 @@
 },
 "rusty/cosmo-sonic!": {
 "box": [
-54,
-345,
+307,
+985,
 77,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 12
@@ -41365,12 +41532,14 @@
 46,
 9,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-79,
-1137,
+617,
+1669,
 31,
 18
 ],
@@ -41389,6 +41558,7 @@
 "data": {
 "belt": 86,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 17,
 22
@@ -41401,7 +41571,9 @@
 86,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -41417,75 +41589,89 @@
 },
 "rusty/cosmo-sonic^": {
 "box": [
-132,
-345,
-54,
-78
+739,
+204,
+64,
+91
 ],
 "data": {
-"belt": 49,
+"belt": 60,
 "faces": -1,
+"grip": 0,
+"lens": [
+31,
+23
+],
 "muzzle": [
-10,
-2
+12,
+9
 ],
 "pivot": [
-19,
-77
+22,
+89
 ],
 "scarf": [
-31,
-23,
+37,
+27,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-622,
-1157,
-23,
-13
+719,
+1690,
+27,
+15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "0e739e2ad8cf71e3"
+"stamp": "378109a1b0ad16aa"
 },
 "rusty/cosmo-sonic^!": {
 "box": [
-181,
-503,
-55,
-76
+902,
+298,
+63,
+88
 ],
 "data": {
-"belt": 47,
+"belt": 57,
 "faces": -1,
+"grip": 0,
+"lens": [
+31,
+22
+],
 "muzzle": [
-11,
-1
+12,
+9
 ],
 "pivot": [
-20,
-75
+22,
+86
 ],
 "scarf": [
-32,
-19,
+37,
+22,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-598,
-1157,
-23,
-13
+317,
+1690,
+26,
+16
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "b7ea3d4226c72da4"
+"stamp": "954c011602a40f2a"
 },
 "rusty/cosmo@menu": {
 "box": [
@@ -41497,6 +41683,7 @@
 "data": {
 "belt": 79,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 5
@@ -41509,7 +41696,9 @@
 80,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -41523,16 +41712,103 @@
 "sheet": "menu",
 "stamp": "75d101488ba65dd8"
 },
+"rusty/cosmo^": {
+"box": [
+431,
+298,
+62,
+89
+],
+"data": {
+"belt": 59,
+"faces": -1,
+"grip": 0,
+"lens": [
+26,
+21
+],
+"muzzle": [
+5,
+3
+],
+"pivot": [
+21,
+88
+],
+"scarf": [
+32,
+27,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+344,
+1690,
+30,
+16
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "f75f5112bde1c293"
+},
+"rusty/cosmo^!": {
+"box": [
+639,
+390,
+62,
+87
+],
+"data": {
+"belt": 57,
+"faces": -1,
+"grip": 0,
+"lens": [
+25,
+21
+],
+"muzzle": [
+4,
+3
+],
+"pivot": [
+20,
+86
+],
+"scarf": [
+30,
+20,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+649,
+1669,
+32,
+18
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "bc290cecc2ab5257"
+},
 "rusty/d": {
 "box": [
-208,
-581,
+76,
+1222,
 50,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 5,
 48
@@ -41545,12 +41821,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-0,
-1089,
+796,
+1593,
 25,
 24
 ],
@@ -41561,14 +41839,15 @@
 },
 "rusty/d!": {
 "box": [
-857,
-807,
+142,
+1448,
 62,
 72
 ],
 "data": {
 "belt": 43,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 2,
 45
@@ -41581,12 +41860,14 @@
 35,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-247,
-1114,
+478,
+1646,
 27,
 21
 ],
@@ -41605,6 +41886,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 83
@@ -41617,7 +41899,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -41633,86 +41917,101 @@
 },
 "rusty/d^": {
 "box": [
-673,
-954,
-52,
-68
+127,
+1222,
+57,
+75
 ],
 "data": {
-"belt": 39,
+"belt": 45,
 "faces": -1,
+"grip": 0,
+"lens": [
+27,
+13
+],
 "muzzle": [
 14,
-1
-],
-"pivot": [
-18,
-67
-],
-"scarf": [
-27,
-11,
-1
-]
-},
-"scarf": {
-"box": [
-448,
-1114,
-25,
-20
-],
-"sheet": "rusty"
-},
-"sheet": "rusty",
-"stamp": "722255e28b61545d"
-},
-"rusty/d^!": {
-"box": [
-888,
-954,
-53,
-65
-],
-"data": {
-"belt": 36,
-"faces": -1,
-"muzzle": [
-15,
 2
 ],
 "pivot": [
-19,
-64
+18,
+74
 ],
 "scarf": [
-22,
-11,
+21,
+12,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-275,
-1114,
-31,
-21
+411,
+1621,
+36,
+23
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "7b6cc8c08711443e"
+"stamp": "56292c3dacb7f96e"
+},
+"rusty/d^!": {
+"box": [
+205,
+1448,
+57,
+72
+],
+"data": {
+"belt": 42,
+"faces": -1,
+"grip": 0,
+"lens": [
+27,
+13
+],
+"muzzle": [
+14,
+2
+],
+"pivot": [
+18,
+71
+],
+"scarf": [
+21,
+12,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+374,
+1621,
+36,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "b5831353cb30f49e"
 },
 "rusty/hive": {
 "box": [
-920,
-807,
+263,
+1448,
 70,
 72
 ],
 "data": {
 "belt": 43,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 61,
 23
@@ -41725,12 +42024,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-507,
-1089,
+473,
+1621,
 23,
 23
 ],
@@ -41741,14 +42042,15 @@
 },
 "rusty/hive!": {
 "box": [
-0,
-881,
+334,
+1448,
 72,
 72
 ],
 "data": {
 "belt": 43,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 69,
 23
@@ -41761,12 +42063,14 @@
 0,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-915,
-1089,
+29,
+1646,
 24,
 22
 ],
@@ -41777,14 +42081,15 @@
 },
 "rusty/hive-lightning": {
 "box": [
-885,
-581,
+774,
+1222,
 75,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 65,
 4
@@ -41797,12 +42102,14 @@
 2,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-497,
-1114,
+848,
+1646,
 23,
 20
 ],
@@ -41813,14 +42120,15 @@
 },
 "rusty/hive-lightning!": {
 "box": [
-73,
-881,
+407,
+1448,
 73,
 72
 ],
 "data": {
 "belt": 43,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 67,
 2
@@ -41833,12 +42141,14 @@
 0,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-474,
-1114,
+825,
+1646,
 22,
 20
 ],
@@ -41857,6 +42167,7 @@
 "data": {
 "belt": 78,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 114,
 7
@@ -41869,7 +42180,9 @@
 3,
 3,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -41885,86 +42198,101 @@
 },
 "rusty/hive-lightning^": {
 "box": [
-961,
-581,
-61,
-74
+702,
+390,
+63,
+87
 ],
 "data": {
-"belt": 45,
+"belt": 58,
 "faces": 1,
+"grip": 0,
+"lens": [
+34,
+20
+],
 "muzzle": [
-53,
-1
+55,
+2
 ],
 "pivot": [
-31,
-74
+33,
+87
+],
+"scarf": [
+0,
+7,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+387,
+1593,
+22,
+25
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "bb0a6f86a3ba2eb7"
+},
+"rusty/hive-lightning^!": {
+"box": [
+345,
+567,
+66,
+85
+],
+"data": {
+"belt": 56,
+"faces": 1,
+"grip": 0,
+"lens": [
+35,
+24
+],
+"muzzle": [
+57,
+3
+],
+"pivot": [
+35,
+85
 ],
 "scarf": [
 0,
 9,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-731,
-1114,
-21,
-19
-],
-"sheet": "rusty"
-},
-"sheet": "rusty",
-"stamp": "1b06267c6d131624"
-},
-"rusty/hive-lightning^!": {
-"box": [
-470,
-881,
-64,
-71
-],
-"data": {
-"belt": 42,
-"faces": 1,
-"muzzle": [
-56,
-2
-],
-"pivot": [
-33,
-71
-],
-"scarf": [
-0,
-12,
--1
-]
-},
-"scarf": {
-"box": [
-755,
-1137,
+363,
+1593,
 23,
-16
+25
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "e73abf00177f0015"
+"stamp": "146b06ae6626945a"
 },
 "rusty/hive-storm": {
 "box": [
-647,
-732,
+274,
+1373,
 72,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 60,
 16
@@ -41977,12 +42305,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-26,
-1089,
+873,
+1593,
 22,
 24
 ],
@@ -41993,14 +42323,15 @@
 },
 "rusty/hive-storm!": {
 "box": [
-0,
-657,
+850,
+1222,
 77,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 67,
 17
@@ -42013,12 +42344,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-482,
-1089,
+448,
+1621,
 24,
 23
 ],
@@ -42037,6 +42370,7 @@
 "data": {
 "belt": 75,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 106,
 27
@@ -42049,7 +42383,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42065,75 +42401,89 @@
 },
 "rusty/hive-storm^": {
 "box": [
-78,
-657,
-60,
-74
+146,
+298,
+71,
+90
 ],
 "data": {
-"belt": 45,
+"belt": 61,
 "faces": 1,
+"grip": 0,
+"lens": [
+37,
+25
+],
 "muzzle": [
-43,
-1
+58,
+11
 ],
 "pivot": [
-34,
-74
+45,
+90
 ],
 "scarf": [
 0,
-13,
+19,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-753,
-1114,
-20,
-19
+848,
+1593,
+24,
+24
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "6ad987b84dc42d26"
+"stamp": "0ee15eb99a011844"
 },
 "rusty/hive-storm^!": {
 "box": [
-720,
-732,
-59,
-73
+766,
+390,
+72,
+87
 ],
 "data": {
-"belt": 44,
+"belt": 58,
 "faces": 1,
+"grip": 0,
+"lens": [
+38,
+25
+],
 "muzzle": [
-43,
-2
+59,
+11
 ],
 "pivot": [
-33,
-73
+46,
+87
 ],
 "scarf": [
 0,
-13,
+17,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-521,
-1114,
-19,
-20
+822,
+1593,
+25,
+24
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "37d18c650e6bdba7"
+"stamp": "ca5bcba8307fb538"
 },
 "rusty/hive@menu": {
 "box": [
@@ -42145,6 +42495,7 @@
 "data": {
 "belt": 75,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 106,
 40
@@ -42157,7 +42508,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42171,16 +42524,103 @@
 "sheet": "menu",
 "stamp": "15042f769f2b2edf"
 },
+"rusty/hive^": {
+"box": [
+748,
+107,
+65,
+93
+],
+"data": {
+"belt": 64,
+"faces": 1,
+"grip": 0,
+"lens": [
+33,
+26
+],
+"muzzle": [
+52,
+7
+],
+"pivot": [
+38,
+93
+],
+"scarf": [
+0,
+17,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+789,
+1521,
+25,
+28
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "245c47e63a0e15ed"
+},
+"rusty/hive^!": {
+"box": [
+289,
+204,
+70,
+92
+],
+"data": {
+"belt": 63,
+"faces": 1,
+"grip": 0,
+"lens": [
+38,
+26
+],
+"muzzle": [
+57,
+8
+],
+"pivot": [
+44,
+92
+],
+"scarf": [
+0,
+19,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+410,
+1593,
+30,
+25
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "372bcd8f96266e07"
+},
 "rusty/isla": {
 "box": [
-88,
-424,
+431,
+1065,
 63,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 14,
 "muzzle": [
 9,
 48
@@ -42193,12 +42633,14 @@
 6,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-49,
-1089,
+918,
+1593,
 21,
 24
 ],
@@ -42209,14 +42651,15 @@
 },
 "rusty/isla!": {
 "box": [
-139,
-657,
+928,
+1222,
 72,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 12,
 45
@@ -42229,12 +42672,14 @@
 51,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-111,
-1137,
+682,
+1669,
 21,
 18
 ],
@@ -42245,14 +42690,15 @@
 },
 "rusty/isla-aurora": {
 "box": [
-420,
-0,
+804,
+204,
 74,
 91
 ],
 "data": {
 "belt": 62,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 28,
 35
@@ -42265,12 +42711,14 @@
 1,
 27,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-110,
-1157,
+784,
+1690,
 15,
 15
 ],
@@ -42281,14 +42729,15 @@
 },
 "rusty/isla-aurora!": {
 "box": [
-250,
-0,
+360,
+204,
 82,
 92
 ],
 "data": {
 "belt": 63,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 28,
 36
@@ -42301,12 +42750,14 @@
 60,
 25,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-72,
-1157,
+747,
+1690,
 22,
 15
 ],
@@ -42325,6 +42776,7 @@
 "data": {
 "belt": 110,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 50,
 62
@@ -42337,7 +42789,9 @@
 1,
 48,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42353,72 +42807,87 @@
 },
 "rusty/isla-aurora^": {
 "box": [
-495,
+147,
 0,
-63,
-91
+75,
+100
 ],
 "data": {
-"belt": 62,
+"belt": 72,
 "faces": -1,
+"grip": 0,
+"lens": [
+55,
+35
+],
 "muzzle": [
-23,
-1
+31,
+33
 ],
 "pivot": [
-31,
-91
+40,
+101
 ],
 "scarf": [
-0,
-27,
+5,
+32,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-95,
-1157,
-14,
+770,
+1690,
+13,
 15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "a45d85d1e201300f"
+"stamp": "7cbe7b256f577d0b"
 },
 "rusty/isla-aurora^!": {
 "box": [
-559,
+408,
 0,
-69,
-91
+81,
+99
 ],
 "data": {
-"belt": 62,
+"belt": 71,
 "faces": -1,
+"grip": 0,
+"lens": [
+57,
+37
+],
 "muzzle": [
-26,
-2
+31,
+35
 ],
 "pivot": [
-34,
-91
-]
+41,
+100
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "2150b3cf4afa0ee4"
+"stamp": "0b681c9e823aea6e"
 },
 "rusty/isla-frost": {
 "box": [
-267,
-183,
+472,
+823,
 72,
 80
 ],
 "data": {
 "belt": 51,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 19
@@ -42431,12 +42900,14 @@
 31,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-547,
-1137,
+0,
+1690,
 19,
 17
 ],
@@ -42447,14 +42918,15 @@
 },
 "rusty/isla-frost!": {
 "box": [
-340,
-183,
+545,
+823,
 73,
 80
 ],
 "data": {
 "belt": 51,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 19
@@ -42467,12 +42939,14 @@
 40,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-133,
-1137,
+704,
+1669,
 32,
 18
 ],
@@ -42491,6 +42965,7 @@
 "data": {
 "belt": 89,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 18,
 34
@@ -42503,7 +42978,9 @@
 55,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42519,75 +42996,89 @@
 },
 "rusty/isla-frost^": {
 "box": [
-414,
-183,
-57,
-80
+956,
+567,
+59,
+84
 ],
 "data": {
-"belt": 51,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+37,
+26
+],
 "muzzle": [
-16,
-1
+14,
+6
 ],
 "pivot": [
-24,
-80
+25,
+83
 ],
 "scarf": [
-33,
-9,
+37,
+8,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-774,
-1114,
-14,
-19
+375,
+1690,
+19,
+16
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "3ca0c14bb2d740c2"
+"stamp": "f7acf04e55007774"
 },
 "rusty/isla-frost^!": {
 "box": [
-837,
-183,
-59,
-79
+0,
+654,
+69,
+84
 ],
 "data": {
-"belt": 50,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+37,
+28
+],
 "muzzle": [
-16,
-1
+14,
+7
 ],
 "pivot": [
-24,
-79
+25,
+83
 ],
 "scarf": [
-32,
+38,
 12,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-525,
-1137,
-21,
-17
+800,
+1690,
+24,
+15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "6e46a957a45ef1ef"
+"stamp": "d37fa4c8aa59ad82"
 },
 "rusty/isla@menu": {
 "box": [
@@ -42599,6 +43090,7 @@
 "data": {
 "belt": 81,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 85
@@ -42611,7 +43103,9 @@
 9,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42627,86 +43121,101 @@
 },
 "rusty/isla^": {
 "box": [
-237,
-503,
-55,
-76
+0,
+390,
+62,
+88
 ],
 "data": {
-"belt": 47,
+"belt": 58,
 "faces": -1,
-"muzzle": [
-10,
-1
+"grip": 0,
+"lens": [
+31,
+25
 ],
-"pivot": [
-20,
-76
-],
-"scarf": [
-37,
-14,
-1
-]
-},
-"scarf": {
-"box": [
-940,
-1089,
-18,
-22
-],
-"sheet": "rusty"
-},
-"sheet": "rusty",
-"stamp": "640e5ad444c91a68"
-},
-"rusty/isla^!": {
-"box": [
-212,
-657,
-57,
-74
-],
-"data": {
-"belt": 45,
-"faces": -1,
 "muzzle": [
 12,
-1
+17
 ],
 "pivot": [
 21,
-74
+87
 ],
 "scarf": [
-37,
+41,
 17,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-166,
-1137,
-20,
-18
+896,
+1593,
+21,
+24
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "db5a998ad2fb8750"
+"stamp": "e8e851ad67619648"
+},
+"rusty/isla^!": {
+"box": [
+573,
+479,
+63,
+86
+],
+"data": {
+"belt": 56,
+"faces": -1,
+"grip": 0,
+"lens": [
+29,
+26
+],
+"muzzle": [
+11,
+17
+],
+"pivot": [
+20,
+85
+],
+"scarf": [
+39,
+20,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+506,
+1646,
+24,
+21
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "77f8d84b5ea779c5"
 },
 "rusty/juno": {
 "box": [
-293,
-503,
+346,
+1144,
 75,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 5
@@ -42719,12 +43228,14 @@
 24,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-307,
-1114,
+531,
+1646,
 21,
 21
 ],
@@ -42735,14 +43246,15 @@
 },
 "rusty/juno!": {
 "box": [
-152,
-424,
+495,
+1065,
 73,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 0,
 6
@@ -42755,12 +43267,14 @@
 44,
 6,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-541,
-1114,
+872,
+1646,
 29,
 20
 ],
@@ -42771,14 +43285,15 @@
 },
 "rusty/juno-comet": {
 "box": [
-187,
-345,
+385,
+985,
 76,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 11
@@ -42791,12 +43306,14 @@
 24,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-789,
-1114,
+162,
+1669,
 22,
 19
 ],
@@ -42807,14 +43324,15 @@
 },
 "rusty/juno-comet!": {
 "box": [
-897,
-183,
+0,
+905,
 76,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 11
@@ -42827,12 +43345,14 @@
 43,
 14,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-126,
-1157,
+825,
+1690,
 33,
 15
 ],
@@ -42851,6 +43371,7 @@
 "data": {
 "belt": 85,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 12,
 18
@@ -42863,7 +43384,9 @@
 42,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -42879,72 +43402,87 @@
 },
 "rusty/juno-comet^": {
 "box": [
-0,
-265,
-55,
-79
+63,
+390,
+59,
+88
 ],
 "data": {
-"belt": 50,
+"belt": 58,
 "faces": -1,
+"grip": 0,
+"lens": [
+36,
+32
+],
 "muzzle": [
-15,
-2
+17,
+7
 ],
 "pivot": [
 23,
-79
-]
-},
-"sheet": "rusty",
-"stamp": "accbe58054371879"
-},
-"rusty/juno-comet^!": {
-"box": [
-226,
-424,
-57,
-77
-],
-"data": {
-"belt": 48,
-"faces": -1,
-"muzzle": [
-15,
-2
-],
-"pivot": [
-23,
-77
+87
 ],
 "scarf": [
-36,
-18,
+45,
+28,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-756,
-1157,
-19,
-10
+254,
+1708,
+14,
+14
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "18192f7392ee95d7"
+"stamp": "2a35921793fa0d4a"
+},
+"rusty/juno-comet^!": {
+"box": [
+412,
+567,
+62,
+85
+],
+"data": {
+"belt": 55,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+33
+],
+"muzzle": [
+16,
+7
+],
+"pivot": [
+23,
+84
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "e681bdf29d1fd708"
 },
 "rusty/juno-flame": {
 "box": [
-56,
-265,
+77,
+905,
 76,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 18
@@ -42957,12 +43495,14 @@
 24,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-812,
-1114,
+185,
+1669,
 21,
 19
 ],
@@ -42973,14 +43513,15 @@
 },
 "rusty/juno-flame!": {
 "box": [
-264,
-345,
+462,
+985,
 70,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 18
@@ -42993,12 +43534,14 @@
 52,
 5,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-646,
-1157,
+469,
+1708,
 17,
 13
 ],
@@ -43017,6 +43560,7 @@
 "data": {
 "belt": 87,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 32
@@ -43029,7 +43573,9 @@
 42,
 3,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43045,47 +43591,61 @@
 },
 "rusty/juno-flame^": {
 "box": [
-369,
-503,
-55,
-76
+185,
+1222,
+59,
+75
 ],
 "data": {
-"belt": 47,
+"belt": 44,
 "faces": -1,
+"grip": 0,
+"lens": [
+33,
+27
+],
 "muzzle": [
-16,
-2
+13,
+9
 ],
 "pivot": [
-23,
-76
-]
+26,
+73
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "9b2143d98035bd5f"
+"stamp": "3e8da521eae0ea4a"
 },
 "rusty/juno-flame^!": {
 "box": [
-259,
-581,
-60,
+245,
+1222,
+65,
 75
 ],
 "data": {
-"belt": 46,
+"belt": 44,
 "faces": -1,
+"grip": 0,
+"lens": [
+35,
+31
+],
 "muzzle": [
-15,
-2
+13,
+11
 ],
 "pivot": [
-23,
-75
-]
+27,
+73
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "0c35eb278edebb46"
+"stamp": "bddd52cbe7c6272d"
 },
 "rusty/juno@menu": {
 "box": [
@@ -43097,6 +43657,7 @@
 "data": {
 "belt": 82,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 7
@@ -43109,7 +43670,9 @@
 42,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43123,16 +43686,103 @@
 "sheet": "menu",
 "stamp": "e231cfc283d7dd69"
 },
+"rusty/juno^": {
+"box": [
+475,
+567,
+60,
+85
+],
+"data": {
+"belt": 56,
+"faces": -1,
+"grip": 0,
+"lens": [
+39,
+31
+],
+"muzzle": [
+19,
+2
+],
+"pivot": [
+23,
+85
+],
+"scarf": [
+28,
+11,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+269,
+1708,
+22,
+14
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "4afee86950ab8638"
+},
+"rusty/juno^!": {
+"box": [
+70,
+654,
+64,
+84
+],
+"data": {
+"belt": 55,
+"faces": -1,
+"grip": 0,
+"lens": [
+39,
+32
+],
+"muzzle": [
+19,
+3
+],
+"pivot": [
+23,
+84
+],
+"scarf": [
+32,
+13,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+573,
+1708,
+19,
+12
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "160757f428fd856b"
+},
 "rusty/legendary-bram": {
 "box": [
-425,
-503,
+422,
+1144,
 65,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 28,
 "muzzle": [
 17,
 53
@@ -43145,12 +43795,14 @@
 11,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-580,
-1089,
+546,
+1621,
 19,
 23
 ],
@@ -43161,14 +43813,15 @@
 },
 "rusty/legendary-bram!": {
 "box": [
-320,
-581,
+311,
+1222,
 64,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 53
@@ -43181,12 +43834,14 @@
 43,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-531,
-1089,
+497,
+1621,
 21,
 23
 ],
@@ -43197,14 +43852,15 @@
 },
 "rusty/legendary-bram-hammer": {
 "box": [
-385,
-581,
+376,
+1222,
 68,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 35,
 "muzzle": [
 2,
 64
@@ -43212,21 +43868,24 @@
 "pivot": [
 34,
 75
-]
+],
+"strikes": true,
+"throws": false
 },
 "sheet": "rusty",
 "stamp": "c6d9d87a35c0983f"
 },
 "rusty/legendary-bram-hammer!": {
 "box": [
-270,
-657,
+0,
+1298,
 70,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 35,
 "muzzle": [
 2,
 62
@@ -43239,12 +43898,14 @@
 44,
 0,
 1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
-553,
-1089,
+519,
+1621,
 26,
 23
 ],
@@ -43263,6 +43924,7 @@
 "data": {
 "belt": 79,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 113
@@ -43275,7 +43937,9 @@
 5,
 0,
 -1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43289,16 +43953,90 @@
 "sheet": "menu",
 "stamp": "17d51b3a25b9d67d"
 },
+"rusty/legendary-bram-hammer^": {
+"box": [
+282,
+1521,
+83,
+68
+],
+"data": {
+"belt": 38,
+"faces": -1,
+"grip": 0,
+"lens": [
+56,
+11
+],
+"muzzle": [
+18,
+54
+],
+"pivot": [
+42,
+67
+],
+"strikes": true,
+"throws": false,
+"wind": true
+},
+"sheet": "rusty",
+"stamp": "b1ce67b0433f6053"
+},
+"rusty/legendary-bram-hammer^!": {
+"box": [
+123,
+390,
+75,
+88
+],
+"data": {
+"belt": 58,
+"faces": -1,
+"grip": 0,
+"lens": [
+55,
+22
+],
+"muzzle": [
+18,
+12
+],
+"pivot": [
+33,
+87
+],
+"scarf": [
+9,
+25,
+-1
+],
+"strikes": true,
+"throws": false
+},
+"scarf": {
+"box": [
+207,
+1669,
+33,
+19
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "1bbad70e2d35e850"
+},
 "rusty/legendary-bram-stronghold": {
 "box": [
-341,
-657,
+71,
+1298,
 65,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 2,
 28
@@ -43311,12 +44049,14 @@
 10,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-571,
-1114,
+902,
+1646,
 19,
 20
 ],
@@ -43327,14 +44067,15 @@
 },
 "rusty/legendary-bram-stronghold!": {
 "box": [
-535,
-881,
+728,
+1448,
 70,
 71
 ],
 "data": {
 "belt": 42,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 25
@@ -43347,12 +44088,14 @@
 38,
 6,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-567,
-1137,
+20,
+1690,
 32,
 17
 ],
@@ -43371,6 +44114,7 @@
 "data": {
 "belt": 78,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 49
@@ -43383,7 +44127,9 @@
 19,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43397,6 +44143,92 @@
 "sheet": "menu",
 "stamp": "d58bc6925cbf7527"
 },
+"rusty/legendary-bram-stronghold^": {
+"box": [
+0,
+823,
+67,
+81
+],
+"data": {
+"belt": 52,
+"faces": -1,
+"grip": 0,
+"lens": [
+41,
+20
+],
+"muzzle": [
+12,
+3
+],
+"pivot": [
+17,
+81
+],
+"scarf": [
+49,
+23,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+593,
+1708,
+18,
+12
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "c09af75ca9f46baf"
+},
+"rusty/legendary-bram-stronghold^!": {
+"box": [
+154,
+905,
+69,
+79
+],
+"data": {
+"belt": 50,
+"faces": -1,
+"grip": 0,
+"lens": [
+40,
+22
+],
+"muzzle": [
+12,
+3
+],
+"pivot": [
+16,
+79
+],
+"scarf": [
+48,
+22,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+395,
+1690,
+21,
+16
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "7a32fbd77042bc95"
+},
 "rusty/legendary-bram@menu": {
 "box": [
 247,
@@ -43407,6 +44239,7 @@
 "data": {
 "belt": 78,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 30,
 91
@@ -43419,7 +44252,9 @@
 19,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -43433,16 +44268,104 @@
 "sheet": "menu",
 "stamp": "71bec966353a7ed8"
 },
+"rusty/legendary-bram^": {
+"box": [
+135,
+654,
+70,
+84
+],
+"data": {
+"belt": 53,
+"faces": -1,
+"grip": 0,
+"lens": [
+45,
+18
+],
+"muzzle": [
+20,
+20
+],
+"pivot": [
+36,
+82
+],
+"scarf": [
+56,
+5,
+1
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"scarf": {
+"box": [
+859,
+1690,
+14,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "22f2b9007fa1477c"
+},
+"rusty/legendary-bram^!": {
+"box": [
+637,
+479,
+66,
+86
+],
+"data": {
+"belt": 55,
+"faces": -1,
+"grip": 0,
+"lens": [
+43,
+17
+],
+"muzzle": [
+23,
+6
+],
+"pivot": [
+32,
+84
+],
+"scarf": [
+0,
+10,
+-1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+902,
+1521,
+30,
+27
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "c1069533429e356f"
+},
 "rusty/legendary-cosmo": {
 "box": [
-335,
-345,
+533,
+985,
 77,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 11,
 10
@@ -43455,12 +44378,14 @@
 48,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-503,
-1157,
+347,
+1708,
 29,
 14
 ],
@@ -43471,14 +44396,15 @@
 },
 "rusty/legendary-cosmo!": {
 "box": [
-284,
-424,
+569,
+1065,
 75,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 10
@@ -43491,12 +44417,14 @@
 41,
 8,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-600,
-1137,
+53,
+1690,
 34,
 17
 ],
@@ -43507,14 +44435,15 @@
 },
 "rusty/legendary-cosmo-bigbang": {
 "box": [
-360,
-424,
+645,
+1065,
 77,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 10
@@ -43527,12 +44456,14 @@
 49,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-474,
-1157,
+292,
+1708,
 28,
 14
 ],
@@ -43543,14 +44474,15 @@
 },
 "rusty/legendary-cosmo-bigbang!": {
 "box": [
-413,
-345,
+611,
+985,
 73,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 11
@@ -43563,12 +44495,14 @@
 46,
 15,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-635,
-1137,
+88,
+1690,
 27,
 17
 ],
@@ -43587,6 +44521,7 @@
 "data": {
 "belt": 86,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 20
@@ -43599,7 +44534,9 @@
 88,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43613,16 +44550,103 @@
 "sheet": "menu",
 "stamp": "aa008b6500065604"
 },
+"rusty/legendary-cosmo-bigbang^": {
+"box": [
+723,
+1065,
+59,
+77
+],
+"data": {
+"belt": 48,
+"faces": -1,
+"grip": 0,
+"lens": [
+29,
+20
+],
+"muzzle": [
+9,
+3
+],
+"pivot": [
+20,
+77
+],
+"scarf": [
+34,
+24,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+487,
+1708,
+25,
+13
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "eefbb2821101f77a"
+},
+"rusty/legendary-cosmo-bigbang^!": {
+"box": [
+488,
+1144,
+56,
+76
+],
+"data": {
+"belt": 47,
+"faces": -1,
+"grip": 0,
+"lens": [
+28,
+21
+],
+"muzzle": [
+10,
+4
+],
+"pivot": [
+20,
+76
+],
+"scarf": [
+34,
+18,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+116,
+1690,
+22,
+17
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "d3230ca93c11506a"
+},
 "rusty/legendary-cosmo-sonic": {
 "box": [
-491,
-503,
+545,
+1144,
 76,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 11,
 11
@@ -43635,12 +44659,14 @@
 47,
 9,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-160,
-1157,
+900,
+1690,
 29,
 15
 ],
@@ -43651,14 +44677,15 @@
 },
 "rusty/legendary-cosmo-sonic!": {
 "box": [
-487,
-345,
+685,
+985,
 73,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 13
@@ -43671,12 +44698,14 @@
 42,
 18,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-779,
-1137,
+417,
+1690,
 31,
 16
 ],
@@ -43695,6 +44724,7 @@
 "data": {
 "belt": 83,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 20
@@ -43707,7 +44737,9 @@
 84,
 18,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43721,6 +44753,92 @@
 "sheet": "menu",
 "stamp": "8e1f6e6ab92ccca8"
 },
+"rusty/legendary-cosmo-sonic^": {
+"box": [
+704,
+479,
+66,
+86
+],
+"data": {
+"belt": 56,
+"faces": -1,
+"grip": 0,
+"lens": [
+36,
+19
+],
+"muzzle": [
+12,
+7
+],
+"pivot": [
+27,
+85
+],
+"scarf": [
+41,
+23,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+874,
+1690,
+25,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "a5870e10e37f3f06"
+},
+"rusty/legendary-cosmo-sonic^!": {
+"box": [
+804,
+654,
+68,
+83
+],
+"data": {
+"belt": 54,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+20
+],
+"muzzle": [
+12,
+7
+],
+"pivot": [
+26,
+83
+],
+"scarf": [
+41,
+14,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+566,
+1621,
+27,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "f1532271b447ddcf"
+},
 "rusty/legendary-cosmo@menu": {
 "box": [
 858,
@@ -43731,6 +44849,7 @@
 "data": {
 "belt": 84,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 16
@@ -43743,7 +44862,9 @@
 84,
 16,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43757,16 +44878,103 @@
 "sheet": "menu",
 "stamp": "b3bb88cc676f4014"
 },
+"rusty/legendary-cosmo^": {
+"box": [
+771,
+479,
+59,
+86
+],
+"data": {
+"belt": 56,
+"faces": -1,
+"grip": 0,
+"lens": [
+27,
+22
+],
+"muzzle": [
+10,
+9
+],
+"pivot": [
+22,
+85
+],
+"scarf": [
+34,
+25,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+321,
+1708,
+25,
+14
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "d0a4f98cea943777"
+},
+"rusty/legendary-cosmo^!": {
+"box": [
+536,
+567,
+60,
+85
+],
+"data": {
+"belt": 55,
+"faces": -1,
+"grip": 0,
+"lens": [
+26,
+24
+],
+"muzzle": [
+10,
+10
+],
+"pivot": [
+21,
+84
+],
+"scarf": [
+35,
+26,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+930,
+1690,
+25,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "ffff81d9b5d7a07f"
+},
 "rusty/legendary-hive": {
 "box": [
-780,
-732,
+347,
+1373,
 74,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 62,
 23
@@ -43779,12 +44987,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-97,
-1089,
+0,
+1621,
 22,
 24
 ],
@@ -43795,14 +45005,15 @@
 },
 "rusty/legendary-hive!": {
 "box": [
-855,
-732,
+422,
+1373,
 78,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 71,
 23
@@ -43815,12 +45026,14 @@
 0,
 6,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-187,
-1137,
+737,
+1669,
 24,
 18
 ],
@@ -43831,14 +45044,15 @@
 },
 "rusty/legendary-hive-lightning": {
 "box": [
-407,
-657,
+137,
+1298,
 74,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 65,
 6
@@ -43851,12 +45065,14 @@
 1,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-591,
-1114,
+922,
+1646,
 23,
 20
 ],
@@ -43867,14 +45083,15 @@
 },
 "rusty/legendary-hive-lightning!": {
 "box": [
-482,
-657,
+212,
+1298,
 73,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 65,
 7
@@ -43887,12 +45104,14 @@
 1,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-834,
-1114,
+241,
+1669,
 23,
 19
 ],
@@ -43911,6 +45130,7 @@
 "data": {
 "belt": 78,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 115,
 11
@@ -43923,7 +45143,9 @@
 3,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -43937,16 +45159,103 @@
 "sheet": "menu",
 "stamp": "e432c65803afd0b2"
 },
+"rusty/legendary-hive-lightning^": {
+"box": [
+879,
+204,
+61,
+91
+],
+"data": {
+"belt": 61,
+"faces": 1,
+"grip": 0,
+"lens": [
+33,
+19
+],
+"muzzle": [
+54,
+2
+],
+"pivot": [
+35,
+90
+],
+"scarf": [
+0,
+8,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+594,
+1621,
+24,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "6c882c697fe5c768"
+},
+"rusty/legendary-hive-lightning^!": {
+"box": [
+199,
+390,
+63,
+88
+],
+"data": {
+"belt": 58,
+"faces": 1,
+"grip": 0,
+"lens": [
+34,
+17
+],
+"muzzle": [
+55,
+3
+],
+"pivot": [
+37,
+87
+],
+"scarf": [
+0,
+5,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+940,
+1593,
+26,
+24
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "dc08b988c2783588"
+},
 "rusty/legendary-hive-storm": {
 "box": [
-934,
-732,
+501,
+1373,
 73,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 62,
 17
@@ -43959,12 +45268,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-600,
-1089,
+619,
+1621,
 23,
 23
 ],
@@ -43975,14 +45286,15 @@
 },
 "rusty/legendary-hive-storm!": {
 "box": [
-556,
-657,
+286,
+1298,
 76,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 67,
 18
@@ -43995,12 +45307,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-71,
-1089,
+967,
+1593,
 25,
 24
 ],
@@ -44019,6 +45333,7 @@
 "data": {
 "belt": 76,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 107,
 28
@@ -44031,7 +45346,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44045,6 +45362,92 @@
 "sheet": "menu",
 "stamp": "7eb3fd876353ff5c"
 },
+"rusty/legendary-hive-storm^": {
+"box": [
+0,
+0,
+71,
+106
+],
+"data": {
+"belt": 76,
+"faces": 1,
+"grip": 0,
+"lens": [
+36,
+32
+],
+"muzzle": [
+58,
+11
+],
+"pivot": [
+45,
+105
+],
+"scarf": [
+0,
+23,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+933,
+1521,
+28,
+27
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "062e4a90ac46a32c"
+},
+"rusty/legendary-hive-storm^!": {
+"box": [
+72,
+0,
+74,
+103
+],
+"data": {
+"belt": 73,
+"faces": 1,
+"grip": 0,
+"lens": [
+40,
+32
+],
+"muzzle": [
+60,
+11
+],
+"pivot": [
+48,
+102
+],
+"scarf": [
+0,
+25,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+993,
+1593,
+30,
+24
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "681bed5604575c00"
+},
 "rusty/legendary-hive@menu": {
 "box": [
 0,
@@ -44055,6 +45458,7 @@
 "data": {
 "belt": 76,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 111,
 39
@@ -44067,7 +45471,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44081,16 +45487,103 @@
 "sheet": "menu",
 "stamp": "6c2b67dc7c59d562"
 },
+"rusty/legendary-hive^": {
+"box": [
+839,
+390,
+71,
+87
+],
+"data": {
+"belt": 57,
+"faces": 1,
+"grip": 0,
+"lens": [
+36,
+25
+],
+"muzzle": [
+59,
+7
+],
+"pivot": [
+43,
+86
+],
+"scarf": [
+0,
+14,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+990,
+1521,
+28,
+27
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "f8488d6698c6a03d"
+},
+"rusty/legendary-hive^!": {
+"box": [
+597,
+567,
+71,
+85
+],
+"data": {
+"belt": 55,
+"faces": 1,
+"grip": 0,
+"lens": [
+36,
+26
+],
+"muzzle": [
+59,
+7
+],
+"pivot": [
+42,
+84
+],
+"scarf": [
+0,
+13,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+962,
+1521,
+27,
+27
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "69029fcc9437b0e3"
+},
 "rusty/legendary-isla": {
 "box": [
-0,
-807,
+575,
+1373,
 63,
 73
 ],
 "data": {
 "belt": 44,
 "faces": -1,
+"grip": 14,
 "muzzle": [
 11,
 46
@@ -44103,12 +45596,14 @@
 7,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-959,
-1089,
+54,
+1646,
 21,
 22
 ],
@@ -44119,14 +45614,15 @@
 },
 "rusty/legendary-isla!": {
 "box": [
-454,
-581,
+445,
+1222,
 70,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 12,
 46
@@ -44139,12 +45635,14 @@
 37,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-695,
-1026,
+248,
+1593,
 33,
 26
 ],
@@ -44155,14 +45653,15 @@
 },
 "rusty/legendary-isla-aurora": {
 "box": [
-87,
-0,
+606,
+107,
 76,
 94
 ],
 "data": {
 "belt": 65,
 "faces": -1,
+"grip": 0,
 "lens": [
 53,
 30
@@ -44179,12 +45678,14 @@
 0,
 27,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-663,
-1137,
+139,
+1690,
 16,
 17
 ],
@@ -44195,14 +45696,15 @@
 },
 "rusty/legendary-isla-aurora!": {
 "box": [
-0,
-0,
+369,
+107,
 86,
 95
 ],
 "data": {
 "belt": 66,
 "faces": -1,
+"grip": 0,
 "lens": [
 54,
 31
@@ -44219,12 +45721,14 @@
 62,
 26,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-190,
-1157,
+956,
+1690,
 24,
 15
 ],
@@ -44243,6 +45747,7 @@
 "data": {
 "belt": 116,
 "faces": -1,
+"grip": 0,
 "lens": [
 95,
 55
@@ -44259,7 +45764,9 @@
 0,
 49,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44273,16 +45780,75 @@
 "sheet": "menu",
 "stamp": "e7258e84ec13ba07"
 },
+"rusty/legendary-isla-aurora^": {
+"box": [
+456,
+107,
+67,
+95
+],
+"data": {
+"belt": 65,
+"faces": -1,
+"grip": 0,
+"lens": [
+46,
+33
+],
+"muzzle": [
+26,
+32
+],
+"pivot": [
+32,
+94
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "d43c56f1625397bb"
+},
+"rusty/legendary-isla-aurora^!": {
+"box": [
+814,
+107,
+68,
+93
+],
+"data": {
+"belt": 63,
+"faces": -1,
+"grip": 0,
+"lens": [
+48,
+35
+],
+"muzzle": [
+28,
+32
+],
+"pivot": [
+35,
+92
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "2ffa3700fd430ca5"
+},
 "rusty/legendary-isla-frost": {
 "box": [
-472,
-183,
+619,
+823,
 73,
 80
 ],
 "data": {
 "belt": 51,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 21
@@ -44295,12 +45861,14 @@
 31,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-680,
-1137,
+156,
+1690,
 19,
 17
 ],
@@ -44311,14 +45879,15 @@
 },
 "rusty/legendary-isla-frost!": {
 "box": [
-941,
-96,
+68,
+823,
 74,
 81
 ],
 "data": {
 "belt": 52,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 21
@@ -44331,12 +45900,14 @@
 53,
 2,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-702,
-1157,
+612,
+1708,
 21,
 12
 ],
@@ -44355,6 +45926,7 @@
 "data": {
 "belt": 90,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 16,
 36
@@ -44367,7 +45939,9 @@
 55,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44381,6 +45955,92 @@
 "sheet": "menu",
 "stamp": "0ae601c53ee1295a"
 },
+"rusty/legendary-isla-frost^": {
+"box": [
+218,
+298,
+62,
+90
+],
+"data": {
+"belt": 59,
+"faces": -1,
+"grip": 0,
+"lens": [
+43,
+25
+],
+"muzzle": [
+16,
+8
+],
+"pivot": [
+26,
+88
+],
+"scarf": [
+33,
+8,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+553,
+1646,
+18,
+21
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "2b01a84e636e7736"
+},
+"rusty/legendary-isla-frost^!": {
+"box": [
+263,
+390,
+68,
+88
+],
+"data": {
+"belt": 57,
+"faces": -1,
+"grip": 0,
+"lens": [
+41,
+26
+],
+"muzzle": [
+15,
+8
+],
+"pivot": [
+25,
+86
+],
+"scarf": [
+33,
+10,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+265,
+1669,
+21,
+19
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "5670437b7bc148c3"
+},
 "rusty/legendary-isla@menu": {
 "box": [
 494,
@@ -44391,6 +46051,7 @@
 "data": {
 "belt": 78,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 20,
 82
@@ -44403,7 +46064,9 @@
 13,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44417,16 +46080,103 @@
 "sheet": "menu",
 "stamp": "ce27907477b3bf17"
 },
+"rusty/legendary-isla^": {
+"box": [
+332,
+390,
+60,
+88
+],
+"data": {
+"belt": 60,
+"faces": -1,
+"grip": 0,
+"lens": [
+33,
+27
+],
+"muzzle": [
+11,
+20
+],
+"pivot": [
+22,
+89
+],
+"scarf": [
+43,
+20,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+643,
+1621,
+17,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "29f35689a798714d"
+},
+"rusty/legendary-isla^!": {
+"box": [
+831,
+479,
+64,
+86
+],
+"data": {
+"belt": 58,
+"faces": -1,
+"grip": 0,
+"lens": [
+31,
+27
+],
+"muzzle": [
+11,
+20
+],
+"pivot": [
+21,
+87
+],
+"scarf": [
+41,
+17,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+23,
+1621,
+23,
+24
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "73508dd845beb4e8"
+},
 "rusty/legendary-juno": {
 "box": [
-561,
-345,
+759,
+985,
 77,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 4
@@ -44439,12 +46189,14 @@
 29,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-234,
-1137,
+804,
+1669,
 21,
 18
 ],
@@ -44455,14 +46207,15 @@
 },
 "rusty/legendary-juno!": {
 "box": [
-133,
-265,
+224,
+905,
 75,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 1,
 5
@@ -44475,12 +46228,14 @@
 58,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-533,
-1157,
+377,
+1708,
 16,
 14
 ],
@@ -44491,14 +46246,15 @@
 },
 "rusty/legendary-juno-comet": {
 "box": [
-438,
-424,
+783,
+1065,
 76,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 9
@@ -44511,12 +46267,14 @@
 24,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-212,
-1137,
+782,
+1669,
 21,
 18
 ],
@@ -44527,14 +46285,15 @@
 },
 "rusty/legendary-juno-comet!": {
 "box": [
-546,
-183,
+693,
+823,
 77,
 80
 ],
 "data": {
 "belt": 51,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 11
@@ -44547,12 +46306,14 @@
 45,
 14,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-811,
-1137,
+449,
+1690,
 32,
 16
 ],
@@ -44571,6 +46332,7 @@
 "data": {
 "belt": 85,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 16
@@ -44583,7 +46345,9 @@
 42,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44597,16 +46361,103 @@
 "sheet": "menu",
 "stamp": "6c7071713789d130"
 },
+"rusty/legendary-juno-comet^": {
+"box": [
+494,
+298,
+60,
+89
+],
+"data": {
+"belt": 59,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+28
+],
+"muzzle": [
+21,
+8
+],
+"pivot": [
+23,
+88
+],
+"scarf": [
+41,
+22,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+287,
+1669,
+19,
+19
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "217c8e769522a020"
+},
+"rusty/legendary-juno-comet^!": {
+"box": [
+911,
+390,
+61,
+87
+],
+"data": {
+"belt": 56,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+27
+],
+"muzzle": [
+21,
+8
+],
+"pivot": [
+23,
+85
+],
+"scarf": [
+42,
+23,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+762,
+1669,
+19,
+18
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "4a8a9d54db108746"
+},
 "rusty/legendary-juno-flame": {
 "box": [
-209,
-265,
+300,
+905,
 76,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 17
@@ -44619,12 +46470,14 @@
 24,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-615,
-1114,
+946,
+1646,
 21,
 20
 ],
@@ -44635,14 +46488,15 @@
 },
 "rusty/legendary-juno-flame!": {
 "box": [
-286,
-265,
+377,
+905,
 73,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 18
@@ -44655,12 +46509,14 @@
 52,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-791,
-1157,
+649,
+1708,
 21,
 9
 ],
@@ -44679,6 +46535,7 @@
 "data": {
 "belt": 88,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 31
@@ -44691,7 +46548,9 @@
 42,
 3,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44705,6 +46564,92 @@
 "sheet": "menu",
 "stamp": "547d68b1b221bce4"
 },
+"rusty/legendary-juno-flame^": {
+"box": [
+683,
+107,
+64,
+94
+],
+"data": {
+"belt": 64,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+28
+],
+"muzzle": [
+18,
+6
+],
+"pivot": [
+23,
+93
+],
+"scarf": [
+41,
+19,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+441,
+1593,
+23,
+25
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "f506804410bc8e50"
+},
+"rusty/legendary-juno-flame^!": {
+"box": [
+443,
+204,
+70,
+92
+],
+"data": {
+"belt": 62,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+29
+],
+"muzzle": [
+19,
+6
+],
+"pivot": [
+24,
+91
+],
+"scarf": [
+42,
+23,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+572,
+1646,
+28,
+21
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "cd5d193009da5a22"
+},
 "rusty/legendary-juno@menu": {
 "box": [
 0,
@@ -44715,6 +46660,7 @@
 "data": {
 "belt": 84,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 6
@@ -44727,7 +46673,9 @@
 50,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44741,16 +46689,103 @@
 "sheet": "menu",
 "stamp": "b0ef3f4a379d6707"
 },
+"rusty/legendary-juno^": {
+"box": [
+883,
+107,
+58,
+93
+],
+"data": {
+"belt": 63,
+"faces": -1,
+"grip": 0,
+"lens": [
+37,
+30
+],
+"muzzle": [
+16,
+3
+],
+"pivot": [
+23,
+92
+],
+"scarf": [
+28,
+11,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+513,
+1708,
+21,
+13
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "1db968451bd62638"
+},
+"rusty/legendary-juno^!": {
+"box": [
+941,
+204,
+62,
+91
+],
+"data": {
+"belt": 61,
+"faces": -1,
+"grip": 0,
+"lens": [
+36,
+31
+],
+"muzzle": [
+16,
+3
+],
+"pivot": [
+23,
+90
+],
+"scarf": [
+29,
+13,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+394,
+1708,
+24,
+14
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "bc55f58492b4966d"
+},
 "rusty/legendary-nix": {
 "box": [
-553,
-96,
+873,
+654,
 83,
 83
 ],
 "data": {
 "belt": 54,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 16,
 38
@@ -44763,12 +46798,14 @@
 20,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-756,
-1026,
+465,
+1593,
 24,
 25
 ],
@@ -44779,14 +46816,15 @@
 },
 "rusty/legendary-nix!": {
 "box": [
-633,
-657,
+363,
+1298,
 71,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 1,
 29
@@ -44799,12 +46837,14 @@
 46,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-981,
-1089,
+76,
+1646,
 25,
 22
 ],
@@ -44815,14 +46855,15 @@
 },
 "rusty/legendary-nix-doom": {
 "box": [
-0,
-96,
+896,
+479,
 89,
 86
 ],
 "data": {
 "belt": 57,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 20,
 40
@@ -44835,12 +46876,14 @@
 22,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-512,
-1026,
+0,
+1593,
 24,
 27
 ],
@@ -44851,14 +46894,15 @@
 },
 "rusty/legendary-nix-doom!": {
 "box": [
-606,
-881,
+799,
+1448,
 91,
 71
 ],
 "data": {
 "belt": 42,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 20,
 24
@@ -44871,12 +46915,14 @@
 54,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-624,
-1089,
+661,
+1621,
 37,
 23
 ],
@@ -44895,6 +46941,7 @@
 "data": {
 "belt": 101,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 36,
 71
@@ -44907,7 +46954,9 @@
 39,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -44921,16 +46970,104 @@
 "sheet": "menu",
 "stamp": "31aa8ba0212ea39d"
 },
+"rusty/legendary-nix-doom^": {
+"box": [
+942,
+107,
+71,
+93
+],
+"data": {
+"belt": 63,
+"faces": -1,
+"grip": 0,
+"lens": [
+27,
+40
+],
+"muzzle": [
+50,
+18
+],
+"pivot": [
+26,
+92
+],
+"scarf": [
+12,
+16,
+1
+],
+"strikes": false,
+"throws": false,
+"wind": true
+},
+"scarf": {
+"box": [
+981,
+1690,
+28,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "625e5a5e95c6026d"
+},
+"rusty/legendary-nix-doom^!": {
+"box": [
+0,
+298,
+68,
+91
+],
+"data": {
+"belt": 61,
+"faces": -1,
+"grip": 0,
+"lens": [
+28,
+21
+],
+"muzzle": [
+13,
+7
+],
+"pivot": [
+22,
+90
+],
+"scarf": [
+38,
+14,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+601,
+1646,
+30,
+21
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "3866153b7069d8e4"
+},
 "rusty/legendary-nix-void": {
 "box": [
-326,
-96,
+206,
+654,
 75,
 84
 ],
 "data": {
 "belt": 55,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 55,
 29
@@ -44943,12 +47080,14 @@
 2,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-562,
-1026,
+50,
+1593,
 24,
 27
 ],
@@ -44959,14 +47098,15 @@
 },
 "rusty/legendary-nix-void!": {
 "box": [
-261,
-96,
+669,
+567,
 64,
 85
 ],
 "data": {
 "belt": 56,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 54,
 30
@@ -44979,12 +47119,14 @@
 2,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-537,
-1026,
+25,
+1593,
 24,
 27
 ],
@@ -45003,6 +47145,7 @@
 "data": {
 "belt": 96,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 97,
 51
@@ -45015,7 +47158,9 @@
 3,
 2,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -45029,6 +47174,93 @@
 "sheet": "menu",
 "stamp": "add6db3d1c91bb4d"
 },
+"rusty/legendary-nix-void^": {
+"box": [
+555,
+298,
+64,
+89
+],
+"data": {
+"belt": 58,
+"faces": 1,
+"grip": 0,
+"lens": [
+32,
+28
+],
+"muzzle": [
+45,
+17
+],
+"pivot": [
+28,
+87
+],
+"scarf": [
+0,
+10,
+-1
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"scarf": {
+"box": [
+572,
+1521,
+23,
+33
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "7fa008b445c67b33"
+},
+"rusty/legendary-nix-void^!": {
+"box": [
+0,
+479,
+72,
+87
+],
+"data": {
+"belt": 56,
+"faces": 1,
+"grip": 0,
+"lens": [
+34,
+25
+],
+"muzzle": [
+46,
+6
+],
+"pivot": [
+35,
+85
+],
+"scarf": [
+0,
+20,
+-1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+632,
+1646,
+30,
+21
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "8b89713f1dca357b"
+},
 "rusty/legendary-nix@menu": {
 "box": [
 433,
@@ -45039,6 +47271,7 @@
 "data": {
 "belt": 96,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 29,
 68
@@ -45051,7 +47284,9 @@
 36,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -45065,16 +47300,90 @@
 "sheet": "menu",
 "stamp": "30e77af006fde106"
 },
+"rusty/legendary-nix^": {
+"box": [
+0,
+107,
+77,
+96
+],
+"data": {
+"belt": 66,
+"faces": -1,
+"grip": 0,
+"lens": [
+25,
+40
+],
+"muzzle": [
+59,
+20
+],
+"pivot": [
+25,
+95
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"sheet": "rusty",
+"stamp": "c06934429d43d697"
+},
+"rusty/legendary-nix^!": {
+"box": [
+514,
+204,
+68,
+92
+],
+"data": {
+"belt": 62,
+"faces": -1,
+"grip": 0,
+"lens": [
+28,
+23
+],
+"muzzle": [
+13,
+7
+],
+"pivot": [
+21,
+91
+],
+"scarf": [
+37,
+14,
+1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+699,
+1621,
+31,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "d15ca0bca33c0667"
+},
 "rusty/legendary-rook": {
 "box": [
-639,
-345,
+837,
+985,
 87,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 11
@@ -45087,12 +47396,14 @@
 57,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-587,
-1026,
+75,
+1593,
 30,
 27
 ],
@@ -45103,14 +47414,15 @@
 },
 "rusty/legendary-rook!": {
 "box": [
-360,
-265,
+451,
+905,
 86,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 12
@@ -45123,12 +47435,14 @@
 54,
 16,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-0,
-1114,
+102,
+1646,
 32,
 22
 ],
@@ -45139,14 +47453,15 @@
 },
 "rusty/legendary-rook-boulder": {
 "box": [
-164,
 0,
+204,
 85,
 93
 ],
 "data": {
 "belt": 64,
 "faces": 1,
+"grip": 0,
 "lens": [
 34,
 30
@@ -45163,12 +47478,14 @@
 2,
 29,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-215,
-1157,
+0,
+1708,
 25,
 15
 ],
@@ -45179,14 +47496,15 @@
 },
 "rusty/legendary-rook-boulder!": {
 "box": [
-780,
-0,
+73,
+479,
 89,
 87
 ],
 "data": {
 "belt": 58,
 "faces": 1,
+"grip": 0,
 "lens": [
 39,
 24
@@ -45203,12 +47521,14 @@
 0,
 21,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-637,
-1114,
+968,
+1646,
 30,
 20
 ],
@@ -45227,6 +47547,7 @@
 "data": {
 "belt": 113,
 "faces": 1,
+"grip": 0,
 "lens": [
 61,
 53
@@ -45243,7 +47564,9 @@
 1,
 51,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -45257,16 +47580,104 @@
 "sheet": "menu",
 "stamp": "42ca1e8c743271dd"
 },
+"rusty/legendary-rook-boulder^": {
+"box": [
+734,
+567,
+94,
+85
+],
+"data": {
+"belt": 56,
+"faces": 1,
+"grip": 0,
+"lens": [
+43,
+27
+],
+"muzzle": [
+74,
+18
+],
+"pivot": [
+48,
+85
+],
+"scarf": [
+0,
+18,
+-1
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"scarf": {
+"box": [
+490,
+1593,
+33,
+25
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "43c9ef64e31291d8"
+},
+"rusty/legendary-rook-boulder^!": {
+"box": [
+490,
+0,
+98,
+99
+],
+"data": {
+"belt": 70,
+"faces": 1,
+"grip": 0,
+"lens": [
+43,
+35
+],
+"muzzle": [
+79,
+17
+],
+"pivot": [
+48,
+99
+],
+"scarf": [
+0,
+28,
+-1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+307,
+1669,
+35,
+19
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "c3785b7c092ca465"
+},
 "rusty/legendary-rook-volcano": {
 "box": [
-0,
-183,
+143,
+823,
 88,
 81
 ],
 "data": {
 "belt": 52,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 16
@@ -45279,12 +47690,14 @@
 60,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-151,
-1089,
+78,
+1621,
 28,
 24
 ],
@@ -45295,14 +47708,15 @@
 },
 "rusty/legendary-rook-volcano!": {
 "box": [
-89,
-183,
+232,
+823,
 87,
 81
 ],
 "data": {
 "belt": 52,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 15
@@ -45315,12 +47729,14 @@
 57,
 14,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-120,
-1089,
+47,
+1621,
 30,
 24
 ],
@@ -45339,6 +47755,7 @@
 "data": {
 "belt": 91,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 13,
 28
@@ -45351,7 +47768,9 @@
 104,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45365,6 +47784,78 @@
 "sheet": "menu",
 "stamp": "3e3d254e5c218e0e"
 },
+"rusty/legendary-rook-volcano^": {
+"box": [
+78,
+107,
+73,
+96
+],
+"data": {
+"belt": 67,
+"faces": -1,
+"grip": 0,
+"lens": [
+38,
+32
+],
+"muzzle": [
+17,
+8
+],
+"pivot": [
+29,
+96
+],
+"scarf": [
+53,
+33,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+535,
+1708,
+20,
+13
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "baba874c87b31fb9"
+},
+"rusty/legendary-rook-volcano^!": {
+"box": [
+86,
+204,
+71,
+93
+],
+"data": {
+"belt": 64,
+"faces": -1,
+"grip": 0,
+"lens": [
+36,
+31
+],
+"muzzle": [
+16,
+6
+],
+"pivot": [
+28,
+93
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "e0093348b9640abb"
+},
 "rusty/legendary-rook@menu": {
 "box": [
 136,
@@ -45375,6 +47866,7 @@
 "data": {
 "belt": 84,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 16,
 19
@@ -45387,7 +47879,9 @@
 102,
 17,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45401,16 +47895,103 @@
 "sheet": "menu",
 "stamp": "ee7eaafd67f93deb"
 },
+"rusty/legendary-rook^": {
+"box": [
+223,
+0,
+69,
+100
+],
+"data": {
+"belt": 70,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+31
+],
+"muzzle": [
+14,
+8
+],
+"pivot": [
+25,
+99
+],
+"scarf": [
+40,
+31,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+176,
+1690,
+29,
+17
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "7d3696acd1bbeceb"
+},
+"rusty/legendary-rook^!": {
+"box": [
+874,
+0,
+74,
+97
+],
+"data": {
+"belt": 67,
+"faces": -1,
+"grip": 0,
+"lens": [
+36,
+32
+],
+"muzzle": [
+15,
+7
+],
+"pivot": [
+26,
+96
+],
+"scarf": [
+39,
+30,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+482,
+1690,
+35,
+16
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "669478c32b261038"
+},
 "rusty/mythic-bram": {
 "box": [
-525,
-581,
+516,
+1222,
 66,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 28,
 "muzzle": [
 16,
 52
@@ -45423,12 +48004,14 @@
 2,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-180,
-1089,
+107,
+1621,
 29,
 24
 ],
@@ -45439,14 +48022,15 @@
 },
 "rusty/mythic-bram!": {
 "box": [
-568,
-503,
+622,
+1144,
 62,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 26
@@ -45459,12 +48043,14 @@
 39,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-781,
-1026,
+524,
+1593,
 23,
 25
 ],
@@ -45483,6 +48069,7 @@
 "data": {
 "belt": 78,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 29,
 90
@@ -45495,7 +48082,9 @@
 4,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -45509,16 +48098,104 @@
 "sheet": "menu",
 "stamp": "e07ba9d7033b9bb5"
 },
+"rusty/mythic-bram^": {
+"box": [
+538,
+905,
+76,
+79
+],
+"data": {
+"belt": 49,
+"faces": -1,
+"grip": 0,
+"lens": [
+50,
+16
+],
+"muzzle": [
+19,
+17
+],
+"pivot": [
+42,
+78
+],
+"scarf": [
+16,
+22,
+-1
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"scarf": {
+"box": [
+26,
+1708,
+22,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "480c0c91580043fc"
+},
+"rusty/mythic-bram^!": {
+"box": [
+615,
+905,
+72,
+79
+],
+"data": {
+"belt": 49,
+"faces": -1,
+"grip": 0,
+"lens": [
+46,
+17
+],
+"muzzle": [
+28,
+6
+],
+"pivot": [
+39,
+78
+],
+"scarf": [
+0,
+7,
+-1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+106,
+1593,
+37,
+27
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "ceec1c35e86e4e83"
+},
 "rusty/mythic-cosmo": {
 "box": [
-727,
-345,
+925,
+985,
 81,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 12,
 9
@@ -45531,12 +48208,14 @@
 46,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-844,
-1137,
+518,
+1690,
 35,
 16
 ],
@@ -45547,14 +48226,15 @@
 },
 "rusty/mythic-cosmo!": {
 "box": [
-809,
-345,
+0,
+1065,
 77,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 12,
 11
@@ -45567,12 +48247,14 @@
 40,
 7,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-858,
-1114,
+343,
+1669,
 37,
 19
 ],
@@ -45591,6 +48273,7 @@
 "data": {
 "belt": 85,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 16
@@ -45603,7 +48286,9 @@
 82,
 18,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45617,16 +48302,103 @@
 "sheet": "menu",
 "stamp": "5a86ced0f53a8c8d"
 },
+"rusty/mythic-cosmo^": {
+"box": [
+158,
+204,
+69,
+93
+],
+"data": {
+"belt": 63,
+"faces": -1,
+"grip": 0,
+"lens": [
+32,
+24
+],
+"muzzle": [
+11,
+11
+],
+"pivot": [
+24,
+92
+],
+"scarf": [
+36,
+25,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+381,
+1669,
+33,
+19
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "d3e4e2c9d65965f0"
+},
+"rusty/mythic-cosmo^!": {
+"box": [
+281,
+298,
+69,
+90
+],
+"data": {
+"belt": 60,
+"faces": -1,
+"grip": 0,
+"lens": [
+30,
+26
+],
+"muzzle": [
+10,
+11
+],
+"pivot": [
+23,
+89
+],
+"scarf": [
+36,
+21,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+0,
+1669,
+33,
+20
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "17734e9d2ea99c80"
+},
 "rusty/mythic-hive": {
 "box": [
-64,
-807,
+639,
+1373,
 82,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 72,
 25
@@ -45639,12 +48411,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-210,
-1089,
+137,
+1621,
 32,
 24
 ],
@@ -45655,14 +48429,15 @@
 },
 "rusty/mythic-hive!": {
 "box": [
-147,
-807,
+722,
+1373,
 80,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 67,
 18
@@ -45675,12 +48450,14 @@
 0,
 3,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-329,
-1114,
+663,
+1646,
 28,
 21
 ],
@@ -45699,6 +48476,7 @@
 "data": {
 "belt": 76,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 126,
 43
@@ -45711,7 +48489,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45725,16 +48505,103 @@
 "sheet": "menu",
 "stamp": "6cd05086fddd843c"
 },
+"rusty/mythic-hive^": {
+"box": [
+674,
+0,
+77,
+98
+],
+"data": {
+"belt": 69,
+"faces": 1,
+"grip": 0,
+"lens": [
+41,
+30
+],
+"muzzle": [
+63,
+10
+],
+"pivot": [
+46,
+98
+],
+"scarf": [
+0,
+17,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+669,
+1521,
+31,
+31
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "5abe2664c2b79289"
+},
+"rusty/mythic-hive^!": {
+"box": [
+524,
+107,
+81,
+95
+],
+"data": {
+"belt": 66,
+"faces": 1,
+"grip": 0,
+"lens": [
+45,
+29
+],
+"muzzle": [
+68,
+9
+],
+"pivot": [
+50,
+95
+],
+"scarf": [
+0,
+15,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+596,
+1521,
+35,
+32
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "b03cff3c3745dd3c"
+},
 "rusty/mythic-isla": {
 "box": [
-515,
-424,
+860,
+1065,
 65,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 14,
 "muzzle": [
 11,
 50
@@ -45747,12 +48614,14 @@
 1,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-805,
-1026,
+548,
+1593,
 27,
 25
 ],
@@ -45763,14 +48632,15 @@
 },
 "rusty/mythic-isla!": {
 "box": [
-624,
-183,
+771,
+823,
 69,
 80
 ],
 "data": {
 "belt": 51,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 10,
 44
@@ -45783,12 +48653,14 @@
 46,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-662,
-1089,
+731,
+1621,
 23,
 23
 ],
@@ -45807,6 +48679,7 @@
 "data": {
 "belt": 83,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 18,
 87
@@ -45819,7 +48692,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45833,16 +48708,103 @@
 "sheet": "menu",
 "stamp": "68e75aef434bc877"
 },
+"rusty/mythic-isla^": {
+"box": [
+620,
+298,
+65,
+89
+],
+"data": {
+"belt": 60,
+"faces": -1,
+"grip": 0,
+"lens": [
+33,
+25
+],
+"muzzle": [
+12,
+19
+],
+"pivot": [
+22,
+89
+],
+"scarf": [
+43,
+18,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+135,
+1646,
+22,
+22
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "e1887d1f06ee8a12"
+},
+"rusty/mythic-isla^!": {
+"box": [
+393,
+390,
+67,
+88
+],
+"data": {
+"belt": 59,
+"faces": -1,
+"grip": 0,
+"lens": [
+32,
+26
+],
+"muzzle": [
+11,
+20
+],
+"pivot": [
+21,
+88
+],
+"scarf": [
+41,
+17,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+755,
+1621,
+26,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "3f698871b16d7d6c"
+},
 "rusty/mythic-juno": {
 "box": [
-402,
-96,
+282,
+654,
 70,
 84
 ],
 "data": {
 "belt": 55,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 10
@@ -45855,12 +48817,14 @@
 20,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-686,
-1089,
+782,
+1621,
 35,
 23
 ],
@@ -45871,14 +48835,15 @@
 },
 "rusty/mythic-juno!": {
 "box": [
-447,
-265,
+688,
+905,
 69,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 4
@@ -45891,12 +48856,14 @@
 41,
 8,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-243,
-1089,
+170,
+1621,
 28,
 24
 ],
@@ -45915,6 +48882,7 @@
 "data": {
 "belt": 95,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 6,
 16
@@ -45927,7 +48895,9 @@
 36,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -45941,16 +48911,103 @@
 "sheet": "menu",
 "stamp": "4abadc838c0ba4fe"
 },
+"rusty/mythic-juno^": {
+"box": [
+293,
+0,
+49,
+100
+],
+"data": {
+"belt": 70,
+"faces": -1,
+"grip": 0,
+"lens": [
+37,
+32
+],
+"muzzle": [
+15,
+4
+],
+"pivot": [
+23,
+99
+],
+"scarf": [
+27,
+8,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+523,
+1521,
+22,
+36
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "f43d06f8a448857e"
+},
+"rusty/mythic-juno^!": {
+"box": [
+752,
+0,
+54,
+98
+],
+"data": {
+"belt": 68,
+"faces": -1,
+"grip": 0,
+"lens": [
+33,
+31
+],
+"muzzle": [
+15,
+4
+],
+"pivot": [
+23,
+97
+],
+"scarf": [
+26,
+11,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+554,
+1690,
+26,
+16
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "03c059f774a8f42e"
+},
 "rusty/mythic-nix": {
 "box": [
-629,
-0,
+351,
+298,
 79,
 90
 ],
 "data": {
 "belt": 61,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 14,
 48
@@ -45963,12 +49020,14 @@
 8,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-349,
-1026,
+632,
+1521,
 36,
 32
 ],
@@ -45979,14 +49038,15 @@
 },
 "rusty/mythic-nix!": {
 "box": [
-637,
-96,
+0,
+739,
 73,
 83
 ],
 "data": {
 "belt": 54,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 34
@@ -45999,12 +49059,14 @@
 42,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-442,
-1026,
+757,
+1521,
 31,
 29
 ],
@@ -46023,6 +49085,7 @@
 "data": {
 "belt": 105,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 26,
 82
@@ -46035,7 +49098,9 @@
 14,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -46049,16 +49114,104 @@
 "sheet": "menu",
 "stamp": "2c6633350364b2c3"
 },
+"rusty/mythic-nix^": {
+"box": [
+589,
+0,
+84,
+99
+],
+"data": {
+"belt": 69,
+"faces": -1,
+"grip": 0,
+"lens": [
+26,
+43
+],
+"muzzle": [
+63,
+19
+],
+"pivot": [
+26,
+98
+],
+"scarf": [
+2,
+12,
+-1
+],
+"strikes": false,
+"throws": true,
+"wind": true
+},
+"scarf": {
+"box": [
+546,
+1521,
+25,
+34
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "a5c61cfdb776800c"
+},
+"rusty/mythic-nix^!": {
+"box": [
+621,
+739,
+62,
+82
+],
+"data": {
+"belt": 52,
+"faces": -1,
+"grip": 0,
+"lens": [
+28,
+20
+],
+"muzzle": [
+16,
+5
+],
+"pivot": [
+21,
+81
+],
+"scarf": [
+35,
+22,
+1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+49,
+1708,
+27,
+15
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "fd60112509b191bc"
+},
 "rusty/mythic-rook": {
 "box": [
-517,
-265,
+758,
+905,
 89,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 11,
 15
@@ -46071,12 +49224,14 @@
 59,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-833,
-1026,
+576,
+1593,
 30,
 25
 ],
@@ -46087,14 +49242,15 @@
 },
 "rusty/mythic-rook!": {
 "box": [
-607,
-265,
+848,
+905,
 87,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 15
@@ -46107,12 +49263,14 @@
 57,
 14,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-33,
-1114,
+158,
+1646,
 30,
 22
 ],
@@ -46131,6 +49289,7 @@
 "data": {
 "belt": 85,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 18,
 24
@@ -46143,7 +49302,9 @@
 101,
 16,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -46157,16 +49318,89 @@
 "sheet": "menu",
 "stamp": "5249222d4aa80f1e"
 },
+"rusty/mythic-rook^": {
+"box": [
+163,
+479,
+71,
+87
+],
+"data": {
+"belt": 58,
+"faces": -1,
+"grip": 0,
+"lens": [
+38,
+26
+],
+"muzzle": [
+15,
+6
+],
+"pivot": [
+25,
+87
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "c71087251ecef78d"
+},
+"rusty/mythic-rook^!": {
+"box": [
+0,
+567,
+75,
+86
+],
+"data": {
+"belt": 57,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+27
+],
+"muzzle": [
+17,
+7
+],
+"pivot": [
+27,
+86
+],
+"scarf": [
+52,
+25,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+581,
+1690,
+21,
+16
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "49f9ed063c26954f"
+},
 "rusty/nix": {
 "box": [
-711,
-96,
+74,
+739,
 80,
 83
 ],
 "data": {
 "belt": 54,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 16,
 40
@@ -46179,12 +49413,14 @@
 18,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-670,
-1026,
+196,
+1593,
 24,
 27
 ],
@@ -46195,14 +49431,15 @@
 },
 "rusty/nix!": {
 "box": [
-592,
-581,
+583,
+1222,
 69,
 75
 ],
 "data": {
 "belt": 46,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 1,
 32
@@ -46215,12 +49452,14 @@
 40,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-272,
-1089,
+199,
+1621,
 29,
 24
 ],
@@ -46231,14 +49470,15 @@
 },
 "rusty/nix-doom": {
 "box": [
-870,
-0,
+235,
+479,
 89,
 87
 ],
 "data": {
 "belt": 58,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 42
@@ -46251,12 +49491,14 @@
 21,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-618,
-1026,
+144,
+1593,
 26,
 27
 ],
@@ -46267,14 +49509,15 @@
 },
 "rusty/nix-doom!": {
 "box": [
-147,
-881,
+481,
+1448,
 91,
 72
 ],
 "data": {
 "belt": 43,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 19,
 28
@@ -46287,12 +49530,14 @@
 65,
 1,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-64,
-1114,
+189,
+1646,
 26,
 22
 ],
@@ -46311,6 +49556,7 @@
 "data": {
 "belt": 102,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 34,
 75
@@ -46323,7 +49569,9 @@
 37,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -46339,73 +49587,88 @@
 },
 "rusty/nix-doom^": {
 "box": [
-705,
-657,
-64,
-74
+686,
+298,
+75,
+89
 ],
 "data": {
-"belt": 45,
+"belt": 59,
 "faces": -1,
+"grip": 0,
+"lens": [
+32,
+37
+],
 "muzzle": [
-13,
-16
+52,
+21
 ],
 "pivot": [
-21,
-74
+29,
+88
 ],
+"strikes": false,
+"throws": false,
 "wind": true
 },
 "sheet": "rusty",
-"stamp": "8f7a817c5ec87146"
+"stamp": "8b4a74b70d7b0f97"
 },
 "rusty/nix-doom^!": {
 "box": [
-726,
-954,
-59,
-68
+841,
+823,
+68,
+80
 ],
 "data": {
-"belt": 39,
+"belt": 50,
 "faces": -1,
+"grip": 0,
+"lens": [
+26,
+18
+],
 "muzzle": [
-15,
-2
+10,
+5
 ],
 "pivot": [
 22,
-68
+79
 ],
 "scarf": [
-34,
-14,
+35,
+10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-241,
-1157,
-25,
-15
+818,
+1621,
+33,
+23
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "8649eed1d4483d0b"
+"stamp": "35f7671a57f0e002"
 },
 "rusty/nix-void": {
 "box": [
-473,
-96,
+353,
+654,
 79,
 84
 ],
 "data": {
 "belt": 55,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 63,
 26
@@ -46418,12 +49681,14 @@
 2,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-645,
-1026,
+171,
+1593,
 24,
 27
 ],
@@ -46434,14 +49699,15 @@
 },
 "rusty/nix-void!": {
 "box": [
-709,
-0,
+461,
+390,
 70,
 88
 ],
 "data": {
 "belt": 59,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 71,
 30
@@ -46454,12 +49720,14 @@
 0,
 6,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-386,
-1026,
+701,
+1521,
 25,
 31
 ],
@@ -46478,6 +49746,7 @@
 "data": {
 "belt": 97,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 112,
 47
@@ -46490,7 +49759,9 @@
 4,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -46506,62 +49777,90 @@
 },
 "rusty/nix-void^": {
 "box": [
-698,
-881,
-60,
-71
+762,
+298,
+67,
+89
 ],
 "data": {
-"belt": 42,
+"belt": 59,
 "faces": 1,
+"grip": 0,
+"lens": [
+30,
+37
+],
 "muzzle": [
-35,
-11
+44,
+21
 ],
 "pivot": [
-29,
-71
-],
-"wind": true
-},
-"sheet": "rusty",
-"stamp": "59a4a66eceee9286"
-},
-"rusty/nix-void^!": {
-"box": [
-228,
-807,
-60,
-73
-],
-"data": {
-"belt": 44,
-"faces": 1,
-"muzzle": [
-41,
-2
-],
-"pivot": [
-28,
-73
+38,
+88
 ],
 "scarf": [
 0,
-17,
+26,
 -1
-]
+],
+"strikes": false,
+"throws": true,
+"wind": true
 },
 "scarf": {
 "box": [
-256,
-1137,
-25,
-18
+77,
+1708,
+17,
+15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "b836158c0aa2a775"
+"stamp": "2e26c05b54795256"
+},
+"rusty/nix-void^!": {
+"box": [
+433,
+654,
+70,
+84
+],
+"data": {
+"belt": 54,
+"faces": 1,
+"grip": 0,
+"lens": [
+36,
+25
+],
+"muzzle": [
+52,
+5
+],
+"pivot": [
+37,
+83
+],
+"scarf": [
+0,
+16,
+-1
+],
+"strikes": false,
+"throws": true
+},
+"scarf": {
+"box": [
+607,
+1593,
+31,
+25
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "85278f3699997264"
 },
 "rusty/nix@menu": {
 "box": [
@@ -46573,6 +49872,7 @@
 "data": {
 "belt": 93,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 29,
 70
@@ -46585,7 +49885,9 @@
 33,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -46601,73 +49903,88 @@
 },
 "rusty/nix^": {
 "box": [
-695,
-265,
-68,
-79
+504,
+654,
+75,
+84
 ],
 "data": {
-"belt": 50,
+"belt": 55,
 "faces": -1,
+"grip": 0,
+"lens": [
+36,
+30
+],
 "muzzle": [
-15,
-16
+57,
+17
 ],
 "pivot": [
-22,
-79
+25,
+84
 ],
+"strikes": false,
+"throws": true,
 "wind": true
 },
 "sheet": "rusty",
-"stamp": "7fc42049d0b33cc5"
+"stamp": "2f3a7d07d35d9cbc"
 },
 "rusty/nix^!": {
 "box": [
-581,
-424,
+926,
+1065,
 61,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
+"lens": [
+27,
+19
+],
 "muzzle": [
-13,
-1
+14,
+6
 ],
 "pivot": [
-20,
+21,
 77
 ],
 "scarf": [
 34,
 11,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-722,
-1089,
+852,
+1621,
 27,
 23
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "b381d46c2c1ef4ec"
+"stamp": "d4e38ca0aca481d1"
 },
 "rusty/plain-bram-hammer": {
 "box": [
-770,
-657,
+435,
+1298,
 57,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 27,
 "lens": [
 39,
 11
@@ -46679,21 +49996,24 @@
 "pivot": [
 28,
 74
-]
+],
+"strikes": true,
+"throws": false
 },
 "sheet": "rusty",
 "stamp": "795a6678fbeead2d"
 },
 "rusty/plain-bram-hammer!": {
 "box": [
-499,
-954,
+215,
+1521,
 66,
 69
 ],
 "data": {
 "belt": 40,
 "faces": -1,
+"grip": 25,
 "lens": [
 38,
 6
@@ -46710,12 +50030,14 @@
 35,
 0,
 1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
-880,
-1137,
+603,
+1690,
 31,
 16
 ],
@@ -46734,6 +50056,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "lens": [
 68,
 19
@@ -46750,7 +50073,9 @@
 11,
 0,
 -1
-]
+],
+"strikes": true,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -46766,73 +50091,88 @@
 },
 "rusty/plain-bram-hammer^": {
 "box": [
-262,
-1026,
-56,
-48
+366,
+1521,
+78,
+67
 ],
 "data": {
-"belt": 19,
+"belt": 38,
 "faces": -1,
+"grip": 0,
+"lens": [
+22,
+15
+],
 "muzzle": [
-47,
-30
+66,
+43
 ],
 "pivot": [
-11,
-47
+20,
+67
 ],
 "scarf": [
-0,
-0,
+20,
+17,
 -1
 ],
+"strikes": true,
+"throws": false,
 "wind": true
 },
 "scarf": {
 "box": [
-91,
-1114,
-16,
-22
+671,
+1708,
+20,
+7
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "d11f2f4335b3707d"
+"stamp": "27391742fe16bdd9"
 },
 "rusty/plain-bram-hammer^!": {
 "box": [
-942,
-954,
-45,
-63
+152,
+107,
+67,
+96
 ],
 "data": {
-"belt": 34,
+"belt": 67,
 "faces": -1,
+"grip": 0,
+"lens": [
+56,
+31
+],
 "muzzle": [
-10,
-7
+17,
+11
 ],
 "pivot": [
-16,
-62
-]
+31,
+96
+],
+"strikes": true,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "d93f2d533650c951"
+"stamp": "ed2cdb89e294d59e"
 },
 "rusty/plain-bram-saw": {
 "box": [
-828,
-657,
+493,
+1298,
 59,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 22,
 "muzzle": [
 13,
 52
@@ -46845,12 +50185,14 @@
 8,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-302,
-1089,
+229,
+1621,
 21,
 24
 ],
@@ -46861,14 +50203,15 @@
 },
 "rusty/plain-bram-saw!": {
 "box": [
-289,
-807,
+803,
+1373,
 70,
 73
 ],
 "data": {
 "belt": 44,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 51
@@ -46881,12 +50224,14 @@
 42,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-896,
-1114,
+415,
+1669,
 28,
 19
 ],
@@ -46905,6 +50250,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 22,
 91
@@ -46917,7 +50263,9 @@
 14,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -46933,87 +50281,88 @@
 },
 "rusty/plain-bram-saw^": {
 "box": [
-566,
-954,
-61,
-69
+155,
+739,
+76,
+83
 ],
 "data": {
-"belt": 40,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+29,
+28
+],
 "muzzle": [
-50,
-9
+61,
+12
 ],
 "pivot": [
-23,
-69
+29,
+83
 ],
-"scarf": [
-7,
-8,
--1
-],
+"strikes": false,
+"throws": true,
 "wind": true
 },
-"scarf": {
-"box": [
-358,
-1114,
-20,
-21
-],
-"sheet": "rusty"
-},
 "sheet": "rusty",
-"stamp": "a8ae6180511aa203"
+"stamp": "2b62c4468e94796f"
 },
 "rusty/plain-bram-saw^!": {
 "box": [
-360,
-807,
-51,
-73
+76,
+567,
+57,
+86
 ],
 "data": {
-"belt": 44,
+"belt": 57,
 "faces": -1,
+"grip": 0,
+"lens": [
+25,
+22
+],
 "muzzle": [
-11,
-6
+9,
+7
 ],
 "pivot": [
-18,
-73
+19,
+86
 ],
 "scarf": [
-31,
-14,
+30,
+17,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-282,
-1137,
-20,
-18
+216,
+1646,
+27,
+22
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "1e51428cf12290e4"
+"stamp": "d7d9c00e78b79a7e"
 },
 "rusty/plain-cosmo-ray": {
 "box": [
-643,
-424,
+0,
+1144,
 57,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 8
@@ -47026,12 +50375,14 @@
 14,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-108,
-1114,
+244,
+1646,
 18,
 22
 ],
@@ -47042,14 +50393,15 @@
 },
 "rusty/plain-cosmo-ray!": {
 "box": [
-888,
-657,
+553,
+1298,
 68,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 1,
 5
@@ -47062,12 +50414,14 @@
 40,
 8,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-912,
-1137,
+635,
+1690,
 28,
 16
 ],
@@ -47086,6 +50440,7 @@
 "data": {
 "belt": 82,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 12
@@ -47098,7 +50453,9 @@
 23,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47114,86 +50471,101 @@
 },
 "rusty/plain-cosmo-ray^": {
 "box": [
-701,
-424,
-48,
-77
+580,
+654,
+52,
+84
 ],
 "data": {
-"belt": 48,
+"belt": 55,
 "faces": -1,
+"grip": 0,
+"lens": [
+26,
+17
+],
 "muzzle": [
-7,
+6,
 2
 ],
 "pivot": [
-18,
-77
+19,
+84
 ],
 "scarf": [
-32,
-11,
+34,
+12,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-941,
-1137,
-16,
-16
+826,
+1669,
+18,
+18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "ed594bcf5ebf555f"
+"stamp": "496b26500d3685ac"
 },
 "rusty/plain-cosmo-ray^!": {
 "box": [
-631,
-503,
-51,
-76
+684,
+739,
+54,
+82
 ],
 "data": {
-"belt": 47,
+"belt": 53,
 "faces": -1,
+"grip": 0,
+"lens": [
+25,
+18
+],
 "muzzle": [
-7,
+6,
 2
 ],
 "pivot": [
 18,
-76
+82
 ],
 "scarf": [
-32,
-12,
+34,
+13,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-925,
-1114,
-19,
-19
+34,
+1669,
+20,
+20
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "dd45ea16ee61ba48"
+"stamp": "9c23ac0cc88724ab"
 },
 "rusty/plain-cosmo-sonic": {
 "box": [
-887,
-345,
+78,
+1065,
 54,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 9
@@ -47206,12 +50578,14 @@
 18,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-303,
-1137,
+845,
+1669,
 10,
 18
 ],
@@ -47222,14 +50596,15 @@
 },
 "rusty/plain-cosmo-sonic!": {
 "box": [
-750,
-424,
+58,
+1144,
 64,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 11,
 8
@@ -47242,12 +50617,14 @@
 48,
 9,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-664,
-1157,
+556,
+1708,
 16,
 13
 ],
@@ -47266,6 +50643,7 @@
 "data": {
 "belt": 84,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 16,
 14
@@ -47278,7 +50656,9 @@
 49,
 34,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47294,58 +50674,73 @@
 },
 "rusty/plain-cosmo-sonic^": {
 "box": [
-759,
-881,
-40,
-71
+633,
+654,
+47,
+84
 ],
 "data": {
-"belt": 42,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+33,
+19
+],
 "muzzle": [
-9,
-6
+12,
+8
 ],
 "pivot": [
-18,
-71
-]
+23,
+83
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "a6e649dc3af8f9d6"
+"stamp": "35ec34efcc34e9ec"
 },
 "rusty/plain-cosmo-sonic^!": {
 "box": [
-210,
-954,
-44,
-70
+739,
+739,
+53,
+82
 ],
 "data": {
-"belt": 41,
+"belt": 52,
 "faces": -1,
+"grip": 0,
+"lens": [
+32,
+21
+],
 "muzzle": [
-9,
-7
+11,
+8
 ],
 "pivot": [
-18,
-70
-]
+21,
+81
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
-"stamp": "c58cb611cb8b371e"
+"stamp": "534944249b7b1d89"
 },
 "rusty/plain-hive-lightning": {
 "box": [
-0,
-732,
+622,
+1298,
 71,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 63,
 5
@@ -47358,12 +50753,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-864,
-1026,
+639,
+1593,
 25,
 25
 ],
@@ -47374,14 +50771,15 @@
 },
 "rusty/plain-hive-lightning!": {
 "box": [
-412,
-807,
+874,
+1373,
 73,
 73
 ],
 "data": {
 "belt": 44,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 66,
 4
@@ -47394,12 +50792,14 @@
 0,
 1,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-379,
-1114,
+692,
+1646,
 30,
 21
 ],
@@ -47418,6 +50818,7 @@
 "data": {
 "belt": 77,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 110,
 7
@@ -47430,7 +50831,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47446,86 +50849,101 @@
 },
 "rusty/plain-hive-lightning^": {
 "box": [
-486,
-807,
-49,
-73
+532,
+390,
+59,
+88
 ],
 "data": {
-"belt": 44,
+"belt": 59,
 "faces": 1,
+"grip": 0,
+"lens": [
+32,
+22
+],
 "muzzle": [
-42,
-3
+52,
+2
 ],
 "pivot": [
-26,
-73
+33,
+88
 ],
 "scarf": [
 0,
-11,
+13,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-750,
-1089,
-22,
-23
+842,
+1521,
+26,
+28
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "ebe856fba7aec579"
+"stamp": "84db84b814eef36c"
 },
 "rusty/plain-hive-lightning^!": {
 "box": [
-800,
-881,
-48,
-71
+134,
+567,
+60,
+86
 ],
 "data": {
-"belt": 42,
+"belt": 57,
 "faces": 1,
+"grip": 0,
+"lens": [
+32,
+22
+],
 "muzzle": [
-42,
+52,
 3
 ],
 "pivot": [
-27,
-71
+34,
+86
 ],
 "scarf": [
 0,
-10,
+12,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-127,
-1114,
-21,
-22
+815,
+1521,
+26,
+28
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "60f21ff79f3e10da"
+"stamp": "0f5f41c74557e231"
 },
 "rusty/plain-hive-swarm": {
 "box": [
-72,
-732,
+694,
+1298,
 64,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 57,
 24
@@ -47538,12 +50956,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-890,
-1026,
+665,
+1593,
 26,
 25
 ],
@@ -47554,14 +50974,15 @@
 },
 "rusty/plain-hive-swarm!": {
 "box": [
-137,
-732,
+759,
+1298,
 64,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 61,
 24
@@ -47574,12 +50995,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-324,
-1089,
+251,
+1621,
 26,
 24
 ],
@@ -47598,6 +51021,7 @@
 "data": {
 "belt": 77,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 100,
 41
@@ -47610,7 +51034,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47626,86 +51052,101 @@
 },
 "rusty/plain-hive-swarm^": {
 "box": [
-255,
-954,
-54,
-70
+936,
+905,
+57,
+79
 ],
 "data": {
-"belt": 41,
+"belt": 50,
 "faces": 1,
+"grip": 0,
+"lens": [
+29,
+18
+],
 "muzzle": [
-43,
-3
+47,
+6
 ],
 "pivot": [
-35,
-70
+36,
+79
 ],
 "scarf": [
 0,
-6,
+12,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-773,
-1089,
-26,
-23
+310,
+1593,
+25,
+26
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "3cfb9d72181f32aa"
+"stamp": "fec3b136fe15f6fe"
 },
 "rusty/plain-hive-swarm^!": {
 "box": [
-786,
-954,
-53,
-68
+133,
+1065,
+58,
+78
 ],
 "data": {
-"belt": 39,
+"belt": 49,
 "faces": 1,
+"grip": 0,
+"lens": [
+32,
+20
+],
 "muzzle": [
-42,
-5
+49,
+7
 ],
 "pivot": [
-34,
-68
+38,
+78
 ],
 "scarf": [
 0,
-5,
+12,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-351,
-1089,
-25,
-24
+282,
+1593,
+27,
+26
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "5aa10ab77ce58ef3"
+"stamp": "89f1217b9ba58a1a"
 },
 "rusty/plain-isla-frost": {
 "box": [
-683,
-503,
+685,
+1144,
 55,
 76
 ],
 "data": {
 "belt": 47,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 25
@@ -47718,12 +51159,14 @@
 9,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-149,
-1114,
+289,
+1646,
 22,
 22
 ],
@@ -47734,14 +51177,15 @@
 },
 "rusty/plain-isla-frost!": {
 "box": [
-849,
-881,
+891,
+1448,
 70,
 71
 ],
 "data": {
 "belt": 42,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 19
@@ -47749,7 +51193,9 @@
 "pivot": [
 34,
 71
-]
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
 "stamp": "8197ad6a12695b26"
@@ -47764,6 +51210,7 @@
 "data": {
 "belt": 81,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 13,
 43
@@ -47776,7 +51223,9 @@
 15,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47792,86 +51241,101 @@
 },
 "rusty/plain-isla-frost^": {
 "box": [
-815,
-424,
-40,
-77
+592,
+390,
+46,
+88
 ],
 "data": {
-"belt": 48,
+"belt": 59,
 "faces": -1,
+"grip": 0,
+"lens": [
+33,
+24
+],
 "muzzle": [
-8,
-9
+10,
+10
 ],
 "pivot": [
-18,
-77
-],
-"scarf": [
 22,
-7,
-1
-]
-},
-"scarf": {
-"box": [
-958,
-1137,
-17,
-16
-],
-"sheet": "rusty"
-},
-"sheet": "rusty",
-"stamp": "7ac12226741ba309"
-},
-"rusty/plain-isla-frost^!": {
-"box": [
-662,
-581,
-48,
-75
-],
-"data": {
-"belt": 46,
-"faces": -1,
-"muzzle": [
-9,
-9
-],
-"pivot": [
-19,
-75
+88
 ],
 "scarf": [
-27,
-9,
+26,
+8,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-314,
-1137,
-21,
+856,
+1669,
+20,
 18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "75f2b0eb20e7800d"
+"stamp": "8a023f503db10ceb"
+},
+"rusty/plain-isla-frost^!": {
+"box": [
+325,
+479,
+56,
+87
+],
+"data": {
+"belt": 58,
+"faces": -1,
+"grip": 0,
+"lens": [
+31,
+26
+],
+"muzzle": [
+9,
+10
+],
+"pivot": [
+21,
+87
+],
+"scarf": [
+31,
+10,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+263,
+1646,
+25,
+22
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "a56bb6ba031de19d"
 },
 "rusty/plain-isla-prism": {
 "box": [
-202,
-732,
+824,
+1298,
 56,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 17,
 "muzzle": [
 9,
 49
@@ -47884,12 +51348,14 @@
 5,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-172,
-1114,
+312,
+1646,
 21,
 22
 ],
@@ -47900,14 +51366,15 @@
 },
 "rusty/plain-isla-prism!": {
 "box": [
-239,
-881,
+573,
+1448,
 71,
 72
 ],
 "data": {
 "belt": 43,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 46
@@ -47920,12 +51387,14 @@
 43,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-945,
-1114,
+444,
+1669,
 28,
 19
 ],
@@ -47944,6 +51413,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 14,
 84
@@ -47956,7 +51426,9 @@
 8,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -47972,86 +51444,101 @@
 },
 "rusty/plain-isla-prism^": {
 "box": [
-628,
-954,
-44,
-69
+382,
+479,
+54,
+87
 ],
 "data": {
-"belt": 40,
+"belt": 58,
 "faces": -1,
+"grip": 0,
+"lens": [
+41,
+23
+],
 "muzzle": [
-19,
-2
+21,
+3
 ],
 "pivot": [
-19,
-69
+24,
+87
 ],
 "scarf": [
 0,
-14,
+18,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-336,
-1137,
-20,
-18
+880,
+1621,
+24,
+23
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "4fe3dbfc740fbff9"
+"stamp": "1996a8ab95003b1d"
 },
 "rusty/plain-isla-prism^!": {
 "box": [
-840,
-954,
-47,
-67
+829,
+567,
+58,
+85
 ],
 "data": {
-"belt": 38,
+"belt": 56,
 "faces": -1,
+"grip": 0,
+"lens": [
+46,
+23
+],
 "muzzle": [
-22,
-2
+26,
+4
 ],
 "pivot": [
-22,
-67
+28,
+85
 ],
 "scarf": [
 0,
-15,
+20,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-976,
-1137,
-23,
-16
+55,
+1669,
+29,
+20
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "0bd9ccc17bb580b6"
+"stamp": "1d33e684f026976c"
 },
 "rusty/plain-juno-flame": {
 "box": [
-259,
-732,
+881,
+1298,
 55,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 19
@@ -48064,12 +51551,14 @@
 17,
 11,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-776,
-1157,
+634,
+1708,
 14,
 10
 ],
@@ -48080,14 +51569,15 @@
 },
 "rusty/plain-juno-flame!": {
 "box": [
-310,
-954,
+145,
+1521,
 69,
 70
 ],
 "data": {
 "belt": 41,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 16
@@ -48095,7 +51585,9 @@
 "pivot": [
 34,
 70
-]
+],
+"strikes": false,
+"throws": false
 },
 "sheet": "rusty",
 "stamp": "9513581f885cb0bb"
@@ -48110,6 +51602,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 33
@@ -48122,7 +51615,9 @@
 28,
 18,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -48138,86 +51633,101 @@
 },
 "rusty/plain-juno-flame^": {
 "box": [
-536,
-807,
-52,
-73
+232,
+739,
+61,
+83
 ],
 "data": {
-"belt": 44,
+"belt": 54,
 "faces": -1,
+"grip": 0,
+"lens": [
+32,
+19
+],
 "muzzle": [
-9,
+11,
 5
 ],
 "pivot": [
-18,
-73
+22,
+83
 ],
 "scarf": [
-31,
-15,
+37,
+18,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-1000,
-1137,
-21,
-16
+877,
+1669,
+24,
+18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "635d704963d24ef7"
+"stamp": "0abde3b17f726faa"
 },
 "rusty/plain-juno-flame^!": {
 "box": [
-920,
-881,
-54,
-71
+320,
+823,
+61,
+81
 ],
 "data": {
-"belt": 42,
+"belt": 52,
 "faces": -1,
+"grip": 0,
+"lens": [
+31,
+19
+],
 "muzzle": [
-9,
+10,
 5
 ],
 "pivot": [
-19,
-71
+22,
+81
 ],
 "scarf": [
-32,
-14,
+37,
+16,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-974,
-1114,
-22,
-19
+723,
+1646,
+24,
+21
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "2a7d1ce234fd2bc1"
+"stamp": "f7f2278f8ac001d8"
 },
 "rusty/plain-juno-laser": {
 "box": [
-315,
-732,
+937,
+1298,
 57,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 3,
 16
@@ -48230,12 +51740,14 @@
 7,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-800,
-1089,
+905,
+1621,
 24,
 23
 ],
@@ -48246,14 +51758,15 @@
 },
 "rusty/plain-juno-laser!": {
 "box": [
-589,
-807,
+948,
+1373,
 70,
 73
 ],
 "data": {
 "belt": 44,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 1,
 15
@@ -48266,12 +51779,14 @@
 42,
 0,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-668,
-1114,
+85,
+1669,
 28,
 20
 ],
@@ -48290,6 +51805,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 4,
 27
@@ -48302,7 +51818,9 @@
 11,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -48318,86 +51836,101 @@
 },
 "rusty/plain-juno-laser^": {
 "box": [
-739,
-503,
-54,
-76
+195,
+567,
+58,
+86
 ],
 "data": {
-"belt": 47,
+"belt": 57,
 "faces": -1,
+"grip": 0,
+"lens": [
+26,
+18
+],
 "muzzle": [
-10,
-2
-],
-"pivot": [
-19,
-76
-],
-"scarf": [
-32,
-17,
-1
-]
-},
-"scarf": {
-"box": [
-0,
-1157,
-22,
-16
-],
-"sheet": "rusty"
-},
-"sheet": "rusty",
-"stamp": "abc1b2603d39e379"
-},
-"rusty/plain-juno-laser^!": {
-"box": [
-311,
-881,
-56,
-72
-],
-"data": {
-"belt": 43,
-"faces": -1,
-"muzzle": [
-9,
-2
+7,
+3
 ],
 "pivot": [
 18,
-72
+86
 ],
 "scarf": [
-31,
-16,
+32,
+20,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-357,
-1137,
-25,
+902,
+1669,
+26,
 18
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "56d4c69c493300ef"
+"stamp": "ccd4f531a065316c"
+},
+"rusty/plain-juno-laser^!": {
+"box": [
+294,
+739,
+62,
+83
+],
+"data": {
+"belt": 54,
+"faces": -1,
+"grip": 0,
+"lens": [
+26,
+18
+],
+"muzzle": [
+8,
+3
+],
+"pivot": [
+19,
+83
+],
+"scarf": [
+32,
+18,
+1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+114,
+1669,
+30,
+20
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "eb63f52bc926e6ef"
 },
 "rusty/plain-nix-blade": {
 "box": [
-373,
-732,
+0,
+1373,
 69,
 74
 ],
 "data": {
 "belt": 45,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 13,
 30
@@ -48410,12 +51943,14 @@
 8,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-194,
-1114,
+334,
+1646,
 24,
 22
 ],
@@ -48427,13 +51962,14 @@
 "rusty/plain-nix-blade!": {
 "box": [
 0,
-954,
+1521,
 77,
 71
 ],
 "data": {
 "belt": 42,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 13,
 26
@@ -48446,12 +51982,14 @@
 43,
 0,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-383,
-1137,
+929,
+1669,
 34,
 18
 ],
@@ -48470,6 +52008,7 @@
 "data": {
 "belt": 77,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 22,
 51
@@ -48482,7 +52021,9 @@
 12,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -48498,87 +52039,102 @@
 },
 "rusty/plain-nix-blade^": {
 "box": [
-380,
-954,
-62,
-70
+192,
+1065,
+71,
+78
 ],
 "data": {
-"belt": 41,
+"belt": 49,
 "faces": -1,
+"grip": 0,
+"lens": [
+28,
+25
+],
 "muzzle": [
-47,
-16
+54,
+17
 ],
 "pivot": [
-25,
-70
+30,
+78
 ],
 "scarf": [
-7,
+9,
 7,
 -1
 ],
+"strikes": false,
+"throws": true,
 "wind": true
 },
 "scarf": {
 "box": [
-410,
-1114,
-16,
-21
+278,
+1621,
+17,
+24
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "0df390006b161cac"
+"stamp": "27a26915d82db39b"
 },
 "rusty/plain-nix-blade^!": {
 "box": [
-368,
-881,
-53,
-72
+681,
+654,
+58,
+84
 ],
 "data": {
-"belt": 43,
+"belt": 55,
 "faces": -1,
+"grip": 0,
+"lens": [
+22,
+18
+],
 "muzzle": [
-9,
-5
+8,
+6
 ],
 "pivot": [
-18,
-72
+19,
+84
 ],
 "scarf": [
-27,
-15,
+29,
+18,
 1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-267,
-1157,
-26,
-15
+206,
+1690,
+29,
+17
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "06287fc9ded7798b"
+"stamp": "0305bc104dd21a44"
 },
 "rusty/plain-nix-void": {
 "box": [
-443,
-732,
+70,
+1373,
 70,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 52,
 27
@@ -48591,12 +52147,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-941,
-1026,
+716,
+1593,
 26,
 25
 ],
@@ -48607,14 +52165,15 @@
 },
 "rusty/plain-nix-void!": {
 "box": [
-514,
-732,
+141,
+1373,
 66,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 52,
 27
@@ -48627,12 +52186,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-917,
-1026,
+692,
+1593,
 23,
 25
 ],
@@ -48651,6 +52212,7 @@
 "data": {
 "belt": 77,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 91,
 46
@@ -48663,7 +52225,9 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -48679,87 +52243,88 @@
 },
 "rusty/plain-nix-void^": {
 "box": [
-422,
-881,
-47,
-72
+357,
+739,
+54,
+83
 ],
 "data": {
-"belt": 43,
+"belt": 54,
 "faces": 1,
+"grip": 0,
+"lens": [
+41,
+24
+],
 "muzzle": [
-14,
-15
+19,
+19
 ],
 "pivot": [
-27,
-72
+32,
+83
 ],
-"scarf": [
-3,
-19,
--1
-],
+"strikes": false,
+"throws": true,
 "wind": true
 },
-"scarf": {
-"box": [
-724,
-1157,
-14,
-12
-],
-"sheet": "rusty"
-},
 "sheet": "rusty",
-"stamp": "82fc9915f46127a4"
+"stamp": "ff6cf1acec07d4ed"
 },
 "rusty/plain-nix-void^!": {
 "box": [
-78,
-954,
-64,
-71
+412,
+739,
+74,
+83
 ],
 "data": {
-"belt": 42,
+"belt": 54,
 "faces": 1,
+"grip": 0,
+"lens": [
+37,
+18
+],
 "muzzle": [
-51,
-5
+59,
+6
 ],
 "pivot": [
-33,
-71
+39,
+83
 ],
 "scarf": [
 0,
-8,
+10,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-377,
-1089,
-26,
-24
+869,
+1521,
+32,
+28
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "48e18a4121452056"
+"stamp": "60d3a641dfab265d"
 },
 "rusty/plain-rook-boulder": {
 "box": [
-856,
-424,
+123,
+1144,
 69,
 77
 ],
 "data": {
 "belt": 48,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 54,
 7
@@ -48772,12 +52337,14 @@
 0,
 4,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-404,
-1089,
+296,
+1621,
 25,
 24
 ],
@@ -48788,14 +52355,15 @@
 },
 "rusty/plain-rook-boulder!": {
 "box": [
-581,
-732,
+208,
+1373,
 65,
 74
 ],
 "data": {
 "belt": 45,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 54,
 4
@@ -48808,12 +52376,14 @@
 0,
 0,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-968,
-1026,
+743,
+1593,
 25,
 25
 ],
@@ -48832,6 +52402,7 @@
 "data": {
 "belt": 83,
 "faces": 1,
+"grip": 0,
 "muzzle": [
 95,
 12
@@ -48844,7 +52415,9 @@
 0,
 6,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -48860,14 +52433,19 @@
 },
 "rusty/plain-rook-boulder^": {
 "box": [
-794,
-503,
+741,
+1144,
 64,
 76
 ],
 "data": {
 "belt": 47,
 "faces": 1,
+"grip": 0,
+"lens": [
+33,
+21
+],
 "muzzle": [
 14,
 14
@@ -48876,57 +52454,67 @@
 34,
 76
 ],
+"strikes": false,
+"throws": true,
 "wind": true
 },
 "sheet": "rusty",
-"stamp": "d911eb69c6bf70f6"
+"stamp": "f6ee52ef49117e65"
 },
 "rusty/plain-rook-boulder^!": {
 "box": [
-859,
-503,
-55,
-76
+793,
+739,
+59,
+82
 ],
 "data": {
-"belt": 47,
+"belt": 53,
 "faces": 1,
+"grip": 0,
+"lens": [
+34,
+15
+],
 "muzzle": [
-49,
-6
+52,
+5
 ],
 "pivot": [
-32,
-76
+35,
+82
 ],
 "scarf": [
 0,
 7,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-994,
-1026,
+221,
+1593,
 26,
-25
+27
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "5842a48a8e801bd8"
+"stamp": "c81f94671df79c85"
 },
 "rusty/plain-rook-rocket": {
 "box": [
-926,
-424,
+193,
+1144,
 76,
 77
 ],
 "data": {
 "belt": 48,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 9,
 13
@@ -48939,12 +52527,14 @@
 49,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-441,
-1137,
+964,
+1669,
 27,
 18
 ],
@@ -48955,14 +52545,15 @@
 },
 "rusty/plain-rook-rocket!": {
 "box": [
-942,
-345,
+264,
+1065,
 78,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 13
@@ -48975,12 +52566,14 @@
 44,
 14,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-294,
-1157,
+95,
+1708,
 34,
 15
 ],
@@ -48999,6 +52592,7 @@
 "data": {
 "belt": 83,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 15,
 21
@@ -49011,7 +52605,9 @@
 84,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -49027,86 +52623,101 @@
 },
 "rusty/plain-rook-rocket^": {
 "box": [
-0,
-503,
-51,
-77
+220,
+107,
+58,
+96
 ],
 "data": {
-"belt": 48,
+"belt": 67,
 "faces": -1,
+"grip": 0,
+"lens": [
+27,
+26
+],
 "muzzle": [
-11,
+9,
 3
 ],
 "pivot": [
 18,
-77
+96
 ],
 "scarf": [
-30,
-22,
+33,
+27,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-329,
-1157,
-21,
-15
+473,
+1669,
+25,
+19
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "c44455bf25ebde69"
+"stamp": "95fac433d4f2c706"
 },
 "rusty/plain-rook-rocket^!": {
 "box": [
-711,
-581,
-52,
-75
+228,
+204,
+60,
+93
 ],
 "data": {
-"belt": 46,
+"belt": 64,
 "faces": -1,
+"grip": 0,
+"lens": [
+28,
+27
+],
 "muzzle": [
-11,
+9,
 3
 ],
 "pivot": [
 18,
-75
+93
 ],
 "scarf": [
-30,
-18,
+34,
+23,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-418,
-1137,
-22,
-18
+748,
+1646,
+26,
+21
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "28dc54d90b42e771"
+"stamp": "fe6044a1c78db582"
 },
 "rusty/rook": {
 "box": [
-0,
-424,
+343,
+1065,
 87,
 78
 ],
 "data": {
 "belt": 49,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 13
@@ -49119,12 +52730,14 @@
 60,
 10,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-219,
-1114,
+425,
+1646,
 27,
 22
 ],
@@ -49135,14 +52748,15 @@
 },
 "rusty/rook!": {
 "box": [
-764,
-265,
+0,
+985,
 87,
 79
 ],
 "data": {
 "belt": 50,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 7,
 13
@@ -49155,12 +52769,14 @@
 59,
 19,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-550,
-1157,
+419,
+1708,
 28,
 14
 ],
@@ -49171,14 +52787,15 @@
 },
 "rusty/rook-boulder": {
 "box": [
-333,
-0,
+583,
+204,
 86,
 92
 ],
 "data": {
 "belt": 63,
 "faces": 1,
+"grip": 0,
 "lens": [
 33,
 30
@@ -49195,12 +52812,14 @@
 2,
 28,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-23,
-1157,
+664,
+1690,
 24,
 16
 ],
@@ -49211,14 +52830,15 @@
 },
 "rusty/rook-boulder!": {
 "box": [
-90,
-96,
+254,
+567,
 90,
 86
 ],
 "data": {
 "belt": 57,
 "faces": 1,
+"grip": 0,
 "lens": [
 38,
 24
@@ -49235,12 +52855,14 @@
 0,
 21,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-0,
-1137,
+499,
+1669,
 29,
 19
 ],
@@ -49259,6 +52881,7 @@
 "data": {
 "belt": 110,
 "faces": 1,
+"grip": 0,
 "lens": [
 59,
 52
@@ -49275,7 +52898,9 @@
 1,
 50,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
@@ -49291,87 +52916,102 @@
 },
 "rusty/rook-boulder^": {
 "box": [
-0,
-1026,
-73,
-62
+645,
+1448,
+82,
+72
 ],
 "data": {
-"belt": 33,
+"belt": 43,
 "faces": 1,
+"grip": 0,
+"lens": [
+59,
+13
+],
 "muzzle": [
-49,
-5
+17,
+32
 ],
 "pivot": [
-41,
-62
+48,
+72
 ],
 "scarf": [
-18,
+19,
 2,
 -1
 ],
+"strikes": false,
+"throws": true,
 "wind": true
 },
 "scarf": {
 "box": [
-30,
-1137,
-20,
-19
+397,
+1646,
+27,
+22
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "f92c5d29300b29c0"
+"stamp": "a9440956b137a441"
 },
 "rusty/rook-boulder^!": {
 "box": [
-181,
-96,
-79,
-86
+279,
+107,
+89,
+96
 ],
 "data": {
-"belt": 57,
+"belt": 67,
 "faces": 1,
+"grip": 0,
+"lens": [
+42,
+29
+],
 "muzzle": [
-58,
-1
+74,
+15
 ],
 "pivot": [
-38,
-86
+44,
+96
 ],
 "scarf": [
 0,
-23,
+26,
 -1
-]
+],
+"strikes": false,
+"throws": true
 },
 "scarf": {
 "box": [
-697,
-1114,
-33,
-20
+359,
+1646,
+37,
+22
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "fc48340dc624bb4f"
+"stamp": "d1b9b32f74eb9afd"
 },
 "rusty/rook-volcano": {
 "box": [
-177,
-183,
+382,
+823,
 89,
 81
 ],
 "data": {
 "belt": 52,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 8,
 7
@@ -49384,12 +53024,14 @@
 62,
 11,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-825,
-1089,
+930,
+1621,
 27,
 23
 ],
@@ -49400,14 +53042,15 @@
 },
 "rusty/rook-volcano!": {
 "box": [
-792,
-96,
+853,
+739,
 87,
 82
 ],
 "data": {
 "belt": 53,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 5,
 8
@@ -49420,12 +53063,14 @@
 57,
 15,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-430,
-1089,
+322,
+1621,
 30,
 24
 ],
@@ -49444,6 +53089,7 @@
 "data": {
 "belt": 91,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 14,
 13
@@ -49456,7 +53102,9 @@
 109,
 20,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -49472,61 +53120,75 @@
 },
 "rusty/rook-volcano^": {
 "box": [
-880,
-96,
-60,
-82
+670,
+204,
+68,
+92
 ],
 "data": {
-"belt": 53,
+"belt": 62,
 "faces": -1,
+"grip": 0,
+"lens": [
+35,
+34
+],
 "muzzle": [
-13,
-2
+14,
+6
 ],
 "pivot": [
-22,
-82
-]
-},
-"sheet": "rusty",
-"stamp": "ecde871764762abb"
-},
-"rusty/rook-volcano^!": {
-"box": [
-694,
-183,
-63,
-80
-],
-"data": {
-"belt": 51,
-"faces": -1,
-"muzzle": [
-13,
-1
-],
-"pivot": [
-23,
-80
+26,
+91
 ],
 "scarf": [
-45,
-23,
+52,
+29,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
-579,
-1157,
-18,
-14
+130,
+1708,
+16,
+15
 ],
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "970ab41c3832d539"
+"stamp": "3aefecff01305ed8"
+},
+"rusty/rook-volcano^!": {
+"box": [
+830,
+298,
+71,
+89
+],
+"data": {
+"belt": 59,
+"faces": -1,
+"grip": 0,
+"lens": [
+35,
+35
+],
+"muzzle": [
+16,
+5
+],
+"pivot": [
+28,
+88
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "28cc93f6f36e0247"
 },
 "rusty/rook@menu": {
 "box": [
@@ -49538,6 +53200,7 @@
 "data": {
 "belt": 86,
 "faces": -1,
+"grip": 0,
 "muzzle": [
 14,
 23
@@ -49550,7 +53213,9 @@
 109,
 18,
 1
-]
+],
+"strikes": false,
+"throws": false
 },
 "scarf": {
 "box": [
@@ -49564,6 +53229,78 @@
 "sheet": "menu",
 "stamp": "65bf4cfaaf1a8a9b"
 },
+"rusty/rook^": {
+"box": [
+740,
+654,
+63,
+84
+],
+"data": {
+"belt": 55,
+"faces": -1,
+"grip": 0,
+"lens": [
+31,
+31
+],
+"muzzle": [
+14,
+5
+],
+"pivot": [
+24,
+84
+],
+"strikes": false,
+"throws": false
+},
+"sheet": "rusty",
+"stamp": "7c6757362d946c72"
+},
+"rusty/rook^!": {
+"box": [
+487,
+739,
+63,
+83
+],
+"data": {
+"belt": 54,
+"faces": -1,
+"grip": 0,
+"lens": [
+30,
+32
+],
+"muzzle": [
+14,
+6
+],
+"pivot": [
+24,
+83
+],
+"scarf": [
+6,
+11,
+-1
+],
+"strikes": false,
+"throws": false
+},
+"scarf": {
+"box": [
+958,
+1621,
+19,
+23
+],
+"sheet": "rusty"
+},
+"sheet": "rusty",
+"stamp": "d4256953cf1fbd8b"
+},
 "sheet/battle": "843ac2126c1af38d318f89fe2e82a227364bc0fa",
 "sheet/boss-0": "fd866e0416e1a46a8ffba60b33c76700500e3ead",
 "sheet/boss-1": "21d1feab69bd0e058966288e2ead94212b55ecc7",
@@ -49575,7 +53312,7 @@
 "sheet/menu": "9fc85884bd9febc99929b355db4b819a089f5b95",
 "sheet/menu-items": "a15536ba1c578f3fdbca3508c071200fe6420550",
 "sheet/menu-things": "d90f80ca99c5f836281ef12f26be28a60a8bbed6",
-"sheet/rusty": "2419f35340eb6aa29c4bf1151334bbe5f49f14dc",
+"sheet/rusty": "14407f38859cc45109157d1331776783b4447430",
 "small/coin": {
 "box": [
 180,
