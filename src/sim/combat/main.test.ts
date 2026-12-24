@@ -10,6 +10,15 @@ import { fireWeapons } from './weapons';
 
 const { gun } = TUNING;
 
+it('trades one strong opening shot for two simultaneous shots', () => {
+  for (const rank of [1, 2]) {
+    const run = arena('popgun', rank);
+    fireWeapons(run);
+    const p = run.state.projectiles;
+    expect([...p.damage.slice(0, p.count)]).toEqual(rank === 1 ? [20] : [14, 14]);
+  }
+});
+
 it('sweeps slugs through a grazing dart between endpoints, even at top speed', () => {
   const run = arena('popgun', 4);
   const { enemies: e, projectiles: p } = run.state;

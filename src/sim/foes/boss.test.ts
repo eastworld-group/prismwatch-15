@@ -44,7 +44,11 @@ function play(place: (typeof FIGHTS)[number], strength = 0.95) {
       const x = warning.rule === 'mirror' ? 2 * centre - mark.x : mark.x;
       send(run, { kind: 'aim', tick: s.tick, seq: n, x: Math.round(x), y: Math.round(mark.y) });
     } else if (s.boss) {
-      const i = s.enemies.id.indexOf(s.boss.id);
+      let i = s.enemies.id.indexOf(s.boss.id);
+      // With one beam, steer through the brood instead of relying on an automatic split.
+      if (def.traits?.some(t => t.kind === 'brood')) {
+        for (let j = 0; j < s.enemies.count; j++) if (s.enemies.y[j]! > s.enemies.y[i]!) i = j;
+      }
       send(run, { kind: 'aim', x: Math.round(s.enemies.x[i]!), y: Math.round(s.enemies.y[i]!), tick: s.tick, seq: n });
     }
     step(run);

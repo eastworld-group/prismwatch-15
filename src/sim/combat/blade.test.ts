@@ -57,15 +57,20 @@ it('remembers hits by enemy id when slots move, and catches new enemies in the s
   expect(e.hp[1]).toBe(hp);
 });
 
-it('throws two distinct blades at rank four and each cuts the same target independently', () => {
+it('Star Blade cuts two off-axis targets then comes home without a third jump', () => {
   const run = arena('buzz-blade', 4);
   const { enemies: e, projectiles: p } = run.state;
   addEnemy(run, gun.x, 610);
   fireWeapons(run);
-  expect(p.count).toBe(2);
-  expect(p.vx[0]).not.toEqual(p.vx[1]);
-  for (let tick = 0; tick < 90; tick++) flyProjectiles(run);
-  expect(e.hp[0]).toBe(100 - 4 * statsOf(run, 0).damage!);
+  expect(p.count).toBe(1);
+  addEnemy(run, 150, 160);
+  addEnemy(run, 90, 340);
+  addEnemy(run, 490, 390);
+  for (let tick = 0; tick < 110; tick++) flyProjectiles(run);
+  expect([...e.hp.slice(0, 4)]).toEqual([75, 75, 50, 100]);
+  expect(p.count).toBe(0);
+  expect(p.y[0]).toBe(gun.y);
+  expect(run.combat.progress.blades).toEqual({});
 });
 
 it('as a side weapon waits for its own target and prefers a lock', () => {

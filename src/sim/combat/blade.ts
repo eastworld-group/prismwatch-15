@@ -14,12 +14,50 @@ export function throwBlade(vx: number, vy: number, stats: Stats) {
 /** `broken`: how often a rock has split, or how many rounds more a saw has flown. */
 export type Flight = ReturnType<typeof throwBlade> & {
   broken?: number;
+  hops?: number;
+  leg?: { x: number; y: number; ticks: number };
   /** What the bounces off the sides add to its hits. */
   spun?: number;
   /** Each rock, including a new fragment, grows from its own first hit. */
   snowBase?: number;
   snowSteps?: number;
 };
+
+/** Pause at the turn for up to two straight cuts. Fixed endpoints bound
+ * each leg even if the quarry flees, dies or changes pool slots. */
+export function starCut(p: ProjectilePool, i: number, f: Flight, e: EnemyPool, stats: Stats) {
+  if (!stats.hops || f.age !== f.turn) return false;
+  const x = p.x[i]!, y = p.y[i]!;
+  if (!f.leg && (f.hops ?? 0) < stats.hops) {
+    let best = -1, distance = Infinity;
+    for (let j = 0; j < e.count; j++) {
+      if (e.hp[j]! <= 0 || e.y[j]! < 0 || f.hit[e.id[j]!]) continue;
+      const dx = e.x[j]! - x, dy = e.y[j]! - y, d = dx * dx + dy * dy;
+      if (d < distance || (d === distance && e.id[j]! < e.id[best]!)) {
+        distance = d;
+        best = j;
+      }
+    }
+    if (best >= 0) {
+      f.hops = (f.hops ?? 0) + 1;
+      f.leg = { x: e.x[best]!, y: e.y[best]!, ticks: Math.max(1, Math.ceil(Math.sqrt(distance) / stats.speed!)) };
+    }
+  }
+  if (!f.leg) {
+    f.dx = x - gun.x;
+    f.dy = y - gun.y;
+    f.hops = 0;
+    return false;
+  }
+  p.prevX[i] = x;
+  p.prevY[i] = y;
+  p.vx[i] = (f.leg.x - x) / f.leg.ticks;
+  p.vy[i] = (f.leg.y - y) / f.leg.ticks;
+  p.x[i] = x + p.vx[i]!;
+  p.y[i] = y + p.vy[i]!;
+  if (!--f.leg.ticks) delete f.leg;
+  return true;
+}
 
 export function moveBlade(p: ProjectilePool, i: number, flight: Flight) {
   // A parabola gives zero speed at the turn and retraces the original aim.

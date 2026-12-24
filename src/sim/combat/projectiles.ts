@@ -4,7 +4,7 @@ import { FIELD_H, FIELD_W, PROJECTILE_KINDS, type ProjectileKind } from '../../c
 import { COMBAT, SWARM, TUNING } from '../../data';
 import { weaponStats } from '../build';
 import type { Battle } from '../core/battle';
-import { cuts, moveBlade } from './blade';
+import { cuts, moveBlade, starCut } from './blade';
 import { damage } from './damage';
 import { flyFront } from './fronts';
 import { anotherRound, breakRock, crater, finale } from './legends';
@@ -129,8 +129,9 @@ function blade(run: Battle, i: number, stats: Stats) {
   const { projectiles: p, enemies: e } = run.state;
   const { blades } = run.combat.progress;
   const id = p.id[i]!, flight = blades[id]!, width = p.size[i] || stats.width!;
-  moveBlade(p, i, flight);
-  if (!p.secondary[i]) spin(run, i, flight.age === flight.turn, stats.width!);
+  const jumping = starCut(p, i, flight, e, stats);
+  if (!jumping) moveBlade(p, i, flight);
+  if (!jumping && !p.secondary[i]) spin(run, i, flight.age === flight.turn, stats.width!);
   for (let j = 0; j < e.count; j++) {
     if (!cuts(p, i, flight, width, e, j)) continue;
     if (p.secondary[i]) { extra(run, j, p.damage[i]!); continue; }

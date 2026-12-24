@@ -8,12 +8,12 @@ import { jump } from './fusions';
 import { ignite } from './ground';
 import { launch } from './launch';
 import { worth } from './power';
-import { isBoss } from './state';
+import { isBoss, type Stats } from './state';
 import { chill, refreshSlow } from './statuses';
 import { radiusOf, seekers, target } from './targeting';
 
 /** A marvel while it works. `hit` remembers machines it must not hit twice, `follow` the one it stays with. */
-export type LiveMarvel = { -readonly [K in keyof Marvel]: Marvel[K] } & { hit?: Record<number, boolean>; follow?: number };
+export type LiveMarvel = { -readonly [K in keyof Marvel]: Marvel[K] } & { hit?: Record<number, boolean>; follow?: number; storm?: { slot: number; amount: number; every: number } };
 type Params = Readonly<Record<string, number>>;
 
 const { gun } = TUNING;
@@ -25,6 +25,15 @@ function show(run: Battle, kind: Marvel['kind'], x: number, y: number, size: num
   run.state.marvels = marvels;
   return m;
 }
+/** A stationary electrical orb. Keep its pulses independent of legendary orbs. */
+export function storm(run: Battle, slot: number, x: number, y: number, amount: number, stats: Stats) {
+  const { marvels } = run.combat.progress;
+  const clouds = marvels.filter(m => m.storm);
+  if (clouds.length >= stats.stormLimit!) marvels.splice(marvels.indexOf(clouds[0]!), 1);
+  const cloud = show(run, 'orb', x, Math.max(0, y - stats.stormHeight!), stats.stormRange!, stats.stormTicks!);
+  cloud.storm = { slot, amount: amount * stats.stormShare!, every: stats.stormEvery! };
+}
+
 const alive = (run: Battle, kind: Marvel['kind']) => run.combat.progress.marvels.filter(m => m.kind === kind && m.left > 0);
 
 /** Stops a machine for this tick. The next tick lets go of it first, wherever it is by then, so nothing stays stopped once a power is over. */
@@ -212,6 +221,11 @@ const works: Readonly<Record<Marvel['kind'], (run: Battle, m: LiveMarvel) => voi
     splash(run, 0, m.x + x * p.reach! * ring, m.y + y * p.reach! * ring, p.radius!, worth(run, p.seconds!), 'green');
   },
   orb(run, m) {
+    if (m.storm) {
+      const { slot, amount, every } = m.storm;
+      if (m.age % every === 0) jump(run, slot, m.x, m.y, -1, amount, 1, m.size, 'green');
+      return;
+    }
     const p = power(run, 'legend-orb')!;
     stay(run, m);
     if (m.age % p.pulse! === 0) jump(run, 0, m.x, m.y, -1, worth(run, p.seconds!), p.jumps!, m.size, 'green');

@@ -1,5 +1,5 @@
 import { FLATS, STATS, type CardEffect, type FlatId, type HookId, type RobotDef, type RunConfig, type StatId, type WeaponId } from '../contracts';
-import { GUN_AT, ROBOTS, WEAPONS } from '../data';
+import { COMBAT, GUN_AT, ROBOTS, WEAPONS } from '../data';
 import type { Build, Hook } from './run';
 
 const weaponDefs = new Map(WEAPONS.map((w) => [w.id, w]));
@@ -91,9 +91,15 @@ export function weaponStats(build: Build, weapon: WeaponId, rank: number): Reado
     const mods = build.weapons.get(weapon);
     // Every weapon has a power of 1 unless its data says otherwise, so levels can add to it.
     const next: Record<string, number> = { power: 1, ...key };
+    if (key.bomb && mods?.add.roll) Object.assign(next, COMBAT.starRock, { bomb: 0 });
     if (mods) {
       for (const [k, v] of Object.entries(mods.add)) next[k] = join(k, next[k], v);
       for (const [k, v] of Object.entries(mods.mul)) if (next[k] !== undefined) next[k] *= v;
+    }
+    // Extra rockets share a single casing and each contributes its damage.
+    if (next.bomb) {
+      next.damage! *= next.count!;
+      next.count = 1;
     }
     build.cache.set(key, (stats = next));
   }

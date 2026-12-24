@@ -28,7 +28,8 @@ export function worth(run: Battle, seconds: number) {
   for (let slot = 0; slot < weapons.length; slot++) {
     const w = statsOf(run, slot), scale = (w.power ?? 1) * stats[colourStat[definitions.get(weapons[slot]!.weapon)!.colour]];
     if (!slot) main = scale;
-    total += scale * (w.dps ? w.dps * (w.beams ?? 1) * (1 + (w.rampMax ?? 1)) / 2 : (w.damage ?? 0) * (w.count ?? 1) * 60 / (w.cooldown ?? 60));
+    // Count the piercing line as two targets for card and Power Shot scaling.
+    total += scale * (w.dps ? w.dps * ((w.beams ?? 1) + (w.fullLine ?? 0)) * (1 + (w.rampMax ?? 1)) / 2 : (w.damage ?? 0) * (w.count ?? 1) * 60 / (w.cooldown ?? 60));
   }
   known.tick = run.state.tick;
   known.value = total / main * stats['fire-rate'];
