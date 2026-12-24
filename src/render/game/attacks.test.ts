@@ -244,7 +244,7 @@ describe('rank forms', () => {
       const calls = Object.values(layers).flatMap(p => Object.values(p).flatMap(f => f.mock.calls.map(c => name(c[0]))));
       drawings.add(calls.join());
       const title = FORM_NAMES[id][rank - 1]!;
-      if (/^(Double|Triple|Twin Rail|Twin Frost)/.test(title)) {
+      if (!(id in kinds) && /^(Double|Triple|Twin Rail|Twin Frost)/.test(title)) {
         const ends = layers.fx.line.mock.calls.filter(c => c[3] === 0 && c[4] === 0 && c[7] === 0xffffff);
         expect(ends.length).toBe(rank);
       }

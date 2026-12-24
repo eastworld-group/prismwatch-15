@@ -65,7 +65,7 @@ export function wordOf(id: string): { word: string; family?: FamilyId } {
 
 /** Names describe one pictured attack. Gear can fire several of these at once. */
 export const FORM_NAMES = {
-  popgun: ['Pop', 'Twin Pop', 'Rapid Pop', 'Power Pop'],
+  popgun: ['Single Barrel', 'Double Barrel', 'Rapid Barrel', 'Mega Barrel'],
   'seeker-missiles': ['Missile', 'Twin Missiles', 'Swarm', 'Missile Storm'],
   'buzz-blade': ['Blade', 'Ring Blade', 'Wing Blade', 'Star Blade'],
   'lance-laser': ['Laser', 'Double Laser', 'Triple Laser', 'Mega Laser'],
