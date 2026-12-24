@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BoostState, ProjectilePool, WeaponState } from '../../contracts/sim';
 import { BOOST_IDS } from '../../contracts/sim';
+import { WEAPONS } from '../../data/weapons';
+import { FORM_NAMES } from '../../data/words';
+import { formsFor } from './forms';
 import { TUNING } from '../../data/tuning';
 import { Arcs } from './arcs';
 import type { Atlas } from './atlas';
@@ -9,8 +12,8 @@ import { BOOST, Boost } from './boost';
 import { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { Ground } from './ground';
-import type { Layers, Painter, Pic } from './paint';
-import { BLADE, BOULDER, BOUNCE, MINI, MISSILE, QUEEN, RING, ringLook, ROCKET, Shots, rocketScale } from './shots';
+import { GREEN, type Layers, type Painter, type Pic } from './paint';
+import { SLUG, CHARGE, WAVE, BLADE, BOULDER, BOUNCE, MINI, MISSILE, QUEEN, RING, ringLook, ROCKET, Shots, rocketScale } from './shots';
 import { Lettering } from './text';
 
 const atlas = new Proxy({}, { get: (_, name) => ({ name, w: 24, h: 32 }) }) as Atlas;
@@ -204,5 +207,62 @@ describe('rings of light', () => {
     }
     // Waves of sound beside them need their share.
     expect(ringLook(120, 80, 80).parts * 80 + 80 * 36).toBeLessThan(FX * 0.85);
+  });
+});
+
+describe('rank forms', () => {
+  const kinds = { popgun: SLUG, 'seeker-missiles': MISSILE, 'siege-rocket': ROCKET, 'ray-gun': RING,
+    'gravity-charge': CHARGE, 'buzz-blade': BLADE, 'sonic-horn': WAVE };
+  it.each(WEAPONS)('has four distinct drawings for $id', ({ id }) => {
+    const { board, layers, draw, wipe, sprites } = setup(), forms = formsFor(atlas, board);
+    const drawings = new Set<string>();
+    for (let rank = 1; rank <= 4; rank++) {
+      forms.clear(); forms.sizeFrom({ weapons: [{ weapon: id, rank }] }); forms.begin(0, true, false); wipe();
+      if (id in kinds) draw({ ...pool(kinds[id as keyof typeof kinds]), size: Float64Array.of(52) });
+      else if (id === 'shield-pylon') forms.wall(rank, 0, 0, 1);
+      else if (id === 'scorch-jet') forms.jet(rank, 0, 0, 0, 0.45, 320, 1, 0);
+      else forms.beam(id, rank, 0, 360, 0, 0, 0.22, 1, true);
+      const calls = Object.values(layers).flatMap(p => Object.values(p).flatMap(f => f.mock.calls.map(c => name(c[0]))));
+      drawings.add(calls.join());
+      const title = FORM_NAMES[id][rank - 1]!;
+      if (/^(Double|Triple|Twin Rail|Twin Frost)/.test(title)) {
+        const ends = layers.fx.line.mock.calls.filter(c => c[3] === 0 && c[4] === 0 && c[7] === 0xffffff);
+        expect(ends.length).toBe(rank);
+      }
+      if (id === 'seeker-missiles') expect(sprites('shots', 'missile')).toHaveLength(rank === 4 ? 5 : rank);
+      if (id === 'siege-rocket') expect(sprites('shots', 'voltBomb')).toHaveLength(rank === 4 ? 1 : 0);
+    }
+    expect(drawings.size).toBe(4);
+  });
+
+  it('keeps a shared 120 extra quad limit through a crowded volley, shield, label and impacts', () => {
+    const { board, layers, wipe } = setup(), forms = formsFor(atlas, board);
+    const total = () => Object.values(layers).reduce((n, p) => n + p.sprite.mock.calls.length + p.line.mock.calls.length + p.quad.mock.calls.length, 0);
+    for (const busy of [false, true]) {
+      forms.clear();
+      forms.sizeFrom({ weapons: [{ weapon: 'seeker-missiles', rank: 1 }] });
+      forms.sizeFrom({ weapons: [{ weapon: 'seeker-missiles', rank: 4 }] });
+      forms.begin(0, false, busy);
+      forms.shot(pool(MISSILE), 0, 0, 0, 0, 0.1, 0, true);
+      for (let i = 0; i < 30; i++) forms.impact(0, 0, GREEN);
+      wipe(); forms.begin(0.016, false, busy);
+      forms.wall(4, 100, 100, 1);
+      for (let i = 0; i < 200; i++) forms.flight('seeker-missiles', 4, 0, 0, 0, 1, 0, 1, false);
+      for (let i = 0; i < 12; i++) forms.beam('lance-laser', 3, 0, 800, i * 30, 70, 1, 1, true);
+      expect(total() - 12 * 9).toBeLessThanOrEqual(120);
+      expect(layers.marks.sprite.mock.calls.map(c => name(c[0]).slice(6)).join('')).toBe('MISSILESTORM');
+      wipe(); forms.begin(0.9, false, busy);
+      expect(layers.marks.sprite).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps the mega core and mantle still under reduced motion', () => {
+    const { board, layers, wipe } = setup(), forms = formsFor(atlas, board);
+    const frame = (t: number) => {
+      wipe(); forms.begin(0, true, false);
+      forms.beam('cryo-beam', 4, 0, 600, 12, 38, t, 1, true);
+      return JSON.stringify([layers.fx.line.mock.calls, layers.fx.sprite.mock.calls]);
+    };
+    expect(frame(0.09)).toBe(frame(0.76));
   });
 });

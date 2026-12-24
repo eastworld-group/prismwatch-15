@@ -1,10 +1,12 @@
+import { rankBenefit } from '../../data/words';
+import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
 import { FAMILIES, familyCounts, ROADS } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
 import { RARITIES, cardView, copiesOf, familyProgress, matchesPlan, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
 import { familySign } from './pictures';
-import { changesOf, moreText, targetOf, weaponOf } from './preview';
+import { changesOf, rankPicture, targetOf, weaponOf } from './preview';
 import { art, fetchRenders } from './renders';
 
 /** If the run ignores a choice, the cards come back to life after this long. */
@@ -63,6 +65,16 @@ function familyLine(def: CardDef, state: Readonly<SimState>): HTMLElement | null
   return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), dots, h('span', 'pw-fam-left', `${left} more: ${step.name}`));
 }
 
+function comparison({ id, before, after }: NonNullable<ReturnType<typeof rankPicture>>): HTMLElement {
+  const canvas = h('canvas'), el = h('span', 'pw-art pw-pixel-card', canvas);
+  canvas.width = 320; canvas.height = 384;
+  canvas.style.cssText = 'position:absolute;width:100%;height:100%;object-fit:contain';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', before.name + ' → ' + after.name);
+  paintComparison(canvas.getContext('2d')!, id, before, after);
+  return el;
+}
+
 function cardButton(id: string, state: Readonly<SimState>, onPress: () => void): PressButton {
   const worth = state.draft?.worth ?? 1;
   const view = cardView(id, state, worth), { def } = view, rarity = RARITIES[view.rarity], fresh = def?.effect.kind === 'build', rank = def?.effect.kind === 'rank';
@@ -94,16 +106,17 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   const marks = h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
   marks.title = rarity.label;
   const all = def && (worth > 1 || rank || def.effect.kind === 'weapon') ? changesOf(def, state) : [], changes = all.slice(0, 1);
-  const text = rank ? moreText(view.text, all) : view.text;
+  const picture = def && rank ? rankPicture(def, state, worth) : null;
+  const text = picture ? rankBenefit(picture.id, picture.after.rank) : view.text;
   const mark = planMark(state.plan, def);
   const el = button('pw-card pw-plate', onPress,
-    art(def), mark ? h('span', 'pw-plan-mark', mark) : null,
+    picture ? comparison(picture) : art(def), mark ? h('span', 'pw-plan-mark', mark) : null,
     h('span', 'pw-card-body',
       h('span', 'pw-card-heading',
         h('span', 'pw-card-top',
           h('span', 'pw-target', owner ? pic(weaponIcon(owner)) : null, fresh ? 'New weapon' : def?.visitor ? view.name : def ? targetOf(def) : '',
             level ? h('span', 'pw-level', `, level ${level + copies}`) : null), marks),
-        h('strong', 'pw-word', fresh || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word)),
+        h('strong', 'pw-word', picture?.after.name ?? (fresh || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
       h('span', 'pw-text', copies > 1 && !rank ? h('b', '', `×${copies} `) : null, ...numbers(text)),
       // One line of numbers. What the text above says already ("1 more enemy") is not said again.
       extra || changes.length ? h('span', 'pw-changes', ...changes.map((c) => h('span', '', `${c.label} `, h('s', '', c.from), ' ', h('b', '', c.to), ' ')), extra ? h('b', 'pw-extra', extra) : null) : null,

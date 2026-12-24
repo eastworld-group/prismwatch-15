@@ -412,3 +412,8 @@ export function makeAtlas(scene: Phaser.Scene, key: string, ratio: number): Atla
   };
   return atlas as Atlas;
 }
+
+/** Card previews paint the same source shapes without a WebGL texture. */
+export function formArt(): Atlas {
+  return Object.fromEntries(specs(() => 0, []).map(s => [s.name, s])) as unknown as Atlas;
+}

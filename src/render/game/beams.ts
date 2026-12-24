@@ -1,3 +1,4 @@
+import { formsFor } from './forms';
 import type { SimState, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
 import { WEAPONS } from '../../data/weapons';
@@ -5,11 +6,11 @@ import type { Atlas } from './atlas';
 import type { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { weaponNumber } from './shots';
-import { BLUE, clamp, extent, ICE, type Layers, lerp, noise, RED, settings, WORLD } from './paint';
+import { BLUE, clamp, extent, ICE, type Layers, lerp, RED, WORLD } from './paint';
 
 const SIDES = [-1, 1] as const;
 const JET = WEAPONS.find((w) => w.id === 'scorch-jet'), JET_REACH = JET?.range ?? 330;
-const TONGUES = 76;
+
 const LASER = WEAPONS.find(w => w.id === 'lance-laser')!.ranks[0]!.stats['dps']!;
 const CRYO = WEAPONS.find(w => w.id === 'cryo-beam')!.ranks[0]!.stats['dps']!;
 
@@ -32,11 +33,14 @@ export class Beams {
   /** How much further the flame reaches than usual. */
   far = 0;
   tier = 0;
+  private rank = 1;
+  private fireRank = 1;
   private laser = 0;
   private frost = 0;
   calm = false;
 
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Effects) {}
+  private readonly forms;
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Pick<Effects, 'burst'>) { this.forms = formsFor(atlas, layers); }
 
   sizeFrom(state: Readonly<SimState>): void {
     this.tier = state.config.gunTier;
@@ -58,7 +62,9 @@ export class Beams {
     for (let i = 0; i < weapons.length; i++) {
       if ((i === partnerSlot) !== partner) continue;
       const w = weapons[i]!;
-      if (w.weapon === 'scorch-jet') { if (w.targets.length) this.point(w, enemies, dt); continue; }
+      if (w.weapon === 'shield-pylon') this.forms.pylon(w, gun.x, gun.y);
+      this.rank = w.rank;
+      if (w.weapon === 'scorch-jet') { this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt); continue; }
       if (w.weapon !== 'lance-laser' && w.weapon !== 'cryo-beam') continue;
       // A beam from his back or his hip stays thin, so the main gun is what you see.
       const damage = w.weapon === 'lance-laser' ? this.laser : this.frost;
@@ -87,7 +93,7 @@ export class Beams {
     }
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
-      if (cone.flame > 0) this.scorch(gun, time, spark, cone.flame, cone.at);
+      if (cone.flame > 0) this.scorch(gun, time, cone.flame, cone.at);
     }
   }
 
@@ -115,29 +121,12 @@ export class Beams {
     return false;
   }
 
-  /** A roaring wedge: white at the muzzle, orange tongues, then red and smoke where its reach ends. */
-  private scorch(gun: Muzzle, time: number, spark: boolean, burn: number, jet: number): void {
-    const { fx, trails, shots } = this.layers, { soft, glow, flame, smoke } = this.atlas, reach = JET_REACH + this.far, half = this.half;
-    const c = Math.cos(jet), s = Math.sin(jet);
-    trails.sprite(glow, gun.x + c * reach * 0.55, gun.y + s * reach * 0.55, reach / 62, reach / 62, 0, 0xff5a1e, 0.5 * burn);
-    // The body of the flame: a filled wedge under the tongues, so it reads as one jet.
-    const roar = (this.calm ? 0.85 : 0.85 + 0.15 * Math.sin(time * 37)) * burn;
-    this.wedge(gun, jet, half * 0.95, reach, 0xff4a14, 0.75 * roar);
-    this.wedge(gun, jet, half * 0.62, reach * 0.86, 0xff8a2a, 0.8 * roar);
-    this.wedge(gun, jet, half * 0.3, reach * 0.62, 0xffe0a0, 0.95 * burn);
-    const tongues = this.effects.quiet ? 30 : this.jets > 2 ? 48 : TONGUES;
-    for (let i = 0; i < tongues; i++) {
-      const life = time * (1.5 + noise(i) * 0.7) + noise(i + 40), f = life % 1, turn = Math.floor(life);
-      const lean = (noise(i * 3 + turn * 7) - 0.5) * 2, a = jet + lean * half * (0.45 + 0.55 * f), far = (0.04 + 0.96 * f) * reach;
-      const x = gun.x + Math.cos(a) * far, y = gun.y + Math.sin(a) * far - f * f * 14, size = lerp(0.4, 2.1, f) * (0.75 + noise(i + 9) * 0.5);
-      const tint = f < 0.2 ? 0xffe8a0 : f < 0.42 ? 0xffa23a : f < 0.72 ? 0xff6420 : 0xc22a16, alpha = Math.min(1, f * 7) * (f < 0.6 ? 1 : (1 - f) / 0.4) * burn;
-      if (!this.effects.quiet && i % 5 === 0 && f > 0.5) shots.sprite(smoke, x, y - 12, size * 0.9, size * 0.9, i + time, 0x2a1a18, alpha * 0.6 * settings.effects);
-      fx.sprite(flame, x, y, size * 0.95, size * 1.2, a + Math.PI / 2 + Math.sin(time * 17 + i) * 0.25, tint, alpha * 0.46);
-    }
-    fx.line(soft, gun.x, gun.y, gun.x + c * reach * 0.5, gun.y + s * reach * 0.5, 7, 46, 0xffa03c, 0.9 * burn, 0);
-    fx.line(soft, gun.x, gun.y, gun.x + c * reach * 0.3, gun.y + s * reach * 0.3, 6, 18, 0xfff3cf, burn, 0);
-    fx.sprite(glow, gun.x, gun.y, 0.45, 0.45, 0, 0xffc36a, burn);
-    if (spark && burn > 0.5) this.effects.jet(gun.x + c * 40, gun.y + s * 40, 2, 900, 0.42, 4, 0xffb04a, jet, half * 1.8);
+  private scorch(gun: Muzzle, time: number, burn: number, jet: number): void {
+    const reach = JET_REACH + this.far;
+    this.wedge(gun, jet, this.half, reach, 0xff4a14, 0.24 * burn);
+    this.wedge(gun, jet, this.half * 0.62, reach * 0.86, 0xff8a2a, 0.15 * burn);
+    this.wedge(gun, jet, this.half * 0.3, reach * 0.62, 0xffe0a0, 0.1 * burn);
+    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time);
   }
 
   private wedge(gun: Muzzle, jet: number, half: number, reach: number, tint: number, alpha: number): void {
@@ -147,6 +136,8 @@ export class Beams {
   }
 
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
+    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits);
+    if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
     const w = size * WORLD * lerp(6, 17, ramp) * (this.calm ? 1 : 1 + Math.sin(time * 61) * 0.1), hot = lerp(0.62, 1, ramp);
     fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
@@ -162,11 +153,13 @@ export class Beams {
     if (!hits) return;
     fx.sprite(glow, x, y, 0.35 + w / 22, 0.35 + w / 22, 0, RED, 0.9);
     fx.sprite(flare, x, y, 0.3 + ramp * 0.5, 0.3 + ramp * 0.5, time * 5, 0xffe9d8, 1);
-    if (spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, 0xff8a5c);
+    if (!this.calm && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, 0xff8a5c);
   }
 
   /** Two strands that wind round each other: told from the laser by shape, not only by colour. */
   private cryo(gun: Muzzle, x: number, y: number, time: number, spark: boolean, size: number): void {
+    if (this.rank > 1) return this.forms.beam('cryo-beam', this.rank, gun.x, gun.y, x, y, time, Math.min(1.15, size), true);
+    if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow } = this.atlas, dx = x - gun.x, dy = y - gun.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = -dy / d, ny = dx / d, parts = 14;
     fx.line(soft, gun.x, gun.y, x, y, 13 * WORLD * size, 17 * WORLD * size, 0x3f9fff, 0.36, 0.32);
@@ -182,6 +175,6 @@ export class Beams {
     }
     fx.sprite(glow, gun.x, gun.y, 0.3, 0.3, 0, BLUE, 0.8);
     fx.sprite(glow, x, y, 0.5, 0.5, 0, 0x7fd0ff, 0.85);
-    if (spark && Math.random() < 0.6) this.effects.burst(x, y, 1, 70, 0.4, 2.6, ICE);
+    if (!this.calm && spark && Math.random() < 0.6) this.effects.burst(x, y, 1, 70, 0.4, 2.6, ICE);
   }
 }

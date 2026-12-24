@@ -1,3 +1,4 @@
+import { formsFor } from './forms';
 import type { Atlas } from './atlas';
 import { clamp, extent, type Layers, noise, WHITE, WORLD } from './paint';
 
@@ -6,11 +7,11 @@ const SLOTS = 72;
 export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3;
 const LIFE = [0.17, 0.62, 0.7, 0.5] as const;
 
-interface Arc { kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
+interface Arc { primary: boolean; kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
 
 /** Lines that appear at once and fade: lightning, rail shots and boss blows. A fixed pool, the oldest is reused. */
 export class Arcs {
-  private readonly slots: Arc[] = Array.from({ length: SLOTS }, () => ({ kind: 0, x0: 0, y0: 0, x1: 0, y1: 0, tint: 0, age: 1, life: 0, seed: 0, width: 1 }));
+  private readonly slots: Arc[] = Array.from({ length: SLOTS }, () => ({ primary: false, kind: 0, x0: 0, y0: 0, x1: 0, y1: 0, tint: 0, age: 1, life: 0, seed: 0, width: 1 }));
   private next = 0;
   private live = 0;
   private seed = 0;
@@ -20,7 +21,8 @@ export class Arcs {
   private jump = 0;
   calm = false;
 
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers) {}
+  private readonly forms;
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers) { this.forms = formsFor(atlas, layers); }
 
   clear(): void { this.lastTick = -1; for (const s of this.slots) s.life = 0; }
 
@@ -29,10 +31,10 @@ export class Arcs {
     const follows = !muzzle && tick === this.lastTick && x === this.endX && y === this.endY;
     this.jump = follows ? this.jump + 1 : muzzle ? 0 : 1;
     this.endX = toX; this.endY = toY; this.lastTick = tick;
-    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)));
+    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle);
   }
 
-  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD): void {
+  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false): void {
     const s = this.slots[this.next]!;
     this.next = (this.next + 1) % SLOTS;
     if (kind === RAIL && y1 <= 2 && y1 < y0) {
@@ -40,7 +42,7 @@ export class Arcs {
       const k = (y0 + extent.sky + 30) / Math.max(1, y0 - y1);
       x1 = x0 + (x1 - x0) * k; y1 = y0 + (y1 - y0) * k;
     }
-    s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
+    s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
   draw(dt: number): void {
@@ -50,7 +52,10 @@ export class Arcs {
       if (s.age >= s.life) continue;
       this.live++;
       const f = s.age / s.life;
-      if (s.kind === RAIL) this.rail(s, f);
+      const id = s.kind === RAIL ? 'rail-driver' : 'arc-coil', rank = this.forms.ranks[id];
+      if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
+        this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (s.kind === RAIL ? 1 - f : 1), s.kind === LIGHTNING, s.tint);
+      } else if (s.kind === RAIL) this.rail(s, f);
       else if (s.kind === STRIKE) this.strike(s, f);
       else this.bolt(s, f, busy);
       s.age += dt;

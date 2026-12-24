@@ -62,3 +62,38 @@ export function wordOf(id: string): { word: string; family?: FamilyId } {
   if (road) return { word: road.name };
   throw Error(`No word for card ${id}`);
 }
+
+/** Names describe one pictured attack. Gear can fire several of these at once. */
+export const FORM_NAMES = {
+  popgun: ['Pop', 'Twin Pop', 'Rapid Pop', 'Power Pop'],
+  'seeker-missiles': ['Missile', 'Twin Missiles', 'Swarm', 'Missile Storm'],
+  'buzz-blade': ['Blade', 'Ring Blade', 'Wing Blade', 'Star Blade'],
+  'lance-laser': ['Laser', 'Double Laser', 'Triple Laser', 'Mega Laser'],
+  'siege-rocket': ['Rocket', 'Fire Rocket', 'Rocket Pack', 'Volt Bomb'],
+  'cryo-beam': ['Frost Beam', 'Twin Frost', 'Ice Spears', 'Blizzard'],
+  'scorch-jet': ['Flame', 'Twin Flame', 'Fire Fan', 'Inferno'],
+  'rail-driver': ['Rail', 'Twin Rail', 'Triple Rail', 'Mega Rail'],
+  'arc-coil': ['Shock', 'Double Shock', 'Chain Storm', 'Thunderstorm'],
+  'gravity-charge': ['Pull', 'Orbit', 'Vortex', 'Black Hole'],
+  'shield-pylon': ['Shield', 'Twin Shield', 'Ice Wall', 'Fortress'],
+  'ray-gun': ['Ring', 'Twin Rings', 'Ripple', 'Halo'],
+  'sonic-horn': ['Wave', 'Echo', 'Roar', 'Sonic Boom'],
+  boulder: ['Boulder', 'Fire Rock', 'Meteor', 'Star Rock'],
+} as const satisfies Record<WeaponId | 'boulder', readonly [string, string, string, string]>;
+
+const benefits: Record<WeaponId, readonly [string, string, string]> = {
+  popgun: ['Fires an extra shot', 'Fires faster and hits harder', 'Pierces two enemies'],
+  'seeker-missiles': ['Ends with a heavy missile', 'More missiles, harder hits', 'Each splits into two'],
+  'buzz-blade': ['Slows enemies on contact', 'Cuts wider and deeper', 'Throws another blade'],
+  'lance-laser': ['Keeps half its heat on a switch', 'Burns hotter', 'Adds another beam'],
+  'siege-rocket': ['Leaves burning ground', 'Bigger, stronger blasts', 'Fires another shot'],
+  'cryo-beam': ['Reaches another target', 'Slows more for longer', 'Freezes enemies solid'],
+  'scorch-jet': ['Wider flames slow enemies', 'Burns hotter for longer', 'Finishes weak enemies'],
+  'rail-driver': ['Sparks jump to a neighbour', 'Sparks reach farther', 'Fires down two lines'],
+  'arc-coil': ['Slows and jumps farther', 'Stronger, longer jumps', 'First hit explodes'],
+  'gravity-charge': ['Slows enemies as it pulls', 'Wider, stronger pull', 'Blasts again at half power'],
+  'shield-pylon': ['Burst slows enemies', 'Builds more shield faster', 'Burst drops three mines'],
+  'ray-gun': ['Adds a second ring', 'Rings hit harder', 'Rings slow enemies'],
+  'sonic-horn': ['Waves slow enemies', 'Waves reach wider', 'Adds another wave'],
+};
+export const rankBenefit = (id: WeaponId, rank: number): string => benefits[id][rank - 2]!;

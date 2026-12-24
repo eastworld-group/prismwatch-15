@@ -3,7 +3,8 @@ import type { RunConfig, WeaponId } from '../../contracts';
 import { CARDS, ROADS } from '../../data';
 import { createSim } from '../../sim';
 import { planFits, roadPrize, skipRepair } from './logic';
-import { GOALS, changesOf, goalOf, moreText, targetOf, weaponOf } from './preview';
+import { FORM_NAMES, rankBenefit } from '../../data/words';
+import { GOALS, rankPicture, changesOf, goalOf, moreText, targetOf, weaponOf } from './preview';
 
 const config: RunConfig = { seed: 3, stage: 1, robot: 'rook', gunTier: 6, loadout: ['seeker-missiles', 'siege-rocket', 'arc-coil'], effects: [], turrets: [], endless: false, ascension: 0 };
 const card = (id: string) => CARDS.find((c) => c.id === id)!;
@@ -100,4 +101,29 @@ describe('what a card says about itself', () => {
     expect(planFits('ice', weapons)).toBe('');
     expect(planFits(null, weapons)).toBe('');
   });
+});
+
+it('pairs each rank picture with the exact offered name, including double picks', () => {
+  for (const c of CARDS) {
+    if (c.effect.kind !== 'rank') continue;
+    const id = c.effect.weapon, names = FORM_NAMES[id];
+    for (const from of [1, 2, 3]) for (const worth of [1, 2]) {
+      const to = Math.min(4, from + worth);
+      expect(rankPicture(c, state([], [[id, from]]), worth)).toMatchObject({
+        id, before: { rank: from, name: names[from - 1] }, after: { rank: to, name: names[to - 1] },
+      });
+      expect(rankBenefit(id, to)).toMatch(/^.{1,34}$/);
+    }
+  }
+  for (const names of Object.values(FORM_NAMES)) {
+    expect(new Set(names).size).toBe(4);
+    for (const name of names) expect(name).toMatch(/^(?=.{1,14}$)[A-Za-z]+( [A-Za-z]+)?$/);
+  }
+});
+
+it('shows the rolling variant on a rocket rank', () => {
+  const s = state([], [['siege-rocket', 3]]);
+  expect(rankPicture(card('rank-siege-rocket'), { ...s, config: { ...config, effects: [
+    { kind: 'weapon', weapon: 'siege-rocket', add: { roll: 90 } },
+  ] } })).toMatchObject({ after: { rank: 4, name: 'Star Rock', rock: true, width: 90 } });
 });
