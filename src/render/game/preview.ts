@@ -140,14 +140,14 @@ const mix = (a: number, b: number, f: number) => '#' + [16, 8, 0].map(k => Math.
 /** The ground of the painted cards: big pixels in the colour of the family, bright in the middle, with slanted streaks. */
 function ground(c: CanvasRenderingContext2D, colour: number): void {
   const cell = 8, dark = 0x0a1218;
-  for (let y = 0; y < 48; y++) for (let x = 0; x < 40; x++) {
-    const far = Math.hypot((x - 22) / 24, (y - 21) / 30), rough = ((x * 7 + y * 13) % 5 - 2) * 0.012;
+  for (let y = 0; y < 50; y++) for (let x = 0; x < 32; x++) {
+    const far = Math.hypot((x - 17) / 20, (y - 23) / 31), rough = ((x * 7 + y * 13) % 5 - 2) * 0.012;
     const step = Math.max(0, Math.min(4, Math.floor((1.12 - far + rough) * 4.4)));
     c.fillStyle = mix(dark, colour, [0.14, 0.24, 0.35, 0.46, 0.56][step]!);
     c.fillRect(x * cell, y * cell, cell, cell);
   }
   c.fillStyle = mix(dark, colour, 0.8);
-  for (const [x, y, n] of [[4, 9, 4], [31, 6, 5], [33, 27, 4], [3, 25, 3], [12, 41, 4], [28, 42, 3], [15, 4, 3]] as const) {
+  for (const [x, y, n] of [[3, 9, 4], [25, 6, 5], [27, 29, 4], [10, 44, 4], [23, 45, 3], [12, 4, 3]] as const) {
     for (let i = 0; i < n; i++) c.fillRect((x + i) * cell, (y - i) * cell, cell, cell);
   }
 }
@@ -155,6 +155,8 @@ function ground(c: CanvasRenderingContext2D, colour: number): void {
 /** What he fires after the upgrade, large. What he fires now stands small beside it. */
 export function paintComparison(c: CanvasRenderingContext2D, id: WeaponId, before: Sample, after: Sample, colour = 0x8a78c8): void {
   ground(c, colour);
+  c.save();
+  c.translate(-22, 22); c.scale(0.87, 0.87);
   const tall = !projectiles[id] && id !== 'scorch-jet' && id !== 'shield-pylon';
   const width = Math.max(before.width, after.width);
   const scale = tall ? 1.28 : id === 'scorch-jet' ? 0.78 : id === 'shield-pylon' ? 1.45 :
@@ -178,4 +180,5 @@ export function paintComparison(c: CanvasRenderingContext2D, id: WeaponId, befor
   // A small golden arrow in the same big pixels: up.
   c.fillStyle = '#2a1608'; for (const [x, y, w, h] of [[2, 25, 9, 2], [3, 24, 7, 1], [4, 23, 5, 1], [5, 22, 3, 1], [4, 26, 5, 5]] as const) c.fillRect(x * 8, y * 8 - 44, w * 8, h * 8);
   c.fillStyle = '#ffd36b'; for (const [x, y, w, h] of [[3, 25, 7, 1], [4, 24, 5, 1], [5, 23, 3, 1], [5, 26, 3, 4]] as const) c.fillRect(x * 8, y * 8 - 44, w * 8, h * 8);
+  c.restore();
 }

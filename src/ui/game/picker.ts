@@ -72,7 +72,7 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
 
 function comparison({ id, before, after }: NonNullable<ReturnType<typeof rankPicture>>, colour: string | undefined): HTMLElement {
   const canvas = h('canvas'), el = h('span', 'pw-art pw-pixel-card', canvas);
-  canvas.width = 320; canvas.height = 384;
+  canvas.width = 256; canvas.height = 400;
   canvas.style.cssText = 'position:absolute;width:100%;height:100%;object-fit:cover';
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', before.name + ' → ' + after.name);
