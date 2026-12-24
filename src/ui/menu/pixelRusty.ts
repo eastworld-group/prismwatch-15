@@ -1,3 +1,6 @@
+import { SCARF, knotOf } from '../../art/pixel/scarf';
+import { animate } from './motion';
+import { idle } from './idle';
 import { picture, sheetFile } from '../../art/pixel/files';
 import { SPRITES } from '../../art/pixel/manifest';
 import { opal, OPAL_LIGHT, pieces, POSES, REST, trail, type Move, type Piece } from '../../art/pixel/pose';
@@ -14,53 +17,29 @@ const CHEER = 3.1;
 interface Doll {
   readonly el: HTMLElement; readonly canvas: HTMLCanvasElement; readonly name: string; readonly shimmers: boolean;
   readonly sheets: Map<string, CanvasImageSource>; readonly parts: Piece[];
-  since: number; look: PixelSprite | null; size: number; cell: number; x: number; y: number;
+  home: boolean; time: number; tap: number; look: PixelSprite | null; size: number; cell: number; x: number; y: number;
 }
-/** Only those that can be seen: a hidden page and one that was replaced cost nothing. */
-const dolls = new Map<Element, Doll>(), all = new WeakMap<Element, Doll>();
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let last = 0, next = 0, watch: ResizeObserver | null = null;
+const all = new WeakMap<Element, Doll>();
 
-/** Hiding an element, or taking it out of the page, brings its size to nothing, and the browser tells. */
-function sized(entries: readonly ResizeObserverEntry[]): void {
-  for (const { target } of entries) {
-    const d = all.get(target);
-    if (!d) continue;
-    if (target.isConnected && target.clientWidth && target.clientHeight) { dolls.set(target, d); fit(d); }
-    else { dolls.delete(target); if (!target.isConnected) watch?.unobserve(target); }
-  }
-  if (dolls.size && !next) next = requestAnimationFrame(tick);
-  if (!dolls.size && next) { cancelAnimationFrame(next); next = 0; }
-}
-/** From the moment its pictures are there. */
-function wake(d: Doll): void {
-  all.set(d.el, d);
-  watch ??= new ResizeObserver(sized);
-  watch.observe(d.el);
-}
-
-function tick(now: number): void {
-  next = requestAnimationFrame(tick);
-  if (now - last < 1000 / POSES - 4) return;
-  last = now;
-  const quiet = still();
-  for (const d of dolls.values()) {
-    if (!d.since) d.since = now;
-    if (!quiet) paint(d, (now - d.since) / 1000, false);
-  }
+export function greet(robot: HTMLElement): boolean {
+  const d = robot.firstElementChild && all.get(robot.firstElementChild);
+  if (!d || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  d.tap = d.time;
+  return true;
 }
 
 /** Chooses the finer or the coarser drawing and how many screen pixels one of its pixels gets: always a whole number. */
-function fit(d: Doll): void {
+function fit(d: Doll, still: boolean): void {
   const wide = d.el.clientWidth, tall = d.el.clientHeight, dpr = window.devicePixelRatio || 1;
   if (!wide || !tall) return;
+  const room = d.home ? d.el.closest<HTMLElement>('.pm-hero')?.clientWidth ?? wide : wide;
   let best = 0;
   for (const [name, size] of [[`${d.name}@menu`, 2], [d.name, 1]] as const) {
     const look = SPRITES[name];
     if (!look) continue;
     const [, , w, high] = look.box as [number, number, number, number], px = look.pivot[0]!, tail = look.scarf;
-    const top = tail ? Math.max(high, high - tail.at[1]!) : high, side = Math.max(px, w - px, tail ? px - tail.at[0]! : 0, tail ? tail.at[0]! + tail.box[2]! - px : 0);
-    const cell = Math.min(Math.floor((tall * dpr * FILL) / top), Math.floor((wide * dpr) / 2 / side));
+    const top = tail ? Math.max(high, high - tail.at[1]!) : high, side = Math.max(px, w - px, tail ? (knotOf(look, size).x - px) * tail.side + (size === 1 ? 37 : 66) : 0);
+    const cell = Math.min(Math.floor((tall * dpr * FILL) / top), Math.floor((room * dpr) / 2 / (side + (d.home ? 4 * size : 0))));
     // The finer one wins as soon as its pixels are at least two screen pixels wide.
     if (cell < 1 || cell * top < best * 1.25) continue;
     d.look = look; d.size = size; d.cell = cell; best = cell * top;
@@ -68,13 +47,13 @@ function fit(d: Doll): void {
   }
   if (!d.look) return;
   const { canvas, cell } = d, box = d.el.getBoundingClientRect(), { style } = canvas;
-  const over = OVER * d.size, beside = BESIDE * d.size;
+  const over = OVER * d.size, beside = BESIDE * d.size + Math.ceil((room - wide) * dpr / (2 * cell));
   canvas.width = Math.ceil((wide * dpr) / cell) + 2 * beside; canvas.height = Math.ceil((tall * dpr) / cell) + over;
   style.width = `${(canvas.width * cell) / dpr}px`; style.height = `${(canvas.height * cell) / dpr}px`;
   // Onto a whole screen pixel, or its rows come out unequal.
   style.left = `${(Math.round(box.left * dpr) - box.left * dpr - beside * cell) / dpr}px`; style.top = `${(Math.round(box.top * dpr) - box.top * dpr - over * cell) / dpr}px`;
   d.x = Math.round((wide * dpr) / cell / 2) + beside; d.y = Math.round((tall * dpr * FLOOR) / cell) + over;
-  paint(d, 0, still());
+  paint(d, still ? 0 : d.time, still);
 }
 
 const move: Move = { ...REST };
@@ -92,10 +71,18 @@ function paint(d: Doll, time: number, calm: boolean): void {
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.imageSmoothingEnabled = false;
   shown = d; pen = c;
-  trail(look, move, d.size, dot);
-  for (const p of pieces(look, move, d.size, d.parts)) {
+  const home = d.home && !calm ? idle(look, d.size, time, d.tap) : undefined;
+  if (!d.home) trail(look, move, d.size, dot);
+  for (const p of pieces(look, move, d.size, d.parts, home?.pose)) {
     const sheet = d.sheets.get(p.sheet);
     if (sheet) c.drawImage(sheet, p.x, p.y, p.w, p.h, d.x + p.dx, d.y + p.dy, p.w, p.h);
+  }
+  if (home?.shine && look.lens) {
+    const x = look.lens[0]! - look.pivot[0]! + home.pose.lean + 3 * d.size;
+    const y = look.lens[1]! - look.pivot[1]! + home.pose.head;
+    const r = home.shine * d.size;
+    dot(x - r, y, 2 * r + 1, 1, 0xbdfaff);
+    dot(x, y - r, 1, 2 * r + 1, 0xffffff);
   }
   if (!d.shimmers) return;
   // Only where he already is.
@@ -111,10 +98,15 @@ export function pixelRusty(name: string, className: string, instead: () => HTMLE
   const canvas = h('canvas', ''), el = h('span', `pm-living pm-pixel ${className}`, canvas);
   el.setAttribute('aria-hidden', 'true');
   el.dataset['look'] = name;
-  const doll: Doll = { el, canvas, name, shimmers, sheets: new Map(), parts: [], since: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
-  const wanted = new Set([name, `${name}@menu`].flatMap((n) => { const s = SPRITES[n]; return s ? [s.sheet, ...(s.scarf ? [s.scarf.sheet] : [])] : []; }));
+  const doll: Doll = { el, canvas, name, shimmers, sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
+  const wanted = new Set([name, `${name}@menu`].flatMap((n) => { const s = SPRITES[n]; return s ? [s.sheet, ...(s.scarf ? [SCARF] : [])] : []; }));
   Promise.all([...wanted].map(async (sheet) => { doll.sheets.set(sheet, await picture(sheetFile(sheet)!)); })).then(() => {
-    wake(doll);
+    all.set(el, doll);
+    animate(el, still => fit(doll, still), seconds => {
+      if (Math.floor(seconds * POSES + 1e-6) === Math.floor(doll.time * POSES + 1e-6)) return;
+      doll.time = seconds;
+      paint(doll, seconds, false);
+    });
     el.dataset['ready'] = 'true';
   }).catch(() => { if (el.isConnected) el.replaceWith(instead()); });
   return el;
