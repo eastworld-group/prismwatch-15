@@ -4,6 +4,9 @@ import type { CardEffect, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** Stage 24 and density limits apply only to runs started after the update. */
+  readonly revision21?: boolean;
+  readonly armourAegis?: 8 | 9;
   /** New gun patterns, draft variety and mastery. Absent from older replays. */
   readonly revision20?: boolean;
   /** Mobile campaign balance, Quick cycle and Endless choices. Omitted by prior replays. */

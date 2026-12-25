@@ -30,18 +30,7 @@ export function jump(run: Battle, source: number, x: number, y: number, first: n
   if (first >= 0) chained[first] = 1;
   let last = -1;
   for (let n = 0; n < jumps; n++) {
-    const count = grid.circle(x, y, range);
-    let best = -1, nearest = Infinity;
-    for (let j = 0; j < count; j++) {
-      const i = grid.matches[j]!;
-      if (chained[i]) continue;
-      const dx = e.x[i]! - x, dy = e.y[i]! - y;
-      const distance = dx * dx + dy * dy;
-      if (distance < nearest || (distance === nearest && e.id[i]! < e.id[best]!)) {
-        best = i;
-        nearest = distance;
-      }
-    }
+    const best = grid.nearest(x, y, range, chained);
     if (best < 0) break;
     last = best;
     chained[best] = 1;

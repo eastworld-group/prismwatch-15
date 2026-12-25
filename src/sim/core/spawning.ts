@@ -1,5 +1,5 @@
 import { FIELD_W, type EnemyId, type StageDef, type WaveShape } from '../../contracts';
-import { district, endlessCrowd, endlessEntryFactor } from '../../data/tour';
+import { district, formationWave, endlessCrowd, endlessEntryFactor } from '../../data/tour';
 import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, TUNING, WAVE, waveBudget } from '../../data';
 import { fallVelocity } from '../foes/fall';
 import { line, shelter, trio } from '../foes/tricks';
@@ -114,6 +114,7 @@ export function scheduleWave(run: Battle) {
   if (run.empty) return;
   let scale = s.config.mobileRevision && !s.config.ascension ? TUNING.mobileWave[s.config.stage] ?? 1 : 1;
   if (s.config.revision20 && !s.config.ascension) scale *= TUNING.pathWave[s.config.stage] ?? 1;
+  if (s.config.revision21 && !s.config.ascension && s.config.stage === TUNING.mirrorCirrus.stage) scale *= TUNING.mirrorCirrus.crowd;
   appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules);
 }
 
@@ -126,7 +127,8 @@ export function scheduleEndless(run: Battle) {
   const elite = s.wave % WAVE.eliteEvery === 0
     ? { enemy: from[rng.int(from.length)]!.id, points: WAVE.elitePoints } : undefined;
   const enemies: Partial<Record<EnemyId, number>> = {};
-  let budget = waveBudget(s.wave) - (elite?.points ?? 0);
+  const cost = waveBudget(s.config.revision21 ? formationWave(s.wave) : s.wave);
+  let budget = cost - (elite?.points ?? 0);
   while (budget > 0) {
     let def = from[rng.int(from.length)]!;
     if (def.points * (def.points % 2 ? FOES.pack : 1) > budget) def = ENEMIES[kinds.get('scout')!]!;
@@ -135,6 +137,7 @@ export function scheduleEndless(run: Battle) {
     budget -= count * def.points;
   }
   let hp = run.growth * run.rules.hp * (s.config.endlessPressure ? endlessCrowd(s.wave) : 1);
+  if (s.config.revision21) hp *= waveBudget(s.wave) / cost;
   if (s.config.revision18) hp *= endlessEntryFactor(s.config.stage);
   const sector = s.config.revision17 && s.wave % 3 === 1 ? district(s.wave) : undefined;
   appendWave(plan, rng, { enemies, elite, shape: sector?.shape ?? ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, hp, run.rules);

@@ -1,3 +1,4 @@
+import { AEGIS, MYTHIC } from '../../data/mythic';
 import { cityHit, finishSkill, hardened, protect, repaired, skillQuirk, skillRate } from './quirks';
 import { gripOn } from '../foes/fall';
 import { FIELD_W } from '../../contracts';
@@ -107,6 +108,11 @@ export function onWaveStart(run: Battle) {
   if (guard) raiseBarrier(run, s.maxHp * guard.share!, s.maxHp * guard.share!);
   const wave = run.skill?.params.wave;
   if (wave) raiseBarrier(run, wave, wave);
+  const tier = s.config.armourAegis;
+  if (tier && s.wave % TUNING.waves === 0) {
+    const shield = Math.round(s.maxHp * (tier === MYTHIC ? AEGIS.mythic : AEGIS.legendary));
+    raiseBarrier(run, shield, shield);
+  }
 }
 
 /** Waits for the first machine that a missile can see. Some waves begin with silence. */

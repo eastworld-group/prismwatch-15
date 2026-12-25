@@ -20,6 +20,8 @@ export class Effects {
   private readonly chunks: Chunk[];
   private readonly pops: Pop[];
   private nextSpark = 0;
+  private sparkRoom = SPARKS;
+  private activeSparks = 0;
   private nextChunk = 0;
   private nextPop = 0;
   // Hold ordinary hit flashes until missiles have claimed their impacts.
@@ -51,6 +53,7 @@ export class Effects {
   }
 
   clear(): void {
+    this.activeSparks = 0;
     this.live = this.patches = this.hitCount = this.splashCount = 0;
     for (const b of this.beats) b.age = 1;
     for (const list of [this.sparks, this.chunks, this.pops]) for (const e of list) e.age = e.life = 0;
@@ -58,6 +61,9 @@ export class Effects {
 
   beginFrame(pace: number, patches = 0, calm = false, crowded = false): void {
     this.quiet = crowded || pace >= 3;
+    // Share the remaining space across ticks received together. This only
+    // limits decorative streaks, never attack rims, silhouettes or marks.
+    this.sparkRoom = this.quiet ? Math.max(0, 96 - this.activeSparks) : SPARKS;
     this.hitCount = this.splashCount = 0;
     this.patches = patches; this.calm = calm;
     this.pace = pace;
@@ -82,24 +88,24 @@ export class Effects {
   }
 
   burst(x: number, y: number, count: number, speed: number, life: number, size: number, tint: number): void {
+    this.jet(x, y, count, speed, life, size, tint, Math.PI, 2 * Math.PI);
+  }
+
+  /** Pick the direction once, including for a full circle. */
+  jet(x: number, y: number, count: number, speed: number, life: number, size: number, tint: number, turn: number, spread: number): void {
+    if (this.quiet) {
+      count = Math.min(this.sparkRoom, count > 3 ? Math.ceil(count * 0.55) : count);
+      if (!count) return;
+      this.sparkRoom -= count;
+    }
     const scale = 0.45 + this.strength * 0.55;
     size *= scale; life *= scale;
     for (let i = 0; i < count; i++) {
       const s = this.sparks[this.nextSpark]!;
       this.nextSpark = (this.nextSpark + 1) % SPARKS;
-      const turn = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.65);
-      s.x = x; s.y = y; s.vx = Math.cos(turn) * v; s.vy = Math.sin(turn) * v; s.age = 0; s.life = life * (0.6 + Math.random() * 0.4); s.size = size;
+      const angle = turn + (Math.random() - 0.5) * spread, v = speed * (0.35 + Math.random() * 0.65);
+      s.x = x; s.y = y; s.vx = Math.cos(angle) * v; s.vy = Math.sin(angle) * v; s.age = 0; s.life = life * (0.6 + Math.random() * 0.4); s.size = size;
       s.tint = i % 3 === 0 ? WHITE : tint;
-    }
-  }
-
-  /** A spray of sparks inside a wedge around `turn`. */
-  jet(x: number, y: number, count: number, speed: number, life: number, size: number, tint: number, turn: number, spread: number): void {
-    const from = this.nextSpark;
-    this.burst(x, y, count, speed, life, size, tint);
-    for (let i = 0; i < count; i++) {
-      const s = this.sparks[(from + i) % SPARKS]!, v = Math.sqrt(s.vx * s.vx + s.vy * s.vy), a = turn + (Math.random() - 0.5) * spread;
-      s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
     }
   }
 
@@ -386,10 +392,12 @@ export class Effects {
   draw(dt: number): void {
     this.impacts(dt);
     const drag = Math.exp(-4.2 * dt), slow = Math.exp(-1.8 * dt), { atlas } = this;
+    this.activeSparks = 0;
     for (const s of this.sparks) {
       if (s.age >= s.life) continue;
       const f = 1 - s.age / s.life;
       s.age += dt; s.vx *= drag; s.vy *= drag; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.age < s.life) this.activeSparks++;
       // A streak along its path, never shorter than it is wide.
       const v = Math.sqrt(s.vx * s.vx + s.vy * s.vy) || 1, tail = Math.max(0.05, (s.size * 1.3) / v);
       this.fx.line(atlas.soft, s.x - s.vx * tail, s.y - s.vy * tail, s.x, s.y, s.size * 0.5 * f, s.size * f * 1.1, s.tint, 0.1, Math.min(1, f * 1.8));

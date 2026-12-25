@@ -15,7 +15,7 @@ export function edge(dx: number, dy: number) {
 export function trace(run: Battle, x: number, y: number, dx: number, dy: number, limit: number,
   includeOrigin = false, padding = 0) {
   const { line, entry } = run.combat;
-  const e = run.state.enemies;
+  const e = run.state.enemies, bodyRadius = radiusOf;
   const lengthSquared = dx * dx + dy * dy;
   if (!lengthSquared) return 0;
   let count = 0;
@@ -25,7 +25,7 @@ export function trace(run: Battle, x: number, y: number, dx: number, dy: number,
     const forward = ox * dx + oy * dy;
     if (!includeOrigin && forward <= 0) continue;
     const cross = ox * dy - oy * dx;
-    const radius = radiusOf(e, i) + padding;
+    const radius = bodyRadius(e, i) + padding;
     const chord = radius * radius * lengthSquared - cross * cross;
     if (chord < 0 || (forward < 0 && forward * forward > chord)) continue;
     const time = Math.max(0, (forward - Math.sqrt(chord)) / lengthSquared);

@@ -51,12 +51,14 @@ export function flyFront(run: Battle, i: number, stats: Stats, sound: boolean) {
   const x = p.x[i]! += vx, y = p.y[i]! += vy;
   pushed.length = 0;
   for (let j = 0; j < e.count; j++) {
-    if (e.hp[j]! <= 0 || e.y[j]! < 0 || flight.hit[e.id[j]!]) continue;
+    if (e.hp[j]! <= 0 || e.y[j]! < 0) continue;
     const ox = e.x[j]! - x, oy = e.y[j]! - y, radius = radiusOf(e, j);
     if (sound) {
       const across = Math.abs(ox * vy - oy * vx) / speed, along = (ox * vx + oy * vy) / speed + COMBAT.waveCurve * across * across / size;
       if (along > DEPTH + radius || along < -DEPTH - radius || across > size + radius) continue;
     } else if (ox * ox + oy * oy > (size + radius) * (size + radius)) continue;
+    // Most bodies miss. Probe the sparse per-shot hit list only on contact.
+    if (flight.hit[e.id[j]!]) continue;
     flight.hit[e.id[j]!] = true;
     if (stats.shake) e.shaken[j] = Math.min(isBoss(run, j) ? 1 - COMBAT.bossArmour : 1, e.shaken[j]! + stats.shake);
     directHit(run, source, j, amount, stats);

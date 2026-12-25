@@ -20,3 +20,7 @@ export function tierBuff(def: SlotDef, tier: number, stars = 0) {
   };
   return scale(base);
 }
+
+// Only the working armour tier controls these shields. Existing sources
+// share the same barrier and its highest cap.
+export const AEGIS = { legendary: 0.2, mythic: 0.35, recharge: 0.03, cap: 0.15 } as const;

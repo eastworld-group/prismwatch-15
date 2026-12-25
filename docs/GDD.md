@@ -184,3 +184,11 @@ All guns share seven skill branches. A third card of one colour unlocks the firs
 Drafts prefer choices outside the previous two hands, then favour synergies and skill thresholds. Guaranteed choices, recipes and restricted pools can still repeat. Endless tracks each gun's best wave and first clears of milestone bosses. The record follows the gun across tiers. Switching weapons during a suspended run leaves its record attached to the original gun.
 
 New simulations set revision20. Older saved runs and replays retain their original combat rules. See [the mobile checks](V20-MOBILE.md) for results and limits.
+
+## Revision 21 · The gear chase on mobile
+
+The rack opens on a family of three. Switch families to compare attacks or use See all for the full set of 21. An item preview shows its Mythic form, how many Legendary ingredients can be used, which base it needs and the stage that opens the recipe. Looking at a goal never equips or consumes an item.
+
+Legendary armour adds a shield worth 20% of maximum city health when a main boss wave starts. Mythic raises this to 35%. Equip an active Mythic weapon and Mythic armour from any sets to recharge the shared shield by 3% of maximum city health on each Starburst. A broken shield can rebuild to 15% from Starbursts alone. A larger active barrier keeps its higher capacity.
+
+New runs ease Stage 24, prevent player pulls from dragging a pack into the city and exchange some late Endless formation points for health. From wave 90, a bounty boss earns two more waves of coins. Existing runs keep their rules. See the [mobile balance checks](V21-MOBILE.md).

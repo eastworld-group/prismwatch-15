@@ -754,7 +754,7 @@ export class BattleScene extends Phaser.Scene {
       this.beams.sizeFrom(state);
       if (this.partner) this.partnerBeams.sizeFrom(state);
     }
-    this.enemies.draw(state.enemies, frame.alpha, field, quick, calm ? 0.08 : effects.quiet ? 0.14 : 0.25, boss, calm);
+    this.enemies.draw(state.enemies, frame.alpha, field, quick, calm ? 0.08 : effects.quiet ? 0.14 : 0.25, boss, calm, frame.speed === 4);
     // A restored run opens paused with shots already in flight.
     const launch = frame.paused ? undefined : this.partner?.muzzle;
     const shots = robot instanceof PixelRusty ? robot.launches.shots(state.projectiles) : state.projectiles;
@@ -771,7 +771,7 @@ export class BattleScene extends Phaser.Scene {
       this.boost.draw(state.boost, this.clock, dt, calm, !!state.boss);
     }
     this.marvels.draw(state.marvels, frame.alpha, field, calm);
-    this.arcs.draw(quick);
+    this.arcs.draw(quick, effects.quiet);
     this.barrier.draw(state.barrier, state.skill?.id === 'bulwark' && state.skill.active > 0, this.clock, dt);
     this.cores.draw(this.clock, dt);
     if (!this.bosses.ending) this.aftermath(state.phase, dt);

@@ -71,6 +71,8 @@ function decode(text: string): StoredRun | null {
         !Number.isSafeInteger(wave) || wave < 1 || hash !== (hash >>> 0) ||
         !Number.isSafeInteger(config.seed) || !Number.isSafeInteger(config.stage) ||
         typeof config.robot !== 'string' || typeof config.endless !== 'boolean' ||
+        (config.armourAegis !== undefined && config.armourAegis !== 8 && config.armourAegis !== 9) ||
+        (config.revision21 !== undefined && typeof config.revision21 !== 'boolean') ||
         (config.revision20 !== undefined && typeof config.revision20 !== 'boolean') ||
         (config.mobileRevision !== undefined && typeof config.mobileRevision !== 'boolean') ||
         (config.revision18 !== undefined && typeof config.revision18 !== 'boolean') ||

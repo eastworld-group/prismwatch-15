@@ -144,9 +144,11 @@ export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' 
   const start = s.colour ? STARTERS[s.colour].filter((_, i) => s.stagesWon.includes(STARTER_STAGES[i]!)) : [];
   if (!s.runs && !s.worn.gun && !s.ascension && !options.endless && options.stage === 1) start.push(OPENING.firstCard);
   const stage = options.endless ? Math.max(1, ...s.stagesWon) as StageId : options.stage;
+  const plate = Math.min(tierOf(s.worn.armour), openTier(s));
+  const shield = plate === PATTERN.legendary || plate === PATTERN.returnAt ? { armourAegis: plate } as const : {};
   const owned = tierOf(s.worn.gun);
   const finish = owned && owned >= PATTERN.tracer && owned > config.gunTier ? { barrelTier: owned } : {};
-  return { ...options, ...finish, tapOnly: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, ...shield, ...finish, tapOnly: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, revision21: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {

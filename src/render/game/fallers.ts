@@ -25,6 +25,7 @@ export class Fallers {
   private readonly puffs: Puff[] = Array.from({ length: PUFFS }, () => ({ x: 0, y: 0, turn: 0, age: 1, life: 0, from: 0, to: 0, alpha: 0, seed: 0, tint: 0 }));
   private next = 0;
   /** Missiles in this frame and the last. Many of them lay thinner trails, so each still gets a long one. */
+  private fast = false;
   private flying = 0;
   private before = 0;
 
@@ -33,7 +34,8 @@ export class Fallers {
   clear(): void { for (const p of this.puffs) p.life = 0; }
 
   /** Smoke hangs in the sky after its missile is gone. Call it before the missiles, so new smoke lies on top. */
-  draw(dt: number): void {
+  draw(dt: number, fast = false): void {
+    this.fast = fast;
     const { ground, under } = this.layers, { smoke, spark } = this.atlas;
     this.before = this.flying; this.flying = 0;
     for (let i = 0; i < PUFFS; i++) {
@@ -94,7 +96,9 @@ export class Fallers {
 
   private smoke(v: EnemyView, x: number, y: number, look: (typeof TRAIL)[keyof typeof TRAIL] | typeof SPARKS, tint = 0, spread = 1.6): void {
     const dx = x - v.trailX, dy = y - v.trailY, d = Math.sqrt(dx * dx + dy * dy);
-    const gap = look.gap * Math.max(1, this.before / 20);
+    // A smoke puff spans at least 30 units along the flight path. At 4×
+    // space them further apart without shortening trails or thinning sparks.
+    const gap = look.gap * Math.max(this.fast && !tint ? 1.6 : 1, this.before / 20);
     if (d < gap) return;
     const n = Math.min(8, Math.floor(d / gap)), k = v.elite ? 1.5 : 1;
     for (let i = 1; i <= n; i++) {

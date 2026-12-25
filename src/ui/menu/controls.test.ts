@@ -32,6 +32,7 @@ class ElementStub {
   setAttribute(name: string, value: string) { this.attrs[name] = value; }
   getAttribute(name: string) { return this.attrs[name]; }
   addEventListener() {}
+  closest() { return null; }
   get textContent(): string { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(' '); }
   set textContent(text: string) { this.children = [text]; }
 }
@@ -196,6 +197,51 @@ it('marks sleeping copies on Rusty, in the bag and on the rack, with one dismiss
   expect(meta.importText(toText({ ...meta.save, stagesWon: STAGES.slice(0, 17).map(s => s.id) }))).toBe(true);
   items.draw();
   expect(byKey('item-' + gun)!.attrs['aria-label']).not.toContain('sleeping');
+});
+
+it('opens the held family, keeps other finds new and honours a direct preview', () => {
+  const { ctx, meta } = menu({ bag: { 'hive-0:1': 1, 'isla-1:2': 1 }, worn: { ...newSave().worn, gun: 'hive-0:1' } });
+  const rack = weaponSheet(ctx);
+  rack.draw();
+  expect(byClass('pm-gun-tile')).toHaveLength(3);
+  expect(byKey('family-hive')!.attrs['aria-pressed']).toBe('true');
+  expect(byKey('gun-isla-1')).toBeUndefined();
+  expect(meta.save.seen).not.toContain('gun-isla-1');
+  nodes.length = 0;
+  weaponSheet(ctx, 'isla-1').draw();
+  expect(byKey('family-isla')!.attrs['aria-pressed']).toBe('true');
+  expect(byKey('gun-isla-1')!.className).toContain('highlight');
+  expect(byKey('gun-isla-1')!.textContent).toContain(itemName('isla-1:2'));
+  expect(meta.save.seen).toContain('gun-isla-1');
+});
+
+it('keeps the family through redraws and restores all guns after a locked preview', () => {
+  const { ctx, sheet, meta } = menu({});
+  const rack = weaponSheet(ctx);
+  rack.draw();
+  expect(byKey('first-gun')).toBeDefined();
+  expect(byKey('level-gun')).toBeDefined();
+  press('family-cosmo');
+  nodes.length = 0;
+  rack.draw();
+  expect(byKey('gun-cosmo-2')).toBeDefined();
+  expect(byClass('pm-special-recipe')).toHaveLength(1);
+  press('family-all');
+  nodes.length = 0;
+  rack.draw();
+  expect(byClass('pm-special-recipe')).toHaveLength(7);
+  expect(byClass('pm-gun-tile')).toHaveLength(21);
+  const attacks = byClass('pm-attack').map(el => el.textContent);
+  expect(new Set(attacks).size).toBe(21);
+  expect(attacks.every((text, i) => text && meta.info.guns[i]!.text.startsWith(text))).toBe(true);
+  press('gun-nix-1');
+  sheet.mock.calls.at(-1)![0].draw();
+  press('back-rack');
+  expect(sheet).toHaveBeenLastCalledWith(rack);
+  nodes.length = 0;
+  rack.draw();
+  expect(byKey('family-all')!.attrs['aria-pressed']).toBe('true');
+  expect(byKey('gun-nix-1')!.className).toContain('highlight');
 });
 
 it('keeps all three sockets full while the merge is locked, without a badge', () => {
@@ -452,4 +498,18 @@ it('shows all seven skill branches and lets players inspect Legendary without sp
   expect(info.textContent).toContain('Legendary · Deep winter 5 more Ice');
   expect(nodes.filter(n => n.attrs['aria-pressed'] === 'true')).toEqual([nodes[3]]);
   expect(cards).toHaveLength(5);
+});
+
+it('previews the Mythic armour target and tracks usable ingredients without consuming them', () => {
+  const key = 'isla-armour:7';
+  const { ctx, meta } = menu({ stagesWon: STAGES.slice(0, 37).map(s => s.id), bag: { [key]: 1, 'bram-armour:8': 3 },
+    worn: { ...newSave().worn, armour: key } });
+  const before = toText(meta.save);
+  itemSheet(ctx, 'armour', key).draw();
+  press('mythic-goal');
+  const text = byClass('pm-mythic-detail')[0]!.textContent;
+  expect(text).toContain('2/3 Legendary armour pieces');
+  expect(text).toContain('Beat stage 46');
+  expect(text).toContain('Starburst');
+  expect(toText(meta.save)).toBe(before);
 });

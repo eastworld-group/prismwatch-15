@@ -30,11 +30,12 @@ export function target(run: Battle, def: WeaponDef, used?: Uint8Array, radius = 
   const preferOpen = !crowd && !aimed, limit = range * range;
   for (let i = 0; i < e.count; i++) {
     if (e.hp[i]! <= 0 || e.y[i]! < 0 || used?.[i]) continue;
-    const dx = e.x[i]! - gun.x, dy = e.y[i]! - gun.y;
-    if (dx * dx + dy * dy > limit) continue;
     const rank = (homing && e.kind[i] === lodestone ? 4 : 0)
       + (preferOpen && !shut(e, i) ? 2 : 0) + (preferLock ? e.lit[i]! : 0);
-    if (rank < priority) continue;
+    // For ordinary auto-targets a higher machine cannot beat an equally ranked lower one.
+    if (rank < priority || (rank === priority && preferOpen && e.y[i]! < score)) continue;
+    const dx = e.x[i]! - gun.x, dy = e.y[i]! - gun.y;
+    if (dx * dx + dy * dy > limit) continue;
     const value = crowd ? run.grid.circle(e.x[i]!, e.y[i]!, radius)
       : aimed ? -Math.abs(dx * (aim.y - gun.y) - dy * (aim.x - gun.x)) : e.y[i]!;
     if (rank > priority || value > score || (value === score && e.id[i]! < e.id[best]!)) {

@@ -168,9 +168,11 @@ export class Shots {
     let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
     this.rings = this.waves = 0;
-    for (let i = 0; i < pool.count; i++) if (pool.size?.[i]) { this.rings += Number(pool.kind[i] === RING); this.waves += Number(pool.kind[i] === WAVE); }
-    // Past a few hundred, trails are drawn with fewer pieces. In such a crowd nobody can tell.
+    if (!this.quiet) for (let i = 0; i < pool.count; i++) if (pool.size?.[i]) { this.rings += Number(pool.kind[i] === RING); this.waves += Number(pool.kind[i] === WAVE); }
+    // Keep the whole trail history for turns and speed changes. Sample it
+    // more sparsely at 4×, including trails left by the last volley.
     const step = pool.count > 380 ? 3 : pool.count > 160 ? 2 : 1;
+    const friendlyStep = this.quiet ? (pool.count + this.fading > 60 ? 3 : 2) : step;
     // Many trails lie on top of each other and add up, so each one gets dimmer.
     const light = pool.count > 60 ? Math.max(0.42, 1 - (pool.count - 60) / 260) : 1;
     for (let i = 0; i < pool.count; i++) {
@@ -227,7 +229,7 @@ export class Shots {
       const look = LOOK[v.kind]!, last = (v.head + POINTS - 1) % POINTS, dx = x - v.tx[last]!, dy = y - v.ty[last]!;
       if (dx * dx + dy * dy >= look.gap * look.gap * WORLD * WORLD) this.remember(v, x, y);
 
-      this.trail(v, 1, step, light);
+      this.trail(v, 1, v.kind === BOLT ? step : friendlyStep, light);
       const body = this.bodies[v.kind]!, width = previewWidth?.[i] || (v.kind === BLADE || v.kind === BOULDER ? pool.size?.[i] || undefined : undefined);
       if (this.forms.shot(pool, i, x, y, v.turn, v.age, width || pool.size?.[i] || (v.kind === BLADE ? this.blade : v.kind === BOULDER ? this.roll : 0), fresh)) continue;
       const flick = this.calm ? 1 : 0.88 + 0.12 * Math.sin(v.age * 49 + id);
@@ -287,7 +289,7 @@ export class Shots {
       const v = this.embers[i]!;
       v.fade -= dt / FADE;
       if (v.fade <= 0) { this.spare.push(v); continue; }
-      this.trail(v, v.fade, step, light);
+      this.trail(v, v.fade, v.kind === BOLT ? step : friendlyStep, light);
       this.embers[kept++] = v;
     }
     this.fading = kept;
@@ -295,29 +297,35 @@ export class Shots {
 
   /** A hoop of green light: a sharp bright line in a soft glow, with two sparks running round it. */
   private ring(v: ShotView, x: number, y: number, size: number, light: number): void {
+    if (this.quiet) {
+      const scale = size / 72;
+      this.layers.fx.sprite(this.atlas.rayFront, x, y, scale, scale, 0, WHITE, 1);
+      return;
+    }
     const { atlas, layers } = this, look = LOOK[RING]!, beat = this.calm ? 1 : 1 + 0.05 * Math.sin(v.age * 22 + v.id);
     const { parts, lines } = ringLook(size, this.rings, this.waves), line = 2.6 + size * 0.018, soft = line * 4.6 * beat;
     layers.trails.sprite(atlas.glow, x, y, size / 34, size / 34, 0, look.tint, 0.16 * light);
     arc(layers.trails, atlas.solid, x, y, size - soft, size, 0, Math.PI * 2, parts, look.tint, 0.2 * light);
     if (lines > 1) arc(layers.fx, atlas.solid, x, y, size - line * 1.9, size + line * 1.1, 0, Math.PI * 2, parts, look.tint, 0.75);
     arc(layers.fx, atlas.solid, x, y, size - line * 0.7, size + line * 0.3, 0, Math.PI * 2, parts, look.hot, 1);
-    if (this.quiet || lines < 2) return;
+    if (lines < 2) return;
     for (let i = 0; i < 2; i++) { const at = (this.calm ? 0 : v.age * 9) + v.id + i * Math.PI; layers.fx.sprite(atlas.glow, x + Math.cos(at) * size, y + Math.sin(at) * size, 0.3, 0.3, 0, look.hot, 0.95); }
   }
 
   /** Curved lines of sound, the first one bright, the others following it. */
   private wave(v: ShotView, x: number, y: number, size: number, light: number): void {
-    const { solid } = this.atlas, look = LOOK[WAVE]!, dx = Math.sin(v.turn), dy = -Math.cos(v.turn), n = 9;
+    const { solid } = this.atlas, look = LOOK[WAVE]!, dx = Math.sin(v.turn), dy = -Math.cos(v.turn), n = this.quiet ? 6 : 9;
     for (let line = this.quiet ? 1 : 3; line >= 0; line--) {
       const reach = size * (1 - line * 0.09), back = line * 13, half = (line ? 2.6 - line * 0.5 : 4.2) + (this.calm ? 0 : Math.sin(v.age * 30 - line * 1.4));
       const on = line ? this.layers.trails : this.layers.fx, alpha = line ? (0.8 - line * 0.18) * light : 0.95;
+      const baked = this.quiet && !line, strip = baked ? this.atlas.waveFront : solid;
       let px = 0, py = 0, ph = 0;
       for (let i = -n; i <= n; i++) {
         const f = i / n, across = f * reach, behind = back + COMBAT.waveCurve * across * across / size, h = half * (1 - 0.75 * f * f);
         const cx = x - dy * across - dx * behind, cy = y + dx * across - dy * behind;
         if (i > -n) {
-          on.quad(solid, px + dx * ph, py + dy * ph, px - dx * ph, py - dy * ph, cx - dx * h, cy - dy * h, cx + dx * h, cy + dy * h, look.tint, alpha, alpha);
-          if (!line) on.quad(solid, px + dx * ph * 0.4, py + dy * ph * 0.4, px - dx * ph * 0.4, py - dy * ph * 0.4, cx - dx * h * 0.4, cy - dy * h * 0.4, cx + dx * h * 0.4, cy + dy * h * 0.4, look.hot, 1, 1);
+          on.quad(strip, px + dx * ph, py + dy * ph, px - dx * ph, py - dy * ph, cx - dx * h, cy - dy * h, cx + dx * h, cy + dy * h, baked ? WHITE : look.tint, alpha, alpha);
+          if (!line && !baked) on.quad(solid, px + dx * ph * 0.4, py + dy * ph * 0.4, px - dx * ph * 0.4, py - dy * ph * 0.4, cx - dx * h * 0.4, cy - dy * h * 0.4, cx + dx * h * 0.4, cy + dy * h * 0.4, look.hot, 1, 1);
         }
         px = cx; py = cy; ph = h;
       }
@@ -339,7 +347,11 @@ export class Shots {
       const at = (v.head + POINTS - k) % POINTS;
       px[n] = v.tx[at]!; py[n] = v.ty[at]!; n++;
     }
-    px[n] = v.x; py[n] = v.y; n++;
+    // A just-remembered position is already the nose. Appending it again
+    // costs a degenerate quad and collapses the normal at the endpoint.
+    if (px[n - 1] !== Math.fround(v.x) || py[n - 1] !== Math.fround(v.y)) {
+      px[n] = v.x; py[n] = v.y; n++;
+    }
     if (n < 2) return;
     let lx = 0, ly = 0, la = 0;
     for (let i = 0; i < n; i++) {

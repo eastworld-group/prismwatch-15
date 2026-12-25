@@ -147,7 +147,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const waves = endless ? r.wavesCleared : Math.min(r.wavesCleared, TUNING.waves);
   const payingStage = endless ? Math.max(1, ...save.stagesWon) : stage;
   const scale = (1 + ECONOMY.perStage * (payingStage - 1)) * (1 + ECONOMY.perAscension * ascension);
-  const bank = endless ? endlessPay(stage, waves, r.coins, r.blocked) : null;
+  const bank = endless ? endlessPay(stage, waves, r.coins, r.blocked, r.config.revision21) : null;
   const add = (label: string, amount: number) => {
     if (Math.round(amount) > 0) parts.push({ label, amount: Math.round(amount) });
   };

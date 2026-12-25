@@ -279,17 +279,17 @@ export class Session {
   }
 
   // Field and block rewards usually stay still across many rendered frames.
-  private quote?: { stage: number; waves: number; coins: number; blocked: number; total: number };
+  private quote?: { revision21: boolean; stage: number; waves: number; coins: number; blocked: number; total: number };
   private cashOutValue() {
     const state = this.sim.state;
     if (!state.config.endless) return;
     const waves = heldWaves(state);
     if (waves <= 0) return;
     const { config: { stage }, coins } = state, blocked = this.sim.blocked ?? 0;
-    const q = this.quote;
-    if (q && q.stage === stage && q.waves === waves && q.coins === coins && q.blocked === blocked) return q.total;
-    const { total } = endlessPay(stage, waves, coins, blocked);
-    this.quote = { stage, waves, coins, blocked, total };
+    const q = this.quote, revision21 = !!state.config.revision21;
+    if (q && q.revision21 === revision21 && q.stage === stage && q.waves === waves && q.coins === coins && q.blocked === blocked) return q.total;
+    const { total } = endlessPay(stage, waves, coins, blocked, state.config.revision21);
+    this.quote = { revision21, stage, waves, coins, blocked, total };
     return total;
   }
 

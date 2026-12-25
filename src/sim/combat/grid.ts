@@ -41,4 +41,28 @@ export class Grid {
     }
     return count;
   }
+
+  // Chain hits only need one live neighbour. Compare distances while visiting the cells,
+  // without filling matches or measuring every candidate a second time.
+  nearest(x: number, y: number, radius: number, excluded: Uint8Array): number {
+    const e = this.enemies;
+    const left = Math.max(0, Math.floor((x - radius) / CELL));
+    const right = Math.min(COLS - 1, Math.floor((x + radius) / CELL));
+    const top = Math.max(0, Math.floor((y - radius) / CELL));
+    const bottom = Math.min(ROWS - 1, Math.floor((y + radius) / CELL));
+    let best = -1, nearest = radius * radius;
+    for (let row = top; row <= bottom; row++) {
+      for (let col = left; col <= right; col++) {
+        for (let i = this.heads[row * COLS + col]!; i >= 0; i = this.next[i]!) {
+          if (excluded[i] || e.hp[i]! <= 0) continue;
+          const dx = x - e.x[i]!, dy = y - e.y[i]!, distance = dx * dx + dy * dy;
+          if (distance < nearest || (distance === nearest && (best < 0 || e.id[i]! < e.id[best]!))) {
+            best = i;
+            nearest = distance;
+          }
+        }
+      }
+    }
+    return best;
+  }
 }

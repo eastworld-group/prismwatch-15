@@ -47,7 +47,7 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 }
 
 export type PicName =
-  | 'solid' | 'soft' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
+  | 'solid' | 'soft' | 'rayFront' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
   | 'capsule' | 'saw' | 'cutter' | 'armouredRock' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
@@ -251,6 +251,18 @@ function specs(measure: (font: string, text: string) => number, city: readonly S
     // The outer edge of the stroke is the true radius: 80 units at scale 1.
     { name: 'ring', w: 160, h: 160, draw: (c) => {
       radial(c, 80, [[0, white(0)], [0.62, white(0)], [0.9, white(0.26)], [0.945, white(0.5)], [0.955, white(1)], [0.99, white(1)], [1, white(0)]]);
+    } },
+    // The moving ray's bright core is at radius 72. Bake the green shoulders
+    // and inward haze with it so a volley only shades each front once.
+    { name: 'rayFront', w: 160, h: 160, scale: 1, draw: c => radial(c, 80, [
+      [0, 'rgba(93,255,158,0.12)'], [0.6, 'rgba(93,255,158,0.04)'],
+      [0.75, 'rgba(93,255,158,0.25)'], [0.84, 'rgba(93,255,158,0.78)'],
+      [0.875, '#e9fff2'], [0.925, '#e9fff2'], [0.95, '#5dff9e'], [1, 'rgba(93,255,158,0)'],
+    ]) },
+    // The pale middle follows the same curve as the horn's blue leading edge.
+    { name: 'waveFront', w: 8, h: 32, scale: 1, inset: 1, draw: c => {
+      box(c, -4, -16, 8, 32, '#5ab8ff');
+      box(c, -4, -6, 8, 12, '#e4f6ff');
     } },
     { name: 'shock', w: 160, h: 160, draw: (c) => radial(c, 80, [[0, white(0)], [0.5, white(0)], [0.82, white(0.55)], [0.9, white(0.75)], [1, white(0)]]) },
     { name: 'chunk', w: 10, h: 10, draw: (c) => { poly(c, [[-0.8, -0.3], [0.1, -0.9], [0.9, 0.1], [0.2, 0.8], [-0.6, 0.6]], 5, '#4d4662'); poly(c, [[-0.8, -0.3], [0.1, -0.9], [0.3, -0.1], [-0.4, 0.1]], 5, '#cdbbdc'); } },

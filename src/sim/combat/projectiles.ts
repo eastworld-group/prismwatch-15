@@ -18,24 +18,19 @@ import { gripOn } from '../foes/fall';
 import { WALL, isBoss, statsOf, type Stats } from './state';
 import { radiusOf, seekers, target } from './targeting';
 
-function trackedEnemy(run: Battle, i: number, retarget: boolean, aimed: boolean): number {
+function trackedEnemy(run: Battle, i: number, id: number, retarget: boolean, homing: boolean): number {
   const { enemies: e, projectiles: p } = run.state;
-  const id = p.target[i]!;
   let slot = id ? p.targetSlot[i]! : -1;
   if (id && (slot >= e.count || e.id[slot] !== id)) {
     slot = e.id.indexOf(id);
     if (slot >= e.count) slot = -1;
   }
-  const outside = p.source[i]! >= WALL && (e.x[slot]! < 0 || e.x[slot]! > FIELD_W || e.y[slot]! > FIELD_H);
+  const outside = !homing && p.source[i]! >= WALL && (e.x[slot]! < 0 || e.x[slot]! > FIELD_W || e.y[slot]! > FIELD_H);
   if (slot < 0 || e.hp[slot]! <= 0 || e.y[slot]! < 0 || outside) {
-    slot = !retarget ? -1 : aimed ? prey(run, p.source[i]!, p.damage[i]!) : target(run, seekers);
+    slot = !retarget ? -1 : homing ? prey(run, p.source[i]!, p.damage[i]!) : target(run, seekers);
     p.target[i] = slot < 0 ? 0 : e.id[slot]!;
   }
-  if (slot >= 0) {
-    p.targetSlot[i] = slot;
-    p.aimX[i] = e.x[slot]!;
-    p.aimY[i] = e.y[slot]!;
-  }
+  if (slot >= 0) p.targetSlot[i] = slot;
   return slot;
 }
 
@@ -186,7 +181,7 @@ function boulder(run: Battle, i: number, stats: Stats) {
 }
 
 export function flyProjectiles(run: Battle) {
-  const swarm = SWARM, kinds = PROJECTILE_KINDS, wall = WALL, motion = COMBAT;
+  const swarm = SWARM, kinds = PROJECTILE_KINDS, wall = WALL, motion = COMBAT, bodyRadius = radiusOf;
   const { projectiles: p, enemies: e } = run.state;
   const wind = traits(run)?.wind;
   // Consecutive shots usually belong to the same volley.
@@ -194,46 +189,57 @@ export function flyProjectiles(run: Battle) {
   for (let i = p.count - 1; i >= 0; i--) {
     const kind = kinds[p.kind[i]!]!;
     if (kind === 'bolt') continue;
-    const rank = p.rank[i]!, source = p.secondary[i] ? -1 : p.source[i]!;
-    const lob = kind === 'rocket' || kind === 'charge';
+    const rank = p.rank[i]!, slot = p.source[i]!, source = p.secondary[i] ? -1 : slot;
     const drone = kind === 'drone';
     if (drone && p.last[i]) {
       if (p.last[i] !== run.state.wave) { run.removeShot(i); continue; }
       if (p.age[i]) { p.age[i]!--; continue; }
     }
-    const homing = (kind === 'missile' || kind === 'queen') && p.source[i]! < wall, wait = drone || homing;
+    const homing = (kind === 'missile' || kind === 'queen') && slot < wall;
     if (!stats || previous !== source || previousRank !== rank) {
       stats = source >= wall ? run.turretStats[source - wall]!
         : source < 0 ? weaponStats(run.build, 'seeker-missiles', 1) : statsOf(run, source, rank);
       previous = source;
       previousRank = rank;
     }
-    if (kind === 'blade') {
-      blade(run, i, p.secondary[i] ? weaponStats(run.build, 'buzz-blade', 1) : stats);
-      continue;
+    // Missiles account for most of a large volley. Skip the other flight modes together.
+    if (!homing) {
+      if (kind === 'blade') {
+        blade(run, i, p.secondary[i] ? weaponStats(run.build, 'buzz-blade', 1) : stats);
+        continue;
+      }
+      if (kind === 'boulder') {
+        boulder(run, i, stats);
+        continue;
+      }
+      if (kind === 'ring' || kind === 'wave') {
+        const sound = kind === 'wave', amount = p.damage[i]!;
+        if (front(run, i, sound, stats.push ?? 0, stats.width, stats.grow)) continue;
+        flyFront(run, i, stats, sound);
+        if (sound && !source) collisions(run, stats.push ?? 0, amount);
+        continue;
+      }
+      if (kind === 'bounce') {
+        flyBounce(run, i);
+        continue;
+      }
+      if (kind === 'slug') {
+        slug(run, i, stats);
+        continue;
+      }
     }
-    if (kind === 'boulder') {
-      boulder(run, i, stats);
-      continue;
-    }
-    if (kind === 'ring' || kind === 'wave') {
-      const sound = kind === 'wave', amount = p.damage[i]!;
-      if (front(run, i, sound, stats.push ?? 0, stats.width, stats.grow)) continue;
-      flyFront(run, i, stats, sound);
-      if (sound && !source) collisions(run, stats.push ?? 0, amount);
-      continue;
-    }
-    if (kind === 'bounce') {
-      flyBounce(run, i);
-      continue;
-    }
-    if (kind === 'slug') {
-      slug(run, i, stats);
-      continue;
-    }
-    const age = homing ? ++p.age[i]! : 0, flown = Math.max(0, age - (p.secondary[i] ? 0 : swarm.coast));
+    const lob = !homing && (kind === 'rocket' || kind === 'charge'), wait = drone || homing;
+    const age = homing ? ++p.age[i]! : 0, flown = Math.max(0, age - (source < 0 ? 0 : swarm.coast));
     const old = p.target[i]!;
-    const enemy = trackedEnemy(run, i, !lob && (source >= wall || wait || rank >= 2), homing);
+    // Most seekers still have the same live target. Only resolve the id again after a pool move or loss.
+    let enemy = p.targetSlot[i]!;
+    if (!homing || !old || enemy >= e.count || e.id[enemy] !== old || e.hp[enemy]! <= 0 || e.y[enemy]! < 0) {
+      enemy = trackedEnemy(run, i, old, !lob && (source >= wall || wait || rank >= 2), homing);
+    }
+    if (enemy >= 0) {
+      p.aimX[i] = e.x[enemy]!;
+      p.aimY[i] = e.y[enemy]!;
+    }
     const boost = wind && homing && !source ? dive(run, i, old) : 1;
     if (homing && !flown) {
       coast(run, i);
@@ -245,20 +251,22 @@ export function flyProjectiles(run: Battle) {
       else run.removeShot(i);
       continue;
     }
-    const dx = p.aimX[i]! - p.x[i]!, dy = p.aimY[i]! - p.y[i]!;
+    const x = p.x[i]!, y = p.y[i]!;
+    const dx = p.aimX[i]! - x, dy = p.aimY[i]! - y;
     const distance = Math.sqrt(dx * dx + dy * dy);
-    const radius = enemy < 0 ? 0 : radiusOf(e, enemy);
+    const radius = enemy < 0 ? 0 : bodyRadius(e, enemy);
     const speed = drone ? motion.droneSpeed : homing ? boost * stats.speed! * (kind === 'queen' ? swarm.queen.speed : 1) * Math.min(swarm.fast, swarm.slow + flown * swarm.gain) : stats.speed!;
     if (distance <= radius + speed) {
       impact(run, i, enemy, kind, stats);
       continue;
     }
     const scale = speed / distance, turn = drone ? motion.droneTurn : homing ? Math.min(swarm.most, (swarm.from + flown * swarm.bend) * stats.turn! / swarm.turn) : stats.turn!;
-    p.vx[i]! += (dx * scale - p.vx[i]!) * turn;
-    p.vy[i]! += (dy * scale - p.vy[i]!) * turn;
-    p.prevX[i] = p.x[i]!;
-    p.prevY[i] = p.y[i]!;
-    p.x[i]! += p.vx[i]!;
-    p.y[i]! += p.vy[i]!;
+    const vx = p.vx[i]!, vy = p.vy[i]!;
+    p.vx[i] = vx + (dx * scale - vx) * turn;
+    p.vy[i] = vy + (dy * scale - vy) * turn;
+    p.prevX[i] = x;
+    p.prevY[i] = y;
+    p.x[i] = x + p.vx[i]!;
+    p.y[i] = y + p.vy[i]!;
   }
 }

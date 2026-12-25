@@ -39,7 +39,8 @@ export function damage(run: Battle, source: number, i: number, base: number, sec
   const { stats, hooks } = build;
   const local = statsOf(run, source);
   const boss = isBoss(run, i);
-  let raw = plain ? base : base * strength(run, source);
+  // Shared and splash hits already have both lookups used by strength().
+  let raw = plain ? base : base * (stats.damage * stats[colourStat[primary]] * (local.power ?? 1));
   raw *= hitScale(run, i, run.piercing ? undefined : weapon);
   if (!plain && state.skill?.active && run.skill) {
     const { id } = state.skill;

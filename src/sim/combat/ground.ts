@@ -83,7 +83,10 @@ export function drawIn(run: Battle, source: number, x: number, y: number, radius
     e.x[i]! += dx * share;
     // Drawn up is held back, and machines get used to that as they do to cold.
     const lift = dy < 0 ? -dy * share * gripOn(run, i) : 0;
-    e.y[i]! += dy < 0 ? -lift : dy * share;
+    // A player pull can gather sideways or lift. Repeated blasts near the
+    // wall used to drag a whole pack into the city on the very same tick.
+    if (dy < 0) e.y[i]! -= lift;
+    else if (!run.state.config.revision21) e.y[i]! += dy * share;
     e.held[i]! += lift;
     moved = true;
   }

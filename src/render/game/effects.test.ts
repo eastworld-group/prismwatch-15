@@ -84,3 +84,23 @@ test('reduced motion uses stationary cues without streaks, debris or screen puls
   expect(ground.sprite).not.toHaveBeenCalled();
   expect(trails.sprite.mock.calls.map(c => c[0])).toEqual([atlas.glow]);
 });
+
+test('4× shares spark room across bursts and jets until they fade, without losing impact rims', () => {
+  const { effects, fx, seen } = setup();
+  effects.burst(10, 100, 110, 300, 1, 5, AMBER);
+  effects.jet(10, 100, 70, 300, 1, 5, AMBER, 0, 0);
+  effects.draw(0.01);
+  expect(fx.line).toHaveBeenCalledTimes(96);
+  expect(fx.line.mock.calls.at(-1)![4]).toBe(100);
+  fx.line.mockClear();
+  effects.beginFrame(4);
+  effects.splash(10, 100, 80, AMBER);
+  effects.draw(2);
+  expect(fx.line).toHaveBeenCalledTimes(96);
+  expect(seen(atlas.ring)).toHaveLength(1);
+  fx.line.mockClear();
+  effects.beginFrame(4);
+  effects.burst(10, 100, 3, 300, 1, 5, AMBER);
+  effects.draw(0.01);
+  expect(fx.line).toHaveBeenCalledTimes(3);
+});

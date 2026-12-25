@@ -121,7 +121,7 @@ it('keeps the Endless payout in sync with the HUD beyond wave 60 and leaves item
   for (const wave of [1, 15, 16, 30, 31, 45, 46, 60, 61, 120, 225, 226]) {
     const r = { ...run(s, 50, wave + 1), coins: 2300, blocked: 40 };
     const { rewards, save } = finishRun(s, r);
-    const expected = endlessPay(50, wave, r.coins, r.blocked);
+    const expected = endlessPay(50, wave, r.coins, r.blocked, r.config.revision21);
     expect(rewards.coins).toBe(expected.total);
     expect(save.coins - s.coins).toBe(expected.total);
     expect(rewards.parts.find(p => p.label === wave + (wave === 1 ? ' wave' : ' waves'))?.amount).toBe(expected.pay);

@@ -14,6 +14,7 @@ export const TUNING = {
   /** Boss health on each stage, on top of the numbers in bosses.ts and `stageHp`. */
   /** Additional health factors for new campaign runs at the first double twist. */
   // Additional campaign-only adjustments to the mobile curve, after the SS unlock.
+  mirrorCirrus: { stage: 24, crowd: 0.9, boss: 0.82 },
   pathWave: { 22: 0.97, 23: 0.92, 24: 0.95, 28: 1.17 } as Readonly<Partial<Record<number, number>>>,
   pathBoss: { 22: 0.95, 23: 0.73, 28: 1.14 } as Readonly<Partial<Record<number, number>>>,
   mobileWave: { 21: 0.91, 22: 0.89, 23: 0.74, 24: 0.82 } as Readonly<Partial<Record<number, number>>>,

@@ -31,14 +31,17 @@ test('preview is free, a missing weapon stays locked and a double tap wears the 
   await tap(page, 'tab-rusty');
   await expect(at(page, 'slot-gun').locator('.pm-dot')).toBeVisible();
   await tap(page, 'slot-gun');
-  const before = await saved(page);
-  expect(before.seen).toContain('gun-isla-1');
+  expect((await saved(page)).seen).not.toContain('gun-isla-1');
+  await expect(at(page, 'family-isla').locator('.pm-dot')).toBeVisible();
   await expect(at(page, 'gun-rook-0')).toContainText('In use');
   await tap(page, 'gun-rook-1');
   await expect(at(page, 'sheet')).toContainText('Boss of stage 12');
   await expect(at(page, 'wear')).toHaveCount(0);
   await twice(page, at(page, 'back-rack'));
   await settled(page);
+  await tap(page, 'family-isla');
+  const before = await saved(page);
+  expect(before.seen).toContain('gun-isla-1');
   await tap(page, 'gun-isla-1');
   await expect(page.locator('.pm-sheet h2')).toHaveText('Frost Lamp');
   await expect(page.locator('.pm-sheet-head')).toContainText('Tier A');
@@ -106,7 +109,9 @@ test('each copy keeps its own name, tier and merge after a swap', async ({ page 
   await settled(page);
   await tap(page, 'tab-rusty');
   await tap(page, 'slot-gun');
+  await tap(page, 'family-isla');
   await expect(at(page, 'gun-isla-1')).toContainText('Find it again in chests.');
+  await tap(page, 'family-rook');
   await tap(page, 'gun-rook-1');
   await tap(page, 'wear');
   for (const [tier, name] of [[2, 'Pipe Rocket'], [4, 'Siege Rocket']] as const) {
@@ -136,6 +141,10 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
       await settled(page);
       await tap(page, 'tab-rusty');
       await tap(page, 'slot-gun');
+      await expect(page.locator('.pm-gun-row')).toHaveCount(1);
+      await expect(page.locator('.pm-gun-tile')).toHaveCount(3);
+      await expect(page.locator('.pm-attack')).toHaveCount(3);
+      await tap(page, 'family-all');
       await expect(page.locator('.pm-gun-row')).toHaveCount(7);
       await expect(page.locator('.pm-gun-tile')).toHaveCount(21);
       await expect(page.locator('.pm-gun-tile:not(.missing)')).toHaveCount(count);

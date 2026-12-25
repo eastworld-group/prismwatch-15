@@ -213,6 +213,17 @@ describe('rings of light', () => {
     expect(layers.fx.quad).toHaveBeenCalledTimes(7 * 80);
     expect(layers.fx.sprite).toHaveBeenCalledTimes(7 * 2);
   });
+  it('uses one 4× sprite per live front at the real radius, with the rank four inner rings still visible', () => {
+    const { board, shots, draw, layers, sprites } = setup();
+    formsFor(atlas, board).sizeFrom({ weapons: [{ weapon: 'ray-gun', rank: 4 }] });
+    shots.quiet = true;
+    draw({ ...rings(5), size: Float64Array.of(18, 42, 0, 90, 120) });
+    expect(sprites('fx', 'rayFront').map(c => c[3] * 72)).toEqual([18, 42, 90, 120]);
+    expect(sprites('fx', 'ring')).toHaveLength(6);
+    expect(sprites('fx', 'corona')).toHaveLength(2);
+    expect(layers.fx.quad).not.toHaveBeenCalled();
+    expect(layers.trails.quad).not.toHaveBeenCalled();
+  });
   it('leave room for everything else when the sky is full of them', () => {
     for (const n of [43, 82, 86, 140, 250]) {
       const { draw, layers } = setup();
@@ -225,6 +236,20 @@ describe('rings of light', () => {
     // Waves of sound beside them need their share.
     expect(ringLook(120, 80, 80).parts * 80 + 80 * 36).toBeLessThan(FX * 0.85);
   });
+});
+
+it('keeps both tips, the centre and a trailing echo of a 4× sound wave', () => {
+  const { shots, draw, layers } = setup();
+  shots.quiet = true;
+  draw({ ...pool(WAVE), size: Float64Array.of(100) });
+  const crest = layers.fx.quad.mock.calls;
+  expect(crest.every(c => name(c[0]) === 'waveFront')).toBe(true);
+  expect(crest[0]![1]).toBeCloseTo(22);
+  expect(crest.at(-1)![5]).toBeCloseTo(222);
+  const middle = crest[crest.length / 2]!;
+  expect((middle[2] + middle[4]) / 2).toBeCloseTo(300);
+  expect(layers.trails.quad).toHaveBeenCalled();
+  expect(crest.length + layers.trails.quad.mock.calls.length).toBeLessThanOrEqual(24);
 });
 
 it('pops hand and rack missiles up, accelerates onto the live path and leaves wall shots alone', () => {

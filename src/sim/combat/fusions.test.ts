@@ -46,6 +46,17 @@ it('magenta jumps twice to distinct neighbours, choosing the lower id at equal d
   expect(run.damage['lance-laser']).toBe(40);
 });
 
+it('chains to the edge of its range, skipping a dead neighbour still in the grid', () => {
+  const run = arena(), { enemies: e } = run.state;
+  run.state.fusions.push('magenta');
+  const range = TUNING.fusion.magenta.range;
+  for (const x of [50, 55, 50 + range, 51 + 2 * range]) addEnemy(run, x, 300);
+  run.grid.rebuild();
+  e.hp[1] = 0;
+  directHit(run, 0, 0, 20);
+  expect([...e.hp.slice(0, 4)]).toEqual([80, 0, 90, 100]);
+});
+
 it('lock-blast requires a lit kill and scales with copies and blast radius', () => {
   const run = arena();
   hook(run, 'lock-blast', 2);

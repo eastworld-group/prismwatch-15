@@ -394,3 +394,18 @@
 }
 .pm-tier-facts .pm-tier-shot { display: block; background: #0b2c34; padding: .42em .6em; box-shadow: inset 3px 0 0 #75e0d2; }
 .pm-tier-facts .pm-tier-shot strong { display: block; color: #84f3d8; }
+
+.pm-mythic-goal {
+  display: grid; width: 100%; grid-template-columns: 3.55em minmax(0,1fr) auto; align-items: center; gap: .65em;
+  text-align: left; padding: .52em .65em; color: #eceafb; background: linear-gradient(110deg,#2a2146,#132334);
+  border: 1px solid #756298; border-left: 3px solid #bc9dfc; line-height: 1.22;
+}
+.pm-mythic-goal .pm-item { width: 100%; }
+.pm-mythic-goal strong { display: block; color: #f7d57b; margin-bottom: .1em; }
+.pm-mythic-goal > span:nth-child(2) > span { font-size: max(13px,.91em); }
+.pm-mythic-arrow { color: #e7d7ff; font-weight: bold; font-size: 1.45em; }
+.pm-mythic-goal:is([aria-expanded=true],:focus-visible) { border-color: #ffd991; }
+.pm-mythic-detail { display: grid; padding: .7em; gap: .45em; background: #171d31; line-height: 1.26; }
+.pm-mythic-detail[hidden] { display: none; }
+.pm-mythic-detail strong { color: #f7d57b; }
+.pm-mythic-detail b { color: #cbb1ff; }

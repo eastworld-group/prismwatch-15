@@ -228,14 +228,14 @@ export class Enemies {
   }
 
   /** Reads the pool and draws it. `flash` is how white a hit turns an enemy. The boss is only followed: it has its own drawing. */
-  draw(pool: EnemyPool, alpha: number, time: number, dt: number, flash: number, boss: EntityId = 0, calm = false): void {
+  draw(pool: EnemyPool, alpha: number, time: number, dt: number, flash: number, boss: EntityId = 0, calm = false, fast = false): void {
     const frame = ++this.frame, { views, layers, atlas, menders, hurt } = this;
     const crowded = pool.count > 220, pulse = 0.75 + Math.sin(time * 7) * 0.25;
     // Brackets on a whole crowd would hide it, so they get fainter as they multiply.
     const mark = 0.85 * (this.litCount > 10 ? Math.max(0.38, 1 - (this.litCount - 10) / 60) : 1);
     // A new run starts its clock again.
     const step = clamp(time - this.now, 0, 0.2);
-    this.fallers.draw(step);
+    this.fallers.draw(step, fast);
     this.folds.draw(dt, atlas, layers);
     this.litCount = 0; this.now = time; this.clock += dt;
     const beat = ticked(this.clock);

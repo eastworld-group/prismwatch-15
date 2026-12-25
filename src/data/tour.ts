@@ -28,7 +28,7 @@ export const bountyWave = (wave: number) => wave >= ENDLESS_PAY.bountyFrom && wa
 export const heldWaves = (s: Pick<SimState, 'wave' | 'phase' | 'waveTick'>) =>
   s.wave - 1 + Number(s.phase === 'draft' && s.waveTick > 0);
 
-export function endlessPay(stage: number, waves: number, coins: number, blocked: number) {
+export function endlessPay(stage: number, waves: number, coins: number, blocked: number, revision21 = false) {
   const scale = 1 + ECONOMY.perStage * (stage - 1);
   const { rates, bonus } = ENDLESS_PAY;
   // Vest the entry bonus over the first stretch so repeated one-wave
@@ -45,6 +45,10 @@ export function endlessPay(stage: number, waves: number, coins: number, blocked:
   const budget = Math.floor(Math.round(units * ECONOMY.perWave * scale) * bonus);
   const bosses = Math.max(0, 1 + Math.floor((waves - ENDLESS_PAY.bountyFrom) / TUNING.waves));
   units += bosses * ENDLESS_PAY.bountyWaves * rates[rates.length - 1]!;
+  if (revision21 && waves >= LATE.bounty) {
+    const late = 1 + Math.floor((waves - LATE.bounty) / TUNING.waves);
+    units += late * LATE.bountyExtra * rates[rates.length - 1]!;
+  }
   const pay = Math.round(units * ECONOMY.perWave * scale);
   const field = Math.min(budget, coins);
   const blocks = Math.min(budget - field, Math.round(blocked * ECONOMY.perBlocked * scale));
@@ -57,10 +61,13 @@ export const PRESSURE = { start: 0.29, floor: 1.057, span: 9, boss: 1.55, mobSpa
 
 // Start at the old rate. Halve the excess over 1.5% every time the
 // denominator doubles. The point budget also keeps climbing each wave.
-export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean) {
+export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean, revision21?: boolean) {
   if (!smooth) return WAVE.endlessGrowth;
   const { floor, span } = pressure ? PRESSURE : { floor: 1.015, span: 7 };
-  return floor + (WAVE.endlessGrowth - floor) * span / (span + wave - 2);
+  const rate = floor + (WAVE.endlessGrowth - floor) * span / (span + wave - 2);
+  if (!revision21 || !pressure || wave <= LATE.softenFrom) return rate;
+  const blend = Math.min(1, (wave - LATE.softenFrom) / (LATE.settled - LATE.softenFrom));
+  return rate + (LATE.growth - rate) * blend;
 }
 
 // Campaign HP compensates for specific encounters. Endless draws the same
@@ -102,4 +109,19 @@ const DISTRICTS = [
 export function district(wave: number) {
   const block = Math.floor((wave - 1) / TUNING.waves);
   return block > 0 && wave % TUNING.waves ? DISTRICTS[(block - 1) % DISTRICTS.length] : undefined;
+}
+
+// Beyond the fourth boss, invest the growing budget in sturdier machines.
+// Spend whole, even points so a final scout always fits the formation.
+export const LATE = {
+  start: 60, maxFormation: 75, softenFrom: 75, settled: 110, growth: 1.044,
+  bossFrom: 45, bossPeak: 105, bossExtra: 1.5, bounty: 90, bountyExtra: 2,
+} as const;
+
+export function formationWave(wave: number) {
+  return wave <= LATE.start ? wave : Math.min(LATE.maxFormation, LATE.start + Math.ceil((wave - LATE.start) / 2));
+}
+
+export function bossPressure(wave: number) {
+  return 1 + LATE.bossExtra * Math.max(0, Math.min(1, (wave - LATE.bossFrom) / (LATE.bossPeak - LATE.bossFrom)));
 }

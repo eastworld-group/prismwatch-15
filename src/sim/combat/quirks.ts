@@ -273,9 +273,11 @@ export function front(r: Battle, i: number, sound: boolean, push: number, width 
   p.prevY[i] = p.y[i]!;
   p.y[i]! += p.vy[i]!;
   for (let j = 0; j < e.count; j++) {
-    if (!e.hp[j] || e.y[j]! < 0 || flight.hit[e.id[j]!]) continue;
+    if (!e.hp[j] || e.y[j]! < 0) continue;
     const dx = e.x[j]! - p.x[i]!, dy = e.y[j]! - p.y[i]!, radius = p.size[i]! + radiusOf(e, j);
     if (dx * dx + dy * dy > radius * radius) continue;
+    // Most bodies miss. Probe the sparse per-shot hit list only on contact.
+    if (flight.hit[e.id[j]!]) continue;
     flight.hit[e.id[j]!] = true;
     extra(r, j, p.damage[i]!);
   }

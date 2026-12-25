@@ -1,3 +1,4 @@
+import { AEGIS, MYTHIC } from '../../data/mythic';
 import { FIELD_W } from '../../contracts';
 import { TUNING } from '../../data';
 import { EVOLUTION as V, PATTERN as P } from '../../data/signatures';
@@ -332,6 +333,10 @@ export function signature(run: Battle) {
   };
   attack();
   if (!crown) return;
+  if (run.state.config.armourAegis === MYTHIC) {
+    const hp = run.state.maxHp;
+    raiseBarrier(run, Math.round(hp * AEGIS.recharge), Math.round(hp * AEGIS.cap));
+  }
   if (run.state.config.revision18) {
     // Give the actual finisher priority, even in a dense wave.
     switch (set) {

@@ -67,7 +67,7 @@ export class Arcs {
     s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
-  draw(dt: number): void {
+  draw(dt: number, quiet = false): void {
     const busy = this.live > 26;
     this.live = 0;
     for (const s of this.slots) {
@@ -80,7 +80,7 @@ export class Arcs {
         this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (s.kind === RAIL ? 1 - f : 1), s.kind === LIGHTNING, s.tint);
       } else if (s.kind === RAIL) this.rail(s, f);
       else if (s.kind === STRIKE) this.strike(s, f);
-      else this.bolt(s, f, busy);
+      else this.bolt(s, f, busy || (quiet && s.kind === LIGHTNING));
       s.age += dt;
     }
   }

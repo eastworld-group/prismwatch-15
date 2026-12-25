@@ -1,10 +1,10 @@
 import { FINISHERS, LEGENDARY, OPENERS, PATTERN, SIGNATURES, STARBURST } from '../../data/signatures';
 import { ITEM_TIERS, SLOTS, type GunBuild, type SetId, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
-import { MYTHIC } from '../../data/mythic';
+import { AEGIS, MYTHIC } from '../../data/mythic';
 import { starsOf } from '../../meta/mythic';
 import { oddSocks, quirkText } from '../../data/quirks';
-import { MERGE, seenItem, SPECIAL_FROM } from '../../data';
+import { itemKey, MERGE, MERGE_OPENS, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -213,6 +213,50 @@ function setLine(ctx: Ctx, key: ItemKey) {
   return h('div', 'pm-set-step', h('strong', '', name, lamps), h('span', '', target + ' · ' + (next ?? bonuses.at(-1)!).text));
 }
 
+/** One optional destination for the item in hand. Previewing never changes the merge target. */
+function mythicGoal(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
+  if (v.slot !== 'gun' && v.slot !== 'armour') return null;
+  const { save, info } = ctx.meta, gun = v.slot === 'gun';
+  const target = itemKey(itemDef(key).kind, MYTHIC);
+  const other = save.worn[gun ? 'armour' : 'gun'];
+  const paired = other && tierOf(other) === MYTHIC && info.limits.tier >= MYTHIC;
+  const acquired = v.tier === MYTHIC;
+  const live = acquired && v.works === MYTHIC && key === save.worn[v.slot] && paired;
+  const title = live ? 'Starburst shield · Active' : acquired ? 'Starburst shield' : 'Preview Mythic · ' + itemName(target);
+  const teaser = acquired
+    ? `Mythic weapon + armour · Each Starburst restores ${Math.round(AEGIS.recharge * 100)}% of city HP as shield.`
+    : gun ? 'Returning shots and a Starburst every third finisher.' : `Boss shield · ${Math.round(AEGIS.mythic * 100)}% of city health.`;
+  const copy = h('span', '', h('strong', '', title), h('span', '', teaser));
+  if (acquired) return h('div', 'pm-mythic-goal', itemArt(target, false, v.stars), copy);
+  const open = MERGE_OPENS[v.slot][MYTHIC - 1]!;
+  const legendary = itemKey(itemDef(key).kind, PATTERN.legendary);
+  const have = info.bag.reduce((n, row) => n + Number(itemDef(row.item).slot === v.slot &&
+    tierOf(row.item) === PATTERN.legendary) * row.count, 0);
+  const needsBase = !save.bag[legendary];
+  const total = Math.min(have, MERGE - Number(needsBase));
+  const stage = save.stagesWon.length < open ? ' · Beat stage ' + open : '';
+  const bonus = slotDef(v.slot).tierText[MYTHIC - 1]!;
+  const detail = h('div', 'pm-mythic-detail',
+    h('strong', '', 'Mythic · ' + bonus),
+    h('span', '', tierText(v, MYTHIC)),
+    ...(gun ? powersAt(target, MYTHIC).map(p => h('span', '', h('b', '', p.name + ' · '), p.text)) : []),
+    h('span', '', `Pair a Mythic weapon and armour to restore ${Math.round(AEGIS.recharge * 100)}% of city HP as shield on every Starburst.`),
+    h('strong', '', `Merge · ${total}/${MERGE} Legendary ${gun ? 'weapons' : 'armour pieces'}${stage}`),
+    h('span', '', needsBase ? 'Start with Legendary ' + itemName(legendary) + '. The other two can be from any set.' :
+      'Use Legendary ' + itemName(legendary) + ' as the base. The other two can be from any set.'));
+  detail.hidden = true;
+  const arrow = h('span', 'pm-mythic-arrow', '+');
+  const toggle = keyed(button('pm-mythic-goal', () => {
+    detail.hidden = !detail.hidden;
+    toggle.setAttribute('aria-expanded', String(!detail.hidden));
+    arrow.textContent = detail.hidden ? '+' : '−';
+    ctx.sound('tap');
+    if (!detail.hidden && detail.isConnected) detail.scrollIntoView({ block: 'nearest' });
+  }, itemArt(target), copy, arrow), 'mythic-goal');
+  toggle.setAttribute('aria-expanded', 'false');
+  return h('div', 'pm-mythic-path', toggle, detail);
+}
+
 function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
   const { limits } = ctx.meta.info;
   const opens = (tier: ItemTier) => `Opens after stage ${limits.opens[tier - 1]}`;
@@ -264,6 +308,11 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
           (after > limits.tier ? ' after stage ' + limits.opens[after - 1] : '') + ' — ' + upcoming[1]) : null,
         h('small', 'pm-more-only', 'Six cards of one colour cut special reloads from 4s to 3s.' +
           (tier >= PATTERN.finish ? ' Counter a boss to reload.' : '')))));
+    }
+    if (v.slot === 'armour' && tier >= PATTERN.legendary) {
+      const share = tier === MYTHIC ? AEGIS.mythic : AEGIS.legendary;
+      facts.append(h('p', 'pm-tier-power', h('strong', '', 'Boss shield'),
+        h('span', '', `Start each boss wave with a shield worth at least ${Math.round(share * 100)}% of city health.`)));
     }
     if (q && (tier >= q.from || selected === next)) {
       const sleeping = tier < q.from;
@@ -379,6 +428,7 @@ function sellButtons(ctx: Ctx, item: ItemKey, stars: number) {
 export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: HTMLElement, stars = starsOf(ctx.meta.save, key)): Sheet {
   const { meta } = ctx, def = slotDef(slot), v = key && pieceView(key, meta.save.worn.gun, meta.info.limits, stars);
   const tiers = v && key && ladder(ctx, key, v), hint = key && fitHint(meta.info, key);
+  const goal = key && v ? mythicGoal(ctx, key, v) : null;
   const list = v?.perks.length ? perks(v) : null;
   let expanded = false;
   return {
@@ -417,7 +467,7 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       if (tiers) tiers.className = expanded ? 'pm-ladder' : 'pm-ladder brief';
       return [
         wear && target ? verdict(ctx, slot, target) : null,
-        tiers,
+        tiers, goal,
         key && plan ? recipe(ctx, key, stars, plan) : null,
         wear || off || combine ? h('div', 'pm-two pm-item-actions', wear ?? off, combine) : null,
         !loose || expanded ? levelPanel(ctx, slot, !!(wear || plan?.canMerge)) : null, key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
