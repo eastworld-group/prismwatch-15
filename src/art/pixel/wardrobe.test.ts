@@ -3,7 +3,7 @@ import { ITEM_TIERS, SETS, SLOTS } from '../../contracts/ids';
 import type { Outfit } from '../../contracts/view';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
-import { dressed, wardrobeKey } from './wardrobe';
+import { dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
 
 const bare: Outfit['items'] = { gun: null, pack: null, armour: null, core: null, helmet: null, glove: null };
 const slots = SLOTS.filter(slot => slot !== 'gun');
@@ -33,7 +33,44 @@ describe('Rusty’s wardrobe', () => {
     expect(dressed({ ...bare, [slot]: piece })).toBe(true);
   });
 
-  it.each(['helmet', 'core', 'pack'])('has the %s sprite for every set and tier without fallback', slot => {
+  it('anchors the second glove inside every menu and battle pose', () => {
+    for (const [name, sprite] of Object.entries(SPRITES)) {
+      if (!name.startsWith('rusty/')) continue;
+      const hand = gloveAt(sprite);
+      expect(hand, name).toBeDefined();
+      const [x, y] = hand!;
+      expect(x, name).toBeGreaterThan(0);
+      expect(x, name).toBeLessThan(sprite.box[2]!);
+      expect(y, name).toBeGreaterThan(0);
+      expect(y, name).toBeLessThan(sprite.box[3]!);
+    }
+  });
+
+  it('follows the supporting hand through a throw and a raised shot', () => {
+    const rest = SPRITES['rusty/nix']!, wind = SPRITES['rusty/nix^']!, shot = SPRITES['rusty/d^']!;
+    expect(gloveAt(rest)![0]).toBeGreaterThan(rest.lens![0]!);
+    expect(gloveAt(wind)![0]).toBeLessThan(wind.lens![0]!);
+    expect(gloveAt(shot)![1]).toBeLessThan(shot.lens![1]! + 6);
+  });
+
+  it.each(SETS)('lights up the four matching %s pieces independently of pack, gun and rank', set => {
+    const item = { ...piece, set };
+    const suit = { ...bare, helmet: item, armour: item, glove: item, core: { set, tier: 1 } } as const;
+    expect(fullSet(suit)).toBe(set);
+    const other = { ...item, set: set === 'rook' ? 'juno' : 'rook' } as const;
+    expect(fullSet({ ...suit, gun: other, pack: other })).toBe(set);
+    for (const slot of ['helmet', 'armour', 'glove', 'core']) {
+      expect(fullSet({ ...suit, [slot]: other })).toBeNull();
+      expect(fullSet({ ...suit, [slot]: null })).toBeNull();
+    }
+  });
+
+  it.each(slots)('keeps all nine active %s tiers distinct in the pose cache', slot => {
+    const keys = ITEM_TIERS.map(tier => wardrobeKey({ ...bare, [slot]: { ...piece, tier } }));
+    expect(new Set(keys).size).toBe(ITEM_TIERS.length);
+  });
+
+  it.each(['helmet', 'core', 'pack', 'glove'])('has the %s sprite for every set and tier without fallback', slot => {
     for (const set of SETS) for (const tier of ITEM_TIERS) {
       const kind = `${set}-${slot}`;
       const group = tier <= 3 ? 'icon-plain' : tier <= 6 ? 'icon' : 'icon-grand';

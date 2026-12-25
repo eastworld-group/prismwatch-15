@@ -1,10 +1,16 @@
 import { expect, it } from 'vitest';
 import { WAVE } from './stages';
-import { endlessBoss, endlessCrowd, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
+import { district, endlessBoss, endlessCrowd, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
 
 it('marks each world finale and the next unclaimed wave', () => {
   expect(TOUR).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
-  expect([0, 15, 30, 45, 60, 80, 100].map(nextChest)).toEqual([15, 30, 45, 60, 80, 100, undefined]);
+  expect([0, 15, 30, 45, 60, 80, 100].map(nextChest)).toEqual([15, 30, 45, 60, 80, 100, 115]);
+});
+
+it('rotates districts between bosses and continues the chest trail through 250', () => {
+  expect([1, 14, 15, 30, 45, 60, 225].map(district).every(x => !x)).toBe(true);
+  expect([16, 31, 46, 61, 226].map(w => district(w)?.shape)).toEqual(['wall', 'convoy', 'pincer', 'wall', 'pincer']);
+  expect([100, 115, 130, 150, 175, 200, 225].map(nextChest)).toEqual([115, 130, 150, 175, 200, 225, 250]);
 });
 
 it('keeps climbing smoothly through every goal and preserves old replay growth', () => {

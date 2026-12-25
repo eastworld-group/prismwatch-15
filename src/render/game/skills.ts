@@ -2,7 +2,7 @@ import { FIELD_H, FIELD_W, type SkillId } from '../../contracts/ids';
 import type { SkillState } from '../../contracts/sim';
 import type { Atlas } from './atlas';
 import type { Effects } from './effects';
-import { AMBER, clamp, extent, GREEN, ICE, type Layers, lerp, noise, RED, WHITE } from './paint';
+import { AMBER, clamp, extent, GREEN, ICE, type Layers, lerp, noise, RED, settings, WHITE } from './paint';
 
 /** Seconds the opening picture of a skill lasts. */
 const SHOW = 1;
@@ -14,13 +14,14 @@ export const SKILL_TINT: Readonly<Record<SkillId, number>> = { barrage: AMBER, o
 export class Skills {
   private skill: SkillId | null = null;
   private age = 9;
+  private compact = false;
   /** 0 to 1 while the lasting effect is on. */
   private on = 0;
   private lasting: SkillId | null = null;
 
   constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Effects, private readonly wash: (tint: number, force: number) => void) {}
 
-  clear(): void { this.skill = this.lasting = null; this.age = 9; this.on = 0; }
+  clear(): void { this.skill = this.lasting = null; this.compact = false; this.age = 9; this.on = 0; }
 
   /** How strongly this skill is at work now. */
   active(skill: SkillId): number { return this.lasting === skill ? this.on : 0; }
@@ -28,9 +29,14 @@ export class Skills {
   start(skill: SkillId, compact = false): void {
     this.skill = skill; this.age = 0;
     const { effects, atlas } = this, tint = SKILL_TINT[skill];
-    if (compact) {
+    this.compact = compact || effects.quiet;
+    if (effects.calm) {
       this.age = SHOW;
-      effects.pop(atlas.ring, HEART.x, HEART.y, 0.3, 1.15, .35, tint, .8, .12);
+      effects.pop(atlas.ring, HEART.x, HEART.y, 0.65, 0.65, 0.5, tint, 0.85, 0.3);
+      return;
+    }
+    if (this.compact) {
+      effects.pop(atlas.glow, HEART.x, HEART.y, 0.65, 2, 0.36, tint, 1, 0.2);
       return;
     }
     this.wash(tint, skill === 'eclipse' ? 0.35 : 0.7);
@@ -45,9 +51,87 @@ export class Skills {
     if (state && left > 0) this.lasting = state.id;
     this.on = clamp(this.on + (left > 0 ? dt * 3 : -dt * 2), 0, 1);
     if (this.on <= 0) this.lasting = null;
-    if (this.age < SHOW && this.skill) this.show(this.skill, this.age, time);
-    this.age += dt;
-    if (this.lasting && this.on > 0) this.last(this.lasting, this.on, left, time);
+    // A volley can take the projectile count back below the busy threshold
+    // in one frame. Never switch back to the full-field picture mid-cast.
+    if (this.skill && this.effects.quiet) this.compact = true;
+    const local = this.compact || this.effects.quiet;
+    if (this.effects.calm) this.age = SHOW;
+    if (this.age < SHOW && this.skill) {
+      if (local) this.launch(this.skill, this.age / SHOW);
+      else this.show(this.skill, this.age, time);
+    }
+    this.age += dt * (local ? 1.5 : 1);
+    if (!this.lasting || this.on <= 0) return;
+    if (local || this.effects.calm) {
+      this.layers.trails.sprite(this.atlas.glow, HEART.x, HEART.y, 2, 2, 0, SKILL_TINT[this.lasting], this.on * 0.52);
+    } else this.last(this.lasting, this.on, left, time);
+  }
+
+  // Leave the upper sky to threats. The launch runs in real seconds, even at 4×.
+  private launch(skill: SkillId, t: number): void {
+    const { trails, ground } = this.layers, a = this.atlas, tint = SKILL_TINT[skill];
+    const { x, y } = HEART, rise = t * (2 - t), fade = Math.min(1, (1 - t) * 2);
+    switch (skill) {
+      case 'barrage':
+        // Five staggered launch rails, with a short tail on each shell.
+        for (let i = -2; i <= 2; i++) {
+          const f = (t - (i + 2) * 0.115) / 0.54;
+          if (f < 0 || f > 1) continue;
+          const tx = x + i * (32 + 53 * f), ty = y - 26 - 310 * f, tail = Math.min(0.36, f);
+          trails.line(a.soft, tx - i * 53 * tail, ty + 310 * tail, tx, ty, 2, 15, 0xff802f, 0, 1 - f * f);
+          trails.sprite(a.flare, tx, ty, 0.65, 1.35, i * 0.17, 0xffefca, 1 - f * f);
+        }
+        break;
+      case 'overdrive':
+        // Twin banks of exhaust, firing from the inside out.
+        for (let i = 0; i < 8; i++) {
+          const side = i % 2 ? 1 : -1, bank = i >> 1, f = (t * 2 + 1 - bank * 0.18) % 1;
+          const dx = side * (52 + bank * 32), h = (65 + 135 * f) * (1 - bank * 0.12);
+          trails.sprite(a.flame, x + dx, y - h / 2, 1.1, h / 52, side * 0.12, bank % 2 ? tint : 0xffc05a, fade * (1 - f * f));
+        }
+        break;
+      case 'swarm':
+        // Honeycomb breaks into two climbing wings.
+        for (let i = -4; i <= 4; i++) {
+          const dx = i * (24 + rise * 28), dy = 48 + rise * (280 - Math.abs(i) * 44);
+          trails.sprite(a.cell, x + dx, y - dy, 0.72, 0.72, 0, tint, fade);
+          trails.sprite(a.star, x + dx, y - dy, 0.54, 0.54, 0, 0xe6ffe0, fade);
+        }
+        break;
+      case 'deep-freeze':
+        for (let i = -3; i <= 3; i++) {
+          const h = (1.2 - Math.abs(i) * 0.2) * rise;
+          trails.sprite(a.crystal, x + i * 62, y - h * 92, 0.88, h, i * 0.09, tint, fade * 0.84);
+        }
+        trails.sprite(a.frost, x, y - 218 * rise, 0.65, 0.65, 0, WHITE, fade);
+        break;
+      case 'bulwark':
+        for (let i = -3; i <= 3; i++) {
+          const f = clamp((t - Math.abs(i) * 0.065) * 3, 0, 1);
+          trails.sprite(a.shield, x + i * 64, y - f * (152 - i * i * 10), 0.84, 0.84, Math.PI + i * 0.25, tint, fade * f);
+        }
+        break;
+      case 'moonrise': {
+        const cy = y - 185 * rise;
+        ground.sprite(a.disc, x, cy, 0.68, 0.68, 0, 0xeaffec, 0.78 * fade * settings.effects);
+        ground.sprite(a.disc, x + 16, cy - 9, 0.56, 0.56, 0, 0x233658, 0.96 * fade * settings.effects);
+        for (let i = 0; i < 3; i++) {
+          const f = (t - i * 0.18) / 0.64;
+          if (f >= 0 && f < 1) trails.sprite(a.ring, x, cy + 46 - f * 96, 0.5 + f * 2, 0.14 + f * 0.18, 0, tint, 1 - f);
+        }
+        break;
+      }
+      case 'eclipse': {
+        const cy = y - 136, size = 0.52 + 0.45 * rise;
+        ground.sprite(a.disc, x, cy, size * 0.78, size * 0.78, 0, 0x0c071c, fade * settings.effects);
+        trails.sprite(a.corona, x, cy, size, size, t, tint, fade);
+        for (let i = 0; i < 3; i++) {
+          const turn = i * 2.094 + t * 3, r = 154 - rise * 98;
+          trails.sprite(a.flare, x + Math.cos(turn) * r, cy + Math.sin(turn) * r, 1.3, 1.3, turn, i === 0 ? RED : i === 1 ? GREEN : ICE, fade);
+        }
+        break;
+      }
+    }
   }
 
   private show(skill: SkillId, t: number, time: number): void {

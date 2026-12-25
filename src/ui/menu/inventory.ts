@@ -1,7 +1,9 @@
-import { SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type Limits, type MetaInfo, type Save, type SetId, type SpecialInfo } from '../../contracts';
+import { SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type Limits, type MetaAction, type MetaInfo, type Save, type SetId, type SpecialInfo } from '../../contracts';
 import { carried, fitsWith, fitted, gunId, huntOf, ITEMS, itemKey, MERGE, nameAt, powersOf, SET_DEFS, SLOT_DEFS, SPECIAL_FROM, TIER_NAMES, WONDER_TIER } from '../../data';
 import { MYTHIC } from '../../data/mythic';
-import { bonus } from '../../meta/config';
+import { oddSocks } from '../../data/quirks';
+import { apply } from '../../meta/actions';
+import { bonus, outfit, power, wornSets } from '../../meta/config';
 import { heroInfo, mergeOf } from '../../meta/items';
 import { copies, starsOf } from '../../meta/mythic';
 import { buildDef } from '../../meta/guns';
@@ -85,6 +87,58 @@ export function setBonuses(info: MetaInfo) {
     const { name, bonuses } = setDef(set);
     return bonuses.some(b => b.pieces <= pieces) ? [{ set, name, pieces, label: `${name} ×${pieces}`, bonuses: bonuses.filter(b => b.pieces !== 6 || pieces === 6).map(b => ({ ...b, on: b.pieces <= pieces })) }] : [];
   }).sort((a, b) => b.pieces - a.pieces);
+}
+
+export const ODD_SOCKS = 'Odd Socks · Quirks 25% more often';
+
+/** Show every worn piece, but only count armour slots towards the first two bonuses. */
+export function outfitSet(info: MetaInfo, set: SetId) {
+  const { name, bonuses } = setDef(set);
+  const worn = SLOTS.filter(slot => info.outfit.items[slot]?.set === set);
+  const pieces = info.sets.find(row => row.set === set)?.pieces ?? 0;
+  const next = bonuses.find(b => b.pieces > pieces);
+  const eligible = SLOTS.filter(slot => next?.pieces === 6 || (slot !== 'gun' && slot !== 'pack'));
+  const missing = eligible.filter(slot => !worn.includes(slot));
+  const need = next ? next.pieces - (eligible.length - missing.length) : 0;
+  return { name, worn, pieces, next, missing, need, bonuses: bonuses.map(b => ({ ...b, on: pieces >= b.pieces })) };
+}
+
+export function powerChange(delta: number) {
+  return delta ? `Power ${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('en-US')}` : 'Same Power';
+}
+
+/** Run the real action against a copy. A merge can replace a worn ingredient,
+ * leave the result in the bag, or upgrade the piece already worn. */
+export function gearPreview({ save, info }: Known, action: Extract<MetaAction, { kind: 'wear' | 'wear-best' | 'merge' | 'merge-all' }>) {
+  const next = apply(save, action);
+  if (!next) return null;
+  const look = outfit(next);
+  const active = (sets: MetaInfo['sets'], odd: boolean) => {
+    const effects = sets.flatMap(({ set, pieces }) => {
+      const def = setDef(set);
+      return def.bonuses.filter(b => b.pieces <= pieces).map(b => `${def.name} ×${b.pieces} · ${b.text}`);
+    });
+    if (odd) effects.push(ODD_SOCKS);
+    return effects;
+  };
+  const before = active(info.sets, oddSocks(info.outfit)), after = active(wornSets(next), oddSocks(look));
+  return {
+    next, delta: power(next) - info.power,
+    gained: after.filter(value => !before.includes(value)),
+    lost: before.filter(value => !after.includes(value)),
+  };
+}
+
+export function newlyEquipped(before: Save, after: Save, item: ItemKey, stars = 0) {
+  const { slot } = itemDef(item);
+  return after.worn[slot] === item && starsOf(after, item) === stars &&
+    (before.worn[slot] !== item || starsOf(before, item) !== stars);
+}
+
+/** Total for this slot, including the levels that survive a swap. */
+export function slotBonus(info: MetaInfo, slot: ItemSlot, item: ItemKey | null, stars: number) {
+  return bonus(slotDef(slot), Math.min(info.slots[slot].level, info.limits.level),
+    item ? Math.min(tierOf(item), info.limits.tier) : 0, stars);
 }
 
 export function levelView(info: MetaInfo, slot: ItemSlot) {

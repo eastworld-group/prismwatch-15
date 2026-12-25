@@ -337,3 +337,24 @@ test('shooting keeps its pace at x2 with the voices that split off a shared weap
     events:Array(4).fill({kind:'fire',slot:0,weapon:'siege-rocket'})} as unknown as RenderFrame);
   expect((sources[0]!.to as {gain: {value: number}}).gain.value).toBeCloseTo(1.24);
 });
+
+test('4× combines a kill volley into one clatter, preserves skill cues and respects mute', () => {
+  const { mix, sources, ctx } = fake();
+  const frame = (skill: string) => mix.frame({
+    speed: 4, state: { config: {}, weapons: [], phase: 'combat', cards: [], wave: 1, hp: 5, maxHp: 5 },
+    events: [{ kind: 'skill', skill }, { kind: 'hit' }, ...Array(25).fill({ kind: 'death', enemy: 'scout' }),
+      ...[40, 60, 100].map(radius => ({ kind: 'splash', radius }))],
+  } as unknown as RenderFrame);
+  frame('moonrise');
+  expect(sources.map(s => s.buffer.duration)).toEqual((['moonrise', 'wreckage', 'large'] as const).map(k => sound(k).length / rate));
+  expect((sources[1]!.to as { gain: { value: number } }).gain.value).toBe(1);
+  ctx.currentTime = .03;
+  frame('eclipse');
+  expect(sources).toHaveLength(4);
+  expect(sources[3]!.buffer.duration).toBeCloseTo(sound('eclipse').length / rate);
+  mix.volumes(0, 1);
+  ctx.currentTime = 1;
+  frame('barrage');
+  expect(sources).toHaveLength(4);
+  expect(sources.every(s => s.stopped)).toBe(true);
+});

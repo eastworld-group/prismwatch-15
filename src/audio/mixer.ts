@@ -50,7 +50,7 @@ function cue(e: SimEvent, counting: boolean, main?: Effect): Effect | undefined 
         default: return undefined;
       }
     case 'run-end': return e.won ? 'win' : 'loss';
-    case 'skill': return e.skill === 'moonrise' ? 'eclipse' : e.skill;
+    case 'skill': return e.skill;
     case 'power-fire': return e.perfect ? 'power-gold' : 'power-shot';
     case 'power-hit': return e.shot === 'ball' || e.shot === 'rocket' || e.kills ? 'power-hit' : undefined;
     case 'threat': return e.threat === 'courier' ? 'courier' : 'threat';
@@ -180,8 +180,10 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     if (now - (last.get(key) ?? -1) < (spacing[key] ?? .055)) return;
     let occupied = 0;
     for (const v of active) if (v.key === key && ++occupied >= 2) return;
-    let data = buffers.get(key);
-    if (!data) buffers.set(key, data = buffer(sound(key)));
+    // One falling clatter for a whole volley, sharing the single-kill cooldown and voice cap.
+    const sample = key === 'death' && count >= 3 ? 'wreckage' : key;
+    let data = buffers.get(sample);
+    if (!data) buffers.set(sample, data = buffer(sound(sample)));
     // A held whistle starts for every warhead, and would keep the music pumping.
     const special = !loop && duck.has(key);
     const priority = alerts.has(key) ? 5 : rewards.has(key) ? 4 : protectedCues.has(key) ? 3
@@ -204,7 +206,7 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     v.src.loop = loop;
     v.src.playbackRate.value = special || loop ? 1 : .977 + Math.random()*.046;
     if (key === 'whistle' && !loop) v.src.playbackRate.setTargetAtTime(.5, now, .7);
-    v.gain.gain.value = loop ? 0 : special ? 1 : 1 + Math.min(.48, (count-1)*.08);
+    v.gain.gain.value = loop ? 0 : special || sample === 'wreckage' ? 1 : 1 + Math.min(.48, (count-1)*.08);
     if (loop) v.gain.gain.setTargetAtTime(1, now, .014);
     v.src.start();
     return v;
@@ -248,7 +250,7 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     track = undefined;
   }
 
-  function frame({state: s, events, paused}: RenderFrame) {
+  function frame({state: s, events, paused, speed}: RenderFrame) {
     if (config !== s.config) {
       config = s.config;
       main = mainVoice(config);
@@ -260,6 +262,12 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     for (const event of events) {
       const k = cue(event, (s.boss?.trait.count ?? 0) > 0, main);
       if (k) batch.set(k, (batch.get(k) ?? 0)+1);
+    }
+    // Make room for the skill or kill transient when several ticks land together.
+    if (speed === 4) {
+      if (batch.has('death') || batch.has('elite') || batch.has('crack')) batch.delete('hit');
+      if (batch.has('large')) batch.delete('medium');
+      if (batch.has('large') || batch.has('medium')) batch.delete('small');
     }
     // A second draft can open immediately without a draft-close event.
     if (s.cards.length > cards && !batch.has('fusion')) play('pick');

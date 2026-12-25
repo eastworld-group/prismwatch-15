@@ -1,4 +1,4 @@
-import { PATTERN, SIGNATURES } from '../../data/signatures';
+import { FINISHERS, PATTERN, SIGNATURES } from '../../data/signatures';
 import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
 import { MYTHIC } from '../../data/mythic';
@@ -11,7 +11,7 @@ import { symbol } from './sprite';
 import { itemArt, living } from './art';
 import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
-import { bagRows, fitHint, itemDef, itemName, levelView, mergeView, pieceView, powersAt, saleView, setBonuses, setDef, sleepText, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
+import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
 import { merge, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
 
@@ -73,6 +73,7 @@ function bestButton(ctx: Ctx): HTMLElement {
     el.classList.add('pm-best-action');
     return el;
   }
+  const change = pick.kind === 'wear-best' ? gearPreview(ctx.meta, pick) : null;
   return keyed(button('pw-plate pw-main pm-best-action', () => {
     if (pick.kind === 'first-gun') { ctx.sound('tap'); ctx.chooseWeapon(); }
     else if (pick.kind === 'special') { ctx.sound('tap'); ctx.weapons(pick.gun); }
@@ -82,7 +83,8 @@ function bestButton(ctx: Ctx): HTMLElement {
       ctx.act({ kind: 'wear-best' }, 'unlock');
       ctx.guard();
     }
-  }, pick.title), pick.kind);
+  }, pick.title, change ? h('small', '', powerChange(change.delta),
+    ...change.lost.map(effect => h('span', '', 'Lose ' + effect.split(' · ')[0]))) : null), pick.kind);
 }
 
 export function createItems(ctx: Ctx): Screen {
@@ -144,8 +146,11 @@ export function createItems(ctx: Ctx): Screen {
       previous = kit;
       const sets = setBonuses(info);
       const odd = oddSocks(info.outfit);
+      const chip = keyed(button('pm-set-chip', () => { ctx.sound('tap'); ctx.sheet(setSheet(ctx)); },
+        odd ? h('strong', 'pm-odd', ODD_SOCKS) : sets.length ? h('span', 'pm-set-label', 'Set bonus') : 'Outfit sets',
+        ...sets.map(s => h('strong', '', s.label)), pic(ICONS.right)), 'sets');
       const power = h('div', 'pm-power', h('span', '', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)),
-        odd ? h('span', '', 'Odd Socks · Quirks 25% more often') : sets.length ? keyed(button('pm-set-chip', () => { ctx.sound('tap'); ctx.sheet(setSheet(ctx)); }, 'Set bonus', ...sets.map(s => h('strong', '', s.label)), pic(ICONS.right)), 'sets') : null);
+        SLOTS.some(slot => save.worn[slot]) ? chip : null);
       const note = sleepNote(ctx);
       // Always in the same place, so that nobody has to look for it. It sleeps while there is nothing to merge.
       const all = keyed(button(`pw-plate ${info.merges ? 'pw-main' : 'pw-side'}`, () => merge(ctx), info.merges ? `Merge all · ${info.merges}` : 'Merge all'), 'merge-all');
@@ -160,22 +165,32 @@ export function createItems(ctx: Ctx): Screen {
 function setSheet(ctx: Ctx): Sheet {
   return {
     id: 'sets', title: 'Set bonus',
-    draw: () => [h('p', 'pm-dim', 'Match armour, core, helmet or glove. Add the weapon and pack for all six.'), ...setBonuses(ctx.meta.info).map(s => h('section', 'pm-set-info',
-      h('h3', '', s.name), h('ul', 'pm-perks', ...s.bonuses.map(b => h('li', b.on ? '' : 'locked', h('strong', '', String(b.pieces)), h('span', '', b.text))))))],
+    draw() {
+      const { info } = ctx.meta;
+      const ids = new Set(SLOTS.map(slot => info.outfit.items[slot]?.set));
+      const rows = [...ids].flatMap(id => id ? [outfitSet(info, id)] : [])
+        .sort((a, b) => b.pieces - a.pieces || b.worn.length - a.worn.length);
+      return [
+        oddSocks(info.outfit) ? h('strong', 'pm-gain', ODD_SOCKS) : null,
+        h('p', 'pm-dim', 'Match 2 or 4 of the armour, core, helmet and glove. A matching weapon and backpack complete the set.'),
+        ...rows.map(row => h('section', 'pm-set-info',
+          h('h3', '', row.name, h('span', '', `${row.worn.length}/6 worn`)),
+          h('p', 'pm-dim', row.worn.map(slot => slotDef(slot).name).join(' · ')),
+          h('ul', 'pm-perks', ...row.bonuses.map(b => h('li', b.on ? '' : 'locked',
+            h('strong', '', b.on ? `✓ ${b.pieces}` : String(b.pieces)), h('span', '', b.text)))),
+          row.next ? h('p', 'pm-set-need', `Add ${row.need} · ${row.missing.map(slot => slotDef(slot).name).join(' / ')}`) : null)),
+      ];
+    },
   };
 }
 
 function setLine(ctx: Ctx, key: ItemKey) {
-  const { set } = itemDef(key), { bonuses, name } = setDef(set);
-  const worn = ctx.meta.info.outfit.items;
-  const count = SLOTS.filter(slot => worn[slot]?.set === set).length;
-  const active = ctx.meta.info.sets.find(row => row.set === set)?.pieces ?? 0;
-  const next = bonuses.find(b => b.pieces > active) ?? bonuses[bonuses.length - 1]!;
-  const lamps = h('span', 'pm-lamps', ...SLOTS.map((_, i) => h('i', i < count ? 'on' : '')));
+  const { name, worn, next, need, bonuses } = outfitSet(ctx.meta.info, itemDef(key).set);
+  const lamps = h('span', 'pm-lamps', ...SLOTS.map((_, i) => h('i', i < worn.length ? 'on' : '')));
   lamps.setAttribute('role', 'img');
-  lamps.setAttribute('aria-label', count + ' of 6 worn');
-  const target = next.pieces === 6 ? (active === 6 ? 'Full set' : 'All six') : next.pieces + ' armour pieces';
-  return h('div', 'pm-set-step', h('strong', '', name, lamps), h('span', '', target + ' · ' + next.text));
+  lamps.setAttribute('aria-label', worn.length + ' of 6 worn');
+  const target = !next ? 'Full set' : next.pieces === 6 ? `Add ${need} for all six` : `Add ${need} armour ${need === 1 ? 'piece' : 'pieces'}`;
+  return h('div', 'pm-set-step', h('strong', '', name, lamps), h('span', '', target + ' · ' + (next ?? bonuses.at(-1)!).text));
 }
 
 function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
@@ -213,17 +228,18 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
         ...Array.from({ length: v.build + 1 }, () => h('i')));
       flight.setAttribute('aria-hidden', 'true');
       facts.append(h('div', 'pm-signature', flight, h('div', '',
-        h('strong', '', back ? 'Mythic · Return fire' : 'S · Gold tracers'),
-        h('span', '', back ? 'Tracers fly back through new targets.' : angles[v.build]!))));
+        h('strong', '', back ? 'Mythic · Starburst' : 'S · Gold tracers'),
+        h('span', '', back ? 'Tracers return. Every third finisher adds a golden blast.' : angles[v.build]!))));
     }
     if (v.build !== null && tier >= PATTERN.from) {
-      const { name, ss, sss, tint } = SIGNATURES[v.set];
+      const { name, ss, tint } = SIGNATURES[v.set];
+      const [finisher, sss] = FINISHERS[`${v.set}-${v.build}`];
       const full = tier >= PATTERN.finish;
       const icon = h('span', 'pm-pattern ' + v.set, h('i'), full ? h('b') : null);
       icon.setAttribute('aria-hidden', 'true');
       icon.style.setProperty('--spark', '#' + tint.toString(16).padStart(6, '0'));
       facts.append(h('div', 'pm-signature', icon, h('div', '',
-        h('strong', '', (full ? 'SSS' : 'SS') + ' · ' + name),
+        h('strong', '', full ? 'SSS · ' + finisher : 'SS · ' + name),
         h('span', '', ss + (full ? ' ' + sss : '')),
         full ? h('small', '', 'Counter a boss to reload.') : h('small', '', 'At SSS · ' + sss))));
     }
@@ -244,13 +260,22 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
   return h('div', 'pm-ladder', h('div', 'pm-tier-strip pm-more-only', ...buttons), sleeping, facts);
 }
 
-/** The one thing to know about a loose piece: is he better with it? */
+function synergy(change: NonNullable<ReturnType<typeof gearPreview>>) {
+  return [
+    ...change.gained.map(line => h('span', 'pm-gain', 'Gain ' + line)),
+    ...change.lost.map(line => h('span', 'pm-loss', 'Lose ' + line)),
+  ];
+}
+
 function verdict(ctx: Ctx, slot: ItemSlot, key: ItemKey) {
-  const { info } = ctx.meta, after = info.powerAfter({ kind: 'wear', slot, item: key });
-  if (after === null) return null;
-  const by = after - info.power, worn = info.slots[slot].item;
-  const text = by > 0 ? `Stronger: Power +${by.toLocaleString('en')}` : by < 0 ? `Weaker: Power −${(-by).toLocaleString('en')}` : 'Same Power';
-  return h('p', `pm-verdict ${by > 0 ? 'up' : by < 0 ? 'down' : ''}`, h('strong', '', text), h('span', '', worn ? `than ${itemName(worn)}` : `for his empty ${slotDef(slot).name.toLowerCase()} place`));
+  const { info, save } = ctx.meta, change = gearPreview(ctx.meta, { kind: 'wear', slot, item: key });
+  if (!change) return null;
+  const { delta } = change, { item, now } = info.slots[slot];
+  const after = slotBonus(info, slot, key, starsOf(save, key));
+  const text = (delta > 0 ? 'Stronger: ' : delta < 0 ? 'Weaker: ' : '') + powerChange(delta);
+  return h('p', `pm-verdict ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}`, h('strong', '', text),
+    h('span', '', item ? `Replaces ${itemName(item)} · ${tierName(tierOf(item), starsOf(save, item))}` : 'Fills empty slot'),
+    h('span', '', `${slotDef(slot).stat} ${now} → ${after}`), ...synergy(change));
 }
 
 function perks(v: ReturnType<typeof pieceView>) {
@@ -261,19 +286,29 @@ function perks(v: ReturnType<typeof pieceView>) {
 }
 
 export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
-  const { info } = ctx.meta, { level, max, refund } = info.slots[slot], { cost, gain, next } = levelView(info, slot);
+  const { info, save } = ctx.meta, { level, max, refund } = info.slots[slot], { cost, gain, next, title } = levelView(info, slot);
   const { name } = slotDef(slot);
-  const buy = cost === null ? (level === max ? null : levelGate(ctx, `level-${slot}`)) : buyButton(ctx, 'Raise', `Raise ${name}`, cost, () => {
+  const buy = cost === null ? (level === max ? null : levelGate(ctx, `level-${slot}`)) : buyButton(ctx, 'Raise', `Raise ${title}, ${gain}`, cost, () => {
     raise(ctx, slot); ctx.guard();
   }, `level-${slot}`, secondary ? 'pw-side' : 'pw-main');
-  const title = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}`));
-  return h('section', 'pm-slot-info', h('div', '', title, h('span', '', gain)), buy,
-    next ? h('p', 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
-    h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.'), refundButton(ctx, { slot }, name, refund));
+  const raised = cost === null ? null : info.powerAfter({ kind: 'level-slot', slot });
+  const reset = refund ? info.powerAfter({ kind: 'refund', what: { slot } }) : null;
+  const value = cost === null ? null : raised === null ? `Need ${amount(cost - save.coins)} more coins`
+    : `${powerChange(raised - info.power)} · ${amount(save.coins - cost)} coins left`;
+  const heading = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}${level === max ? ' · Max' : ''}`));
+  return h('section', 'pm-slot-info', h('div', '', heading, h('span', '', gain)), buy,
+    value ? h('p', raised === null ? 'pm-shortfall' : 'pm-gain', value) : null,
+    next ? h('p', next.level === level + 1 ? 'pm-unlock-next' : 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
+    h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.'),
+    reset === null ? null : h('p', 'pm-reset-cost', h('strong', '', `Level 1 · ${powerChange(reset - info.power)}`), 'Full refund · Gear stays'),
+    refundButton(ctx, { slot }, name, refund));
 }
 
-function recipe(key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>) {
-  const made = pieceView(plan.output, null, undefined, plan.resultStars);
+function recipe(ctx: Ctx, key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>) {
+  const { save } = ctx.meta;
+  const made = pieceView(plan.output, save.worn.gun, undefined, plan.resultStars);
+  const change = plan.canMerge ? gearPreview(ctx.meta, { kind: 'merge', item: key, stars }) : null;
+  const equipped = change && newlyEquipped(save, change.next, plan.output, plan.resultStars);
   const sockets = Array.from({ length: MERGE }, (_, i) => {
     const input = plan.inputs[i];
     if (input) return itemArt(input, false, i === 0 ? stars : 0);
@@ -281,11 +316,20 @@ function recipe(key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof
   });
   const count = `${Math.min(plan.have, plan.need)} of ${plan.need}`, full = plan.have >= plan.need;
   const need = `${slotDef(made.slot).name} · Tier ${tierName(tierOf(key))}`;
+  const price = full ? 'Consumes ' + plan.inputs.slice(1).map(itemName).join(' + ') + ' · No coins'
+    : `Need ${plan.need - plan.have} more · ${plan.resultStars ? 'Plain Mythic only' : 'Any set'}`;
   const preview = h('div', 'pm-recipe', ...sockets, pic(ICONS.right), itemArt(plan.output, false, plan.resultStars),
     h('span', 'pm-merge-count', h('strong', '', count), full ? null : h('span', 'pm-dim', need)));
   preview.setAttribute('role', 'img');
   preview.setAttribute('aria-label', full ? `${count}. ${plan.inputs.map(itemName).join(', ')} make ${made.tierName} ${made.name}` : `${count}. ${need}`);
-  return h('div', 'pm-combine', preview, plan.warning ? h('strong', 'pm-warning', plan.warning) : null);
+  return h('div', 'pm-combine', preview,
+    h('div', 'pm-craft-result',
+      h('strong', '', `${made.tierName} ${made.name} · ${made.bonus}`),
+      change ? h('span', 'pm-craft-change', `${equipped ? 'Equips now' : 'To bag'} · ${powerChange(change.delta)}`) : null,
+      h('span', 'pm-dim', price),
+      !full && plan.opensAt !== null ? h('span', 'pm-dim', `Merge after stage ${plan.opensAt}`) : null,
+      ...(change ? synergy(change) : [])),
+    plan.warning ? h('strong', 'pm-warning', plan.warning) : null);
 }
 
 function sellButtons(ctx: Ctx, item: ItemKey, stars: number) {
@@ -338,6 +382,9 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
         ctx.guard();
       }, 'Take off'), 'take-off') : null;
       const loose = !!key && target !== item;
+      const removal = off && gearPreview(meta, { kind: 'wear', slot, item: null });
+      if (off && removal) off.append(h('small', '', powerChange(removal.delta),
+        ...removal.lost.map(effect => h('span', '', 'Lose ' + effect.split(' · ')[0]))));
       const more = key ? keyed(button('pm-perk-toggle', () => {
         expanded = !expanded;
         ctx.sound('tap');
@@ -347,9 +394,9 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       more?.setAttribute('aria-expanded', String(expanded));
       if (tiers) tiers.className = expanded ? 'pm-ladder' : 'pm-ladder brief';
       return [
-        loose && stars === starsOf(meta.save, key) ? verdict(ctx, slot, key) : null,
+        wear && target ? verdict(ctx, slot, target) : null,
         tiers,
-        key && plan ? recipe(key, stars, plan) : null,
+        key && plan ? recipe(ctx, key, stars, plan) : null,
         wear || off || combine ? h('div', 'pm-two pm-item-actions', wear ?? off, combine) : null,
         !loose || expanded ? levelPanel(ctx, slot, !!(wear || plan?.canMerge)) : null, key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
       ];

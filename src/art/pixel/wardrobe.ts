@@ -12,8 +12,78 @@ const slots = ['helmet', 'pack', 'armour', 'glove', 'core'] as const;
 export const wardrobeKey = (gear: Gear) => slots.map(k => gear[k] ? gear[k].set + gear[k].tier : '-').join('.');
 export const dressed = (gear: Gear) => !!gear.gun || slots.some(k => gear[k]);
 
-/** Bake the gear once per pose. Coordinates follow the lens and belt so the same
- * kit stays attached to the idle, recoil, raised and throwing poses. */
+/** The free hand, measured from the eyes in battle pixels. The same drawing
+ * at menu resolution shares the rest anchor. Several throws swap hands and
+ * the supporting glove isn't necessarily red, even on the scrap drawings. */
+type Hand = readonly [x: number, y: number];
+const hands = new Map<PixelSprite, Hand>();
+function grips(names: string, rest: Hand, raised: Hand, fire = rest, follow = raised) {
+  for (const name of names.split(' ')) {
+    for (const [suffix, hand] of [['', rest], ['@menu', rest], ['!', fire], ['^', raised], ['^!', follow]] as const) {
+      const pose = SPRITES['rusty/' + name + suffix];
+      if (pose) hands.set(pose, hand);
+    }
+  }
+}
+grips('c', [10, 30], [3, 31], [8, 30]);
+grips('d', [10, 30], [-14, 3], [11, 27]);
+grips('plain-bram-saw', [10, 30], [-25, 15], [9, 30], [21, 31]);
+grips('plain-bram-hammer', [-12, 25], [15, 24], [-12, 25], [-20, 1]);
+grips('plain-cosmo-ray', [-13, 24], [-16, 16]);
+grips('plain-cosmo-sonic', [-7, 25], [-10, 21]);
+grips('plain-hive-swarm', [-13, 28], [11, 25], [-9, 23]);
+grips('plain-hive-lightning', [-15, 29], [5, 26]);
+grips('plain-isla-frost', [-3, 23], [-13, 20]);
+grips('plain-isla-prism', [10, 31], [-12, 21]);
+grips('plain-juno-laser', [4, 23], [-10, 19]);
+grips('plain-juno-flame', [8, 27], [-9, 24], [4, 22]);
+grips('plain-nix-blade', [23, 25], [-22, 15], [25, 25], [23, 28]);
+grips('plain-nix-void', [-12, 28], [8, 13]);
+grips('plain-rook-rocket', [9, 30], [-15, 14], [4, 28]);
+grips('plain-rook-boulder', [-12, 25], [25, 13], [-12, 25], [-23, 27]);
+
+grips('bram legendary-bram mythic-bram', [19, 25], [16, 31], [16, 22], [12, 27]);
+grips('bram-hammer legendary-bram-hammer', [-13, 22], [-14, 25], [-8, 25], [-18, 3]);
+grips('bram-stronghold legendary-bram-stronghold', [18, 24], [-14, 28]);
+grips('cosmo cosmo-sonic cosmo-bigbang legendary-cosmo mythic-cosmo', [-10, 19], [-14, 14], [-12, 14]);
+grips('legendary-cosmo-sonic legendary-cosmo-bigbang', [-10, 19], [-14, 14], [-5, 11]);
+grips('hive legendary-hive mythic-hive', [-7, 27], [10, 28]);
+grips('hive-lightning legendary-hive-lightning hive-storm legendary-hive-storm', [-8, 27], [8, 29]);
+grips('isla legendary-isla mythic-isla', [8, 24], [-15, 19]);
+grips('isla-frost legendary-isla-frost', [-6, 21], [-13, 21]);
+grips('isla-aurora legendary-isla-aurora', [-17, 28], [-16, 21]);
+grips('juno juno-comet legendary-juno legendary-juno-comet mythic-juno', [1, 19], [-12, 16]);
+grips('juno-flame legendary-juno-flame', [7, 23], [-12, 23]);
+grips('nix mythic-nix', [24, 21], [-18, 17], [23, 21], [22, 26]);
+grips('nix-doom', [24, 21], [-21, 17], [23, 21], [22, 26]);
+grips('legendary-nix legendary-nix-doom', [24, 21], [-18, 17], [23, 21], [23, 29]);
+grips('nix-void legendary-nix-void', [-9, 26], [6, 16], [-5, 25]);
+grips('rook legendary-rook mythic-rook', [14, 29], [-12, 23], [8, 26]);
+grips('rook-boulder', [-17, 23], [-3, 26], [-16, 21], [-18, 24]);
+grips('legendary-rook-boulder', [-17, 23], [-21, 18], [-16, 21], [-18, 24]);
+grips('rook-volcano legendary-rook-volcano', [-7, 22], [-11, 26], [-4, 19]);
+
+export function gloveAt(s: PixelSprite): Hand | undefined {
+  const hand = hands.get(s);
+  if (!hand || !s.lens || !s.belt) return;
+  const u = (s.box[3]! - s.belt) / 29;
+  return [Math.round(s.lens[0]! + hand[0] * u), Math.round(s.lens[1]! + hand[1] * u)];
+}
+
+export function fullSet({ helmet, armour, glove, core }: Gear) {
+  const set = armour?.set;
+  return set && helmet?.set === set && glove?.set === set && core?.set === set ? set : null;
+}
+
+// Each atlas drawing lasts three ranks. Finish the metal differently within
+// a drawing, retaining ink, specular highlights and the set's own colour.
+const finish = [
+  [0, 0, 0], [-22, -19, -13], [3, 5, 8], [35, 9, -14],
+  [0, 0, 0], [38, 24, -5], [46, -12, -8],
+  [-16, -6, 16], [30, 14, -10], [16, 42, 54],
+] as const;
+
+/** Bake once per pose, shared by the rack, home and battle. */
 export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear) {
   const [sx, sy, w, h] = s.box as [number, number, number, number];
   const canvas = document.createElement('canvas');
@@ -23,56 +93,107 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   c.drawImage(source, sx, sy, w, h, 0, 0, w, h);
   if (!s.lens || !s.belt) return canvas;
   const [x, y] = s.lens as [number, number], side = s.faces ?? -1, belt = s.belt;
-  const u = (h - belt) / 29, waist = s.pivot[0]!, rear = x - side * 11 * u;
-  let handX = rear, handY = belt - 7 * u, nearest = Infinity;
+  const u = (h - belt) / 29, waist = s.pivot[0]!, hand = gloveAt(s);
   const image = c.getImageData(0, 0, w, h), pixels = image.data;
+  const armour = gear.armour, cloth = armour ? colours[armour.set] : [145, 133, 116];
+  const trim = finish[armour?.tier ?? 0];
+  const shell = [131, 139, 149];
+  const barrel = s.grip ?? 0;
   for (let row = 0; row < h; row++) for (let col = 0; col < w; col++) {
     const i = (row * w + col) * 4;
     if (!pixels[i + 3]) continue;
     const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!, v = (r * 3 + g * 5 + b * 2) / 10;
     const dx = (col - x) * side / u, dy = (row - y) / u, hip = (col - waist) * side / u;
     const head = Math.abs(dx) < 10 && dy > -12 && dy < 7;
-    const glove = dy > 10 && row < belt && r > 1.7 * g && b < r * 0.72 && dx > -13 && dx < 17;
-    if (glove) {
-      const distance = (dx + 4) ** 2 + (dy - 20) ** 2;
-      if (distance < nearest) { nearest = distance; handX = col; handY = row; }
+    // Leave the scarf, red weapon hand, outlines and forward barrel intact.
+    const forward = row < belt && dx > 3;
+    const weapon = row >= belt && (col < barrel || (hip > 8 && (s.muzzle?.[1] ?? 0) >= belt));
+    if (v < 19 || v > 230 || (!head && (dy < 11 || weapon || (forward && (dx > 13 || !s.throws && !s.strikes && dy < 24)) ||
+      (row < belt && r > 1.7 * g && b < r * 0.72 && (dx > 3 || dy < 15))))) continue;
+    const pack = dx < -16 && row < belt && gear.pack;
+    const shade = head ? shell : pack ? colours[pack.set] : cloth;
+    const mix = head || (!armour && !pack) ? 0.9 : 0.65, light = Math.max(0, v - 125) * 0.66;
+    for (let j = 0; j < 3; j++) {
+      const tone = shade[j]! + (head || pack ? 0 : trim[j]!);
+      pixels[i + j] = pixels[i + j]! * (1 - mix) + (tone * v / 132 + light) * mix;
     }
-    // Preserve the scarf, blacks, highlights and the barrel side of the sprite.
-    if (v < 19 || v > 230 || (!head && (dy < 10 || hip > 18 || (row < belt && dx > 3 && !glove)))) continue;
-    const part = head ? gear.helmet : glove ? gear.glove : dx < -16 && row < belt ? gear.pack : gear.armour;
-    const shade = part ? colours[part.set] : head ? [131, 139, 149] : [145, 133, 116];
-    const mix = part ? 0.62 : 0.9, light = Math.max(0, v - 125) * 0.66;
-    for (let j = 0; j < 3; j++) pixels[i + j] = pixels[i + j]! * (1 - mix) + (shade[j]! * v / 132 + light) * mix;
   }
   c.putImageData(image, 0, 0);
+  const layer = document.createElement('canvas');
+  const ink = layer.getContext('2d', { willReadFrequently: true })!;
   function attach(slot: 'helmet' | 'pack' | 'core' | 'glove', cx: number, cy: number, size: number) {
     const part = gear[slot];
     if (!part) return;
     const art = SPRITES[iconOf(part.set + '-' + slot, part.tier) ?? ''];
     if (!art) return;
     const [a, b, iw, ih] = art.box as [number, number, number, number], ratio = size * u / Math.max(iw, ih);
-    const width = Math.round(iw * ratio), height = Math.round(ih * ratio);
+    const width = layer.width = Math.round(iw * ratio), height = layer.height = Math.round(ih * ratio);
+    ink.imageSmoothingEnabled = false;
+    ink.drawImage(icons, a, b, iw, ih, 0, 0, width, height);
+    const piece = ink.getImageData(0, 0, width, height), p = piece.data, tint = finish[part.tier];
+    for (let i = 0; i < p.length; i += 4) {
+      if (!p[i + 3]) continue;
+      const light = (p[i]! + p[i + 1]! + p[i + 2]!) / 3;
+      const strength = Math.max(0, Math.min(1, (light - 18) / 60, (246 - light) / 55));
+      for (let j = 0; j < 3; j++) p[i + j]! += tint[j]! * strength;
+    }
+    ink.putImageData(piece, 0, 0);
+    const left = Math.max(0, Math.min(w - width, Math.round(cx - width / 2)));
+    const top = Math.max(0, Math.min(h - height, Math.round(cy - height / 2)));
     c.save();
-    c.translate(Math.max(Math.ceil(width / 2), Math.min(w - Math.ceil(width / 2), Math.round(cx))), Math.max(Math.ceil(height / 2), Math.round(cy)));
-    if (side > 0 && slot === 'helmet') c.scale(-1, 1);
-    c.drawImage(icons, a, b, iw, ih, -Math.floor(width / 2), -Math.floor(height / 2), width, height);
+    c.translate(left, top);
+    if (slot === 'helmet' && side > 0) { c.translate(width, 0); c.scale(-1, 1); }
+    if (slot === 'glove') {
+      // Turn the icon's cuff back towards the sleeve.
+      const cuffRight = part.set === 'rook' || part.set === 'isla' || part.set === 'cosmo';
+      const cuffUp = part.set === 'rook' || part.set === 'isla' || part.set === 'bram';
+      if (cuffRight !== (cx < x)) { c.translate(width, 0); c.scale(-1, 1); }
+      if (cuffUp !== (cy > y + 19 * u)) { c.translate(0, height); c.scale(1, -1); }
+    }
+    c.drawImage(layer, 0, 0);
     c.restore();
   }
   c.globalCompositeOperation = 'destination-over';
-  attach('pack', rear - side * 9 * u, y + 14 * u, 27);
+  attach('pack', x - side * 17 * u, y + 13 * u, 26);
   c.globalCompositeOperation = 'source-over';
-  attach('helmet', x, y - u, 22);
-  if (!gear.helmet) {
-    // The unarmoured head is the original scrap shell. Align the eyes even
-    // when the gun's raised pose places the head far below the barrel.
+  if (gear.helmet) {
+    const aerial = gear.helmet.set === 'hive' || gear.helmet.set === 'cosmo';
+    attach('helmet', x, y - (aerial ? 4.5 : 2.5) * u, aerial ? 23 : 20);
+  } else {
     const base = SPRITES[s.sheet === 'menu' ? 'rusty/d@menu' : 'rusty/d']!;
     const [bx, by, bw, bh] = base.box as [number, number, number, number], scale = (bh - base.belt!) / 29;
     const [lx, ly] = base.lens as [number, number];
-    const width = Math.round(Math.min(bw, 21 * scale)), height = ly + Math.round(scale * 7);
+    const width = Math.min(bw, Math.round(21 * scale)), height = ly + Math.round(scale * 7);
     c.drawImage(source, bx + lx - Math.floor(width / 2), by, width, height,
-      Math.round(x - width * u / scale / 2), Math.max(0, Math.round(y - ly * u / scale)), Math.round(width * u / scale), Math.round(height * u / scale));
+      Math.round(x - width / 2), Math.round(y - ly), width, height);
   }
-  attach('glove', handX, handY, 10);
-  attach('core', waist, belt - 2 * u, 11);
+  // Keep the buckle clear of a hand crossing the waist.
+  let buckle = (x + waist) / 2;
+  if (hand && Math.abs(hand[1] - (belt - 5 * u)) < 8 * u) {
+    const away = Math.sign(buckle - hand[0]);
+    buckle += away * Math.min(4 * u, Math.max(0, 10 * u - Math.abs(buckle - hand[0])));
+  }
+  attach('core', buckle, belt - 5 * u, 10);
+  if (hand) attach('glove', hand[0], hand[1], 11);
+
+  // Four matching pieces energise the outline. Keep the dark keyline and
+  // the original pixels, including the weapon, above both bands of light.
+  const set = fullSet(gear);
+  if (set) {
+    layer.width = w; layer.height = h;
+    ink.drawImage(canvas, 0, 0);
+    ink.globalCompositeOperation = 'source-in';
+    c.globalCompositeOperation = 'destination-over';
+    const edge = Math.round(u);
+    for (const [distance, colour] of [[edge, '#ffdf87'], [edge * 2, 'rgb(' + colours[set].join(',') + ')']] as const) {
+      ink.fillStyle = colour;
+      ink.fillRect(0, 0, w, h);
+      c.drawImage(layer, -distance, 0);
+      c.drawImage(layer, distance, 0);
+      c.drawImage(layer, 0, -distance);
+      c.drawImage(layer, 0, distance);
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
   return canvas;
 }

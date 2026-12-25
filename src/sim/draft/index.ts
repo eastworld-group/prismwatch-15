@@ -1,3 +1,4 @@
+import { overtime } from '../../data/overtime';
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, Visitor } from '../../contracts';
 import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
 import { joinFamily } from '../combat/families';
@@ -187,8 +188,18 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
   while (offers.length < limit && available.some(room)) draw(() => true);
   // An endless run can take every card there is. Plain damage fills the empty places.
   if (run.state.config.endless) {
-    if (entry.core) return offers.length || entry.banned.has('rare-damage') ? offers.map(c => c.id) : ['rare-damage'];
-    const spares = CARDS.filter(c => c.spare && c.rarity === 'common' && !entry.banned.has(c.id));
+    if (entry.core && (!run.state.config.revision17 || offers.length)) return offers.length || entry.banned.has('rare-damage') ? offers.map(c => c.id) : ['rare-damage'];
+    const spares = CARDS.filter(c => {
+      if (!c.spare || c.rarity !== 'common' || entry.banned.has(c.id)) return false;
+      if (!run.state.config.revision17) return true;
+      if (c.id === 'spare-swarm') return run.state.turrets.length > 0;
+      if (c.id === 'spare-force') return !!run.state.skill;
+      return true;
+    });
+    if (run.state.config.revision17) {
+      if (entry.core && !entry.banned.has('rare-damage')) offers.push(cards.get('rare-damage')!);
+      if (spares.length) spares.push(...spares.splice(0, (run.state.wave + run.state.level) % spares.length));
+    }
     for (const again of [false, true]) for (const c of spares) if (offers.length < limit && !offers.includes(c) && (again || !avoid.includes(c.id))) offers.push(c);
   }
   return offers.map(c => c.id);
@@ -393,6 +404,11 @@ export const draft: Draft = {
         // The copier knows no limit. Everywhere else the rest of a card that fits only once becomes plain damage.
         if (visitor === 'copier' && cards.get(command.card)!.effect.kind !== 'rank') for (let n = 0; n < worth; n++) pick(run, command.card);
         else pickAll(run, command.card, worth);
+        if (!visitor) {
+          const perk = overtime(s.config, command.card);
+          if (perk?.stat === 'city') { s.hp += perk.amount; s.maxHp += perk.amount; }
+          else if (perk) applyEffect(run.build, { kind: 'stat', stat: perk.stat, amount: perk.amount });
+        }
         break;
       case 'skip':
         // There is no way around a crossroads: whoever does not choose takes the calm road.

@@ -1,4 +1,4 @@
-import type { SetId } from '../contracts';
+import type { GunId, SetId } from '../contracts';
 
 /** A repeatable change of firing pattern for each weapon family, including its combined gun. */
 export const SIGNATURES = {
@@ -18,4 +18,35 @@ export const PATTERN = {
   from: 6, finish: 7, every: 240, delay: 48, seconds: [0.18, 0.15], cap: 5,
   width: 14, flank: 78, shell: 89, chain: 4, link: 215, freeze: 20, ice: 98,
   pull: 30, well: 78, nova: 183, mend: 4, max: 16, fan: 0.65,
+} as const;
+
+// Each weapon turns its family's first attack into a different second strike.
+// Keep preview text and the simulation keyed to the same build.
+export const FINISHERS = {
+  'rook-0': ['Twin craters', 'Shells hit both flanks.'],
+  'rook-1': ['Rockslide', 'A rock sweeps the row and bursts on the target.'],
+  'rook-2': ['Caldera', 'Three eruptions climb the column.'],
+  'juno-0': ['Backlight', 'A piercing beam cuts back from the opposite corner.'],
+  'juno-1': ['Fire bloom', 'A flame front bursts into a wide fan.'],
+  'juno-2': ['Solar cross', 'Two lances cross at the impact point.'],
+  'nix-0': ['Guillotine', 'A blade drops through the entire column.'],
+  'nix-1': ['Undertow', 'A gravity pulse drags nearby machines into the cut.'],
+  'nix-2': ['Razor X', 'Two diagonal blades shear through a group.'],
+  'hive-0': ['Hornets', 'Side pods hunt up to three survivors.'],
+  'hive-1': ['Backflash', 'Lightning retraces the chain through survivors.'],
+  'hive-2': ['Thunderhead', 'Linked targets call down lightning from above.'],
+  'isla-0': ['Refraction', 'Three piercing ice rays split from the lens.'],
+  'isla-1': ['Cold front', 'A second freezing pulse spreads farther.'],
+  'isla-2': ['Winter sun', 'Five rays spread through a frozen pack.'],
+  'bram-0': ['Return saw', 'A second sweep repairs the barrier.'],
+  'bram-1': ['Anvil', 'A hammer bursts on the front line and repairs the barrier.'],
+  'bram-2': ['Battlements', 'Twin sweeps guard the front and repair the barrier.'],
+  'cosmo-0': ['Red giant', 'A second ring expands around the first.'],
+  'cosmo-1': ['Resonance', 'Two sound pulses split across the row.'],
+  'cosmo-2': ['Event horizon', 'A shockwave and a vertical ray split the pack.'],
+} as const satisfies Record<GunId, readonly [string, string]>;
+
+export const EVOLUTION = {
+  bloom: 130, rise: 109, orbit: 105, double: 47, frost: 130, reach: 185,
+  interval: 3, crown: 148, bonus: 0.09, spread: 0.38, pods: 3,
 } as const;

@@ -1,5 +1,5 @@
 import { impactForm } from './forms';
-import { AMBER, GREEN, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
+import { AMBER, FILL, GREEN, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
 import { drawBit } from './pixels';
 import type { Atlas } from './atlas';
 
@@ -61,7 +61,7 @@ export class Effects {
     this.hitCount = this.splashCount = 0;
     this.patches = patches; this.calm = calm;
     this.pace = pace;
-    this.blasts = pace < 1.5 ? 8 : 4;
+    this.blasts = this.quiet ? 3 : pace < 1.5 ? 8 : 4;
     this.budget = this.quiet ? 3 : pace < 1.5 ? 12 : 9;
   }
 
@@ -73,7 +73,7 @@ export class Effects {
     if (layer === this.fx || layer === this.debris) {
       const strength = this.strength, scale = 0.52 + 0.48 * strength;
       if (!exact) { from *= scale; to *= scale; }
-      if (layer === this.debris && pic === this.atlas.smoke) alpha *= settings.effects;
+      if (layer === this.debris) alpha *= settings.effects;
       alpha *= (exact ? Math.max(0.5, strength) : strength) * (this.calm ? 0.36 : pic === this.atlas.glow ? 0.42 : 0.76);
       life *= 0.55 + 0.25 * strength;
     }
@@ -135,15 +135,23 @@ export class Effects {
   }
 
   private flash(x: number, y: number, tint: number, focused: boolean): void {
+    if (this.calm) {
+      this.pop(this.atlas.star, x, y, 0.65, 0.65, 0.16, tint, 0.8);
+      return;
+    }
     impactForm(this.fx, x, y, tint);
+    if (this.quiet) {
+      this.pop(this.atlas.star, x, y, focused ? 1.4 : 1, 0.22, 0.22, tint, 1, 0.24, this.fx, 0.34);
+      return;
+    }
     this.pop(this.atlas.flare, x, y, (focused ? 0.55 : 0.42) * WORLD, (focused ? 1 : 0.75) * WORLD, 0.11, tint, 1, 0.3, this.fx, Math.random() * 1.5);
     this.burst(x, y, focused ? 4 : 2, 230 * WORLD, 0.22, 3.4 * WORLD, tint);
   }
 
   slam(x: number, y: number, radius: number): void {
     const k = radius / 80;
-    this.pop(this.atlas.ring, x, y, k * 0.3, k, 0.3, 0xc1ffdf, 1, 0.36, this.fx, 0, TINT, 0, true, 0.24);
-    this.pop(this.atlas.glow, x, y, k, k * 2, 0.24, 0xc298ff, 0.8, 0.1, this.fx, 0, TINT, 0, true, 0.3);
+    this.pop(this.atlas.ring, x, y, this.calm ? k : k * 0.3, k, 0.3, 0xc1ffdf, 1, 0.36, this.fx, 0, TINT, 0, true, 0.24);
+    if (!this.calm) this.pop(this.atlas.glow, x, y, k, k * 2, 0.24, 0xc298ff, 0.8, 0.1, this.fx, 0, TINT, 0, true, 0.3);
   }
 
   splash(x: number, y: number, radius: number, tint: number): void {
@@ -151,19 +159,27 @@ export class Effects {
     const at = this.splashes[this.splashCount++ % this.splashes.length]!;
     at.x = x; at.y = y; at.radius = radius;
     this.rim(this.atlas.ring, x, y, radius, tint, 0.29);
+    if (this.calm) return;
+    if (this.quiet) {
+      if (this.splashCount <= 3) {
+        this.pop(this.atlas.flare, x, y, 0.55, Math.min(2.6, radius / 36), 0.26, 0xffefcc, 1, 0.2, this.fx, 0.18);
+        this.burst(x, y, 4, radius * 4.2, 0.29, 5 * WORLD, tint);
+      }
+      return;
+    }
     this.pop(this.atlas.glow, x, y, radius / 92, radius / 54, 0.19, tint, 0.75, 0.1);
     this.burst(x, y, 7, radius * 4.2, 0.26, 4.5 * WORLD, tint);
   }
 
   // A splash can dim in a crowd, but its outer edge still shows what it hit.
-  private rim(pic: Pic, x: number, y: number, radius: number, tint: number, life: number): void {
-    this.pop(pic, x, y, radius / 240, radius / 80, life, tint, 0.9, 0.35, this.fx, 0, TINT, 0, true);
+  rim(pic: Pic, x: number, y: number, radius: number, tint: number, life: number): void {
+    this.pop(pic, x, y, radius / (this.calm ? 80 : 240), radius / 80, life, tint, 0.9, 0.35, this.fx, 0, TINT, 0, true);
   }
 
   bounce(x: number, y: number, tint: number): void {
     if (!this.calm) this.pop(this.atlas.star, x, y, 1.8, 0.6, 0.15, 0xfff4c4, settings.effects, 0.22, this.front, 0.32);
     this.rim(this.atlas.ring, x, y, 22, tint, 0.23);
-    this.burst(x, y, 3, 270, 0.28, 4, tint);
+    if (!this.calm) this.burst(x, y, 3, 270, 0.28, 4, tint);
   }
 
   missile(x: number, y: number, target: number, queen: boolean): void {
@@ -183,21 +199,32 @@ export class Effects {
       }
       x = cx; y = cy;
       this.rim(this.atlas.shock, x, y, radius, 0xffcd67, 0.48);
+      if (this.calm) return;
+      if (this.quiet) {
+        this.pop(this.atlas.star, x, y, 2.2, 0.45, 0.32, 0xffdf8a, 1, 0.25);
+        return;
+      }
       this.pop(this.atlas.disc, x, y, 0.16, radius / 110, 0.26, 0xff762d, 0.92, 0.12);
       this.pop(this.atlas.glow, x, y, 0.72, 1.6, 0.28, 0xffebad, 1, 0.18);
       this.burst(x, y, 14, 385, 0.46, 5, AMBER);
       return;
     }
     // Shots also disappear when a target is lost or a wave clears.
-    if (!contact || this.quiet) return;
+    if (!contact) return;
     for (const b of this.beats) {
       if (b.age >= 0.07 || (b.x - x) ** 2 + (b.y - y) ** 2 > 32 * 32) continue;
       b.radius = Math.min(39, b.radius + 4);
       return;
     }
+    // Claimed missile hits share the ordinary flash budget in a crowded sky.
+    if (this.quiet) {
+      if (!this.budget) return;
+      this.budget--;
+    }
     const b = this.beats[this.beat]!;
     this.beat = (this.beat + 1) % this.beats.length;
-    b.age = 0; b.x = x; b.y = y; b.radius = 17; impactForm(this.fx, x, y, GREEN);
+    b.age = 0; b.x = x; b.y = y; b.radius = 17;
+    if (!this.calm) impactForm(this.fx, x, y, GREEN);
   }
 
   private impacts(dt: number): void {
@@ -210,7 +237,11 @@ export class Effects {
       if (b.age >= 0.18) continue;
       const f = b.age / 0.18, k = b.radius / 80, a = (1 - f) * (this.calm ? 0.35 : 0.9);
       b.age += dt;
-      if (this.quiet) continue;
+      if (this.quiet || this.calm) {
+        const size = k * (this.calm ? 0.9 : 0.65 + 0.4 * f);
+        this.fx.sprite(this.atlas.ring, b.x, b.y, size, size, 0, GREEN, a);
+        continue;
+      }
       const size = k * (0.55 + 0.55 * Math.sqrt(f));
       this.fx.sprite(this.atlas.shock, b.x, b.y, size, size, 0, 0xffab48, a);
       this.front.sprite(this.atlas.disc, b.x, b.y, k * (1 - f), k * (1 - f), 0, 0xffefac, a * settings.effects);
@@ -220,6 +251,26 @@ export class Effects {
   /** `size` is the enemy's radius. The white ghost, gone in a few frames, is what makes the kill land. */
   death(x: number, y: number, size: number, elite: boolean, body: Pic, scale: number, turn: number, tint: number): void {
     const k = size / 48, { atlas } = this, busy = this.pace > 1.5;
+    if (this.calm) {
+      this.rim(atlas.ring, x, y, size * (elite ? 1.6 : 1.1), elite ? AMBER : tint, 0.36);
+      return;
+    }
+    if (this.quiet) {
+      // Keep the silhouette on its pixel grid. A short brass fracture follows
+      // the outline, with a second, wider pulse reserved for crowned machines.
+      this.pop(body, x, y, scale, scale, 0.14, 0xffdec0, 0.8, 0.38, this.debris, turn, FILL, 0, true);
+      if (!elite && --this.blasts < 0) return;
+      const reach = clamp(size, 12, 34);
+      this.pop(atlas.star, x, y, reach / 9, 0.2, 0.26, 0xffefb6, 1, 0.15, this.fx, 0.48, TINT, 0.038);
+      this.rim(atlas.shock, x, y, reach * 1.85, tint, 0.35);
+      this.scrap(x, y, elite ? 5 : 2, 105 + reach * 4, 0.85);
+      this.burst(x, y, elite ? 9 : 4, 190 + reach * 6, 0.38, 4, tint);
+      if (elite) {
+        this.pop(atlas.corona, x, y, 0.22, 0.94, 0.46, AMBER, 1, 0.32, this.fx, 0, TINT, 0.09);
+        this.pop(atlas.ring, x, y, 0.26, 1.32, 0.54, 0xffe69c, 1, 0.26, this.fx, 0, TINT, 0.09, true, 0.32);
+      }
+      return;
+    }
     this.pop(body, x, y, scale, scale * 1.12, elite ? 0.06 : 0.055, busy ? 0xffd9b0 : WHITE, busy ? 0.75 : 1, 0.5, this.debris, turn, 1);
     if (!elite && --this.blasts < 0) {
       this.pop(atlas.glow, x, y, k * 1.2, k * 2, 0.16, tint, 0.6, 0.1);
@@ -255,6 +306,10 @@ export class Effects {
 
   /** A bolt reached the city. */
   sting(x: number, y: number): void {
+    if (this.calm) {
+      this.rim(this.atlas.ring, x, y, 24, 0xff7a4a, 0.3);
+      return;
+    }
     this.pop(this.atlas.glow, x, y, 0.6, 1.5, 0.3, 0xff5a3a, 1, 0.15);
     this.pop(this.atlas.flare, x, y, 0.8, 1.6, 0.16, WHITE, 0.9, 0.2);
     this.burst(x, y, 8, 220, 0.34, 3.6, 0xff7a4a);
@@ -263,6 +318,13 @@ export class Effects {
   /** A falling missile shot down: a round, bright burst with burning pieces. `height` is 1 at the top of the field and 0 at the city. The higher, the bigger. */
   airburst(x: number, y: number, size: number, height: number): void {
     const { atlas } = this, k = (size / 48) * lerp(0.8, 1.7, height), full = --this.blasts >= 0;
+    if (this.quiet || this.calm) {
+      this.rim(atlas.ring, x, y, k * 94, 0xffb05a, 0.38);
+      if (!full || this.calm) return;
+      this.pop(atlas.flare, x, y, k, k * 4, 0.22, 0xffefd0, 1, 0.25, this.fx, 0.18);
+      this.rain(x, y, 3, 120 + 60 * height, 0.72);
+      return;
+    }
     this.pop(atlas.glow, x, y, k * 2.6, k * (full ? 6.4 : 4), 0.34, 0xffb05a, 1, 0.25);
     if (!full) return;
     this.pop(atlas.glow, x, y, k * 1.6, k * 3, 0.2, 0xfff2d2, 1, 0.35);
@@ -280,6 +342,13 @@ export class Effects {
   /** It got through: fire and rubble thrown up from the roofs. `force` is 0 to 1. */
   impact(x: number, y: number, force: number): void {
     const { atlas, fx, debris } = this, k = lerp(0.4, 1.05, force);
+    if (this.quiet || this.calm) {
+      this.pop(atlas.ring, x, y, this.calm ? k : k * 0.3, k, 0.46, 0xff7836, 1, 0.28, fx, 0, TINT, 0, true, 0.42);
+      if (this.calm) return;
+      this.pop(atlas.flame, x, y - 32 * k, k * 1.6, k * 0.32, 0.5, 0xffac46, 1, 0.22);
+      this.jet(x, y, 7, 410 * k, 0.46, 5, AMBER, -Math.PI / 2, 1.75);
+      return;
+    }
     this.pop(atlas.glow, x, y, k * 2.6, k * 5.2, 0.5, 0xff6a2a, 1, 0.3);
     this.pop(atlas.glow, x, y - 6, k * 1.8, k * 3, 0.26, 0xfff0d0, 1, 0.4);
     this.pop(atlas.flare, x, y - 6, k * 2.4, k * 4.6, 0.2, WHITE, 1, 0.3);
@@ -329,7 +398,7 @@ export class Effects {
       if (s.age >= s.life) continue;
       const f = 1 - s.age / s.life;
       s.age += dt; s.vx *= slow; s.vy = s.vy * slow + s.fall * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.turn += s.spin * dt;
-      const alpha = Math.min(1, f * 2.5);
+      const alpha = Math.min(1, f * 2.5) * (s.layer === this.debris ? settings.effects : 1);
       if (s.pic !== atlas.chunk || !drawBit(s.layer, s.shard, s.x, s.y, s.age, this.calm, s.vx < 0, alpha)) {
         s.layer.sprite(s.pic, s.x, s.y, s.size, s.size, s.turn, s.tint, alpha);
       }

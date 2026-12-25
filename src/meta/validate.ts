@@ -149,19 +149,29 @@ function fromV3(v: Fields): Fields {
  * Version 4 had three paths, and one weapon that took the shape of any he had found. Now each weapon is an item of its own.
  * He keeps the one in his hands. Every other one he had found comes two tiers lower: in the same tier, three of them would merge into the next one for nothing.
  */
-function fromV4(v: Fields): Fields {
+function fromV4(v: Fields): Fields | null {
   const path = paths.find(([id]) => id === v.way), bit = (n: unknown) => n === 1 ? 1 : 0;
   const own = path ? path[1 + bit(v.robot)] as SetId : null, held = own && gunId(own, bit(v.build));
-  const bag: Record<string, number> = {}, old = fields(v.bag);
-  for (const [key, value] of Object.entries(old)) {
-    const count = whole(value, 1_000_000), [kind = '', tier] = key.split(':'), set = SETS.find(id => kind.startsWith(`${id}-`));
-    if (!count || !set) continue;
-    const to = kind.endsWith('-gun') ? `${held ?? gunId(set, 0)}:${tier}` : key;
+  const bag: Record<string, number> = {}, was = fields(v.worn).gun;
+  let best = 0, equipped = 0;
+  for (const [key, value] of Object.entries(fields(v.bag))) {
+    const count = whole(value, 1_000_000);
+    if (!count) continue;
+    const gun = /^([a-z]+)-gun:([1-7])$/.exec(key);
+    if (!gun) {
+      if (pieces.has(key as ItemKey)) bag[key] = count;
+      continue;
+    }
+    const set = SETS.find(id => id === gun[1]);
+    if (!set) continue;
+    const tier = Number(gun[2]);
+    best = Math.max(best, tier);
+    if (key === was) equipped = tier;
+    const to = `${held ?? gunId(set, 0)}:${tier}`;
     bag[to] = (bag[to] ?? 0) + count;
   }
-  const tier = (key: unknown) => typeof key === 'string' && /-gun:[1-7]$/.test(key) ? Number(key.at(-1)) : 0;
-  const best = Math.max(0, ...Object.keys(old).filter(key => whole(old[key]) > 0).map(tier)), was = fields(v.worn).gun;
-  const worn = held && best ? `${held}:${old[was as string] ? tier(was) || best : best}` : null;
+  if (!SLOTS.some(slot => finite(fields(v.levels)[slot])) && !Object.keys(bag).length) return null;
+  const worn = held && best ? `${held}:${equipped || best}` : null;
   // Before the rack was saved, the stages he had won say which weapons he had found.
   const guns = [...new Set([...(held ? [held] : []), ...(Array.isArray(v.guns) ? array(v.guns).filter((gun): gun is GunId => RACK.includes(gun as GunId))
     : STAGES.filter(d => array(v.stagesWon).includes(d.id)).flatMap(d => GUN_STAGES[d.id] ?? []))])];
@@ -183,15 +193,12 @@ export function clean(v: unknown): Save | null {
   if (record(v) && (v.version === 2 || v.version === 3) && !played(v)) return null;
   if (record(v) && v.version === 2) v = fromV2(v);
   if (record(v) && v.version === 3) v = fromV3(v);
-  if (record(v) && v.version === 4) {
-    if (!SLOTS.some(slot => finite(fields((v as Fields).levels)[slot])) && !Object.keys(fields(v.bag)).length) return null;
-    v = fromV4(v);
-  }
+  if (record(v) && v.version === 4) v = fromV4(v);
   // Version 5 has the same shape. Its number only keeps an older game from reading, and then shortening, what this one saves.
   if (record(v) && v.version === 5) v = { ...v, version: SAVE_VERSION };
   if (!record(v) || v.version !== SAVE_VERSION) return null;
   const s: Draft = newSave();
-  if (!SLOTS.some(slot => finite(fields(v.levels)[slot])) && !Object.keys(fields(v.bag)).some(key => pieces.has(key as ItemKey))) return null;
+  if (!SLOTS.some(slot => finite(fields(v.levels)[slot])) && !Object.entries(fields(v.bag)).some(([key, count]) => pieces.has(key as ItemKey) && whole(count))) return null;
   s.revision = whole(v.revision, 1e12);
   if (v.generation) s.generation = whole(v.generation, Number.MAX_SAFE_INTEGER);
   s.coins = whole(v.coins);

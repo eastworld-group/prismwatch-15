@@ -105,17 +105,17 @@ A weapon's working tier determines its firing pattern. A sleeping weapon uses th
 
 Every four seconds of simulation time, an SS weapon fires an extra pattern at a visible target. At SSS and above a second shot follows 48 ticks later. At 4× speed this leaves 0.2 seconds between beats outside boss warnings. A hands-on counter at SSS reloads the pattern after any pending second shot.
 
-| Set | SS | SSS follow-up |
-|---|---|---|
-| Rook | Mortar from above | Two flanking shells |
-| Juno | Piercing diagonal | Opposite diagonal |
-| Nix | Horizontal cut | Vertical cut |
-| Hive | Lightning links four enemies | Current retraces the survivors |
-| Isla | Brief freeze | Three rays from the ice |
-| Bram | Sweep the lowest row | Sweep back and mend the barrier |
-| Cosmo | Pull a group together | Burst in a larger radius |
+| Set | SS | SSS primary | SSS alternate | SSS combined |
+|---|---|---|---|---|
+| Rook | Mortar from above | Twin craters | Rockslide | Caldera |
+| Juno | Piercing diagonal | Backlight | Fire bloom | Solar cross |
+| Nix | Horizontal cut | Guillotine | Undertow | Razor X |
+| Hive | Lightning links four enemies | Hornets | Backflash | Thunderhead |
+| Isla | Brief freeze | Refraction | Cold front | Winter sun |
+| Bram | Sweep the lowest row | Return saw | Anvil | Battlements |
+| Cosmo | Pull a group together | Red giant | Resonance | Event horizon |
 
-All three builds in a set share its pattern. Standard attacks and crafted combinations retain their differences. Each beat can damage five machines at most, once each. A player can inspect a future tier in the weapon detail sheet. See the [matched 4× weapon trials](V16-BALANCE.md).
+The first beat belongs to the set. The second depends on the gun. A beat can damage up to five machines, once each. Every third completed Mythic finisher adds a Starburst. The weapon strikes first, then the pulse fills any remaining slots. Players can inspect the future pattern on the weapon sheet. See the [4× trials and outfit comparison](V17-BALANCE.md).
 
 ## Balance goals (bots check them)
 | | Goal |
@@ -153,3 +153,9 @@ New Endless runs start with 29% of the last cleared stage's health scale. Per-wa
 All cleared waves pay coins, including clears beyond 60. Apply the stage multiplier to each stretch of 15 clears at 75%, 100%, 125%, then 150% of campaign wave pay. The final rate continues indefinitely. Field coins and blocks combined add up to 60% of wave earnings. The gear drop calculation still uses at most 60 waves. Milestone chests remain one-time rewards.
 
 The entry bonus accrues over the first 15 clears. After the first clear, even with zero kills, the HUD shows the run amount before mission and achievement bonuses. Pause and choose Cash out, then Collect to end the run. Leave keeps the battle for later. Cashing out and losing use the same reward rules and neither counts as a campaign victory.
+
+New runs rotate Iron guard, Fast convoy and Twin assault after the first fifteen waves. Each district lasts until the next boss. Boss waves skip the district bonus. Once the deck runs out, each bundle of spare cards gives regular damage for each copy and one named bonus for the pick. Prime chests continue at 115, 130, 150, 175, 200, 225 and 250.
+
+## Rusty's wardrobe
+
+Armour changes the fabric, while helmet, backpack, core and glove follow the pose. Matching helmet, armour, core and glove give a coloured outline with a gold edge. A full six-piece bonus still requires a matching weapon and pack. Take off all keeps the weapon and its stance. Equipment levels stay with their slots.

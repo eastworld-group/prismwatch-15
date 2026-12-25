@@ -13,7 +13,12 @@ export function foeEffect(e: Extract<SimEvent, { kind: 'foe' }>, enemies: Enemie
   const { x, y, toX, toY, radius } = e;
   switch (e.foe) {
     case 'keg': {
-      const size = (radius || RADIUS.keg * 5) / 80;
+      const reach = radius || RADIUS.keg * 5;
+      if (fx.quiet || fx.calm) {
+        fx.rim(a.ring, x, y, reach, 0xffab47, 0.48);
+        break;
+      }
+      const size = reach / 80;
       fx.pop(a.disc, x, y, 0.1, size, 0.36, 0xff5922, 0.85);
       fx.pop(a.ring, x, y, 0.2, size, 0.5, 0xffca47, 1, 0.32);
       fx.burst(x, y, 14, 480, 0.46, 5, AMBER);
@@ -31,8 +36,12 @@ export function foeEffect(e: Extract<SimEvent, { kind: 'foe' }>, enemies: Enemie
       fx.pop(a.smoke, x, y + RADIUS.carrier, 0.2, 1.25, 0.6, 0xffe8cb, 0.9);
       break;
     case 'parasol':
+      if (fx.calm) {
+        fx.rim(a.ring, x, y, radius || DOME, 0x69ffef, 0.4);
+        break;
+      }
       fx.pop(a.canopy, x, y, (radius || DOME) / 80, 0.04, 0.55, 0x69ffef, 0.95);
-      fx.shatter(x, y, 8, 230, 0.6, ICE);
+      fx.shatter(x, y, fx.quiet ? 3 : 8, 230, 0.6, ICE);
       break;
     // The shell falls off, and the smaller one stands there.
     case 'nest-egg':
@@ -93,7 +102,22 @@ export class Folds {
 
 export function machineDeath(v: EnemyView, scale: number, fx: Effects, a: Atlas, layers: Layers, folds: Folds): boolean {
   const { x, y, size } = v;
-  switch (SHAPES[v.shape]) {
+  if (fx.calm) return false;
+  const shape = SHAPES[v.shape];
+  if (fx.quiet) {
+    // Keep one identifying part. Returning false also gives these machines
+    // the same budgeted silhouette and break-up as the rest of the wave.
+    switch (shape) {
+      case 'blinker': fx.pop(a.swirl, x, y, 0.48, 0.06, 0.44, 0xe79afa, 1); break;
+      case 'lodestone':
+        for (const side of [-1, 1]) fx.pop(a.poleArc, x + side * size, y, 0.3, 0.9, 0.36, ICE, 1, 0.25, layers.fx, side * 1.1);
+        break;
+      case 'carrier': fx.jet(x, y, 4, 260, 0.4, 4, AMBER, Math.PI / 2, 1.25); break;
+      case 'skipper': fx.jet(x, y, 3, 240, 0.38, 4, AMBER, -1.2, 0.7); break;
+    }
+    return false;
+  }
+  switch (shape) {
     case 'keg':
       // A hot centre and two hoops inside the blast.
       fx.pop(a.shock, x, y, 0.06, size / 22, 0.34, 0xffed98, 1, 0.2);

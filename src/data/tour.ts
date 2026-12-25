@@ -10,6 +10,7 @@ export const ENDLESS_GOALS = [
   { wave: 15, crate: 'salvage' }, { wave: 30, crate: 'salvage' },
   { wave: 45, crate: 'prime' }, { wave: 60, crate: 'prime' },
   { wave: 80, crate: 'prime' }, { wave: 100, crate: 'prime' },
+  ...[115, 130, 150, 175, 200, 225, 250].map(wave => ({ wave, crate: 'prime' as const })),
 ] as const;
 export const nextChest = (best: number) => ENDLESS_GOALS.find(g => g.wave > best)?.wave;
 
@@ -55,3 +56,15 @@ export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean
 // Strengthen the crowds between bosses without making a late boss take minutes.
 export const endlessCrowd = (wave: number) => 1 + Math.min(PRESSURE.mobExtra, (wave - 1) / PRESSURE.mobSpan);
 export const endlessBoss = (wave: number) => PRESSURE.boss * Math.min(1, PRESSURE.bossSpan / wave);
+
+// Every third formation changes with the district. The first fifteen
+// waves remain a predictable baseline. The modifiers rotate without stacking.
+const DISTRICTS = [
+  { name: 'Iron guard', shield: 0.25, speed: 1, shape: 'wall' },
+  { name: 'Fast convoy', shield: 0, speed: 1.18, shape: 'convoy' },
+  { name: 'Twin assault', shield: 0.12, speed: 1.1, shape: 'pincer' },
+] as const;
+export function district(wave: number) {
+  const block = Math.floor((wave - 1) / TUNING.waves);
+  return block > 0 && wave % TUNING.waves ? DISTRICTS[(block - 1) % DISTRICTS.length] : undefined;
+}

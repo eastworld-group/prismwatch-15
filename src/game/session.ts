@@ -275,6 +275,21 @@ export class Session {
     this.remember(result);
   }
 
+  // Field and block rewards usually stay still across many rendered frames.
+  private quote?: { stage: number; waves: number; coins: number; blocked: number; total: number };
+  private cashOutValue() {
+    const state = this.sim.state;
+    if (!state.config.endless) return;
+    const waves = heldWaves(state);
+    if (waves <= 0) return;
+    const { config: { stage }, coins } = state, blocked = this.sim.blocked ?? 0;
+    const q = this.quote;
+    if (q && q.stage === stage && q.waves === waves && q.coins === coins && q.blocked === blocked) return q.total;
+    const { total } = endlessPay(stage, waves, coins, blocked);
+    this.quote = { stage, waves, coins, blocked, total };
+    return total;
+  }
+
   private frame(seconds: number): RenderFrame {
     const state = this.sim.state;
     if (this.restoring) return { state, alpha: 1, events: [], speed: this.speed, paused: true };
@@ -288,8 +303,7 @@ export class Session {
       if (boss && !state.boss && (this.sim.state.phase === 'combat' || this.sim.state.phase === 'draft')) this.exit(boss);
     } else this.clock.reset();
 
-    const endlessCoins = state.config.endless && heldWaves(state) > 0
-      ? endlessPay(state.config.stage, heldWaves(state), state.coins, this.sim.blocked ?? 0).total : undefined;
+    const endlessCoins = this.cashOutValue();
     const info = { ...(endlessCoins !== undefined && { endlessCoins }), speed: this.speed, paused: this.paused, fps: this.view?.fps ?? 0, presenting: !!this.interlude && !this.paused };
     if (!this.left) this.ui?.update(this.state, info);
     if (state.phase === 'lost') this.defeat ??= this.loss(state);

@@ -71,6 +71,7 @@ function decode(text: string): StoredRun | null {
         !Number.isSafeInteger(wave) || wave < 1 || hash !== (hash >>> 0) ||
         !Number.isSafeInteger(config.seed) || !Number.isSafeInteger(config.stage) ||
         typeof config.robot !== 'string' || typeof config.endless !== 'boolean' ||
+        (config.revision17 !== undefined && typeof config.revision17 !== 'boolean') ||
         (config.tapOnly !== undefined && typeof config.tapOnly !== 'boolean') ||
         (config.endlessPressure !== undefined && typeof config.endlessPressure !== 'boolean') ||
         (config.gunBuild !== undefined && ![0, 1, 2].includes(config.gunBuild)) ||

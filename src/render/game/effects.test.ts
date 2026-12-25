@@ -1,0 +1,86 @@
+import { expect, test, vi } from 'vitest';
+import type { SkillState } from '../../contracts/sim';
+import type { Atlas } from './atlas';
+import { Effects } from './effects';
+import { AMBER, FILL, type Layers, type Painter, type Pic } from './paint';
+import { Skills, SKILL_TINT } from './skills';
+
+const atlas = new Proxy({}, { get: (_, key) => key }) as Atlas;
+const paint = () => ({ sprite: vi.fn<Painter['sprite']>(), line: vi.fn<Painter['line']>(), quad: vi.fn<Painter['quad']>() });
+
+function setup(calm = false) {
+  const fx = paint(), ground = paint(), trails = paint(), marks = paint(), wash = vi.fn();
+  const effects = new Effects(atlas, fx, ground, marks);
+  effects.beginFrame(4, 0, calm, true);
+  const skills = new Skills(atlas, { trails, ground } as unknown as Layers, effects, wash);
+  const seen = (pic: Pic) => fx.sprite.mock.calls.filter(c => c[0] === pic);
+  return { effects, skills, ground, fx, marks, trails, seen, wash };
+}
+
+test('4× launches use seven distinct shapes below the upper sky, without a screen wash', () => {
+  const shapes = new Set<string>();
+  for (const skill of Object.keys(SKILL_TINT) as (keyof typeof SKILL_TINT)[]) {
+    const { skills, trails, wash } = setup();
+    skills.start(skill);
+    skills.draw(null, 0, 0.24);
+    trails.sprite.mockClear();
+    skills.draw(null, 0.24, 0.5);
+    const calls = trails.sprite.mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.length).toBeLessThanOrEqual(18);
+    expect(calls.every(c => c[2] > 480)).toBe(true);
+    shapes.add([...new Set(calls.map(c => c[0]))].join(','));
+    trails.sprite.mockClear();
+    skills.draw(null, 0.74, 0);
+    expect(trails.sprite).not.toHaveBeenCalled();
+    expect(wash).not.toHaveBeenCalled();
+  }
+  expect(shapes.size).toBe(7);
+});
+
+test('4× groups confirmed missile hits on the contact point behind the targets', () => {
+  const { effects, seen, marks } = setup();
+  for (let i = 0; i < 20; i++) {
+    effects.hit(120, 340, AMBER, false, 8);
+    effects.missile(122, 369, 8, false);
+  }
+  effects.missile(320, 600, 42, false);
+  effects.draw(0.02);
+  expect(seen(atlas.ring)).toHaveLength(1);
+  expect(seen(atlas.ring)[0]!.slice(1, 3)).toEqual([120, 340]);
+  expect(marks.sprite).not.toHaveBeenCalled();
+  expect(seen(atlas.star)).toHaveLength(0);
+});
+
+test('4× keeps each silhouette at sprite size, caps full blasts and saves a second beat for elites', () => {
+  const { effects, ground, seen } = setup();
+  for (let i = 0; i < 10; i++) effects.death(i * 42, 300, 20, i === 9, atlas.hulk0, 2, 0, AMBER);
+  effects.draw(0.1);
+  const ghosts = ground.sprite.mock.calls.filter(c => c[0] === atlas.hulk0);
+  expect(ghosts).toHaveLength(10);
+  expect(ghosts.every(c => c[3] === 2 && c[4] === 2 && c[8] === FILL)).toBe(true);
+  expect(seen(atlas.shock)).toHaveLength(4);
+  expect(seen(atlas.corona)).toHaveLength(0);
+  effects.draw(0.02);
+  expect(seen(atlas.corona)).toHaveLength(1);
+});
+
+test('reduced motion uses stationary cues without streaks, debris or screen pulses', () => {
+  const { skills, effects, wash, fx, ground, trails, seen } = setup(true);
+  skills.start('overdrive', true);
+  skills.draw({ id: 'overdrive', active: 45 } as SkillState, 0, 0.1);
+  effects.death(80, 310, 20, true, atlas.hulk0, 1, 0, AMBER);
+  effects.airburst(140, 260, 14, 1);
+  effects.impact(120, 890, 1);
+  effects.splash(90, 270, 112, AMBER);
+  effects.draw(0.05);
+  const sizes = seen(atlas.ring).map(c => c[3]);
+  expect(sizes).toHaveLength(5);
+  fx.sprite.mockClear();
+  effects.draw(0.05);
+  expect(seen(atlas.ring).map(c => c[3])).toEqual(sizes);
+  expect(wash).not.toHaveBeenCalled();
+  expect(fx.line).not.toHaveBeenCalled();
+  expect(ground.sprite).not.toHaveBeenCalled();
+  expect(trails.sprite.mock.calls.map(c => c[0])).toEqual([atlas.glow]);
+});

@@ -47,7 +47,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(symbol('trophy', ICONS.goals), 'Trophies', 'The boss of every stage leaves one. It makes Rusty stronger for good.')),
       group(`The road ahead: ${won} of ${STAGES.length} stages won`, h('ol', 'pm-journey', ...stages.filter((s) => chapterOf(s.id) === chapterOf(frontier(meta))).map((s) => h('li', s.won ? 'done' : s.open ? 'next' : 'later',
         h('span', 'pm-road-node', s.won ? pic(ICONS.check) : String(s.id)), h('span', 'pm-journey-words', h('strong', '', stageName(s.id)), h('span', 'pm-dim', `Boss: ${stageBoss(s.id)}`)))))),
-      h('p', 'pm-dim', 'In Endless every clear pays coins. Wave pay rises after 15, 30 and 45 clears. Pause to cash out after a clear, or leave to resume later. In Ascension, beat all ten world bosses in any order. Tours 1–4 give a Legendary item. Tours 5–10 give a Mythic item.'),
+      h('p', 'pm-dim', 'In Endless every clear pays coins. After wave 15, watch for shielded elites, fast convoys and pincer attacks. Once normal upgrades run out, Power cards gain a bonus per choice. Wave pay rises after 15, 30 and 45 clears. Pause to cash out after a clear, or leave to resume later. In Ascension, beat all ten world bosses in any order. Tours 1–4 give a Legendary item. Tours 5–10 give a Mythic item.'),
     ];
   }
 

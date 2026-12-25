@@ -1,5 +1,5 @@
 import { FIELD_W, type EnemyId, type StageDef, type WaveShape } from '../../contracts';
-import { endlessCrowd } from '../../data/tour';
+import { district, endlessCrowd } from '../../data/tour';
 import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, TUNING, WAVE, waveBudget } from '../../data';
 import { fallVelocity } from '../foes/fall';
 import { line, shelter, trio } from '../foes/tricks';
@@ -133,7 +133,8 @@ export function scheduleEndless(run: Battle) {
     budget -= count * def.points;
   }
   const hp = run.growth * run.rules.hp * (s.config.endlessPressure ? endlessCrowd(s.wave) : 1);
-  appendWave(plan, rng, { enemies, elite, shape: ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, hp, run.rules);
+  const sector = s.config.revision17 && s.wave % 3 === 1 ? district(s.wave) : undefined;
+  appendWave(plan, rng, { enemies, elite, shape: sector?.shape ?? ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, hp, run.rules);
 }
 
 export function spawnEnemy(run: Battle, kind: number, hp: number, x: number, points = 0, elite = false,
@@ -152,6 +153,9 @@ export function spawnEnemy(run: Battle, kind: number, hp: number, x: number, poi
   e.shield[i] = hp * def.shieldShare;
   e.hp[i] = e.maxHp[i] = hp - e.shield[i]!;
   if (def.points > 0) e.shield[i]! += hp * run.rules.shield;
+  if (elite && run.state.config.endless && run.state.config.revision17) {
+    e.shield[i]! += hp * (district(run.state.wave)?.shield ?? 0);
+  }
   e.x[i] = e.prevX[i] = x;
   e.y[i] = e.prevY[i] = y;
   e.slow[i] = e.cryoSlow[i] = 1;

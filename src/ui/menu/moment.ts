@@ -4,7 +4,7 @@ import { full } from '../../data/quirks';
 import { FORMS, MERGE } from '../../data';
 import { button, dialog, h } from '../game/dom';
 import { itemArt, living } from './art';
-import { bagGains, isWonder, itemDef, itemName, mergeView, pieceView, powerLine, sleepText, specialRecipe, tierName, tierOf } from './inventory';
+import { bagGains, gearPreview, isWonder, itemDef, itemName, mergeView, newlyEquipped, pieceView, powerChange, powerLine, sleepText, specialRecipe, tierName, tierOf } from './inventory';
 import { keyed, type Ctx } from './parts';
 
 export interface Moment {
@@ -53,16 +53,21 @@ export function merge(ctx: Ctx, item?: ItemKey, stars = 0) {
   if (item && !plan?.canMerge) return;
   if (plan && !notice && !plan.warning && !isWonder(plan.output) && plan.inputs.every(k => k === item)) { doMerge(ctx, item, stars); return; }
   const title = plan ? `Make tier ${tierName(tierOf(plan.output), plan.resultStars)} ${itemName(plan.output)}?` : 'Merge all?';
+  const change = gearPreview(ctx.meta, item ? { kind: 'merge', item, stars } : { kind: 'merge-all' });
+  if (!change) return;
+  const count = ctx.meta.info.merges;
   const use = plan
-    ? `Consumes ${plan.inputs.slice(1).map(k => itemName(k)).join(' and ')}. ${plan.warning ? plan.warning + '. ' : ''}Slot levels stay.`
-    : `${ctx.meta.info.merges} merges. Each uses two extra pieces. Ready pairs for special weapons stay together. Slot levels stay.`;
+    ? `Consumes ${plan.inputs.slice(1).map(itemName).join(' and ')}. ${plan.warning ? plan.warning + '.' : ''}`
+    : `${count} ${count === 1 ? 'merge' : 'merges'} · Each uses two extra pieces (${count * (MERGE - 1)} total). Ready pairs for special weapons stay together.`;
+  const loss = change.lost.map(line => 'Lose ' + line.split(' · ')[0] + '.');
+  const text = [use.trim(), ...loss, `${powerChange(change.delta)}. Slot levels stay.`, 'Merging is permanent.'].join(' ');
   ctx.sound('tap');
-  ctx.ask({ title, text: [use, notice].filter(Boolean).join(' '), yes: 'Merge', no: 'Keep items', primary: !plan?.warning }, () => doMerge(ctx, item, stars));
+  ctx.ask({ title, text, yes: 'Merge', no: 'Keep items', primary: !plan?.warning && !loss.length }, () => doMerge(ctx, item, stars));
 }
 
 /** Read both sides so only the pieces actually used fly into the reveal. */
 function doMerge(ctx: Ctx, item: ItemKey | undefined, stars: number) {
-  const { bag: before, outfit, form } = ctx.meta.info;
+  const { save, info: { bag: before, outfit, form, power } } = ctx.meta;
   const plan = item && mergeView(ctx.meta, item, stars);
   if (!ctx.act(item ? { kind: 'merge', item, stars } : { kind: 'merge-all' }, 'merge', true)) return;
   const after = ctx.meta.info.bag;
@@ -92,13 +97,16 @@ function doMerge(ctx: Ctx, item: ItemKey | undefined, stars: number) {
     row.classList.add('many');
     row.style.setProperty('--cols', String(Math.max(4, Math.ceil(Math.sqrt(gains.length)))));
   }
+  const result = powerChange(info.power - power);
   if (grew) {
     const compare = growth(outfit, form, info.outfit, info.form);
     ctx.moment({ size: 'growth', eyebrow: `Tier ${v.tierName} · ${v.name}`, title: info.form.name,
-      text: growthText(info), art: h('div', 'pm-upgrade', row, compare), inputs, tier: v.tier, button: 'Continue' });
+      text: `${result} · ${growthText(info)}`, art: h('div', 'pm-upgrade', row, compare), inputs, tier: v.tier, button: 'Continue' });
     return;
   }
-  ctx.moment({ size: 'merge', eyebrow: `Tier ${v.tierName}`, title: v.name, text: best.stars ? v.bonus : powerLine(best.item) || v.text,
+  const worn = newlyEquipped(save, ctx.meta.save, best.item, best.stars);
+  const where = worn ? 'Equipped' : 'In bag';
+  ctx.moment({ size: 'merge', eyebrow: `Tier ${v.tierName} · ${where} · ${result}`, title: v.name, text: best.stars ? v.bonus : powerLine(best.item) || v.text,
     art: row, inputs, inputStars: stars, tier: v.tier, button: 'Continue' });
 }
 

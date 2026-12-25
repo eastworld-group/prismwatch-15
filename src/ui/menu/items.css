@@ -290,3 +290,55 @@
   55% { transform: scale(1.08); border-color: #aaffee; }
   100% { transform: scale(1); }
 }
+
+/* Keep the cost, result and decision together at thumb size. */
+.pm-item-sheet .pm-scroll { gap: .45em; }
+.pm-combine { gap: .35em; padding-block: .4em; background: #142e37; border-block: 1px solid var(--edge-dim); }
+.pm-recipe { grid-template-columns: repeat(3, minmax(0, 3em)) 1.15em minmax(0, 3.45em) minmax(4em, 6.4em); padding-inline: .35em; }
+.pm-merge-count { min-width: 0; line-height: 1.2; }
+.pm-merge-count .pm-dim { text-wrap: balance; }
+.pm-craft-result { display: grid; gap: .14em; padding-inline: .55em; text-align: center; line-height: 1.25; text-wrap: balance; }
+.pm-craft-result > strong, .pm-level-title, .pm-unlock-next, .pm-set-need { color: var(--lamp); }
+.pm-gain, .pm-craft-change { color: #a1f3db; }
+.pm-loss, .pm-shortfall, .pm-reset-cost strong { color: #ffb69f; }
+.pm-verdict :is(.pm-loss, .pm-gain), .pm-craft-result :is(.pm-loss, .pm-gain) {
+  background: #08191e; padding: .25em .45em; margin-top: .15em; line-height: 1.25;
+}
+.pm-reset-cost { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15em .45em; padding-top: .4em; border-top: 1px solid var(--edge-dim); font-size: max(13px, .91em); }
+.pm-ui .pm-bag-title { display: grid; gap: .14em; line-height: 1.05; }
+.pm-bag-title::after { display: none; }
+.pm-bag-title .pm-key { font-size: max(11px, .69em); white-space: normal; }
+.pm-bag-head > button { min-height: 44px; padding-inline: .65em; }
+.pm-item-actions small, .pm-best-action small { display: block; font-size: max(12px, .73em); font-weight: 500; }
+.pm-item-actions small span, .pm-best-action small span { display: inline-block; margin-left: .45em; }
+.pm-item-actions > button { padding: .35em .25em .48em; min-height: 48px; }
+.pm-ui button.pm-set-chip { flex: 1 1 0; min-width: 0; gap: .15em .45em; line-height: 1.18; }
+.pm-set-chip strong { font-size: 1em; }
+.pm-set-info { padding: .6em; background: var(--deep); }
+.pm-set-info h3 { display: flex; justify-content: space-between; color: var(--lamp); }
+.pm-set-info h3 span { font-size: .88em; color: var(--bone); }
+.pm-set-info .pm-perks { margin-block: .22em; }
+.pm-set-info .pm-perks li:not(.locked) strong { color: #a1f3db; }
+.pm-set-need { font-size: max(13px, .92em); }
+@container (max-width: 390px) {
+  .pm-bag-head { gap: .28em; }
+  .pm-bag-head > button { padding-inline: .48em; font-size: max(13px, .92em); }
+  .pm-ui .pm-best-action, .pm-ui .pm-best-action.pm-buy { font-size: 1em; padding-inline: .5em; }
+  .pm-best-action .pm-level-words strong { font-size: 1.07em; }
+  .pm-ui .pm-item-sheet .pm-sheet-head .pm-item { width: 18cqw; }
+  .pm-item-sheet .pm-sheet-head p { margin-top: .15em; }
+  .pm-item-sheet .pm-tier-facts, .pm-slot-info, .pm-verdict { padding: .45em; gap: .25em; }
+  .pm-tier-facts p, .pm-trait, .pm-set-step { grid-template-columns: 5.8em minmax(0, 1fr); gap: .35em; }
+  .pm-recipe { gap: .2em; grid-template-columns: repeat(3, minmax(0, 1fr)) 1em minmax(0, 1.15fr) 5em; }
+  .pm-item-sheet .pm-scroll { gap: .35em; }
+  .pm-item-sheet .pm-sell .pw-btn { padding-inline: .25em; }
+  .pm-set-chip:has(strong + strong) .pm-set-label { display: none; }
+  .pm-item-actions, .pm-sell { gap: .35em; }
+}
+@container (max-width: 330px) {
+  .pm-bag-head > button { white-space: normal; max-width: 7em; }
+  .pm-set-chip .pm-set-label { display: none; }
+  .pm-recipe { grid-template-columns: repeat(3, minmax(0, 1fr)) 1em minmax(0, 1.2fr) 4.45em; }
+  .pm-merge-count .pm-dim { overflow-wrap: anywhere; }
+}
+.pm-set-chip strong.pm-odd { white-space: normal; text-wrap: balance; font-size: max(12px, .9em); }

@@ -1,4 +1,5 @@
-import type { Save, Settings } from '../contracts';
+import { SAVE_VERSION, type Save, type Settings } from '../contracts';
+import { generationOf } from './progression';
 import { clean, cleanSettings, newSave, record } from './validate';
 
 export { clean, cleanSettings, newSave };
@@ -52,6 +53,17 @@ function legacySettings(box: Box): Settings | null {
   return settings;
 }
 
+// Only explicit imports and older storage keys go through migrations. Never
+// let a repaired revision or generation decide which current copy wins.
+const counter = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+function currentCopy(text: string | null) {
+  const v = decode(text);
+  if (!record(v) || v.version !== SAVE_VERSION || !counter(v.revision) ||
+      (v.generation !== undefined && !counter(v.generation))) return null;
+  const save = clean(v);
+  return save?.revision === v.revision ? save : null;
+}
+
 /** Unreadable storage might contain a newer copy. Never overwrite it until both reads succeed. */
 export function readSave(box: Box, keys: readonly string[] = KEYS) {
   let save: Save | null = null, readable = true, empty = true;
@@ -59,7 +71,7 @@ export function readSave(box: Box, keys: readonly string[] = KEYS) {
     try {
       const text = box.getItem(key);
       if (text !== null) empty = false;
-      const found = unpack(text);
+      const found = KEYS.some(k => k === key) ? currentCopy(text) : unpack(text);
       if (found && (!save || found.revision > save.revision)) save = found;
     } catch { readable = false; }
   }
@@ -86,6 +98,27 @@ export function initialSave(box: Box) {
 }
 
 export const loadSave = (box: Box): Save => initialSave(box).save ?? newSave();
+
 export function storeSave(box: Box, save: Save): boolean {
-  try { box.setItem(KEYS[save.revision % 2]!, pack(save)); return true; } catch { return false; }
+  if (!counter(save.revision)) return false;
+  const slot = save.revision % 2, primary = KEYS[slot]!, other = KEYS[1 - slot]!;
+  try {
+    const before = box.getItem(other), previous = currentCopy(before);
+    if (previous && (previous.revision >= save.revision || generationOf(previous) > generationOf(save))) return false;
+    const text = pack(save);
+    box.setItem(primary, text);
+    // Normally the previous revision is our fallback. Seed both slots on
+    // first save/migration and retire pre-reset progress only after success.
+    if (!previous || generationOf(previous) !== generationOf(save)) {
+      const unchanged = () => box.getItem(primary) === text && box.getItem(other) === before;
+      try {
+        if (unchanged()) box.setItem(other, text);
+      } catch {
+        // Quota may allow only a shorter value. Never report an already
+        // committed action as pending: another tab could replay it.
+        try { if (previous && unchanged()) box.setItem(other, ''); } catch { /* Storage refused. */ }
+      }
+    }
+    return true;
+  } catch { return false; }
 }

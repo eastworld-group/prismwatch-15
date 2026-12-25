@@ -96,7 +96,9 @@ describe('Endless', () => {
     expect(go(first.save, 15).rewards.crates).toEqual([]);
     const rest = go(unpack(pack(first.save))!, 100);
     expect(rest.rewards.crates.map(c => c.crate)).toEqual(['salvage', 'prime', 'prime', 'prime', 'prime']);
-    expect(go(unpack(pack(rest.save))!, 120).rewards.crates).toEqual([]);
+    const extra = go(unpack(pack(rest.save))!, 120);
+    expect(extra.rewards.crates.map(c => c.crate)).toEqual(['prime']);
+    expect(go(extra.save, 120).rewards.crates).toEqual([]);
     expect(rest.save.tourWins).toBeUndefined();
   });
 

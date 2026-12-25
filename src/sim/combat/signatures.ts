@@ -1,6 +1,6 @@
 import { FIELD_W } from '../../contracts';
 import { TUNING } from '../../data';
-import { PATTERN as P } from '../../data/signatures';
+import { EVOLUTION as V, PATTERN as P } from '../../data/signatures';
 import type { Battle } from '../core/battle';
 import { isJammed } from '../foes/boss';
 import { damage } from './damage';
@@ -101,12 +101,15 @@ export function signature(run: Battle) {
   // The second beat tracks a moving boss instead of missing the old position.
   const follow = finish && run.state.boss?.id === c.echoId ? e.id.indexOf(c.echoId!) : -1;
   const x = follow >= 0 ? e.x[follow]! : c.echoX!, y = follow >= 0 ? e.y[follow]! : c.echoY!, amount = worth(run, P.seconds[Number(finish)]!);
+  const { revision17, gunBuild = 0 } = run.state.config;
+  const special = revision17 && finish;
+  const crown = special && gunTier >= P.returnAt && (c.crown = ((c.crown ?? 0) + 1) % V.interval) === 0;
   const hit = new Set<number>();
   const strike = (i: number) => {
     if (hit.has(i) || hit.size >= P.cap || e.hp[i]! <= 0) return;
     hit.add(i);
-    if (set === 'isla' && !finish) freeze(run, 0, i, P.freeze);
-    damage(run, 0, i, amount, true);
+    if (set === 'isla' && (!finish || (special && gunBuild === 1))) freeze(run, 0, i, P.freeze);
+    damage(run, 0, i, amount + (crown ? worth(run, V.bonus) : 0), true);
   };
   const line = (fromX: number, fromY: number, toX: number, toY: number, pierce = true) => {
     run.emit({ tick, kind: 'signature', set, finish, fromX, fromY, x: toX, y: toY, radius: 0 });
@@ -114,76 +117,153 @@ export function signature(run: Battle) {
     const n = trace(run, fromX, fromY, toX - fromX, toY - fromY, P.cap, true, P.width);
     for (let j = 0; j < n; j++) if (run.combat.entry[j]! <= 1) strike(run.combat.line[j]!);
   };
-  const ring = (cx: number, radius: number) => {
-    run.emit({ tick, kind: 'signature', set, finish, fromX: cx, fromY: y, x: cx, y, radius });
+  const ring = (cx: number, radius: number, cy = y, halo = false) => {
+    run.emit({ tick, kind: 'signature', set, finish, fromX: cx, fromY: cy, x: cx, y: cy, radius, ...(halo && { crown: true }) });
     if (!finish) strike(first);
     for (let i = 0; i < e.count && hit.size < P.cap; i++) {
-      const dx = e.x[i]! - cx, dy = e.y[i]! - y, r = radius + radiusOf(e, i);
+      const dx = e.x[i]! - cx, dy = e.y[i]! - cy, r = radius + radiusOf(e, i);
       if (e.y[i]! >= 0 && dx * dx + dy * dy <= r * r) strike(i);
     }
   };
-  switch (set) {
-    case 'rook':
-      for (const dx of finish ? [-P.flank, P.flank] : [0]) {
-        const at = Math.max(0, Math.min(FIELD_W, x + dx));
-        line(at, 0, at, y, false);
-        ring(at, P.shell);
-      }
-      break;
-    case 'juno': {
-      const sx = finish ? FIELD_W : 0, sy = Math.max(TUNING.gun.y, y + 1);
-      const dx = x - sx, dy = Math.min(-1, y - sy);
-      const k = Math.min(sy / -dy, FIELD_W / Math.abs(dx));
-      line(sx, sy, sx + k * dx, sy + k * dy);
-      break;
-    }
-    case 'nix':
-      if (finish) line(x, 0, x, TUNING.baseLine);
-      else line(0, y, FIELD_W, y);
-      break;
-    case 'bram':
-      if (finish) { line(FIELD_W, y, 0, y); raiseBarrier(run, P.mend, P.max); }
-      else line(0, y, FIELD_W, y);
-      break;
-    case 'isla':
-      if (finish) for (const slope of [-P.fan, 0, P.fan]) line(x, y, x + y * slope, 0);
-      else ring(x, P.ice);
-      break;
-    case 'cosmo':
-      if (!finish) drawIn(run, 0, x, y, P.well, P.pull, statsOf(run, 0));
-      ring(x, finish ? P.nova : P.well);
-      break;
-    case 'hive': {
-      let px: number = TUNING.gun.x, py: number = TUNING.gun.y, next = first;
-      if (finish) {
-        const start = anchor(run);
-        for (let j = c.links! - 1; j >= 0; j--) {
-          const i = e.id.indexOf(c['link' + j]!, 0);
-          if (i < 0 || i >= e.count || e.hp[i]! <= 0) continue;
-          line(px, py, e.x[i]!, e.y[i]!, false);
-          strike(i);
-          px = e.x[i]!; py = e.y[i]!;
+  // All overlapping strokes share the original hit budget. The crown adds
+  // reach and a bounded damage pulse, never a second hit on the same enemy.
+  const attack = () => {
+    if (special) {
+      const clampX = (n: number) => Math.max(0, Math.min(FIELD_W, n));
+      const clampY = (n: number) => Math.max(0, Math.min(TUNING.baseLine, n));
+      const split = (from: number) => line(from, TUNING.gun.y, x, y);
+      const fan = (slopes: number[]) => {
+        for (const slope of slopes) {
+          const reach = slope ? Math.min(y, (slope > 0 ? FIELD_W - x : x) / Math.abs(slope)) : y;
+          line(x, y, x + reach * slope, y - reach);
         }
-        if (!hit.size && start >= 0) {
-          line(px, py, e.x[start]!, e.y[start]!, false);
-          strike(start);
+      };
+      switch (set) {
+        case 'rook':
+          if (gunBuild === 1) { line(0, y, FIELD_W, y); ring(x, P.shell); return; }
+          if (gunBuild === 2) {
+            for (const dy of [0, V.rise, V.rise * 2]) if (y >= dy) ring(x, P.shell, y - dy);
+            return;
+          }
+          break;
+        case 'juno':
+          if (gunBuild === 1) { ring(x, V.bloom); fan([-P.fan, P.fan]); return; }
+          if (gunBuild === 2) { split(0); split(FIELD_W); return; }
+          break;
+        case 'nix':
+          if (gunBuild === 1) {
+            drawIn(run, 0, x, y, V.bloom, P.pull, statsOf(run, 0));
+            ring(x, V.bloom);
+            return;
+          }
+          if (gunBuild === 2) {
+            for (const side of [-1, 1]) {
+              const left = Math.min(V.reach, x, side === 1 ? y : TUNING.baseLine - y);
+              const right = Math.min(V.reach, FIELD_W - x, side === 1 ? TUNING.baseLine - y : y);
+              line(x - left, y - side * left, x + right, y + side * right);
+            }
+            return;
+          }
+          break;
+        case 'hive': {
+          if (gunBuild === 1) break;
+          const targets: number[] = [];
+          for (let j = 0; j < c.links!; j++) {
+            const i = e.id.indexOf(c['link' + j]!);
+            if (i >= 0 && i < e.count && e.hp[i]! > 0 && e.y[i]! >= 0) targets.push(i);
+          }
+          const lead = anchor(run);
+          if (!targets.length && lead >= 0) targets.push(lead);
+          const count = Math.min(targets.length, gunBuild === 0 ? V.pods : P.chain);
+          for (let j = 0; j < count; j++) {
+            const i = targets[j]!, tx = e.x[i]!, ty = e.y[i]!;
+            if (gunBuild === 0) line(j % 2 ? FIELD_W : 0, TUNING.gun.y, tx, ty, false);
+            else line(tx, 0, tx, ty, false);
+            strike(i);
+          }
+          return;
+        }
+        case 'isla':
+          if (gunBuild === 1) { ring(x, V.frost); return; }
+          if (gunBuild === 2) { fan([-P.fan, -V.spread, 0, V.spread, P.fan]); return; }
+          break;
+        case 'bram':
+          if (gunBuild === 0) break;
+          if (gunBuild === 1) { line(x, 0, x, y, false); ring(x, V.bloom); }
+          else { line(FIELD_W, y, 0, y); line(0, clampY(y - V.double), FIELD_W, clampY(y - V.double)); }
+          raiseBarrier(run, P.mend, P.max);
+          return;
+        case 'cosmo':
+          if (gunBuild === 1) { for (const d of [-P.flank, P.flank]) ring(clampX(x + d), V.orbit); return; }
+          if (gunBuild === 2) { line(x, TUNING.baseLine, x, 0); ring(x, P.nova); return; }
+          break;
+      }
+    }
+    switch (set) {
+      case 'rook':
+        for (const dx of finish ? [-P.flank, P.flank] : [0]) {
+          const at = Math.max(0, Math.min(FIELD_W, x + dx));
+          line(at, 0, at, y, false);
+          ring(at, P.shell);
         }
         break;
+      case 'juno': {
+        const sx = finish ? FIELD_W : 0, sy = Math.max(TUNING.gun.y, y + 1);
+        const dx = x - sx, dy = Math.min(-1, y - sy);
+        const k = Math.min(sy / -dy, FIELD_W / Math.abs(dx));
+        line(sx, sy, sx + k * dx, sy + k * dy);
+        break;
       }
-      c.links = 0;
-      while (next >= 0 && c.links < P.chain) {
-        c['link' + c.links++] = e.id[next]!;
-        line(px, py, e.x[next]!, e.y[next]!, false);
-        px = e.x[next]!; py = e.y[next]!;
-        strike(next);
-        next = -1;
-        let best = P.link * P.link;
-        for (let i = 0; i < e.count; i++) {
-          if (hit.has(i) || e.hp[i]! <= 0 || e.y[i]! < 0) continue;
-          const dx = e.x[i]! - px, dy = e.y[i]! - py, d = dx * dx + dy * dy;
-          if (d < best) { next = i; best = d; }
+      case 'nix':
+        if (finish) line(x, 0, x, TUNING.baseLine);
+        else line(0, y, FIELD_W, y);
+        break;
+      case 'bram':
+        if (finish) { line(FIELD_W, y, 0, y); raiseBarrier(run, P.mend, P.max); }
+        else line(0, y, FIELD_W, y);
+        break;
+      case 'isla':
+        if (finish) for (const slope of [-P.fan, 0, P.fan]) line(x, y, x + y * slope, 0);
+        else ring(x, P.ice);
+        break;
+      case 'cosmo':
+        if (!finish) drawIn(run, 0, x, y, P.well, P.pull, statsOf(run, 0));
+        ring(x, finish ? P.nova : P.well);
+        break;
+      case 'hive': {
+        let px: number = TUNING.gun.x, py: number = TUNING.gun.y, next = first;
+        if (finish) {
+          const start = anchor(run);
+          for (let j = c.links! - 1; j >= 0; j--) {
+            const i = e.id.indexOf(c['link' + j]!, 0);
+            if (i < 0 || i >= e.count || e.hp[i]! <= 0) continue;
+            line(px, py, e.x[i]!, e.y[i]!, false);
+            strike(i);
+            px = e.x[i]!; py = e.y[i]!;
+          }
+          if (!hit.size && start >= 0) {
+            line(px, py, e.x[start]!, e.y[start]!, false);
+            strike(start);
+          }
+          break;
+        }
+        c.links = 0;
+        while (next >= 0 && c.links < P.chain) {
+          c['link' + c.links++] = e.id[next]!;
+          line(px, py, e.x[next]!, e.y[next]!, false);
+          px = e.x[next]!; py = e.y[next]!;
+          strike(next);
+          next = -1;
+          let best = P.link * P.link;
+          for (let i = 0; i < e.count; i++) {
+            if (hit.has(i) || e.hp[i]! <= 0 || e.y[i]! < 0) continue;
+            const dx = e.x[i]! - px, dy = e.y[i]! - py, d = dx * dx + dy * dy;
+            if (d < best) { next = i; best = d; }
+          }
         }
       }
     }
-  }
+  };
+  attack();
+  if (crown) ring(x, V.crown, y, true);
 }

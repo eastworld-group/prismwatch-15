@@ -269,6 +269,25 @@ it('gives one strong damage choice when a triple Rare runs out', () => {
   expect(r.build.stats.damage - before).toBeCloseTo(1.2);
 });
 
+it('rotates Endless choices after the last card and gives one tactical bonus per bundle', () => {
+  const open = (wave: number) => {
+    const r = makeRun(1, loadout, 6, 3);
+    Object.assign(r.state, { wave, skill: null, config: { ...r.state.config, endless: true, revision17: true } });
+    exhaust(r);
+    real.open(r);
+    return r;
+  };
+  const r = open(226), ids = r.state.draft!.offers;
+  expect(ids).not.toEqual(open(227).state.draft!.offers);
+  expect(ids).not.toContain('spare-swarm');
+  expect(ids).not.toContain('spare-force');
+  const drill = Array.from({ length: 6 }, (_, j) => open(226 + j)).find(s => s.state.draft!.offers.includes('spare-blast'))!;
+  const { damage, 'boss-damage': boss } = drill.build.stats;
+  real.command(drill, { kind: 'pick', card: 'spare-blast' });
+  expect(drill.build.stats.damage - damage).toBeCloseTo(0.6);
+  expect(drill.build.stats['boss-damage'] - boss).toBeCloseTo(0.04);
+});
+
 it('never runs out of cards in an endless run', () => {
   const r = makeRun();
   Object.assign(r.state, { config: { ...r.state.config, endless: true } });

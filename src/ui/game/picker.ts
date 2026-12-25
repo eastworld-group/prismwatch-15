@@ -1,3 +1,4 @@
+import { overtime } from '../../data/overtime';
 import { takeRetry } from './retry';
 import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
@@ -109,12 +110,13 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
     el.dataset['card'] = id;
     return el;
   }
+  const perk = overtime(state.config, id);
   const copies = def ? copiesOf(def, state, worth) : worth, extra = spareDamage(worth - copies, matchesPlan(state.plan, def));
   const weapon = def && weaponOf(def), owner = weapon && !fresh ? weapon : null;
   const level = rank ? state.weapons.find((w) => w.weapon === weapon)?.rank : 0;
   const marks = h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
   marks.title = rarity.label;
-  const all = def && (worth > 1 || rank || def.effect.kind === 'weapon') ? changesOf(def, state) : [], changes = all.slice(0, 1);
+  const all = !perk && def && (worth > 1 || rank || def.effect.kind === 'weapon') ? changesOf(def, state) : [], changes = all.slice(0, 1);
   const picture = def && rank ? rankPicture(def, state, worth) : null;
   const text = picture ? rankBenefit(picture.id, picture.after.rank) : view.text;
   const mark = planMark(state.plan, def);
@@ -125,12 +127,12 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
         h('span', 'pw-card-top',
           h('span', 'pw-target', owner ? pic(weaponIcon(owner)) : null, fresh ? 'New weapon' : def?.visitor ? view.name : def ? targetOf(def) : '',
             level ? h('span', 'pw-level', `, level ${level + copies}`) : null), marks),
-        h('strong', 'pw-word', picture?.after.name ?? (fresh || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
+        h('strong', 'pw-word', perk?.name ?? picture?.after.name ?? (fresh || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
       h('span', 'pw-text', copies > 1 && !rank ? h('b', '', `×${copies} `) : null, ...numbers(text)),
       // One line of numbers. What the text above says already ("1 more enemy") is not said again.
       extra || changes.length ? h('span', 'pw-changes', ...changes.map((c) => h('span', '', `${c.label} `, h('s', '', c.from), ' ', h('b', '', c.to), ' ')), extra ? h('b', 'pw-extra', extra) : null) : null,
       view.price ? h('span', 'pw-price', ...numbers(view.price)) : null,
-      def ? familyLine(def, state) : null,
+      perk ? h('b', 'pw-extra', perk.text) : def ? familyLine(def, state) : null,
       view.hint?.completes ? unlockLine(`${view.hint.recipe.name} fusion`, view.hint.recipe.text) : null));
   el.dataset['rarity'] = view.rarity;
   el.dataset['card'] = id;

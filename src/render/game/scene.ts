@@ -1,3 +1,4 @@
+import { district } from '../../data/tour';
 import { wardrobeKey } from '../../art/pixel/wardrobe';
 import { SIGNATURES } from '../../data/signatures';
 import { registerCanvas } from '../artTextures';
@@ -509,7 +510,7 @@ export class BattleScene extends Phaser.Scene {
           WORLD * (state.boss?.attack ? 0.45 : 1));
         break;
       case 'signature': {
-        const tint = SIGNATURES[e.set].tint;
+        const tint = e.crown ? 0xffe38d : SIGNATURES[e.set].tint;
         const light = this.calm || !!state.boss?.attack;
         if (e.radius) {
           const r = e.radius / 80, pull = e.set === 'cosmo' && !e.finish;
@@ -518,6 +519,12 @@ export class BattleScene extends Phaser.Scene {
           this.arcs.lightning(e.tick, e.fromX, e.fromY, e.x, e.y, tint, false);
         } else {
           this.arcs.add(light ? TRACER : RAIL, e.fromX, e.fromY, e.x, e.y, tint, WORLD * (light ? 0.4 : e.finish ? 1 : 0.75));
+        }
+        if (!light && e.crown) {
+          effects.pop(atlas.ring, e.x, e.y, 1.65, 0.34, 0.36, SIGNATURES[e.set].tint, 0.75);
+          for (const side of [-1, 1]) for (const vertical of [-1, 1]) {
+            effects.pop(atlas.star, e.x + side * 74, e.y + vertical * 74, 0.68, 0.04, 0.33, tint, 0.86);
+          }
         }
         if (!light && e.finish) effects.pop(atlas.star, e.x, e.y, 0.85, 0.1, 0.32, tint, 0.82);
         break;
@@ -609,7 +616,8 @@ export class BattleScene extends Phaser.Scene {
         const road = state.road && e.wave >= state.road.from && e.wave <= state.road.until
           ? ROADS.find(r => r.id === state.road?.id) : undefined;
         this.roadAge = 0;
-        this.roadName = road?.name.toUpperCase() ?? '';
+        const sector = state.config.revision17 && state.config.endless && e.wave % TUNING.waves === 1 ? district(e.wave) : undefined;
+        this.roadName = (sector?.name ?? road?.name ?? '').toUpperCase();
         this.roadTint = road?.hard ? 0xffaa62 : 0x84e5ff;
         if (!state.boss) this.banner.show(e.wave);
         break;

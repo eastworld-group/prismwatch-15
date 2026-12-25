@@ -1,3 +1,4 @@
+import { district } from '../../data/tour';
 import { TICKS_PER_SECOND } from '../../contracts';
 import { COMBAT, ELITE, ENEMIES, FALLS, FOES, TUNING } from '../../data';
 import { radiusOf } from '../combat/targeting';
@@ -48,6 +49,7 @@ export function fallSpeed(run: Battle, i: number, free = false) {
   const e = run.state.enemies;
   const kind = e.kind[i]!, id = foes[kind]!.id, falls = curves[kind];
   let dy = speedPerTick[kind]! * run.rules.speed * (free ? 1 : pace(run, i)) * (e.elite[i] ? ELITE.speed * run.rules.eliteSpeed : 1) * (e.drummed[i] ? FOES.drummer.faster : 1);
+  if (e.elite[i] && run.state.config.endless && run.state.config.revision17) dy *= district(run.state.wave)?.speed ?? 1;
   if (falls) dy *= falls[0] + (falls[1] - falls[0]) * Math.max(0, e.y[i]! / baseline);
   else if (id === 'sandbag' && e.timer[i]) dy *= FOES.sandbag.faster;
   else if (id === 'brake-star' && e.timer[i]) dy *= FOES.brakeStar.slower;
