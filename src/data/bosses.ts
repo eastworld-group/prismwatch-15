@@ -77,7 +77,7 @@ const lamps = [1, 2, 3, 4, 5].map(n => ({
 
 const CITY_BOSSES: readonly BossDef[] = [
   {
-    id: 'rivetmaw', name: 'Rivetmaw', text: 'Stop the pistons. Sweep both arms when the jaws open.',
+    id: 'rivetmaw', name: 'Rivetmaw', text: 'Tap the piston marks. Tap both arms when the jaws open.',
     hp: 3010, armour: 0, radius: 92, y: 210, sway: 28,
     attacks: [
       attack('pile-driver', 'Pile-driver', 120, 120, [mark(-129, 50, 24)], { damage: 12 }),
@@ -178,7 +178,7 @@ const CITY_BOSSES: readonly BossDef[] = [
     ] },
   },
   {
-    id: 'twinpane', name: 'Twinpane', text: 'It copies itself in a mirror. Only the pane that flashes twice is real.',
+    id: 'twinpane', name: 'Twinpane', text: 'On Shutter, find the two gold marks. Mirror your aim on Echo Shot.',
     hp: 3500, armour: 0, radius: 92, y: 210, sway: 56, move: 'circle',
     attacks: [
       attack('echo-shot', 'Echo Shot', 210, 90, [hold(mark(116, 10, 55))], { damage: 20 }, 'mirror'),

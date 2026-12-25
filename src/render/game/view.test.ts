@@ -26,13 +26,13 @@ import { Lettering } from './text';
 import { Warnings } from './warnings';
 
 const atlas = new Proxy({}, { get: (_, name) => ({ name, uv: { u0: 0, v0: 0, u1: 1, v1: 1 }, w: 10, h: 10 }) }) as Atlas;
-interface Seen { pic: string; x: number; y: number }
+interface Seen { pic: string; x: number; y: number; tint?: number }
 function board() {
   const seen: Record<string, Seen[]> = {};
   const painter = (name: string): Painter => {
     const list: Seen[] = (seen[name] = []);
     const add = (pic: unknown, x: number, y: number) => list.push({ pic: (pic as { name: string }).name, x, y });
-    return { sprite: add, line: add, quad: add };
+    return { sprite(pic, x, y, _sx, _sy, _angle, tint) { add(pic, x, y); if (tint !== undefined) list.at(-1)!.tint = tint; }, line: add, quad: add };
   };
   const names = ['ground', 'under', 'bodies', 'trails', 'shots', 'fx', 'foeLight', 'foes', 'marks', 'screen', 'warn'] as const;
   const layers = Object.fromEntries(names.map((n) => [n, painter(n)])) as unknown as Layers;
@@ -101,6 +101,14 @@ describe('boss warnings', () => {
     expect(seen['warn']!.length).toBeLessThan(1600);
     draw([spot(270, { gesture: 'hold' })]);
     expect(seen['warn']!.some(q => q.pic === 'charge')).toBe(true);
+  });
+
+  it('keeps two notches on Twinpane after the opening signal in calm mode', () => {
+    const { seen, warnings } = setup();
+    const fight = warned([spot(120), spot(420)], { rule: 'true-one', real: 1, tick: 80 });
+    warnings.draw({ ...fight, boss: 'twinpane' }, ahead, 270, 210, 40, 270, 0, 0, 1, 0.3, true);
+    expect(seen['warn']!.filter(q => q.tint === 0xffdc72 && q.x > 270)).toHaveLength(2);
+    expect(seen['warn']!.filter(q => q.tint === 0xffdc72 && q.x < 270)).toHaveLength(0);
   });
 
   it('show the real one only at the start, and give nothing away after that', () => {

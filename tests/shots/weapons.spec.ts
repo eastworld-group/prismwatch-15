@@ -10,13 +10,10 @@ const stored = async (page: Page): Promise<Save> => {
   return copies.map(unpack).filter((s) => s !== null).sort((a, b) => b.revision - a.revision)[0]!;
 };
 
-test('after two runs a new player chooses a weapon, wears the first weapon and fights with it', async ({ page }, info) => {
+test('after one run a new player chooses a weapon, wears the first weapon and fights with it', async ({ page }, info) => {
   const errors = await open(page);
   await lost(page);
   await expect(page.locator('.pm-results')).toBeVisible();
-  // Not after the first run.
-  await expect(page.locator('.pm-results [data-key="first-gun"]')).toHaveCount(0);
-  await lost(page);
   await settled(page);
   await tap(page, 'first-gun');
   await expect(page.locator('.pm-choices .pm-first-card')).toHaveCount(3);
@@ -26,7 +23,7 @@ test('after two runs a new player chooses a weapon, wears the first weapon and f
   expect((await saved(page)).guns).toEqual([]);
   await tap(page, 'take');
   await expect(page.locator('.pm-choices')).toBeHidden();
-  expect(await stored(page)).toMatchObject({ runs: 2, guns: ['juno-0'], form: 1, worn: { gun: 'juno-0:1' }, bag: { 'juno-0:1': 1 } });
+  expect(await stored(page)).toMatchObject({ runs: 1, guns: ['juno-0'], form: 1, worn: { gun: 'juno-0:1' }, bag: { 'juno-0:1': 1 } });
   await expect(page.locator('.pm-head h1')).toHaveText('Scrap Laser Rusty');
   await page.screenshot(shot(info, 'first-weapon'));
   await tap(page, 'play');

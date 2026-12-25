@@ -41,9 +41,9 @@ it('gives every player a favourite of the twelve weapons, records the timing and
   const players = Array.from({ length: 4 }, (_, i) => career(createSim, i + 1, 3, 'lazy'));
   expect(new Set(players.map(p => p.plan.gun)).size).toBe(4);
   expect(new Set(Array.from({ length: 24 }, (_, i) => planOf(i + 1).gun)).size).toBe(12);
-  expect(players.every(c => !c.error && c.gunAt === 2)).toBe(true);
+  expect(players.every(c => !c.error && c.gunAt === 1)).toBe(true);
   const report = careerReport(players, 'lazy', 3, 1);
-  expect(report).toContain('First weapon after run | 2 / 2 / 2');
+  expect(report).toContain('First weapon after run | 1 / 1 / 1');
   for (const name of ['Likes Rocket', 'Likes Prism', 'Likes Staff', 'Special weapon after run']) expect(report).toContain(name);
   for (const tier of ['B', 'A', 'S', 'SS', 'SSS']) expect(report).toContain('tier ' + tier + ' ');
   expect(report).toContain('First helper');

@@ -1,14 +1,14 @@
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
 import { nextChest } from '../../data/tour';
-import { CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
 import { damageRows } from '../game/logic';
 import { itemArt, living } from './art';
 import { CRATE_ART } from './icons';
-import { beatenBy, mustChoose, runHeading, stageLook, stageName, tierOpened, wantsColour } from './logic';
+import { beatenBy, finalBoss, WAVES, mustChoose, runHeading, stageLook, stageName, tierOpened, wantsColour } from './logic';
 import { amount, calm, coinPic, counter, cratePic, goalBar, group, keyed, weaponPic, type Ctx } from './parts';
 import { betterFind, itemDef, pieceView } from './inventory';
 import { wearItem } from './moment';
@@ -133,6 +133,9 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
 
       const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage]);
       robot = living(meta.info.outfit, result.won ? 'cheer' : 'slump');
+      const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;
+      const bossHint = finalWave ? finalBoss(stage) : null;
+      const assist = lesson ? retryAssist(stage, meta.save.losses[stage]) : 0;
       const progress = !result.won && !endless ? rewards.boss : null;
       // On short screens keep the breakdown available without pushing rewards below the fold, and say that there is news in it.
       const news = rows.length, closed = news ? `Run details, ${news} new` : 'Run details';
@@ -149,6 +152,8 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey) : null,
         progress ? bossBar(stage, progress) : null,
+        bossHint ? h('p', 'pm-prize', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
+        assist ? h('p', 'pm-prize new', `Retry bonus · +${Math.round(assist * 100)}% base damage here until you win`) : null,
         h('section', 'pm-pay', h('div', 'pm-total', coinPic(), total, h('span', '', 'coins')), endless ? null : more, h('ul', 'pm-parts', ...parts)),
         crateRow || items.length ? h('ul', 'pm-found-list', ...items, crateRow) : null,
         // A lost run says what broke through and what to try. The stars can wait for a win.

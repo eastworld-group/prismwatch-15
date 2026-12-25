@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const url = process.env['SHOTS_URL'] ?? 'http://localhost:4178/prismwatch/';
+const url = process.env['SHOTS_URL'] ?? 'http://localhost:4178/prismwatch-15/';
 
 export default defineConfig({
   testDir: 'tests/shots',

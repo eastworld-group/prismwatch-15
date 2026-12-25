@@ -1,12 +1,12 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
-import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, GUN_STAGES, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
+import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, FIRST_GUNS, GUN_STAGES, OPENING, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
 import { ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
-import { pieces, receive, tierOf } from './items';
-import { bossGun, heldGun, isSpecial } from './guns';
+import { pieces, put, receive, tierOf } from './items';
+import { bossGun, gunTier, heldGun, isSpecial } from './guns';
 import { nextGoal } from './info';
 import { bySlot, chestWins, hasFeature, wonders, type Draft } from './progression';
 
@@ -132,7 +132,10 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
     unlocks.push({ kind: 'crate', id: crate, title: CRATES[crate].name, text: why });
   };
   add('Run finished', ECONOMY.base * scale);
-  if (!r.kills) {
+  // A struggling campaign run can hold several waves without a kill.
+  // Keep short exits, repeat farming and side modes on the base payout.
+  const survival = !endless && !ascension && !save.stagesWon.includes(stage) && waves >= LESSON.fromWave;
+  if (!r.kills && !survival) {
     const coins = parts[0]!.amount;
     s.coins += coins;
     return { save: s, rewards: { coins, parts, items: [], crates, unlocks, stars: [], newBest: false, boss: null, gun: null, next: nextGoal(s) } };
@@ -166,7 +169,12 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
 
   const tour = tourWin(s, r, firstWin);
   if (tour) award('prime', tour.tier ? `Ascension ${ascension} complete · ${TIER_NAMES[tour.tier - 1]} item` : `Ascension ${ascension} · Stage ${stage}`);
-  const items = looseItems(s, r, payingStage, waves);
+  const items = r.kills ? looseItems(s, r, payingStage, waves) : [];
+  // A one-time starter floor. Preserve the old piece, the selected family and the boss prize order.
+  const starter = heldGun(s), grade = firstWin && !ascension ? OPENING.grades[stage] : undefined;
+  const upgrade = grade && starter && FIRST_GUNS.includes(starter) && gunTier(s, starter) < grade
+    ? itemKey(starter, grade) : null;
+  if (upgrade && !items.includes(upgrade)) items.push(upgrade);
   if (tour?.tier) {
     // The last run's saved seed is already folded into luck. No chest or pity counter is spent.
     const luck = new Rng(s.luck ^ Math.imul(ascension, 0x9e3779b1));
@@ -174,6 +182,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   }
   items.push(...prize);
   receive(s, items);
+  if (upgrade) put(s, 'gun', upgrade);
   let newBest: boolean, boss: Rewards['boss'] = null;
   if (endless) {
     for (const { wave, crate } of ENDLESS_GOALS) {

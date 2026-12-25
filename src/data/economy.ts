@@ -41,6 +41,16 @@ export const ECONOMY = {
   patrol: { hours: 8, perHour: 8, perStage: 4 },
 } as const;
 
+export const OPENING = {
+  firstCard: 'rank-popgun', through: 10, retryStep: 0.5, retryMax: 1,
+  grades: { 1: 2, 3: 3, 6: 4 } as Readonly<Partial<Record<number, 2 | 3 | 4>>>,
+} as const;
+
+/** Additional base damage on the third and fourth attempts, on top of lessons. */
+export function retryAssist(stage: number, losses = 0) {
+  return stage <= OPENING.through ? Math.min(OPENING.retryMax, Math.max(0, losses - 1) * OPENING.retryStep) : 0;
+}
+
 /** Every lost try makes the robot stronger on that stage, until it is won, and each one more than the last: a hard stage stays hard, but it is never a wall. A try counts from this wave on. */
 export const LESSON = { damage: 0.04, more: 0.01, most: 20, fromWave: 3 } as const;
 export function lessonOf(losses = 0): number {
@@ -78,7 +88,7 @@ export const RESALE = 0.7;
 /** One new system at a time. `rusty` is Rusty's level, `path` any path owned. */
 export const FEATURE_UNLOCK: Readonly<Record<Feature, { readonly runs?: number; readonly stage?: StageId; readonly title: string; readonly text: string }>> = {
   crates: { runs: 1, title: 'Chests', text: 'Open them for items. Three alike make one better' },
-  gun: { runs: 2, title: 'A real weapon', text: 'No more popgun. Choose how Rusty fights' },
+  gun: { runs: 1, title: 'A real weapon', text: 'No more popgun. Choose how Rusty fights' },
   orders: { runs: 4, title: 'Missions', text: 'Three small goals that pay coins. A new one arrives when you finish one' },
   heroes: { runs: 15, title: 'Build a helper', text: 'Four matching pieces of gear, any weapon and any backpack build a small robot that fights beside Rusty' },
   turrets: { stage: 2, title: 'Wall guns', text: 'Buy guns for the city wall. They fire on their own' },

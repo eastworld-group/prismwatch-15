@@ -43,7 +43,7 @@ The strategy is in the picks. Every card shows one big word, its own picture and
 The field is still 540 x 960 units, but everything on it is about 30% smaller, so there is far more sky. **Warheads and darts** fall at a slant with long smoke trails, speed up on the way down, and blow a crater into the city if nobody stops them. Shot down high up, they burst harmlessly. Machines (scouts, hulks...) come between them.
 
 ## Rusty: one start, twenty-one weapons
-**Rusty** is the only start: a bare frame of rods and rust with a cracked goggle, a red scarf and a cork popgun. After two runs he gets his first real weapon, one of three. Thirteen more are won from bosses, all come in nine tiers, and both weapons of a set merge into a special one.
+**Rusty** is the only start: a bare frame of rods and rust with a cracked goggle, a red scarf and a cork popgun. After the first run he gets his first real weapon, one of three. Thirteen more are won from bosses, all come in nine tiers, and both weapons of a set merge into a special one.
 
 **The weapon decides how he fights and how he looks**: Rocket, Boulder, Swarm, Lightning, Laser, Fire, Prism, Frost, Blade, Gravity, Saw, Fortress, Ray or Horn. A better tier makes him grow for good. The backpack brings a second gun, a weapon of tier S a third.
 
@@ -90,16 +90,22 @@ Weapon (damage), backpack (fire rate), armour (city health), core (energy and sk
 Three on every stage: win, win with 6 cards of one colour, which completes it, win with the city at full health. They can come from different runs. Each pays coins once, and all three a Prime crate. The second asks for a plan: a simulated player who does not plan for it has it in about half of the wins, one who does in nearly all.
 
 ## What opens when
-Items: at once. Chests: run 1. First weapon: after run 2. Missions: run 4. Helpers that fly beside Rusty: run 15. Wall guns: stage 2. Patrol (coins while away, up to 8 h, then it waits): stage 1. Endless: stage 3. Your colour: stage 10. Ascension: stage 50. Whoever already had it in an older version keeps it.
+Items: at once. Chests: run 1. First weapon: after run 1. Missions: run 4. Helpers that fly beside Rusty: run 15. Wall guns: stage 2. Patrol (coins while away, up to 8 h, then it waits): stage 1. Endless: stage 3. Your colour: stage 10. Ascension: stage 50. Whoever already had it in an older version keeps it.
+
+## Opening campaign
+
+A fresh first battle starts with Double Barrel. On a first clear of stages 1, 3 and 6 the equipped starter family receives at least C, B and A respectively if it lacks that grade. Earlier pieces stay in the bag. A first-run win grants C when choosing the starter. Other families still follow normal drops.
+
+On uncleared campaign stages, surviving three full waves with no kills now earns wave and milestone credit without loose drops. On stages 1–10 the second qualifying defeat adds 50% of base damage and the third raises that bonus to 100%. It stacks with lessons, clears on victory and never applies in Endless or Ascension.
 
 ## Balance goals (bots check them)
 | | Goal |
 |---|---|
-| First run, sensible player | Reaches wave 4 to 7, then falls |
+| First run, sensible player | Clear wave 3 and see a real choice. A win is allowed |
 | After every run in the first 10 | At least one upgrade can be bought |
-| First weapon chosen | After run 2 |
-| Stage 1 won | Run 3 to 5, with the first real weapon |
-| First growth (Tin) | Run 2 to 4 |
+| First weapon chosen | After run 1 |
+| Stage 1 won | Run 1 or 2 |
+| First growth (Tin) | With the first C weapon |
 | First special weapon | Run 16 to 40 for most, at tier A or better |
 | Golden (weapon of tier S) | Run 32 to 84 |
 | The fourteen weapons | Equally strong at every tier, within about a quarter |

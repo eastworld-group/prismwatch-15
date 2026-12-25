@@ -203,7 +203,7 @@ describe('crates', () => {
   });
 });
 
-it('offers three weapons once after two runs, and finds no backpack and only the weapon of a prime chest before', () => {
+it('offers three weapons once after one run, and finds no backpack and only the weapon of a prime chest before', () => {
   const s: Save = { ...newSave(), runs: 2, crates: { prime: 1, salvage: 1 }, bag: { 'bram-core:1': 1 } }, empty = { ...s, crates: { prime: 0, salvage: 0 } };
   expect(apply(newSave(), { kind: 'first-gun', gun: 'juno-0' })).toBeNull();
   expect(apply(s, { kind: 'first-gun', gun: 'hive-0' })).toBeNull();

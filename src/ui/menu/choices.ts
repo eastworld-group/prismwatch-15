@@ -22,7 +22,7 @@ export function createChoices(ctx: Ctx, closed: () => void) {
       if (!selected || !ctx.act({ kind: 'first-gun', gun: selected }, 'unlock', true)) return;
       hide();
       closed();
-    }, 'Take it'), 'take');
+    }, 'Choose a weapon'), 'take');
     take.disabled = true;
     const cards = FIRST_GUNS.map(id => {
       const gun = ctx.meta.info.guns.find(g => g.gun === id)!;
@@ -30,6 +30,7 @@ export function createChoices(ctx: Ctx, closed: () => void) {
         selected = id;
         ctx.sound('tap');
         cards.forEach(other => other.setAttribute('aria-pressed', String(other === card)));
+        take.textContent = `Equip ${gun.type}`;
         take.disabled = false;
       }, gunArt(id, 1), h('span', 'pm-first-copy', h('strong', '', gun.type),
         h('em', '', gun.word.toUpperCase()), h('span', '', pitch[id] ?? gun.text))), `first-${id}`);
@@ -38,7 +39,7 @@ export function createChoices(ctx: Ctx, closed: () => void) {
       card.setAttribute('aria-pressed', 'false');
       return card;
     });
-    el.replaceChildren(heading, h('p', 'pm-dim', 'Win more from bosses and chests. Swap for free.'),
+    el.replaceChildren(heading, h('p', 'pm-dim', 'Swap for free. Weapon slot levels stay with Rusty.'),
       h('div', 'pm-first-list', ...cards), take, cancel);
     el.hidden = false;
   }

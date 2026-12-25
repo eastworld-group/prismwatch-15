@@ -144,10 +144,46 @@ it('pays the boss weapon at the starting tier after changing guns', () => {
   expect(finishRun(changed, win).rewards.items.at(-1)).toBe('hive-0:3');
 });
 
-it('pays only base coins and no lesson without a kill', () => {
-  const s = newSave(), out = finishRun(s, result(s, 7, { kills: 0, blocked: 3, coins: 60 }));
+it('keeps short zero-kill runs on base pay', () => {
+  const s = newSave(), out = finishRun(s, result(s, 2, { kills: 0, blocked: 3, coins: 60 }));
   expect(out.rewards.coins).toBe(ECONOMY.base);
   expect(out.save).toMatchObject({ coins: ECONOMY.base, losses: {}, bag: {}, crates: s.crates });
+});
+
+it('gives the opening rank once and a choice after the first run', () => {
+  const s = newSave();
+  expect(runConfig(s, options).start).toEqual(['rank-popgun']);
+  const first = finishRun(s, result(s, 3)).save;
+  expect(runConfig(first, options).start).toEqual([]);
+  expect(act(first, { kind: 'first-gun', gun: 'rook-0' }).worn.gun).toBe('rook-0:1');
+  const win = finishRun(s, result(s, 15, { won: true })).save;
+  expect(act(win, { kind: 'first-gun', gun: 'rook-0' }).worn.gun).toBe('rook-0:2');
+});
+
+it('credits survival without kills on an uncleared campaign stage only', () => {
+  const s = newSave(), r = result(s, 3, { kills: 0 });
+  const first = finishRun(s, r);
+  expect(first.save.losses[1]).toBe(1);
+  expect(first.rewards.coins).toBeGreaterThan(ECONOMY.base);
+  expect(first.save.bestWave[1]).toBe(3);
+  expect(first.rewards.items).toEqual([]);
+  expect(finishRun(first.save, r).rewards.crates).toEqual([]);
+  expect(finishRun({ ...s, stagesWon: [1] }, r).rewards.coins).toBe(ECONOMY.base);
+  expect(finishRun(s, { ...r, config: { ...r.config, endless: true } }).save.losses).toEqual({});
+});
+
+it('raises a starter at the three grade gates and never duplicates the reward on replay', () => {
+  let s = act(rich(), { kind: 'first-gun', gun: 'rook-0' });
+  for (let stage = 1; stage <= 6; stage++) {
+    const r = result(s, 15, { won: true, config: runConfig(s, { ...options, stage }) });
+    const next = finishRun(s, r);
+    const tier = stage < 3 ? 2 : stage < 6 ? 3 : 4;
+    expect(next.save.worn.gun).toBe(`rook-0:${tier}`);
+    expect(next.save.bag['rook-0:1']).toBeGreaterThan(0);
+    expect(clean(next.save)).toEqual(next.save);
+    expect(finishRun(next.save, r).rewards.items.length).toBeLessThanOrEqual(next.rewards.items.length);
+    s = next.save;
+  }
 });
 
 it('keeps lifetime weapon and colour damage through reload', () => {
@@ -238,11 +274,11 @@ describe('a career', () => {
     expect(lose(start, LESSON.fromWave - 1).losses).toEqual({});
     const twice = lose(lose(start));
     expect(twice.losses).toEqual({ 2: 2 });
-    expect(damage(twice) / damage(start)).toBeCloseTo(1 + lessonOf(2));
+    expect(damage(twice)).toBeCloseTo(damage(start) * (1 + lessonOf(2)) + 0.5);
     // Each try helps more than the one before.
     for (let n = 1; n < LESSON.most; n++) expect(lessonOf(n + 1) - lessonOf(n)).toBeGreaterThan(lessonOf(n) - lessonOf(n - 1));
     expect(damage(twice, 1)).toBeCloseTo(damage(start, 1));
-    expect(damage({ ...start, losses: { 2: 500 } }) / damage(start)).toBeCloseTo(1 + lessonOf(LESSON.most));
+    expect(damage({ ...start, losses: { 2: 500 } })).toBeCloseTo(damage(start) * (1 + lessonOf(LESSON.most)) + 1);
     expect(clean(JSON.parse(JSON.stringify(twice)))!.losses).toEqual({ 2: 2 });
     expect(finishRun(twice, { ...result(twice, 15, { won: true }), config: runConfig(twice, { ...options, stage: 2 }) }).save.losses).toEqual({});
   });

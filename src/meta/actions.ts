@@ -1,5 +1,5 @@
 import { FAMILY_IDS, SETS, SLOTS, type ItemKey, type MetaAction, type Save } from '../contracts';
-import { ASCENSION, chestLevel, CRATES, FIRST_GUNS, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
+import { ASCENSION, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
@@ -17,7 +17,7 @@ export function apply(save: Save, action: MetaAction): Save | null {
   switch (action.kind) {
     case 'first-gun': {
       if (s.worn.gun || !hasFeature(s, 'gun') || !FIRST_GUNS.includes(action.gun)) return null;
-      const gun = itemKey(action.gun, 1);
+      const gun = itemKey(action.gun, s.runs === 1 && s.stagesWon.includes(1) ? OPENING.grades[1]! : 1);
       receive(s, [gun]);
       put(s, 'gun', gun);
       break;

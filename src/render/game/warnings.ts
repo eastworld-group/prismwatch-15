@@ -4,7 +4,7 @@ import { TUNING } from '../../data/tuning';
 import type { Atlas } from './atlas';
 import type { Effects } from './effects';
 import { arc, clamp, type Layers, lerp, settings, WHITE } from './paint';
-import { arrow, blocks, hasMarks, lens, level, put, rail, ring as hoop } from './pixelMarks';
+import { arrow, block, blocks, hasMarks, lens, level, put, rail, ring as hoop } from './pixelMarks';
 import { grid } from './pixels';
 import type { Lettering } from './text';
 
@@ -110,14 +110,14 @@ export class Warnings {
       const m = this.marks[i]!, o = this.marks[k]!;
       m.radius = Math.min(m.radius, Math.max(attack.marks[i]!.radius * 0.62, Math.hypot(o.x - m.x, o.y - m.y) / 2 - 1.5));
     }
-    if (mirror && hint >= 0) this.reflect(aim, middle, this.marks[hint]!, time);
+    if (mirror && hint >= 0) this.reflect(aim, middle, this.marks[hint]!, calm ? 0 : time);
     for (let i = 0; i < this.count; i++) {
       const from = attack.marks[i]!, m = this.marks[i]!, share = clamp(from.lit / from.need, 0, 1), beat = time + (choice ? 0 : i * 0.4);
       if (from.gesture === 'slide' && from.path && from.path.length > 1 && (m.open || m.full)) {
         if (hasMarks()) this.glide(m, from.path, share, dx, dy, calm ? 0 : time);
         else this.slide(m, from.path, share, dx, dy, time, calm);
       }
-      if (showing) this.show(m, i === attack.real, calm ? SHOWN / 4 : attack.tick, tint);
+      if (showing) this.show(m, i === attack.real, calm || !settings.flashes ? SHOWN / 4 : attack.tick, tint);
       else if (!m.full && !m.open) {
         if (from.gesture === 'order') {
           const scale = m.radius / 80;
@@ -126,9 +126,18 @@ export class Warnings {
           this.number(m, i + 1, SHUT);
         } else this.shut(m);
       } else {
-        if (m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, time);
+        if (m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, calm ? 0 : time);
         if (attack.rule === 'part' && m.full === 0) this.gauge(m, share, tint);
         else this.mark(m, share, DANGER, calm ? 0 : beat, from.gesture, i + 1);
+      }
+      // Twinpane keeps a readable cue at 4x and when flashes are disabled.
+      if (choice && boss?.boss === 'twinpane' && i === attack.real && !m.full) {
+        const lift = calm ? 0 : 7 * (1 - this.open);
+        for (const side of [-1, 1]) {
+          const px = m.x + side * 8, py = m.y - m.radius - 10 - lift;
+          block(warn, solid, px, py, 7, INK, this.open);
+          block(warn, solid, px, py, 5, 0xffdc72, this.open);
+        }
       }
     }
   }
@@ -285,7 +294,10 @@ export class Warnings {
     for (let i = 1; i < path.length; i++) length += Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.y - path[i - 1]!.y);
     rail(warn, solid, path, dx, dy, share, time, 0, a);
     hoop(warn, end.x + dx, end.y + dy, 21 * grid.unit, INK, a); hoop(warn, end.x + dx, end.y + dy, 19 * grid.unit, share >= 1 ? FILL : Math.sin(time * 9) > 0 ? WHITE : 0xffe9a0, a);
-    // Arrows run ahead of the knob to the end.
+    // A circular crank has no visible end. Guide the first turn with a moving lead.
+    const start = path[0]!;
+    const loop = path.length > 3 && Math.hypot(end.x - start.x, end.y - start.y) < 4;
+    const lead = Math.min(length - 1, share * length + 28 + (time * 60) % 30);
     const at = Math.min(share, 1) * length;
     let gone = 0;
     for (let i = 1; i < path.length; i++) {
@@ -293,6 +305,9 @@ export class Warnings {
       if (!d) continue;
       const ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
       if (at >= gone && at <= gone + d) { m.x = p.x + ux * (at - gone) + dx; m.y = p.y + uy * (at - gone) + dy; }
+      if (loop && share < 1 && lead >= gone && lead < gone + d) {
+        arrow(warn, solid, p.x + dx + ux * (lead - gone), p.y + dy + uy * (lead - gone), ux, uy, 5, 0xffdc72, a);
+      }
       for (let s = 50 + ((time * 70) % 46); s < length - 24; s += 46) { const f = s - gone; if (s > at + 34 && f >= 0 && f < d) arrow(warn, solid, p.x + ux * f + dx, p.y + uy * f + dy, ux, uy, 4, WHITE, a); }
       gone += d;
     }

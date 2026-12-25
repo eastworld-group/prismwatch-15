@@ -132,7 +132,7 @@ export function createItems(ctx: Ctx): Screen {
       });
       for (const [id, tile] of drawn) if (!tiles.includes(tile)) drawn.delete(id);
       const top = bag.scrollTop;
-      bag.replaceChildren(...(tiles.length ? tiles : [h('p', 'pm-dim', 'Find items in battle and in chests.')]));
+      bag.replaceChildren(...(tiles.length ? tiles : [h('p', 'pm-dim', !save.runs ? 'Clear wave 3 for your first chest.' : 'Find items in battle and in chests.')]));
       bag.scrollTop = top;
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
         info.form.needs ? h('p', 'pm-dim', `Grows at weapon tier ${tierName(info.form.needs)}`) : null);
@@ -147,7 +147,7 @@ export function createItems(ctx: Ctx): Screen {
       all.disabled = !info.merges;
       const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
       off.disabled = !GEAR.some(slot => save.worn[slot]);
-      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag'), off, all), bag] };
+      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag'), tiles.length ? off : null, tiles.length ? all : null), bag] };
     },
   };
 }

@@ -140,7 +140,7 @@ if (process.argv[2] !== '--pcm-only') {
   try {
     const page = await browser.newPage();
     page.on('pageerror', console.error);
-    await page.goto(process.argv[2] ?? 'http://localhost:5178/prismwatch/dev-audio.html');
+    await page.goto(process.argv[2] ?? 'http://localhost:5178/prismwatch-15/dev-audio.html');
     const rows = await page.evaluate<{name: string; pass: boolean}[]>('window.renderCheck()');
     console.table(rows);
     if (!rows.length || rows.some(r => !r.pass)) throw Error('Audio render failed');

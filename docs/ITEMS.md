@@ -16,7 +16,7 @@ He starts as a bare, rusty machine with a cork popgun. **Everything he becomes h
 11. **Every stage hunts one set** (`huntOf`): half of the armour that drops there belongs to it. The first find of a run goes to the place that is furthest behind.
 
 ## The first hour
-Run 1: popgun, one chest, a first piece of armour. After run 2: the first weapon, one of three (`FIRST_GUNS`). Boss after boss then gives up his own weapon, in the tier of the one Rusty holds, until twelve are found by stage 15. The two of Cosmo follow in space, at stages 26 and 28 (`GUN_STAGES`). Cosmo’s items appear nowhere before stage 26 (`SET_FROM`).
+Run 1: popgun, one chest, a first piece of armour. After run 1: the first weapon, one of three (`FIRST_GUNS`). Boss after boss then gives up his own weapon, in the tier of the one Rusty holds, until twelve are found by stage 15. The two of Cosmo follow in space, at stages 26 and 28 (`GUN_STAGES`). Cosmo’s items appear nowhere before stage 26 (`SET_FROM`).
 
 ## Fourteen weapons
 Every weapon starts small and changes with every tier, so the player sees it grow (`steps` in `src/data/items.ts`).

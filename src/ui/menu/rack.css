@@ -77,3 +77,57 @@
   .pm-fuse { animation: pm-hot 2s ease-in-out infinite; }
 }
 @keyframes pm-hot { 50% { filter: brightness(1.22); } }
+
+/* Keep the hit area still. Move only the illustration, once per selection. */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-first-card[aria-pressed=true] .pm-gun-art {
+    animation: pm-ready-weapon .3s ease-out;
+    transform-origin: 45% 65%;
+  }
+  .pm-choices .pw-main:enabled { animation: pm-ready-action .17s ease-out; }
+}
+@keyframes pm-ready-weapon {
+  0% { transform: translateX(-4%) rotate(-6deg); }
+  55% { transform: translateX(3%) rotate(2deg) scale(1.06); }
+  100% { transform: none; }
+}
+@keyframes pm-ready-action { from { opacity: .68; } }
+
+/* Preview the attack path below the art without delaying the Equip button. */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-first-card[aria-pressed=true] .pm-gun-art::after {
+    content: ""; position: absolute; pointer-events: none; top: 88%; left: 10%;
+    color: var(--accent); opacity: 0; background: #fff1cf;
+    animation: var(--preview) .88s .12s ease-out both;
+  }
+  .pm-first-card[data-set=rook] .pm-gun-art::after {
+    --preview: pm-blast; width: .62em; height: .4em; border-radius: 50%;
+    box-shadow: -.3em 0 var(--flare), 0 0 .35em currentColor;
+  }
+  .pm-first-card[data-set=juno] .pm-gun-art::after {
+    --preview: pm-pierce; width: 80%; height: 2px; transform-origin: left;
+    box-shadow: 0 0 3px 1px currentColor, 0 0 7px currentColor;
+  }
+  .pm-first-card[data-set=nix] .pm-gun-art::after {
+    --preview: pm-return; width: .7em; height: .7em; border: 2px dashed currentColor;
+    border-radius: 50%; background: #37204b; box-shadow: 0 0 4px currentColor;
+  }
+}
+@keyframes pm-blast {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  46% { left: 68%; transform: scale(1); opacity: 1; }
+  62% { left: 68%; transform: scale(2, 3); opacity: .95; }
+  100% { left: 68%; transform: scale(3, 4); opacity: 0; }
+}
+@keyframes pm-pierce {
+  0% { transform: scaleX(0); }
+  22%, 54% { transform: scaleX(1); opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pm-return {
+  0% { opacity: 0; transform: rotate(0turn); }
+  10%, 88% { opacity: 1; }
+  48% { left: 78%; transform: translateY(-.45em) rotate(1turn); }
+  100% { left: 10%; opacity: 0; transform: rotate(2turn); }
+}

@@ -62,7 +62,7 @@ export const WAVES = data.TUNING.waves;
 const stageDef = (id: StageId): StageDef | undefined => data.STAGES.find((s) => s.id === id);
 export const stageName = (id: StageId): string => stageDef(id)?.name ?? `Stage ${id}`;
 export const stageLook = (id: StageId): StageDef['look'] => stageDef(id)?.look ?? 'night';
-function finalBoss(id: StageId) {
+export function finalBoss(id: StageId) {
   const boss = [...(stageDef(id)?.waves ?? [])].reverse().find((w) => w.boss)?.boss;
   return boss && data.bossFor(id, boss);
 }

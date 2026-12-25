@@ -90,3 +90,7 @@
 .pm-hero.in-world .pm-door::after { background: linear-gradient(transparent 70%, rgb(7 22 26 / .75)); }
 .pm-hero.in-world .pm-sky { inset: auto; left: 50%; width: 118%; aspect-ratio: 9 / 16; translate: -50% 0; bottom: calc(1.5em + min(5cqw, 2em) - 24.1cqw); background-size: cover; filter: none; }
 .pm-ui .pm-play-two .pm-play { padding: .2em .3em .45em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-door .pm-sky, .pm-robot.hop, .pm-ui .pm-choose::after { animation: none; }
+}

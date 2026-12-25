@@ -3,7 +3,7 @@ import { offline } from './tools/offline.ts';
 
 export default defineConfig({
   // GitHub Pages serves the game from /<repo>/. Without this every asset fails on the live link.
-  base: '/prismwatch/',
+  base: '/prismwatch-15/',
   plugins: [offline()],
   server: { port: 5178, watch: { ignored: ['**/.worktrees/**', '**/.claude/**'] } },
   preview: { port: 4178, strictPort: true },

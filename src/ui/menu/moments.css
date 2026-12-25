@@ -278,3 +278,15 @@
   0% { opacity: 0; left: 50%; bottom: 50%; transform: translate(-50%, 50%) scale(.6); }
   30%, 65% { opacity: 1; left: 50%; bottom: 50%; transform: translate(-50%, 50%) scale(2.5); }
 }
+
+/* Read the reward immediately, then let the item settle onto the plate. */
+@media (prefers-reduced-motion: no-preference) {
+  .pm-results .pm-new-weapon .pm-item { animation: pm-catch .34s ease-out; }
+  .pm-results .pm-boss-scar { transform-origin: right; animation: pm-kept .45s ease-out; }
+}
+@keyframes pm-catch {
+  from { transform: translateY(-.5em) rotate(-8deg); }
+  70% { transform: translateY(.1em) rotate(2deg); }
+  to { transform: none; }
+}
+@keyframes pm-kept { from { transform: scaleX(0); } }

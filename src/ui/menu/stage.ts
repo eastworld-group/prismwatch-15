@@ -1,7 +1,7 @@
 import type { FamilyId, Rewards, StageDef, StageId } from '../../contracts';
 import { TOUR, nextChest } from '../../data/tour';
 import { beaten, nextWorld } from '../../meta/tour';
-import { ASCENSION, CARDS, CHAPTERS, FAMILIES, huntOf, lessonOf, STAR_GOALS, starPay, STARTERS, STARTER_STAGES } from '../../data';
+import { ASCENSION, CARDS, CHAPTERS, FAMILIES, huntOf, lessonOf, retryAssist, STAR_GOALS, starPay, STARTERS, STARTER_STAGES } from '../../data';
 import { worldFile } from '../../art/pixel/files';
 import { worldOf } from '../../art/pixel/looks';
 import { paintCity } from '../../render/game/city';
@@ -10,7 +10,7 @@ import { ICONS } from '../game/icons';
 import { gunArt, portrait } from './art';
 import { setDef, tierOf } from './inventory';
 import { familySign } from '../game/pictures';
-import { bossProgress, chapterOf, frontier, stageBoss, stageBossTraits, stageLook, stageName, stageTrophy, stageTwists, WAVES } from './logic';
+import { bossProgress, chapterOf, finalBoss, frontier, stageBoss, stageBossTraits, stageLook, stageName, stageTrophy, stageTwists, WAVES } from './logic';
 import { chestMark, keyed, stepper, type Ctx, type Sheet } from './parts';
 import { hasSprite, still, symbol } from './sprite';
 import { stageStars, starGoals } from './stars';
@@ -186,13 +186,17 @@ export function createStages(ctx: Ctx): Stages {
               : h('p', 'pm-dim', `Win stage ${s.id - 1} to open`);
             const twists = stageTwists(s.id).map((t) => t.name).join(' and ');
             const lesson = Math.round(100 * lessonOf(save.losses[s.id]));
+            const assist = s.won || save.ascension ? 0 : retryAssist(s.id, save.losses[s.id]);
             const traits = stageBossTraits(s.id);
             const scar = save.scars[s.id];
             const progress = scar === undefined || Math.round(100 * scar) < 1 ? [] : [bossBar(s.id, { scar, left: 1 - scar, before: save.bossLeft[s.id] ?? null }, true)];
+            const cue = s.open && !s.won ? finalBoss(s.id)?.text : null;
             const detail = h('div', 'pm-place-detail',
               traits.length ? h('div', 'pm-boss-traits', h('strong', '', boss),
                 ...traits.map((t) => h('p', 'pm-dim', h('b', '', t.name), ' · ', t.text))) : null,
+              cue ? h('p', 'pm-prize', h('span', '', h('strong', '', boss), ' · ', cue)) : null,
               twistList(s.id),
+              assist ? h('p', 'pm-prize', `Retry bonus · +${Math.round(100 * assist)}% base damage`) : null,
               lesson ? h('p', 'pm-prize', pic(ICONS.battle), h('span', '', h('strong', '', 'Lessons '), `+${lesson}% damage here until you win`)) : null,
               h('p', 'pm-prize', symbol('trophy', ICONS.goals), h('span', '', h('strong', '', s.won ? 'Trophy won ' : 'Trophy '), stageTrophy(s.id))), goals,
               h('p', 'pm-dim', s.stars.every(Boolean) ? 'All stars earned' : `${starPay(s.id)} coins per new star · All three earn a Prime chest`), choose);
