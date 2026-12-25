@@ -30,10 +30,11 @@ function distance(mark: Mark | Spot, x: number, y: number) {
 export function targetAt(boss: BossState | null, x: number, y: number): Mark | Spot | null {
   if (!boss) return null;
   let best = Infinity, target: Mark | Spot | null = null;
-  for (const parts of [boss.attack?.marks ?? [], boss.spots]) for (const part of parts) {
+  for (const parts of [boss.attack?.tap ? [boss.attack.tap] : boss.attack?.marks ?? [], boss.spots]) for (const part of parts) {
     if ('open' in part ? !part.open || part.lit >= part.need : part.left <= 0) continue;
     const d = distance(part, x, y);
-    if (d <= Math.max(part.radius * 1.5, 34) && d < best) { best = d; target = part; }
+    const reach = part === boss.attack?.tap ? part.radius + 8 : Math.max(part.radius * 1.5, 34);
+    if (d <= reach && d < best) { best = d; target = part; }
   }
   return target;
 }
@@ -51,12 +52,17 @@ export class BattleTouches {
       // Marks that are tapped take nothing from a finger that stays.
       this.fingers.set(id, { x, y, tick, attack: target ? boss!.attack : null, core, moved: false, gesture: target?.gesture ?? null });
     }
+    if (target && target === boss?.attack?.tap) return;
     this.send(target ? { kind: 'tap', x, y } : { kind: 'aim', x, y });
   }
 
   move(id: number, x: number, y: number) {
     const finger = this.fingers.get(id);
     if (!finger || (x === finger.x && y === finger.y)) return;
+    if (finger.attack?.tap) {
+      if (Math.hypot(x - finger.x, y - finger.y) > 20) this.fingers.delete(id);
+      return;
+    }
     finger.x = x; finger.y = y;
     finger.moved = true;
     if (!finger.attack) this.send({ kind: 'aim', x, y });
@@ -84,6 +90,14 @@ export class BattleTouches {
     return null;
   }
 
+  release(id: number, x: number, y: number, live: Pick<SimState, 'boss' | 'tick'>) {
+    const finger = this.fingers.get(id);
+    if (finger?.attack?.tap?.open && finger.attack === live.boss?.attack &&
+        live.tick - finger.tick <= 30 && Math.hypot(x - finger.x, y - finger.y) <= 20) {
+      this.send({ kind: 'tap', x: finger.x, y: finger.y });
+    }
+    this.up(id);
+  }
   up(id: number) { this.fingers.delete(id); }
   clear() { this.fingers.clear(); }
 }

@@ -250,7 +250,7 @@ export function createHud(actions: UiActions): Hud {
       showFury(!!warning);
       const attack = state.boss?.attack;
       const gesture = attack?.marks.find(m => m.open && m.lit < m.need)?.gesture;
-      const cue = gesture === 'hold' ? 'HOLD' : gesture === 'slide' ? 'TRACE' : gesture === 'order' ? 'IN ORDER'
+      const cue = attack?.tap ? (attack.tap.open ? `TAP ×${attack.tap.need - attack.tap.lit}` : 'BLOCKED') : gesture === 'hold' ? 'HOLD' : gesture === 'slide' ? 'TRACE' : gesture === 'order' ? 'IN ORDER'
         : gesture === 'tap' ? (attack?.rule === 'true-one' ? 'TWO MARKS' : 'TAP') : '';
       const finale = !state.config.endless && state.wave === TUNING.waves;
       const extra = Math.round((state.spared ?? 0) * TUNING.spareCard * 100);

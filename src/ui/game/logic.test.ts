@@ -266,6 +266,23 @@ describe('battle touches', () => {
       marks: [{ x: 90, y: 220, radius: 30, need: 12, lit: 0, open: true, gesture, path: null }] },
   });
 
+  it('only counts quick releases on the current button, ignoring swipes, holds and cancellation', () => {
+    const commands: CommandBody[] = [], fingers = new BattleTouches(c => commands.push(c)), boss = bossWith('slide');
+    boss.attack = { ...boss.attack!, tap: { x: 160, y: 200, radius: 54, need: 3, lit: 0, open: true, gesture: 'tap', path: null } };
+    const live = { boss, tick: 5 };
+    fingers.down(1, 160, 200, live);
+    fingers.move(1, 189, 200);
+    fingers.release(1, 160, 200, live);
+    fingers.down(2, 160, 200, live);
+    fingers.up(2);
+    fingers.down(3, 160, 200, live);
+    fingers.release(3, 160, 200, { boss, tick: 36 });
+    fingers.down(4, 160, 200, live);
+    expect(commands).toEqual([]);
+    fingers.release(4, 162, 202, live);
+    expect(commands).toEqual([{ kind: 'tap', x: 160, y: 200 }]);
+  });
+
   it('maps the bottom 960 field units at either aspect ratio, rounded and clamped', () => {
     const tall = { left: 10, bottom: 820, width: 360 };
     expect(fieldPoint(tall, 190.4, 180.2)).toEqual({ x: 271, y: 0 });

@@ -4,7 +4,7 @@ import { arsenal, outfit } from './config';
 import { ranks, tierOf } from './items';
 import { hasFeature, type Draft } from './progression';
 
-export const waveReached = (r: RunResult): number => r.wavesCleared + (r.won ? 0 : 1);
+export const waveReached = (r: RunResult): number => r.cashOutWave ?? r.wavesCleared + (r.won ? 0 : 1);
 
 export function countRun(r: RunResult): Record<string, number> {
   const counts: Record<string, number> = {

@@ -139,7 +139,7 @@ export class Session {
     const at = !config.endless && boss && !boss.mini ? enemies.id.indexOf(boss.id) : -1;
     const bossLeft = result ? result.bossLeft ?? null : at < 0 ? null : enemies.hp[at]! / enemies.maxHp[at]!;
     recordRun(this.storage, { ...this.gear, stage: config.stage, endless: config.endless, robot: config.robot,
-      main: config.loadout[0]!, won: !!result?.won, left: !result, wave, bossLeft, seconds, speed: this.speed,
+      main: config.loadout[0]!, won: !!result?.won, left: !result, ...(result?.cashedOut && { cashedOut: true }), wave, bossLeft, seconds, speed: this.speed,
       taken, passed: this.log.passedAtExit(this.sim.state),
       hurtBy: result?.hurtBy, damageByWeapon: result?.damageByWeapon }, waiting);
   }
@@ -288,7 +288,7 @@ export class Session {
       if (boss && !state.boss && (this.sim.state.phase === 'combat' || this.sim.state.phase === 'draft')) this.exit(boss);
     } else this.clock.reset();
 
-    const endlessCoins = state.config.endless && state.kills && heldWaves(state) > 0
+    const endlessCoins = state.config.endless && heldWaves(state) > 0
       ? endlessPay(state.config.stage, heldWaves(state), state.coins, this.sim.blocked ?? 0).total : undefined;
     const info = { ...(endlessCoins !== undefined && { endlessCoins }), speed: this.speed, paused: this.paused, fps: this.view?.fps ?? 0, presenting: !!this.interlude && !this.paused };
     if (!this.left) this.ui?.update(this.state, info);

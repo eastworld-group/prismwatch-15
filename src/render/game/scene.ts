@@ -1,3 +1,4 @@
+import { wardrobeKey } from '../../art/pixel/wardrobe';
 import { SIGNATURES } from '../../data/signatures';
 import { registerCanvas } from '../artTextures';
 import Phaser from 'phaser';
@@ -68,6 +69,7 @@ export interface BattleHooks {
 export interface Costume {
   readonly art: CharacterArt; readonly key: string; readonly look: LookName; readonly partner: Outfit['partner'];
   /** His pixel sprite, or null for the older drawing. */
+  readonly gear?: Outfit['items'];
   readonly rusty: string | null;
   /** With the shimmer of a Mythic weapon over him. */
   readonly opal?: boolean;
@@ -225,9 +227,9 @@ export class BattleScene extends Phaser.Scene {
         if (next.stage !== null) await this.travel(next.stage);
         if (!this.place) this.raise(next.look);
       }
-      const suit = next.rusty ? `${next.rusty}${next.opal ? ' opal' : ''}` : next.key;
+      const suit = next.rusty ? `${next.rusty} ${next.gear ? wardrobeKey(next.gear) : ''}${next.opal ? ' opal' : ''}` : next.key;
       if (suit !== this.worn.key) {
-        const pixel = next.rusty ? await PixelRusty.load(this, next.rusty, this.atlas, ATLAS, () => this.calm, next.opal) : null;
+        const pixel = next.rusty ? await PixelRusty.load(this, next.rusty, this.atlas, ATLAS, () => this.calm, next.opal, next.gear) : null;
         // The older drawing is there already if this one failed before.
         if (pixel || next.key !== this.worn.key) {
           const robot = pixel ?? await Robot.load(this, next.art, next.key, this.ratio);

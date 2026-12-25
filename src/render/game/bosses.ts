@@ -205,7 +205,13 @@ export class Bosses {
   }
 
   tap(e: Extract<SimEvent, { kind: 'boss-tap' }>, calm: boolean): void {
-    const { x, y } = e, tint = e.on === 'spot' ? AMBER : 0xff7566;
+    const { x, y } = e, tint = e.amount === 0 ? 0x70fff1 : e.on === 'spot' ? AMBER : 0xff7566;
+    if (e.amount === 0) {
+      this.warnings.tap(x, y);
+      this.effects.pop(this.atlas.ring, x, y, 0.85, calm ? 0.88 : 0.32, 0.19, tint, 1, 0.06, this.layers.warn);
+      if (!calm && e.combo === 3) this.effects.shatter(x, y, 10, 270, 0.64, tint, this.layers.warn);
+      return;
+    }
     this.taps.tap(e);
     this.effects.pop(this.atlas.ring, x, y, 0.32, calm ? 0.54 : 1.1, 0.3, tint, 1, 0.08, this.layers.warn);
     if (!calm) { this.effects.shatter(x, y, 6, 335, 0.58, 0xffd896, this.layers.warn); this.effects.squares(x, y, 9, 300, 0xffe9a0, this.layers.warn); }

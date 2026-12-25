@@ -15,7 +15,7 @@ A run can be left in the middle, also by closing the page, and goes on later. A 
 ## Rusty fights, the player decides
 - **Nothing in a battle needs a hand.** The robot turns its gun, stops boss attacks, fires its Power Shot and uses its skill. Every fight can be won without a touch.
 - **A finger is a bonus.** On the sky it turns the gun for a moment. The Auto button switches to aiming by hand, and back. A tap on the skill uses it early.
-- **Boss fights.** The final entrance and each attack window run in real time at every selected speed. Tap each plain target once, hold a core, trace a line or connect numbered targets. A blocked attack stuns the boss. Contributing at least 35% by holding, tracing or connecting numbers earns a counter hit. One gold bolt opens during a full boss stun. The player can ignore it and keep aiming. Auto still works.
+- **Boss fights.** New battles show one stationary red button during a special. Three separate taps cancel it and stun the boss without dealing direct damage. At SSS and above the interrupt reloads the weapon pattern. Auto can still block after a one-second head start. Warnings run in real time at every speed. Older saved runs retain their original controls.
 - **Skills and crafting.** The common skill impact grows from D through B. Automatic skills wait for a crowd or an opening appropriate to the weapon. Level resets refund every coin for that slot. Merges consume materials permanently. Confirm mixed or bulk merges before spending gear.
 - What the gun points at takes 25% more damage from everything. The other weapons aim for themselves.
 - **Power Shot**: charges by itself and grows with the robot. It goes to bombs first, then to where it hits the most. Every third one is golden: stronger, and it gives charge back. Its form follows the weapon: a blast, a beam or a cut.
@@ -74,7 +74,7 @@ Sixteen kinds. Ten are there from the start, and look different in each of four 
 
 **A boss remembers.** 35% of the damage done to the last boss of a stage stays until the stage is won, up to 60% of its health. The results and the map show it, so a lost run still moves something. When the last boss lands, the leftover crowd pulls back and it fights alone.
 
-Ten bosses, and a smaller one halfway through every stage that pays a rare card. In the first chapter each stage has its own. They come back in the later chapters, where the rules of the place make them different fights. The first six teach marks. The last four each bend one rule: marks that move and open in turn (Shuttlewight), a mark that counts half filled (Ladlejack), aiming in a mirror and finding the real pane (Twinpane), and holding still or coming back (The Hollow Crown).
+Ten bosses, and a smaller one halfway through every stage that pays a rare card. In the first chapter each stage has its own. They come back in the later chapters, where the rules of the place make them different fights. Bosses keep their individual attacks, timing, movement and Auto targeting. All use the same three-tap interrupt.
 
 ## Six items
 Weapon (damage), backpack (fire rate), armour (city health), core (energy and skill), helmet (Power Shot) and glove (repair). Tiers open with the stages won. Coins raise the place, up to level 60, with an ability at 5, 15, 25, 40 and 55. Items have nine tiers: D, C, B, A, S, SS, SSS, Legendary, Mythic. A Legendary weapon has a name and a power of its own. **Any 3 of one place and tier merge** into the next, and the one that was tapped keeps its kind. Armour, core, helmet and glove come in seven sets with a bonus at 2 and 4 pieces, and four pieces of a set build its helper, a small flying robot that fights beside Rusty.
@@ -142,10 +142,14 @@ All three builds in a set share its pattern. Standard attacks and crafted combin
 - At most 8 ticks a frame. Past that the game slows down. It never freezes.
 - Nothing to buy, no ads, no energy, no daily chores. Nothing copied from another game.
 
+## Equipment appearance
+
+The weapon sets the silhouette and firing poses. Armour changes the suit colours. The helmet, backpack, glove and core use the set and active tier for their pixel art. Taking off all keeps the gun and restores the scrap shell and neutral suit. New equipment lights up the pedestal briefly unless reduced motion is on.
+
 ## Endless rewards and difficulty
 
 New Endless runs start with 29% of the last cleared stage's health scale. Per-wave health growth starts at 22% and approaches 5.7%. Crowds get a further gradual increase up to 5×. Bosses use their own multiplier, which eases after wave 45 to keep late fights moving. In-progress saves retain their original combat rules.
 
 All cleared waves pay coins, including clears beyond 60. Apply the stage multiplier to each stretch of 15 clears at 75%, 100%, 125%, then 150% of campaign wave pay. The final rate continues indefinitely. Field coins and blocks combined add up to 60% of wave earnings. The gear drop calculation still uses at most 60 waves. Milestone chests remain one-time rewards.
 
-After the first clear with at least one kill, the HUD shows the run amount before mission and achievement bonuses. Pause and choose Cash out, then Collect to end the run. Leave keeps the battle for later. Cashing out and losing use the same reward rules and neither counts as a campaign victory.
+The entry bonus accrues over the first 15 clears. After the first clear, even with zero kills, the HUD shows the run amount before mission and achievement bonuses. Pause and choose Cash out, then Collect to end the run. Leave keeps the battle for later. Cashing out and losing use the same reward rules and neither counts as a campaign victory.

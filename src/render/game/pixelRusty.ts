@@ -1,3 +1,7 @@
+import type { Outfit } from '../../contracts/view';
+import { dressed, tailor } from '../../art/pixel/wardrobe';
+import { picture, sheetFile } from '../../art/pixel/files';
+import { registerCanvas } from '../artTextures';
 import { SCARF } from '../../art/pixel/scarf';
 import type Phaser from 'phaser';
 import { SPRITES } from '../../art/pixel/manifest';
@@ -9,7 +13,7 @@ import { TUNING } from '../../data/tuning';
 import { JOIN } from './aim';
 import type { Atlas } from './atlas';
 import { AMBER, BLUE, FILL, GREEN, ICE, RED, TINT, WHITE, type Layers, type Pic } from './paint';
-import { flipped, grid, loadSheet, slice, snap, sprite, stamp } from './pixels';
+import { flipped, grid, loadSheet, setSheet, sheetKey, slice, snap, sprite, stamp } from './pixels';
 import { QuadLayer } from './quads';
 import { type Robot, STAND } from './robot';
 import { BLADE, BOULDER, CHARGE, MISSILE, QUEEN, RING, ROCKET, SLUG, WAVE } from './shots';
@@ -192,7 +196,9 @@ export class PixelRusty {
   private readonly cuts = new Map<string, Map<number, Pic>>();
   private readonly layer: QuadLayer;
 
-  static async load(scene: Phaser.Scene, name: string, atlas: Atlas, atlasKey: string, calm: () => boolean, shimmers = false): Promise<PixelRusty | null> {
+  private release?: () => void;
+
+  static async load(scene: Phaser.Scene, name: string, atlas: Atlas, atlasKey: string, calm: () => boolean, shimmers = false, gear?: Outfit['items']): Promise<PixelRusty | null> {
     const sheets = sheetsOf(name);
     const loaded = await Promise.all(sheets.map((sheet) => loadSheet(scene, sheet)));
     const have = (sheet: string) => loaded[sheets.indexOf(sheet)];
@@ -202,8 +208,36 @@ export class PixelRusty {
     };
     const rest = get('');
     if (!rest) return null;
-    const pictures = { rest, fire: get('!'), raised: get('^'), follow: get('^!') };
-    return new PixelRusty(scene, pictures, throwsIt(name), strikes(name) || !!pictures.raised?.wind, atlas, atlasKey, calm, shimmers);
+    const pictures: Pictures = { rest, fire: get('!'), raised: get('^'), follow: get('^!') };
+    // Pack only this weapon's four poses. The previous actor owns the other
+    // texture until the scene swaps them, including on repeated equipment changes.
+    let key = '';
+    if (gear && dressed(gear) && typeof document !== 'undefined') {
+      const sheet = scene.textures.exists(sheetKey('suit-a')) ? 'suit-b' : 'suit-a';
+      const [source, icons] = await Promise.all([picture(sheetFile(rest.sheet)!), picture(sheetFile('menu-items')!)]).catch(() => []);
+      if (source && icons && !scene.textures.exists(sheetKey(sheet))) {
+        const poses = Object.keys(pictures) as (keyof Pictures)[];
+        const canvas = document.createElement('canvas');
+        canvas.width = poses.reduce((n, k) => n + (pictures[k]?.box[2] ?? 0) + 2, 0);
+        canvas.height = Math.max(...poses.map(k => pictures[k]?.box[3] ?? 0)) + 2;
+        const ctx = canvas.getContext('2d')!;
+        let x = 1;
+        for (const pose of poses) {
+          const s = pictures[pose];
+          if (!s) continue;
+          const part = tailor(s, source, icons, gear);
+          ctx.drawImage(part, x, 1);
+          pictures[pose] = { ...s, sheet, box: [x, 1, part.width, part.height] };
+          x += part.width + 2;
+        }
+        key = sheetKey(sheet);
+        registerCanvas(scene, key, canvas).setFilter(1);
+        setSheet(sheet, canvas.width, canvas.height);
+      }
+    }
+    const actor = new PixelRusty(scene, pictures, throwsIt(name), strikes(name) || !!pictures.raised?.wind, atlas, atlasKey, calm, shimmers);
+    if (key) actor.release = () => scene.textures.remove(key);
+    return actor;
   }
 
   private constructor(scene: Phaser.Scene, private readonly pictures: Pictures, private readonly throws: boolean, private readonly strikes: boolean, private readonly atlas: Atlas, atlasKey: string, private readonly calm: () => boolean, private readonly shimmers: boolean) {
@@ -212,7 +246,7 @@ export class PixelRusty {
     this.raised = null;
   }
 
-  destroy(): void { this.layer.destroy(); }
+  destroy(): void { this.layer.destroy(); this.release?.(); }
   clear(): void {
     this.launches.clear();
     const { move } = this;

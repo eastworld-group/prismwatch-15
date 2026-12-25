@@ -12,6 +12,8 @@ export interface RunConfig {
   readonly smoothEndless?: boolean;
   /** New runs only. Stored battles replay with the curve they started on. */
   readonly endlessPressure?: boolean;
+  /** Absent on old replays, where the original gesture commands must still work. */
+  readonly tapOnly?: boolean;
   readonly robot: RobotId;
   /** Tier of the weapon he wears, 0 for the popgun. Sets the skill and its upgrades. */
   /** Primary, alternate, or the crafted combination. */
@@ -162,6 +164,7 @@ export interface BossState {
     tick: number;
     readonly warnTicks: number;
     /** Absolute field positions now. `lit` counts up to `need`. */
+    readonly tap?: { repaired?: boolean; x: number; y: number; radius: number; need: number; lit: number; open: boolean; gesture: 'tap'; path: null };
     readonly marks: { x: number; y: number; readonly radius: number; readonly need: number; lit: number; /** False while it cannot be filled. */ open: boolean; readonly gesture: Gesture; /** The line of a `slide`, from its start to its end, in absolute field positions now. The finger has to be near the point that `lit / need` has reached. */ readonly path: { x: number; y: number }[] | null }[];
     readonly rule: 'all' | 'mirror' | 'part' | 'true-one';
     /** Which mark is the real one, for `true-one`. The renderer shows it twice at the start. */
@@ -356,6 +359,8 @@ export type HurtBy = EnemyId | 'bolt' | 'bomb' | 'boss';
 export interface RunResult {
   /** The player collected an Endless run from pause. No campaign victory. */
   readonly cashedOut?: boolean;
+  /** A between-wave draft belongs to the wave just cleared. */
+  readonly cashOutWave?: number;
   readonly won: boolean;
   readonly wavesCleared: number;
   readonly ticks: Tick;

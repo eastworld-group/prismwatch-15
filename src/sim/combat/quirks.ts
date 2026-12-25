@@ -336,6 +336,12 @@ export function cannonball(r: Battle, x: number, y: number, amount: number) {
   area(r, x, y, Q.radius, amount);
 }
 export function markHit(r: Battle) {
+  // Auto and taps share a single visible target. Only one Bullseye repair.
+  const button = r.state.boss?.attack?.tap;
+  if (button && traits(r)?.mark) {
+    if (button.repaired) return;
+    button.repaired = true;
+  }
   const n = traits(r)?.mark;
   if (n) repair(r, Q.repair * n * due(r, 'mark'));
 }

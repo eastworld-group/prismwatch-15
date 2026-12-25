@@ -116,7 +116,8 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
   const { enemies: e, boss, tick } = s;
   if (!boss?.attack) return;
   const { hit, restTicks, id } = movesOf(def)[clock.next]!;
-  const counter = stopped && (clock.taps.counter ?? 0) >= TAPS.counterShare;
+  const { tap } = boss.attack;
+  const counter = stopped && (tap ? tap.lit >= tap.need : (clock.taps.counter ?? 0) >= TAPS.counterShare);
   run.emit({ tick, kind: 'boss-attack', attack: id, stopped, ...(counter && { counter }), x: e.x[i]!, y: e.y[i]! });
   const engine = !boss.mini && def.traits?.find(t => t.kind === 'engine');
   const pace = engine ? engine.rest + (1 - engine.rest) * e.hp[i]! / e.maxHp[i]! : 1;
@@ -130,7 +131,7 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
     }
     run.blocked++;
     if (counter) {
-      hurtBoss(run, i, TAPS.counter);
+      if (!tap) hurtBoss(run, i, TAPS.counter);
       // Let a pending second strike resolve first. A real gesture earns the next volley.
       if (s.config.gunTier >= PATTERN.finish) run.combat.progress.clocks.patternAt = tick;
     }
@@ -273,8 +274,17 @@ export function tickBoss(run: Battle, hitBase: HitBase) {
 
   const overtime = boss.mini ? -1 : age - run.rules.overtime;
   const warning = boss.attack;
-  const stopped = !!warning && warning.marks.every((m, j) =>
+  const aimed = !!warning && warning.marks.every((m, j) =>
     m.lit >= m.need || (warning.rule === 'true-one' && j !== warning.real));
+  // Keep the original weapon and Auto checks. Give a human one second to beat them.
+  const stopped = warning?.tap ? warning.tap.lit >= warning.tap.need ||
+    (aimed && warning.tick >= Math.min(TAPS.burst.grace, warning.warnTicks - 1)) : aimed;
+  if (warning?.tap && stopped) {
+    warning.tap.open = false;
+    // Cancel a leap before takeoff. In mid-air finish landing without
+    // accepting more taps or changing who earned the interrupt.
+    if (clock.land !== undefined && warning.tick < warning.warnTicks - BOSS.leap.air) clock.land = undefined;
+  }
   if (!boss.mini && def.traits) tickTraits(run, i, def, overtime >= 0, stopped, hitBase);
   if (overtime >= 0 && overtime % BOSS.escortInterval === 0) escorts(run, i, BOSS.escort, BOSS.escortCount);
   // The city's barrier can break under those hits and take the boss with it.
@@ -297,6 +307,10 @@ export function tickBoss(run: Battle, hitBase: HitBase) {
     boss.attack = {
       id: attack.id, tick: 0, warnTicks, rule: attack.rule ?? 'all',
       real: attack.real ?? (attack.rule === 'true-one' ? run.combatRng.int(marks.length) : 0),
+      ...(s.config.tapOnly && { tap: {
+        x: Math.max(65, Math.min(FIELD_W - 65, e.x[i]!)), y: Math.max(166, e.y[i]! + 24),
+        radius: TAPS.burst.radius, need: TAPS.burst.count, lit: 0, open: true, gesture: 'tap' as const, path: null,
+      } }),
       marks: marks.map(m => ({
         x: 0, y: 0, radius: m.radius * size, need: m.need, lit: 0, open: false, gesture: m.gesture ?? 'tap',
         path: m.path ? [m, ...m.path].map(() => ({ x: 0, y: 0 })) : null,

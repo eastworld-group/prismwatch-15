@@ -54,7 +54,7 @@ export const helper = (set: SetId, rank: HeroRank, silhouette = false): HTMLElem
 /** Move each drawing around its own joints. A second Rusty can stand in front of the first. */
 export function living(outfit: Outfit, className = ''): HTMLElement {
   const look = lookOf(outfit), older = () => moving(getOutfitArt(outfit), className);
-  return look ? pixelRusty(look, className, older, opalOf(outfit, look)) : older();
+  return look ? pixelRusty(look, className, older, opalOf(outfit, look), outfit.items) : older();
 }
 
 /** Whether he holds his weapon to the right. */

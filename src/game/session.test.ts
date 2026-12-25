@@ -335,7 +335,7 @@ it('only banks a paused Endless run after a clear, exactly once, and removes Con
     session.actions.cashOut?.();
     expect(results).toHaveLength(endless ? 1 : 0);
     if (endless) {
-      expect(results[0]).toMatchObject({ won: false, cashedOut: true, coins: 2300, wavesCleared: 225 });
+      expect(results[0]).toMatchObject({ won: false, cashedOut: true, cashOutWave: 226, coins: 2300, wavesCleared: 225 });
       expect(snapshots.at(-1)).toBeNull();
     }
   }

@@ -129,3 +129,9 @@ it('ignores the idle Home session, counts a restart in battle and never pays a l
   expect(loadHistory(box)).toMatchObject([{ left: true, won: false }]);
   expect(meta.save.runs).toBe(0);
 });
+
+it('keeps a voluntary Endless cash-out distinct from a defeat', () => {
+  const box = memory();
+  recordRun(box, { ...run, endless: true, won: false, cashedOut: true, bossLeft: null });
+  expect(report(loadHistory(box))).toContain('wave 15, cashed out');
+});

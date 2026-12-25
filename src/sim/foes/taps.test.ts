@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GESTURES, type Command, type CommandBody } from '../../contracts';
 import { BOSS, BOSSES, movesOf, TAPS, TUNING } from '../../data';
+import { trait } from '../../data/quirks';
+import { markHit } from '../combat/quirks';
 import { createSim } from '..';
 import { createBattle, type Battle } from '../core/battle';
 import { ATTACKS, config, shareFor, stub } from '../core/fixtures';
@@ -12,9 +14,9 @@ import { pathPoint } from './taps';
 let seq = 0;
 
 /** The warning of one attack has just begun, and the gun looks away. `free` starts without one. */
-function warn(id: string, free = false, gunTier: 0 | 7 = 0) {
+function warn(id: string, free = false, gunTier: 0 | 7 = 0, tapOnly = false, bullseye = false) {
   const found = ATTACKS.find(a => a.id === id)!, { stage, endless, wave, index } = found;
-  const run = createBattle({ ...config, stage, endless, gunTier, loadout: ['popgun'] }, stub), s = run.state;
+  const run = createBattle({ ...config, ...(bullseye && { effects: [trait('mark')] }), ...(tapOnly && { tapOnly }), stage, endless, gunTier, loadout: ['popgun'] }, stub), s = run.state;
   run.empty = run.quiet = true;
   s.wave = wave;
   s.hp = s.maxHp = 1e6;
@@ -33,6 +35,50 @@ const say = (run: Battle, x: number, y: number, drag?: true) => send(run, { tick
 const wait = (run: Battle, n: number = TAPS.every) => { for (let i = 0; i < n; i++) step(run); };
 const tap = (run: Battle, at: { x: number; y: number }, drag?: true) => { say(run, at.x, at.y, drag); wait(run); };
 const of = <K extends string>(run: Battle, kind: K) => run.events.filter(e => e.kind === kind) as Extract<Battle['events'][number], { kind: K }>[];
+
+describe('three-tap interrupts', () => {
+  it('repairs once even if a weapon and the player both hit the button', () => {
+    for (const auto of [false, true]) {
+      const run = warn('cannon', false, 0, true, true), s = run.state;
+      s.hp = 50;
+      if (auto) markHit(run);
+      const point = s.boss!.attack!.tap!;
+      for (let i = 0; i < 3; i++) tap(run, point);
+      expect(s.hp).toBe(52);
+    }
+  });
+
+  it('closes the button as soon as Auto stops a leap and denies late counter credit', () => {
+    const run = warn('stamp', false, 7, true), attack = run.state.boss!.attack!;
+    run.bossClock.land = 25;
+    attack.tick = attack.warnTicks - BOSS.leap.fall - 1;
+    for (const m of attack.marks) m.lit = m.need;
+    step(run);
+    expect(attack.tap!.open).toBe(false);
+    for (let i = 0; i < 3; i++) tap(run, attack.tap!);
+    wait(run, BOSS.leap.air);
+    expect(of(run, 'boss-attack')[0]?.counter).toBeFalsy();
+    expect(attack.tap!.lit).toBe(0);
+  });
+
+  it.each(ATTACKS.map(a => a.id))('cancels %s from one stationary ring', id => {
+    const run = warn(id, false, 0, true), boss = run.state.boss!, at = boss.attack!.tap!;
+    const point = { x: at.x, y: at.y };
+    tap(run, point, true);
+    tap(run, { x: 0, y: 0 });
+    expect(at.lit).toBe(0);
+    tap(run, point);
+    tap(run, point);
+    expect(at.lit).toBe(2);
+    expect(run.blocked).toBe(0);
+    tap(run, point);
+    expect(run.blocked).toBe(1);
+    expect(boss.stunned).toBeGreaterThan(0);
+    expect(boss.spots).toHaveLength(0);
+    expect(of(run, 'boss-tap').map(e => e.amount)).toEqual([0, 0, 0]);
+    expect(of(run, 'boss-attack')[0]).toMatchObject({ stopped: true, counter: true });
+  });
+});
 
 describe('a finger on a mark', () => {
   it('stops the cannon with one tap and leaves Auto in charge', () => {

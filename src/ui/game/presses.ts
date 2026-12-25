@@ -167,7 +167,13 @@ export function wireBattle(sky: HTMLElement, actions: UiActions, volume: () => n
     touches.move(e.pointerId, x, y);
     sound();
   };
-  const up = (e: PointerEvent) => { touches.up(e.pointerId); sound(); };
+  const up = (e: PointerEvent) => {
+    if (live && e.type === 'pointerup') {
+      const { x, y } = point(e);
+      touches.release(e.pointerId, x, y, live);
+    } else touches.up(e.pointerId);
+    sound();
+  };
   const lifted = () => { if (live) hum.unlock(); };
   const reset = () => { live = null; touches.clear(); hum.stop(); };
   const hidden = () => { if (document.hidden) reset(); };

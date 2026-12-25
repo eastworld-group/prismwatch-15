@@ -1,3 +1,5 @@
+import type { Outfit } from '../../contracts/view';
+import { dressed, tailor } from '../../art/pixel/wardrobe';
 import { SCARF, knotOf } from '../../art/pixel/scarf';
 import { animate } from './motion';
 import { idle } from './idle';
@@ -16,6 +18,7 @@ const CHEER = 3.1;
 
 interface Doll {
   readonly el: HTMLElement; readonly canvas: HTMLCanvasElement; readonly name: string; readonly shimmers: boolean;
+  readonly suits: Map<PixelSprite, HTMLCanvasElement>;
   readonly sheets: Map<string, CanvasImageSource>; readonly parts: Piece[];
   home: boolean; time: number; tap: number; look: PixelSprite | null; size: number; cell: number; x: number; y: number;
 }
@@ -74,6 +77,11 @@ function paint(d: Doll, time: number, calm: boolean): void {
   const home = d.home && !calm ? idle(look, d.size, time, d.tap) : undefined;
   if (!d.home) trail(look, move, d.size, dot);
   for (const p of pieces(look, move, d.size, d.parts, home?.pose)) {
+    const suit = p.sheet === look.sheet && d.suits.get(look);
+    if (suit) {
+      c.drawImage(suit, p.x - look.box[0]!, p.y - look.box[1]!, p.w, p.h, d.x + p.dx, d.y + p.dy, p.w, p.h);
+      continue;
+    }
     const sheet = d.sheets.get(p.sheet);
     if (sheet) c.drawImage(sheet, p.x, p.y, p.w, p.h, d.x + p.dx, d.y + p.dy, p.w, p.h);
   }
@@ -94,13 +102,19 @@ function paint(d: Doll, time: number, calm: boolean): void {
 }
 
 /** Rusty as a sprite of true pixels in a menu. `instead` draws the older picture if this one cannot be loaded. `shimmers`: with the light of opal over him. */
-export function pixelRusty(name: string, className: string, instead: () => HTMLElement, shimmers = false): HTMLElement {
+export function pixelRusty(name: string, className: string, instead: () => HTMLElement, shimmers = false, gear?: Outfit['items']): HTMLElement {
   const canvas = h('canvas', ''), el = h('span', `pm-living pm-pixel ${className}`, canvas);
   el.setAttribute('aria-hidden', 'true');
   el.dataset['look'] = name;
-  const doll: Doll = { el, canvas, name, shimmers, sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
+  const doll: Doll = { el, canvas, name, shimmers, suits: new Map(), sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
   const wanted = new Set([name, `${name}@menu`].flatMap((n) => { const s = SPRITES[n]; return s ? [s.sheet, ...(s.scarf ? [SCARF] : [])] : []; }));
+  if (gear && dressed(gear)) wanted.add('menu-items');
   Promise.all([...wanted].map(async (sheet) => { doll.sheets.set(sheet, await picture(sheetFile(sheet)!)); })).then(() => {
+    const icons = doll.sheets.get('menu-items');
+    if (gear && icons) for (const key of [name, `${name}@menu`]) {
+      const s = SPRITES[key];
+      if (s) doll.suits.set(s, tailor(s, doll.sheets.get(s.sheet)!, icons, gear));
+    }
     all.set(el, doll);
     animate(el, still => fit(doll, still), seconds => {
       if (Math.floor(seconds * POSES + 1e-6) === Math.floor(doll.time * POSES + 1e-6)) return;

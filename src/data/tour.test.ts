@@ -40,3 +40,12 @@ it('raises the coin rate on the next wave after each of the first three bosses',
   expect(heldWaves({ phase: 'draft', wave: 225, waveTick: 240 })).toBe(225);
   expect(heldWaves({ phase: 'combat', wave: 226, waveTick: 10 })).toBe(225);
 });
+
+it('vests the entry bonus so restarts never multiply it', () => {
+  for (let stage = 1; stage <= 50; stage++) {
+    const pay = (waves: number) => endlessPay(stage, waves, 0, 0);
+    expect(pay(0).total).toBe(0);
+    expect(pay(1).base * 15).toBeLessThanOrEqual(pay(15).base);
+    expect(pay(1).total * 60).toBeLessThan(pay(60).total);
+  }
+});

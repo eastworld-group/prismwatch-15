@@ -42,6 +42,7 @@ export class Warnings {
   /** The move got through. What was left of its lines breaks and falls. */
   missed(attack: BossState['attack'], dx: number, dy: number): void {
     if (!hasMarks()) return;
+    if (attack?.tap) return;
     for (const m of attack?.marks ?? []) if (m.gesture === 'slide' && m.path && m.lit < m.need) this.lost.push({ path: m.path, dx, dy, share: m.lit / m.need, age: 0 });
   }
 
@@ -68,7 +69,10 @@ export class Warnings {
       this.bolt(sx, sy, r, 0, 1);
     }
     this.crumble(dt);
-    const attack = boss?.attack;
+    const live = boss?.attack;
+    const attack = live?.tap ? { ...live, rule: 'all' as const, marks: [live.tap] } : live;
+    if (live?.tap && !live.tap.open) { this.open = this.count = 0; return; }
+    if (live?.tap) dx = dy = 0;
     if (!attack) { this.open = this.count = 0; return; }
     const fresh = this.open === 0 || attack.tick < this.tick;
     if (fresh) for (const m of this.marks) { m.squash = m.lit = m.glow = m.full = m.open = m.vx = m.vy = 0; m.seen = false; }
@@ -126,9 +130,16 @@ export class Warnings {
           this.number(m, i + 1, SHUT);
         } else this.shut(m);
       } else {
-        if (m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, calm ? 0 : time);
+        if (!live?.tap && m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, calm ? 0 : time);
         if (attack.rule === 'part' && m.full === 0) this.gauge(m, share, tint);
         else this.mark(m, share, DANGER, calm ? 0 : beat, from.gesture, i + 1);
+      }
+      if (live?.tap && !m.full) {
+        for (let j = 0; j < from.need; j++) {
+          const px = m.x + (j - 1) * 21, py = m.y + m.radius + 10;
+          block(warn, solid, px, py, 9, INK, this.open);
+          block(warn, solid, px, py, 6, j < from.lit ? 0x70fff1 : 0xffb561, this.open);
+        }
       }
       // Twinpane keeps a readable cue at 4x and when flashes are disabled.
       if (choice && boss?.boss === 'twinpane' && i === attack.real && !m.full) {

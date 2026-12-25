@@ -4,7 +4,7 @@ import { getOutfitArt, outfitKey } from '../../art/registry';
 import { FIELD_H, FIELD_W } from '../../contracts/ids';
 import type { GameView, Outfit } from '../../contracts/view';
 import { lookNamed } from './city';
-import { clamp, settings } from './paint';
+import { clamp, extent, settings } from './paint';
 import { backing } from './pixels';
 import { BattleScene, type Costume } from './scene';
 
@@ -12,7 +12,7 @@ const costume = (outfit: Outfit, look: string, stage: number | null): Costume =>
   // In battle the weapons are bolted on one by one, as the run hands them out.
   const bare: Outfit = { ...outfit, weapons: [] };
   const rusty = lookOf(outfit);
-  return { art: getOutfitArt(bare), key: outfitKey(bare), partner: outfit.partner, look: lookNamed(look), rusty, opal: opalOf(outfit, rusty), stage };
+  return { gear: outfit.items, art: getOutfitArt(bare), key: outfitKey(bare), partner: outfit.partner, look: lookNamed(look), rusty, opal: opalOf(outfit, rusty), stage };
 };
 /** Shown until the first `prepare`. */
 const BARE: Outfit = {
@@ -47,6 +47,9 @@ export function createGameView(parent: HTMLElement, behindMenu = false): GameVie
     if (game.scale.width !== width || game.scale.height !== height) game.scale.resize(width, height);
     const { style } = game.canvas, left = (Math.round(box.left * dpr) - box.left * dpr) / dpr, top = (Math.round(box.top * dpr) - box.top * dpr) / dpr;
     style.width = `${device / dpr}px`; style.height = `${height / k / dpr}px`;
+    // Phaser fires resize before the CSS width is applied. Use the final
+    // ratio so a supersampled phone canvas cannot hide the boss bar under the HUD.
+    extent.pixels = device / dpr / FIELD_W;
     style.transform = left || top ? `translate(${left}px, ${top}px)` : '';
   }
   // Phaser 4 wakes with a synchronous tick. Discard time spent reading the menu.

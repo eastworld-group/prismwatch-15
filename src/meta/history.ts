@@ -23,6 +23,7 @@ export interface HistoryRun {
   endless: boolean;
   won: boolean;
   left: boolean;
+  cashedOut?: true;
   wave: number;
   bossLeft: number | null;
   seconds: number;
@@ -40,7 +41,7 @@ export interface HistoryRun {
 }
 
 export type History = readonly HistoryRun[];
-const keys = new Set<keyof HistoryRun>(['stage', 'endless', 'won', 'left', 'wave', 'bossLeft', 'seconds', 'speed',
+const keys = new Set<keyof HistoryRun>(['stage', 'endless', 'won', 'left', 'cashedOut', 'wave', 'bossLeft', 'seconds', 'speed',
   'robot', 'build', 'form', 'power', 'main', 'taken', 'passed', 'hurtBy', 'damageByWeapon']);
 const whole = (n: number, low = 0) => Number.isSafeInteger(n) && n >= low;
 const amount = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
@@ -51,6 +52,7 @@ const list = (ids: unknown, limit: number) => Array.isArray(ids) && ids.length <
 function valid(r: HistoryRun): boolean {
   return record(r) && Object.keys(r).every(k => keys.has(k as keyof HistoryRun)) &&
     STAGES.some(s => s.id === r.stage) && typeof r.endless === 'boolean' && typeof r.won === 'boolean' &&
+    (r.cashedOut === undefined || (r.cashedOut === true && r.endless && !r.left)) &&
     typeof r.left === 'boolean' && !(r.won && (r.left || r.endless)) && whole(r.wave, 1) && (r.endless || r.wave <= TUNING.waves) &&
     (r.bossLeft === null || (!r.endless && amount(r.bossLeft) && r.bossLeft <= 1 && (!r.won || r.bossLeft === 0))) && whole(r.seconds) && SPEEDS.includes(r.speed) &&
     (r.robot === 'rusty' || SETS.includes(r.robot)) && (r.build === null || [0, 1, 2].includes(r.build)) &&
@@ -153,7 +155,7 @@ export function report(history: History): string {
   if (Object.keys(s.tries).length) lines.push('Stage × tries · ' + Object.entries(s.tries).map(([id, n]) => id + '×' + n).join(', '));
   const endless = history.filter(r => r.endless).length;
   if (endless) lines.push('Endless runs · ' + endless);
-  lines.push(`Last run · ${latest.endless ? 'Endless' : 'Stage ' + latest.stage}, wave ${latest.wave}, ${latest.left ? 'left early' : latest.won ? 'won' : 'lost'}`,
+  lines.push(`Last run · ${latest.endless ? 'Endless' : 'Stage ' + latest.stage}, wave ${latest.wave}, ${latest.cashedOut ? 'cashed out' : latest.left ? 'left early' : latest.won ? 'won' : 'lost'}`,
     `${latest.robot} · form ${latest.form} · ${latest.main} · power ${latest.power} · ×${latest.speed}`);
   return lines.join('\n');
 }

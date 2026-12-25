@@ -23,11 +23,11 @@ export function createSimWith(draft: Draft, slugs?: Battle['slugs']): CreateSim 
       get blocked() { return run.blocked; },
       result(cashOut = false) {
         const finished = state.phase === 'won' || state.phase === 'lost';
-        const collect = !finished && cashOut && state.config.endless && state.kills > 0 && heldWaves(state) > 0;
+        const collect = !finished && cashOut && state.config.endless && heldWaves(state) > 0;
         if (!finished && !collect) return null;
         const won = state.phase === 'won', at = state.boss ? state.enemies.id.indexOf(state.boss.id) : -1;
         return {
-          ...(collect && { cashedOut: true }),
+          ...(collect && { cashedOut: true, cashOutWave: state.wave }),
           won, wavesCleared: collect ? heldWaves(state) : won ? state.wave : state.wave - 1,
           ticks: state.tick, level: state.level, kills: state.kills, hp: state.hp, maxHp: state.maxHp, hurtBy: { ...run.hurtBy }, bombs: { ...run.bombs }, perfects: run.perfects, powerDamage: run.powerDamage,
           config: state.config, fusions: [...state.fusions], cards: [...state.cards],

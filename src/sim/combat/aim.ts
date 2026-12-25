@@ -175,7 +175,7 @@ export function updateAim(run: Battle) {
     e.lit[i] = Number(visible && (inside || tick < e.lockUntil[i]!));
   }
   const marks = boss?.attack?.marks;
-  if (!marks) return;
+  if (!marks || (boss?.attack?.tap && !auto)) return;
   let numbered = false;
   for (let i = 0; i < marks.length; i++) {
     // One number after the other: a ray that crosses them all fills only the first that is not done.

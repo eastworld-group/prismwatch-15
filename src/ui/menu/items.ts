@@ -88,6 +88,7 @@ function bestButton(ctx: Ctx): HTMLElement {
 export function createItems(ctx: Ctx): Screen {
   const { meta } = ctx, bag = h('div', 'pm-bag');
   /** Tiles that have not changed are kept: a full bag is slow to draw. */
+  let previous = '';
   const drawn = new Map<string, HTMLButtonElement>();
   bag.setAttribute('aria-label', 'Bag');
   bag.setAttribute('role', 'region');
@@ -116,7 +117,7 @@ export function createItems(ctx: Ctx): Screen {
 
   return {
     title: 'Rusty',
-    enter() { bag.scrollTop = 0; },
+    enter() { previous = ''; bag.scrollTop = 0; },
     draw() {
       const { info, save } = meta, rows = bagRows(info);
       const tiles = rows.map(({ item, spare, merges, stars = 0 }) => {
@@ -138,6 +139,9 @@ export function createItems(ctx: Ctx): Screen {
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
         info.form.needs ? h('p', 'pm-dim', `Grows at weapon tier ${tierName(info.form.needs)}`) : null);
       const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit)), ...SLOTS.map(place));
+      const kit = SLOTS.map(slot => save.worn[slot]).join('/');
+      if (previous && previous !== kit) display.classList.add('pm-equipped');
+      previous = kit;
       const sets = setBonuses(info);
       const odd = oddSocks(info.outfit);
       const power = h('div', 'pm-power', h('span', '', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)),
@@ -148,7 +152,7 @@ export function createItems(ctx: Ctx): Screen {
       all.disabled = !info.merges;
       const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
       off.disabled = !GEAR.some(slot => save.worn[slot]);
-      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length ? off : null, tiles.length ? all : null), bag] };
+      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length || !off.disabled ? off : null, tiles.length ? all : null), bag] };
     },
   };
 }

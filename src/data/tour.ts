@@ -24,7 +24,9 @@ export const heldWaves = (s: Pick<SimState, 'wave' | 'phase' | 'waveTick'>) =>
 export function endlessPay(stage: number, waves: number, coins: number, blocked: number) {
   const scale = 1 + ECONOMY.perStage * (stage - 1);
   const { rates, bonus } = ENDLESS_PAY;
-  const base = Math.round(ECONOMY.base * scale * rates[0]);
+  // Vest the entry bonus over the first stretch so repeated one-wave
+  // withdrawals cannot collect the whole bonus on every restart.
+  const base = Math.floor(Math.round(ECONOMY.base * scale * rates[0]) * Math.min(1, waves / TUNING.waves));
   let units = 0;
   for (const [i, rate] of rates.entries()) {
     const left = waves - i * TUNING.waves;

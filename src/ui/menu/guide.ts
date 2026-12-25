@@ -31,7 +31,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.reroll), 'One stop after every wave', 'A card, a guest or a road. Cards last for one run.'),
         fact(pic(ICONS.mechanic), 'Guests change every run', 'The bar at the top shows who comes and when.'),
         fact(pic(ICONS.planner), 'Pick a plan', `After ${PLANS_FROM} runs and your first weapon, pick a plan after wave 1. Choose a family to see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
-        fact(pic(ICONS.boss), 'Counter the boss', 'Tap each red target once. Hold cores, trace tracks or follow numbers to deal a counter hit. At SSS this reloads your special pattern. While the boss is stunned, break the gold bolt for extra damage. At high speed the entrance and attack cues slow down automatically.'),
+        fact(pic(ICONS.boss), 'Counter the boss', 'Tap the red button three times to cancel the special and stun the boss. At SSS this reloads your special pattern. The warning runs in real time even at 4×. Auto still helps.'),
         fact(pic(ICONS.boss), 'The boss remembers', `Until you win a stage, ${Math.round(SCAR.keeps * 100)}% of the damage you deal to its boss stays broken. The stripes show what’s gone, up to ${Math.round(SCAR.most * 100)}% of full health. The mark shows your previous best.`),
         fact(pic(ICONS.crossroads), 'Pick a road', `After waves ${STRETCHES.map((s) => s.from - 1).join(', ')}, take the calm road or face a harder fight for a bigger prize.`)),
       group('Families: three of one colour',

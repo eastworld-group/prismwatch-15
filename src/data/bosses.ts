@@ -37,6 +37,7 @@ export function bossFocus(s: Pick<SimState, 'boss' | 'wave' | 'waveTick'>) {
 
 /** What a finger does to a boss. Damage is in seconds of everything the player's weapons do, so it stays worth the same on every stage. */
 export const TAPS = {
+  burst: { count: 3, radius: 54, grace: 60 },
   /** Ticks between two touches that count, however many fingers there are. */
   every: 3,
   /** A finger that stays down adds to the row at most this often. */

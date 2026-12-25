@@ -91,7 +91,7 @@ export function createSettings(ctx: Ctx, onReset: () => void): Screen {
       `Best win streak · ${s.bestStreak}`,
       s.favourites[0] && 'Most picked · ' + s.favourites[0].name,
       s.breakthrough && 'Most damage · ' + s.breakthrough.name,
-      latest.endless ? 'Last run · Endless' : `Stage ${latest.stage} · ${s.tries[latest.stage]} ${s.tries[latest.stage] === 1 ? 'try' : 'tries'}`,
+      latest.cashedOut ? `Cashed out · Wave ${latest.wave}` : latest.endless ? 'Last run · Endless' : `Stage ${latest.stage} · ${s.tries[latest.stage]} ${s.tries[latest.stage] === 1 ? 'try' : 'tries'}`,
     ] : ['No runs on this device yet.'];
     const text = h('textarea', 'pm-text'), status = h('p', 'pm-note');
     text.setAttribute('aria-label', 'Run report');

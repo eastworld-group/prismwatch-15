@@ -143,6 +143,15 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
   if (!boss || tick < taps.next) return;
   const i = e.id.indexOf(boss.id), p = { x: Math.round(c.x), y: Math.round(c.y) };
   if (e.hp[i]! <= 0) return;
+  if (s.config.tapOnly) {
+    const tap = boss.attack?.tap;
+    if (!tap?.open || c.drag || between(p, tap) > tap.radius + 8) return;
+    taps.next = tick + TAPS.every;
+    tap.open = ++tap.lit < tap.need;
+    if (!tap.open) markHit(run);
+    run.emit({ tick, kind: 'boss-tap', on: 'mark', x: tap.x, y: tap.y, combo: tap.lit, amount: 0 });
+    return;
+  }
   const spot = c.drag ? null : breakSpot(run, p), mark = spot ? null : touchMark(run, p, !!c.drag), at = spot ?? mark?.at;
   if (!at) return;
   const { combo } = boss;
@@ -161,6 +170,7 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
 
 /** Once a tick, after the stun has counted down. */
 export function tickTaps(run: Battle, i: number, body: number) {
+  if (run.state.config.tapOnly) return;
   const { state: { enemies: e }, bossClock: { taps } } = run, boss = run.state.boss!, { combo, spots: list } = boss;
   const { spots } = TAPS;
   if (combo.left && (list.length || boss.attack?.marks.some((_, j) => markTargetX(run, j) !== null)) && !--combo.left) combo.count = 0;

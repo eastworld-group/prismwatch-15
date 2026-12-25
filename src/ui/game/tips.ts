@@ -2,7 +2,7 @@ import type { Save, SimState } from '../../contracts';
 import { familyCounts, TUNING } from '../../data';
 
 type Playing = Pick<SimState, 'phase' | 'cards' | 'draft'> & Partial<Pick<SimState, 'boss' | 'spared' | 'waveTick'>> & { readonly threats: readonly { readonly kind: string }[] };
-type Tip = 'tip-pick' | 'tip-watch' | 'tip-family' | 'tip-bomb' | 'tip-boss' | 'tip-slide' | 'tip-hold' | 'tip-order';
+type Tip = 'tip-pick' | 'tip-watch' | 'tip-family' | 'tip-bomb' | 'tip-burst' | 'tip-boss' | 'tip-slide' | 'tip-hold' | 'tip-order';
 
 interface TipMemory {
   readonly save: Pick<Save, 'seen'>;
@@ -17,7 +17,7 @@ export function createTips(memory?: TipMemory) {
   const known = (id: Tip) => learned.has(id) || memory?.save.seen.includes(id);
   let line = '', until = 0, bossTip: Tip | null = null;
   function say(id: Tip, text: string, now: number) {
-    bossTip = id === 'tip-boss' || id === 'tip-slide' || id === 'tip-hold' || id === 'tip-order' ? id : null;
+    bossTip = id === 'tip-burst' || id === 'tip-boss' || id === 'tip-slide' || id === 'tip-hold' || id === 'tip-order' ? id : null;
     learned.add(id);
     memory?.act({ kind: 'seen', id });
     line = text;
@@ -38,6 +38,11 @@ export function createTips(memory?: TipMemory) {
       if (line === FAMILY) line = '';
       if (state.phase !== 'combat') return '';
       if (state.boss) {
+        if (state.boss.attack?.tap) {
+          if (!state.boss.attack.tap.open) return '';
+          if (!known('tip-burst')) return say('tip-burst', 'Tap the red button 3 times to stun', now);
+          return bossTip === 'tip-burst' && now < until ? line : '';
+        }
         const marks = state.boss.attack?.marks;
         if (!marks) return '';
         if (!known('tip-boss') && marks.some(m => m.gesture === 'tap')) return say('tip-boss', 'Tap each mark once', now);

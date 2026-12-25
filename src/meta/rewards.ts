@@ -134,10 +134,10 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   };
   add('Run finished', bank?.base ?? ECONOMY.base * scale);
   // A struggling campaign run can hold several waves without a kill.
-  // Keep short exits, repeat farming and side modes on the base payout.
+  // Endless pays for every completed wave even if enemies only leaked through.
   const survival = !endless && !ascension && !save.stagesWon.includes(stage) && waves >= LESSON.fromWave;
-  if (!r.kills && !survival) {
-    const coins = parts[0]!.amount;
+  if (!r.kills && !survival && (!endless || !waves)) {
+    const coins = parts[0]?.amount ?? 0;
     s.coins += coins;
     return { save: s, rewards: { coins, parts, items: [], crates, unlocks, stars: [], newBest: false, boss: null, gun: null, next: nextGoal(s) } };
   }
