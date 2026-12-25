@@ -77,6 +77,7 @@ function decode(text: string): StoredRun | null {
         (config.mobileRevision !== undefined && typeof config.mobileRevision !== 'boolean') ||
         (config.revision18 !== undefined && typeof config.revision18 !== 'boolean') ||
         (config.revision17 !== undefined && typeof config.revision17 !== 'boolean') ||
+        (config.weakPoints !== undefined && (typeof config.weakPoints !== 'boolean' || (config.weakPoints && config.tapOnly))) ||
         (config.tapOnly !== undefined && typeof config.tapOnly !== 'boolean') ||
         (config.endlessPressure !== undefined && typeof config.endlessPressure !== 'boolean') ||
         (config.gunBuild !== undefined && ![0, 1, 2].includes(config.gunBuild)) ||

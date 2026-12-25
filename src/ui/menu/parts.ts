@@ -32,7 +32,7 @@ export interface Ctx {
   guard(): void;
   chooseWeapon(): void;
   weapons(preview?: GunId): void;
-  /** The map, where the colour is chosen. */
+  /** The starting card picker unlocked by clearing Stage 10. */
   chooseColour(): void;
   /** Marks elements for a short burst after the next draw. */
   burst(...keys: string[]): void;

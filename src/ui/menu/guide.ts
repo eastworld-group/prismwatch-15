@@ -32,7 +32,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.reroll), 'One stop after every wave', 'A card, a guest or a road. Cards last for one run.'),
         fact(pic(ICONS.mechanic), 'Guests change every run', 'The bar at the top shows who comes and when.'),
         fact(pic(ICONS.planner), 'Pick a plan', `After ${PLANS_FROM} runs and your first weapon, pick a plan after wave 1. Choose a family to see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
-        fact(pic(ICONS.boss), 'Counter the boss', 'Tap the red button three times to cancel the special and stun the boss. At SSS this reloads your special pattern. The warning runs in real time even at 4×. Auto still helps.'),
+        fact(pic(ICONS.boss), 'Counter the boss', 'Tap a weak point once. Rusty tracks it until the ring fills. Break the marked parts to cancel the attack and stun the boss. A manual counter reloads SSS and better weapons. Auto helps, and warnings stay at 1×.'),
         fact(pic(ICONS.boss), 'The boss remembers', `Until you win a stage, ${Math.round(SCAR.keeps * 100)}% of the damage you deal to its boss stays broken. The stripes show what’s gone, up to ${Math.round(SCAR.most * 100)}% of full health. The mark shows your previous best.`),
         fact(pic(ICONS.crossroads), 'Pick a road', `After waves ${STRETCHES.map((s) => s.from - 1).join(', ')}, take the calm road or face a harder fight for a bigger prize.`)),
       group('Endless',
@@ -86,16 +86,16 @@ export function createGuide(ctx: Ctx): Guide {
     const fusions = CARDS.filter((c) => c.effect.kind === 'fusion');
     return [
       h('p', 'pm-lead', `Pick one card at a time. Kills fill the energy bar so that card can count up to ×${TUNING.cardsPerPick}.`),
-      group('Skill tree', h('p', 'pm-dim', 'Collect one colour to unlock both skills for this run. Tap any skill to inspect it.'), skillTree()),
+      group('Skill tree', h('p', 'pm-dim', 'Collect cards from one family to unlock both skills for this run. Tap any skill to inspect it.'), skillTree()),
       group('Make a plan',
-        fact(pic(ICONS.goals), 'Follow a colour', 'Three cards of one colour unlock a power. Six make it huge. The dots show how far you are.'),
+        fact(pic(ICONS.goals), 'Build a card family', 'Three cards from one family unlock a skill. Six unlock its Legendary effect. The dots show how far you are.'),
         fact(pic(ICONS.energy), 'Extra copies', 'At the limit, extra copies give damage and still count for the family. Skipping multiplies repairs too.'),
         fact(pic(ICONS.right), 'Read the big word', 'It says what the card does. The line below says how, and a green number is what your weapon gets.')),
       group('What to look for',
-        fact(pic(ICONS.weapons), 'The same weapon again', 'Each copy raises its rank, and counts for its colour too.'),
+        fact(pic(ICONS.weapons), 'The same weapon again', 'Each copy raises its rank and counts toward its family.'),
         fact(pic(ICONS.lock), 'Rarer cards', 'Later waves offer better ones, and elites drop cores for even better ones.')),
-      group(`Fusions: two colours, both at rank ${TUNING.fusion.rank}`, ...fusions.map((c) => fact(h('span', 'pm-mix', ...(c.needs?.colours ?? []).map((x) => pic(shapeSvg(x)))), c.name, c.text))),
-      h('p', 'pm-dim', 'Raise a weapon of each colour to unlock its fusion card.'),
+      group(`Fuse two families at rank ${TUNING.fusion.rank}`, ...fusions.map((c) => fact(h('span', 'pm-mix', ...(c.needs?.colours ?? []).map((x) => pic(shapeSvg(x)))), c.name, c.text))),
+      h('p', 'pm-dim', 'Raise one weapon from each family in the pair to unlock their fusion card.'),
     ];
   }
 

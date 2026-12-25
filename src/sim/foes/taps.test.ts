@@ -14,9 +14,9 @@ import { pathPoint } from './taps';
 let seq = 0;
 
 /** The warning of one attack has just begun, and the gun looks away. `free` starts without one. */
-function warn(id: string, free = false, gunTier: 0 | 7 = 0, tapOnly = false, bullseye = false) {
+function warn(id: string, free = false, gunTier: 0 | 7 = 0, tapOnly = false, bullseye = false, weakPoints = false) {
   const found = ATTACKS.find(a => a.id === id)!, { stage, endless, wave, index } = found;
-  const run = createBattle({ ...config, ...(bullseye && { effects: [trait('mark')] }), ...(tapOnly && { tapOnly }), stage, endless, gunTier, loadout: ['popgun'] }, stub), s = run.state;
+  const run = createBattle({ ...config, ...(bullseye && { effects: [trait('mark')] }), ...(tapOnly && { tapOnly }), ...(weakPoints && { weakPoints }), stage, endless, gunTier, loadout: ['popgun'] }, stub), s = run.state;
   run.empty = run.quiet = true;
   s.wave = wave;
   s.hp = s.maxHp = 1e6;
@@ -395,5 +395,40 @@ describe('gestures', () => {
   it('draw no two slides alike', () => {
     const lines = ATTACKS.flatMap(({ attack: a }) => a.marks[0]!.path ? [JSON.stringify(a.marks[0]!.path)] : []);
     expect(new Set(lines).size).toBe(lines.length);
+  });
+});
+
+describe('aimed weak points', () => {
+  it.each(ATTACKS.map(a => a.id))('tracks the open parts of %s at 4× with no gesture or tap damage', id => {
+    const run = warn(id, false, 0, false, false, true), s = run.state, boss = s.boss!;
+    const attack = boss.attack!, hp = s.enemies.hp[0];
+    s.aim.speed = 4;
+    expect(attack.tap).toBeUndefined();
+    expect(attack.marks.every(m => m.gesture === 'tap' && !m.path)).toBe(true);
+    for (let k = 0; boss.attack && k <= attack.warnTicks; k++) {
+      const part = attack.marks.find((m, i) => m.open && m.lit < m.need && (attack.rule !== 'true-one' || attack.real === i));
+      if (part && attack.focus === -1) say(run, part.x, part.y);
+      step(run);
+    }
+    expect(boss.stunned).toBeGreaterThan(0);
+    expect(of(run, 'boss-attack')[0]?.counter).toBe(true);
+    expect(of(run, 'boss-tap')).toHaveLength(0);
+    // Overtime can mend itself, but directing aim must never take HP.
+    expect(s.enemies.hp[0]).toBeGreaterThanOrEqual(hp!);
+    expect(of(run, 'hit')).toHaveLength(0);
+    expect(boss.spots).toHaveLength(0);
+  });
+
+  it('waits for Rusty to aim and lets a miss through', () => {
+    const run = warn('pile-driver', false, 0, false, false, true);
+    const attack = run.state.boss!.attack!, part = attack.marks[0]!;
+    for (let n = 0; n < 5; n++) say(run, part.x, part.y);
+    step(run);
+    expect(part.lit).toBe(0);
+    step(run);
+    expect(part.lit).toBe(1);
+    send(run, { kind: 'aim', x: 5, y: 810, tick: run.state.tick, seq: seq++ });
+    wait(run, attack.warnTicks);
+    expect(of(run, 'boss-attack')[0]?.stopped).toBe(false);
   });
 });

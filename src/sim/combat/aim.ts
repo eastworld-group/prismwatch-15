@@ -18,6 +18,8 @@ const lowestAim = gun.y - 60;
 export function aimCommand(run: Battle, c: Command) {
   const { aim, tick } = run.state;
   const { tracking } = run.combat.progress;
+  const warning = run.state.boss?.attack;
+  if (warning?.focus !== undefined && (c.kind === 'aim' || c.kind === 'auto-aim')) warning.focus = -1;
   if (c.kind === 'speed') aim.speed = c.speed;
   if (c.kind === 'auto-aim') {
     aim.auto = c.enabled;
@@ -161,7 +163,19 @@ export function updateAim(run: Battle) {
     tracking.speed = speed;
   }
   const auto = aim.auto && tick >= aim.handUntil;
-  steer(run, auto);
+  const warning = boss?.attack, focus = warning?.focus ?? -1;
+  const targetX = focus < 0 ? null : markTargetX(run, focus);
+  if (warning && targetX !== null) {
+    // Follow the actual moving part until it breaks, closes or the player aims away.
+    // On a mirror attack the reflected ray still has to cross the selected part.
+    aim.x = targetX;
+    aim.y = warning.marks[focus]!.y;
+    tracking.aligned = true;
+    tracking.target = -1 - focus;
+  } else {
+    if (warning && focus >= 0) warning.focus = -1;
+    steer(run, auto);
+  }
   const ax = aim.x - gun.x, ay = aim.y - gun.y;
   const length = Math.sqrt(ax * ax + ay * ay);
   const width = lock.halfWidth * run.build.stats['lock-width'];
@@ -187,8 +201,14 @@ export function updateAim(run: Battle) {
     if (target === null) continue;
     const mark = marks[i]!, dx = target - gun.x, dy = mark.y - gun.y;
     if (dx * ax + dy * ay > 0 && Math.abs(dx * ay - dy * ax) <= mark.radius * length) {
-      mark.lit = Math.min(mark.need, mark.lit + (auto ? BOSS.autoFill : 1));
-      if (mark.lit === mark.need) markHit(run);
+      mark.lit = Math.min(mark.need, mark.lit + (auto && i !== focus ? BOSS.autoFill : 1));
+      if (mark.lit === mark.need) {
+        if (warning && i === focus) {
+          warning.focus = -1;
+          run.bossClock.taps.counter = 1;
+        }
+        markHit(run);
+      }
     }
   }
 }

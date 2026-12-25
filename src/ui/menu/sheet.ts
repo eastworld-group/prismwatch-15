@@ -29,7 +29,7 @@ export function createSheet(onClose: () => void): SheetView {
       keyed(el, 'sheet');
       el.classList.toggle('pm-item-sheet', sheet.id.startsWith('item-'));
       el.classList.toggle('pm-weapon-sheet', sheet.id === 'weapons');
-      el.classList.toggle('pm-map-sheet', sheet.id === 'map');
+      el.classList.toggle('pm-map-sheet', sheet.id === 'map' || sheet.id === 'starters');
       el.classList.toggle('pm-wall-sheet', sheet.id.startsWith('pad-'));
       body.replaceChildren();
       body.scrollTop = 0;

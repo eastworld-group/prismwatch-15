@@ -78,7 +78,7 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
         ...(state.config.mobileRevision && state.config.gunTier >= PATTERN.tracer
           ? [group('Quick cycle', none(Object.values(counts).some(n => n >= 6)
             ? 'Active · Special shots recharge in 3s instead of 4s.'
-            : 'Take 6 cards of one colour to speed up special shots.'))] : []),
+            : 'Take 6 cards from one family to speed up special shots.'))] : []),
         group('Weapons', weapons),
         ...(fusions.length ? [group('Fusions', fusionList)] : []),
         group('Cards', taken.length ? cards : none('No cards yet')));

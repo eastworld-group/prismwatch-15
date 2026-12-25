@@ -94,3 +94,13 @@
 @media (prefers-reduced-motion: reduce) {
   .pm-door .pm-sky, .pm-robot.hop, .pm-ui .pm-choose::after { animation: none; }
 }
+
+.pm-ui .pm-starter {
+  display: grid; grid-template-columns: 2.2em 1fr auto; align-items: center; gap: .6em;
+  width: 100%; min-height: 56px; padding: .55em .65em; text-align: left;
+  border-left: 3px solid var(--f, var(--lamp)); background: var(--deep); color: var(--bone);
+}
+.pm-starter > .pw-pic { font-size: 1.8em; }
+.pm-starter > span, .pm-starter > span > span { display: grid; gap: .15em; }
+.pm-starter b { color: var(--f, var(--lamp)); font-size: .85em; }
+.pm-starter .pm-dim { font-size: max(13px, .85em); line-height: 1.25; }

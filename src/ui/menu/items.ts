@@ -306,7 +306,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
         h('strong', '', move), h('span', '', detail),
         upcoming && after ? h('small', '', 'Next · ' + tierName(after) + ' · ' + upcoming[0] +
           (after > limits.tier ? ' after stage ' + limits.opens[after - 1] : '') + ' — ' + upcoming[1]) : null,
-        h('small', 'pm-more-only', 'Six cards of one colour cut special reloads from 4s to 3s.' +
+        h('small', 'pm-more-only', 'Six cards from one family cut special reloads from 4s to 3s.' +
           (tier >= PATTERN.finish ? ' Counter a boss to reload.' : '')))));
     }
     if (v.slot === 'armour' && tier >= PATTERN.legendary) {

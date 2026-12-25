@@ -233,8 +233,8 @@ describe('tips', () => {
   it('explains the first card, then families, and the first bomb', () => {
     const tips = createTips();
     expect(tips.update(choice(), 0)).toBe('Tap one for this run');
-    expect(tips.update(choice(['power']), 100)).toMatch(/3 of one colour/);
-    expect(tips.update(choice(['power']), 90000)).toMatch(/3 of one colour/);
+    expect(tips.update(choice(['power']), 100)).toMatch(/3 cards from one family/);
+    expect(tips.update(choice(['power']), 90000)).toMatch(/3 cards from one family/);
     tips.update(fight(['power']), 100000);
     expect(tips.update(choice(['power', 'repair']), 110000)).toBe('');
     expect(tips.update(fight([], [{ kind: 'courier' }]), 120000)).toBe('');

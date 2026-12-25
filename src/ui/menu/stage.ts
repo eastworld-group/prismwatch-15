@@ -113,6 +113,7 @@ export interface Stages {
   choose(stage: StageId, endless: boolean): void;
   /** Where Play leads, in one line. A tap opens the map. */
   line(): HTMLElement;
+  starters(): Sheet;
   map(): Sheet;
 }
 
@@ -123,6 +124,35 @@ export function createStages(ctx: Ctx): Stages {
   const current = () => meta.info.stages.find((s) => s.open && s.id === stage)?.id ?? nextWorld(meta.save) ?? frontier(meta);
   const isEndless = () => endless && meta.info.features.endless;
   const pick = (id: StageId, noEnd: boolean) => { stage = id; endless = noEnd; ctx.sound('tap'); ctx.sheet(null); };
+
+  const cardsFor = (family: FamilyId) => STARTERS[family]
+    .filter((_, i) => meta.save.stagesWon.includes(STARTER_STAGES[i]!))
+    .map(id => CARDS.find(card => card.id === id)!);
+
+  function starters(): Sheet {
+    return {
+      id: 'starters', title: 'Starting cards',
+      draw() {
+        const two = meta.save.stagesWon.includes(STARTER_STAGES[1]);
+        return [
+          h('p', 'pm-dim', two ? 'Start every run with two free cards. Switch on the stage map.' :
+            'Pick one free card for every run. Switch on the stage map. Clear Stage 20 for a second card.'),
+          ...FAMILIES.map(f => {
+            const tile = keyed(button('pm-starter', () => {
+              if (ctx.act({ kind: 'colour', family: f.id }, 'tap', true)) {
+                ctx.sheet(null);
+                ctx.refresh();
+              }
+            }, symbol('family-' + f.id, familySign(f.id)), h('span', '',
+              ...cardsFor(f.id).map(card => h('span', '', h('strong', '', card.name), h('span', 'pm-dim', card.text)))),
+            h('b', '', f.name)), 'starter-' + f.id);
+            tile.dataset['family'] = f.id;
+            return tile;
+          }),
+        ];
+      },
+    };
+  }
 
   function map(): Sheet {
     let open: StageId | null = null, chapter = chapterOf(current());
@@ -156,9 +186,9 @@ export function createStages(ctx: Ctx): Stages {
         const earned = here.reduce((n, s) => n + s.stars.filter(Boolean).length, 0);
         const total = here.length * STAR_GOALS.length;
         const progress = done === here.length ? earned === total ? '★ Mastered · All stars' : `Cleared · ${earned}/${total} stars` : done ? `${done} of ${here.length} won` : part.text;
-        const starts = save.colour ? STARTERS[save.colour].filter((_, i) => info.stages.find((s) => s.id === STARTER_STAGES[i])!.won).map((id) => CARDS.find((c) => c.id === id)!.name).join(' and ') : '';
-        const colours = !info.features.colour ? null : h('section', 'pm-colours', h('strong', '', 'Your colour'),
-          h('span', 'pm-dim', save.colour ? `Every run starts with ${starts}` : 'Choose one. Every run then starts with a card of it'),
+        const starts = save.colour ? cardsFor(save.colour).map(c => c.name).join(' and ') : '';
+        const colours = !info.features.colour ? null : h('section', 'pm-colours', h('strong', '', 'Starting cards'),
+          h('span', 'pm-dim', save.colour ? `Free every run · ${starts}. Tap a family to switch.` : 'Pick a family for a free starting card. Switch any time.'),
           h('div', '', ...FAMILIES.map((f) => {
             const el = keyed(button(`pm-colour ${save.colour === f.id ? 'on' : ''}`, () => { ctx.act({ kind: 'colour', family: f.id }, 'tap', true); ctx.refresh(); }, symbol(`family-${f.id}`, familySign(f.id)), h('span', '', f.name)), `colour-${f.id}`);
             el.dataset['family'] = f.id;
@@ -233,6 +263,7 @@ export function createStages(ctx: Ctx): Stages {
   }
 
   return {
+    starters,
     get stage() { return current(); },
     get endless() { return isEndless(); },
     map,

@@ -143,6 +143,20 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
   if (!boss || tick < taps.next) return;
   const i = e.id.indexOf(boss.id), p = { x: Math.round(c.x), y: Math.round(c.y) };
   if (e.hp[i]! <= 0) return;
+  if (s.config.weakPoints) {
+    // Select a moving part once. Repeated taps cannot add light or deal damage.
+    const attack = boss.attack;
+    if (!attack || c.drag) return;
+    let hit = -1, nearest = Infinity;
+    for (let j = 0; j < attack.marks.length; j++) {
+      const m = attack.marks[j]!, distance = between(p, m);
+      if (!m.open || m.lit >= m.need || distance > reachOf(m.radius) || distance >= nearest) continue;
+      hit = j;
+      nearest = distance;
+    }
+    if (hit >= 0 && markTargetX(run, hit) !== null) attack.focus = hit;
+    return;
+  }
   if (s.config.tapOnly) {
     const tap = boss.attack?.tap;
     if (!tap?.open || c.drag || between(p, tap) > tap.radius + 8) return;
@@ -170,7 +184,7 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
 
 /** Once a tick, after the stun has counted down. */
 export function tickTaps(run: Battle, i: number, body: number) {
-  if (run.state.config.tapOnly) return;
+  if (run.state.config.tapOnly || run.state.config.weakPoints) return;
   const { state: { enemies: e }, bossClock: { taps } } = run, boss = run.state.boss!, { combo, spots: list } = boss;
   const { spots } = TAPS;
   if (combo.left && (list.length || boss.attack?.marks.some((_, j) => markTargetX(run, j) !== null)) && !--combo.left) combo.count = 0;

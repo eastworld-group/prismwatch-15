@@ -141,7 +141,7 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
     }
     run.blocked++;
     if (counter) {
-      if (!tap) hurtBoss(run, i, TAPS.counter);
+      if (!tap && !s.config.weakPoints) hurtBoss(run, i, TAPS.counter);
       // Let a pending second strike resolve first. A real gesture earns the next volley.
       if (s.config.gunTier >= PATTERN.finish) run.combat.progress.clocks.patternAt = tick;
     }
@@ -317,13 +317,14 @@ export function tickBoss(run: Battle, hitBase: HitBase) {
     boss.attack = {
       id: attack.id, tick: 0, warnTicks, rule: attack.rule ?? 'all',
       real: attack.real ?? (attack.rule === 'true-one' ? run.combatRng.int(marks.length) : 0),
+      ...(s.config.weakPoints && { focus: -1 }),
       ...(s.config.tapOnly && { tap: {
         x: Math.max(65, Math.min(FIELD_W - 65, e.x[i]!)), y: Math.max(166, e.y[i]! + 24),
         radius: TAPS.burst.radius, need: TAPS.burst.count, lit: 0, open: true, gesture: 'tap' as const, path: null,
       } }),
       marks: marks.map(m => ({
-        x: 0, y: 0, radius: m.radius * size, need: m.need, lit: 0, open: false, gesture: m.gesture ?? 'tap',
-        path: m.path ? [m, ...m.path].map(() => ({ x: 0, y: 0 })) : null,
+        x: 0, y: 0, radius: m.radius * size, need: m.need, lit: 0, open: false, gesture: s.config.weakPoints ? 'tap' : m.gesture ?? 'tap',
+        path: !s.config.weakPoints && m.path ? [m, ...m.path].map(() => ({ x: 0, y: 0 })) : null,
       })),
     };
     place(run, i, def, marks, boss.attack, size);

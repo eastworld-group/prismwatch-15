@@ -140,7 +140,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       if (elsewhere) opener = 'slot-gun';
       ctx.guard();
     },
-    chooseColour() { ctx.sheet(stages.map()); },
+    chooseColour() { ctx.sheet(stages.starters()); },
     chooseWeapon() {
       if (root.hidden || !choice.el.hidden || !mustChoose(meta)) return;
       if (!sheet.id) opener = focused();

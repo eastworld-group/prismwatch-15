@@ -15,7 +15,7 @@ A run can be left in the middle, also by closing the page, and goes on later. A 
 ## Rusty fights, the player decides
 - **Nothing in a battle needs a hand.** The robot turns its gun, stops boss attacks, fires its Power Shot and uses its skill. Every fight can be won without a touch.
 - **A finger is a bonus.** On the sky it turns the gun for a moment. The Auto button switches to aiming by hand, and back. A tap on the skill uses it early.
-- **Boss fights.** New battles show one stationary red button during a special. Three separate taps cancel it and stun the boss without dealing direct damage. At SSS and above the interrupt reloads the weapon pattern. Auto can still block after a one-second head start. Warnings run in real time at every speed. Older saved runs retain their original controls.
+- **Boss fights.** Tap a marked part once to aim. Rusty tracks it and fills the ring while aiming at it. Break the required points to interrupt the special and stun the boss. Auto can still defend. Warnings run in real time at every speed. Older saved runs retain their original controls.
 - **Skills and crafting.** The common skill impact grows from D through B. Automatic skills wait for a crowd or an opening appropriate to the weapon. Level resets refund every coin for that slot. Merges consume materials permanently. Confirm mixed or bulk merges before spending gear.
 - What the gun points at takes 25% more damage from everything. The other weapons aim for themselves.
 - **Power Shot**: charges by itself and grows with the robot. It goes to bombs first, then to where it hits the most. Every third one is golden: stronger, and it gives charge back. Its form follows the weapon: a blast, a beam or a cut.
@@ -192,3 +192,8 @@ The rack opens on a family of three. Switch families to compare attacks or use S
 Legendary armour adds a shield worth 20% of maximum city health when a main boss wave starts. Mythic raises this to 35%. Equip an active Mythic weapon and Mythic armour from any sets to recharge the shared shield by 3% of maximum city health on each Starburst. A broken shield can rebuild to 15% from Starbursts alone. A larger active barrier keeps its higher capacity.
 
 New runs ease Stage 24, prevent player pulls from dragging a pack into the city and exchange some late Endless formation points for health. From wave 90, a bounty boss earns two more waves of coins. Existing runs keep their rules. See the [mobile balance checks](V21-MOBILE.md).
+
+## Revision 22 · Starting cards and boss weak points
+
+- After Stage 10, pick a free starting card by name and effect. After Stage 20 the same family gives a second card. Switch families on the stage map without spending coins. Three and six cards in a family unlock its two skills.
+- New boss warnings display sights on the attack's actual parts. Tap once per point. Rusty follows the selected part until it breaks, closes or the player aims away. Repeated taps give no damage or progress bonus. A timely manual counter still reloads SSS and higher weapon patterns. At ×4 the warning runs at ×1 and play then resumes at the chosen speed.

@@ -117,12 +117,28 @@ export class Warnings {
       const m = this.marks[i]!, o = this.marks[k]!;
       m.radius = Math.min(m.radius, Math.max(attack.marks[i]!.radius * 0.62, Math.hypot(o.x - m.x, o.y - m.y) / 2 - 1.5));
     }
+    const picked = attack.focus ?? -1;
+    if (picked >= 0 && picked < this.count) {
+      const m = this.marks[picked]!;
+      if (m.open && !m.full) {
+        // A thin sight line reads even between volleys from slow weapons.
+        const tx = mirror ? 2 * middle - m.x : m.x;
+        warn.line(solid, TUNING.gun.x, TUNING.gun.y, tx, m.y, 2, 3, FILL, 0.12, 0.8);
+        const k = (m.radius + 8) / 80;
+        warn.sprite(this.atlas.ring, m.x, m.y, k, k, 0, FILL, 0.95);
+        hint = picked;
+      }
+    }
     if (mirror && hint >= 0) this.reflect(aim, middle, this.marks[hint]!, calm ? 0 : time);
     for (let i = 0; i < this.count; i++) {
       const from = attack.marks[i]!, m = this.marks[i]!, share = clamp(from.lit / from.need, 0, 1), beat = time + (choice ? 0 : i * 0.4);
       if (from.gesture === 'slide' && from.path && from.path.length > 1 && (m.open || m.full)) {
         if (hasMarks()) this.glide(m, from.path, share, dx, dy, calm ? 0 : time);
         else this.slide(m, from.path, share, dx, dy, time, calm);
+      }
+      if (attack.focus !== undefined && (m.open || m.full) && !showing) {
+        this.weakPoint(m, share, i === picked, hurry);
+        continue;
       }
       if (showing) this.show(m, i === attack.real, calm || !settings.flashes ? SHOWN / 4 : attack.tick, tint);
       else if (!m.full && !m.open) {
@@ -146,6 +162,27 @@ export class Warnings {
           block(warn, solid, px, py, 5, 0xffdc72, this.open);
         }
       }
+    }
+  }
+
+  /** Keep the machinery visible through the sight. Four ticks identify the lock. */
+  private weakPoint(m: Mark, share: number, locked: boolean, hurry: boolean) {
+    const { warn } = this.layers, { solid, tick } = this.atlas, { x, y } = m;
+    const r = Math.max(13, m.radius), a = this.open;
+    const tint = locked ? FILL : hurry ? URGENT : 0xffce60;
+    if (m.full) {
+      const scale = Math.min(1, r / 28);
+      warn.sprite(tick, x, y, scale, scale, 0, FILL, a);
+      return;
+    }
+    arc(warn, solid, x, y, r - 5, r + 3, 0, ROUND, 24, INK, 0.88 * a);
+    arc(warn, solid, x, y, r - 3, r + 1, 0, ROUND, 24, tint, a);
+    if (share > 0) arc(warn, solid, x, y, r - 5, r + 2, TOP, TOP + ROUND * share, Math.max(2, Math.ceil(24 * share)), locked ? WHITE : FILL, a);
+    for (let k = 0; k < 4; k++) {
+      const dx = k % 2 ? 0 : k - 1, dy = k % 2 ? k - 2 : 0;
+      const end = r + (locked ? 4 : 8), start = r * (locked ? 0.48 : 0.72);
+      warn.line(solid, x + dx * start, y + dy * start, x + dx * end, y + dy * end, 7, 7, INK, a, a);
+      warn.line(solid, x + dx * start, y + dy * start, x + dx * end, y + dy * end, 3, 3, locked ? WHITE : tint, a, a);
     }
   }
 

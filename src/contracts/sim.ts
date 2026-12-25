@@ -21,6 +21,8 @@ export interface RunConfig {
   readonly endlessPressure?: boolean;
   /** Absent on old replays, where the original gesture commands must still work. */
   readonly tapOnly?: boolean;
+  /** Touch chooses a weak point. Rusty tracks and charges it with his aim. */
+  readonly weakPoints?: boolean;
   /** Freeze the old pattern and Endless rules for existing saved battles. */
   readonly revision17?: boolean;
   readonly revision18?: boolean;
@@ -176,6 +178,8 @@ export interface BossState {
     tick: number;
     readonly warnTicks: number;
     /** Absolute field positions now. `lit` counts up to `need`. */
+    /** Selected weak point, -1 for free aim. Absent in older runs. */
+    focus?: number;
     readonly tap?: { repaired?: boolean; x: number; y: number; radius: number; need: number; lit: number; open: boolean; gesture: 'tap'; path: null };
     readonly marks: { x: number; y: number; readonly radius: number; readonly need: number; lit: number; /** False while it cannot be filled. */ open: boolean; readonly gesture: Gesture; /** The line of a `slide`, from its start to its end, in absolute field positions now. The finger has to be near the point that `lit / need` has reached. */ readonly path: { x: number; y: number }[] | null }[];
     readonly rule: 'all' | 'mirror' | 'part' | 'true-one';

@@ -11,7 +11,7 @@ export const STAR_FAMILY = 6;
 /** Their positions are the goal numbers stored in a save. */
 export const STAR_GOALS = [
   { text: 'Win', met: (r: RunResult) => r.won },
-  { text: `Win with ${STAR_FAMILY} cards of one colour`, met: (r: RunResult) => r.won && Object.values(familyCounts(r.cards)).some((n) => n >= STAR_FAMILY) },
+  { text: `Win with ${STAR_FAMILY} cards from one family`, met: (r: RunResult) => r.won && Object.values(familyCounts(r.cards)).some((n) => n >= STAR_FAMILY) },
   { text: 'Win with the city at full health', met: (r: RunResult) => r.won && r.hp >= r.maxHp },
 ] as const;
 
@@ -97,7 +97,7 @@ export const FEATURE_UNLOCK: Readonly<Record<Feature, { readonly runs?: number; 
   turrets: { stage: 2, title: 'Wall guns', text: 'Buy guns for the city wall. They fire on their own' },
   patrol: { stage: 1, title: 'Patrol', text: 'Rusty gathers coins while you are away' },
   endless: { stage: 3, title: 'Endless', text: 'No final wave. How far can you get?' },
-  colour: { stage: 10, title: 'Your colour', text: 'Choose a colour. Every run now starts with a card of it' },
+  colour: { stage: 10, title: 'Free starter card', text: 'Choose a card family to start every run with a free card. Change it on the stage map.' },
   ascension: { stage: 50, title: 'Ascension', text: 'Beat the last stage of each world in any order. Each win earns a Prime chest once.' },
 };
 

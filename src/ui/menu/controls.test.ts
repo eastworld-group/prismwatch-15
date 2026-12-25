@@ -513,3 +513,17 @@ it('previews the Mythic armour target and tracks usable ingredients without cons
   expect(text).toContain('Starburst');
   expect(toText(meta.save)).toBe(before);
 });
+
+it('names the free starting cards and switches families without charging', () => {
+  for (const count of [10, 20]) {
+    const { ctx, meta, sheet } = menu({ stagesWon: STAGES.slice(0, count).map(s => s.id) });
+    const coins = meta.save.coins;
+    expect(createStages(ctx).starters().draw()).toHaveLength(8);
+    expect(byKey('starter-ice')!.textContent).toContain('Ice rounds');
+    press('starter-ice');
+    expect(sheet).toHaveBeenCalledWith(null);
+    expect(meta.save.coins).toBeGreaterThanOrEqual(coins);
+    expect(meta.runConfig({ stage: 11, seed: 1, endless: false }).start)
+      .toEqual(count === 10 ? ['ice-rounds'] : ['ice-rounds', 'power-freeze']);
+  }
+});

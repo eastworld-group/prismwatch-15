@@ -52,7 +52,7 @@ describe('stage stars', () => {
     const start = newSave();
     const first = finishRun(start, result(start, 15, { won: true, hp: 100, maxHp: 100 }));
     expect(first.save.stars).toEqual({ 1: [0, 2] });
-    expect(first.rewards.stars.map(s => s.text)).toEqual(['Win', 'Win with 6 cards of one colour', 'Win with the city at full health']);
+    expect(first.rewards.stars.map(s => s.text)).toEqual(['Win', 'Win with 6 cards from one family', 'Win with the city at full health']);
     expect(first.rewards.stars.map(s => s.fresh)).toEqual([true, false, true]);
     expect(starCoins(first)).toBe(2 * ECONOMY.star);
     expect(first.save.crates.prime).toBe(1); // Wave 15 alone.
