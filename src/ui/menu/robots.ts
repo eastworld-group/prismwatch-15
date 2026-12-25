@@ -67,7 +67,7 @@ export function createRobots(ctx: Ctx, stages: Stages): Screen {
       const active = save.partner === set;
       const partner = keyed(button('pw-plate pw-side', () => ctx.act({ kind: 'partner', set: active ? null : set }, 'tap'), active ? 'Leave at home' : 'Fight beside Rusty'), 'partner');
       const gain = needs ? `${done} of ${SLOTS.length} at ${tierName(needs)} · Rank ${rank + 1} gives +${Math.round(HERO.share * 100)}% to all damage and ${Math.round(HERO.power.at(rank)! * 100)}% weapon power.${opensAt ? ` Opens after stage ${opensAt}.` : ''}` : 'Top rank';
-      return { body: [title, rack, h('p', 'pm-rank', 'Collect four matching armour pieces, any weapon and any backpack. You keep all six.'), h('p', 'pm-rank', gain),
+      return { body: [title, rack, h('p', 'pm-rank', save.goal === set && needs ? 'Tracking ' + name + ' · Merge all keeps your best matching armour.' : 'Collect four matching armour pieces, any weapon and any backpack. You keep all six.'), h('p', 'pm-rank', gain),
         ready ? keyed(button('pw-plate pw-main pm-build', build, rank ? `Raise ${name}’s rank` : `Build ${name}`), 'build-hero') : hunt,
         h('div', 'pm-two', goal, rank ? partner : null)] };
     },

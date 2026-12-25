@@ -99,9 +99,11 @@ A fresh first battle starts with Double Barrel. On a first clear of stages 1, 3 
 
 On uncleared campaign stages, surviving three full waves with no kills now earns wave and milestone credit without loose drops. On stages 1–10 the second qualifying defeat adds 50% of base damage and the third raises that bonus to 100%. It stacks with lessons, clears on victory and never applies in Endless or Ascension.
 
-## SS and SSS weapon patterns
+## Weapon patterns from S to Mythic
 
-A weapon's working tier determines its firing pattern. A sleeping weapon uses the tier the campaign allows. Every four seconds of simulation time, an SS weapon fires an extra pattern at a visible target. At SSS and above a second shot follows 48 ticks later. At 4× speed this leaves 0.2 seconds between beats outside boss warnings. A hands-on counter at SSS reloads the pattern after any pending second shot.
+A weapon's working tier determines its firing pattern. A sleeping weapon uses the tier the campaign allows. At S the first build fires one gold tracer, the alternate fires up to two, and the crafted combination fires up to three. Tracers select separate enemies and share a four-second simulation cooldown. At Mythic the same paths return after 60 ticks, piercing up to three targets total. Tracers do not cross waves on the way back.
+
+Every four seconds of simulation time, an SS weapon fires an extra pattern at a visible target. At SSS and above a second shot follows 48 ticks later. At 4× speed this leaves 0.2 seconds between beats outside boss warnings. A hands-on counter at SSS reloads the pattern after any pending second shot.
 
 | Set | SS | SSS follow-up |
 |---|---|---|
@@ -113,7 +115,7 @@ A weapon's working tier determines its firing pattern. A sleeping weapon uses th
 | Bram | Sweep the lowest row | Sweep back and mend the barrier |
 | Cosmo | Pull a group together | Burst in a larger radius |
 
-All three builds in a set share its pattern. Standard attacks and crafted combinations retain their differences. Each beat can damage five machines at most, once each. A player can inspect a future tier in the weapon detail sheet.
+All three builds in a set share its pattern. Standard attacks and crafted combinations retain their differences. Each beat can damage five machines at most, once each. A player can inspect a future tier in the weapon detail sheet. See the [matched 4× weapon trials](V16-BALANCE.md).
 
 ## Balance goals (bots check them)
 | | Goal |

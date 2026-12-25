@@ -3,17 +3,20 @@ import { COMBAT, ELITE, ENEMIES, FALLS, FOES, TUNING } from '../../data';
 import { radiusOf } from '../combat/targeting';
 import type { Battle } from '../core/battle';
 
-const meteor = ENEMIES.findIndex(enemy => enemy.id === 'meteor');
+// Immutable lookups shared by every active body in the frame.
+const foes = ENEMIES, curves = FALLS, baseline = TUNING.baseLine;
+const { held } = FOES;
+const meteor = foes.findIndex(enemy => enemy.id === 'meteor');
 export function tooHeavy(run: Battle, i: number) {
   const kind = run.state.enemies.kind[i]!;
-  return kind === meteor || ENEMIES[kind]!.radius >= COMBAT.gravity.heavyRadius;
+  return kind === meteor || foes[kind]!.radius >= COMBAT.gravity.heavyRadius;
 }
 
-const speedPerTick = ENEMIES.map(enemy => enemy.speed / TICKS_PER_SECOND);
+const speedPerTick = foes.map(enemy => enemy.speed / TICKS_PER_SECOND);
 
 /** How well cold and pushes still hold this machine: 1 when new, 0 once it is used to them. A meteor is too heavy for most of it. */
 export function gripOn(run: Battle, i: number) {
-  const [from, gone] = FOES.held;
+  const [from, gone] = held;
   return (run.state.enemies.kind[i] === meteor ? FOES.meteor.grip : 1) * Math.max(0, Math.min(1, (gone - run.state.enemies.held[i]!) / (gone - from)));
 }
 
@@ -43,9 +46,9 @@ function climb(run: Battle, i: number, up: number, ticks: number) {
 /** Speed as it falls now, or with `free` as if nothing held it. */
 export function fallSpeed(run: Battle, i: number, free = false) {
   const e = run.state.enemies;
-  const kind = e.kind[i]!, id = ENEMIES[kind]!.id, falls = FALLS[kind];
+  const kind = e.kind[i]!, id = foes[kind]!.id, falls = curves[kind];
   let dy = speedPerTick[kind]! * run.rules.speed * (free ? 1 : pace(run, i)) * (e.elite[i] ? ELITE.speed * run.rules.eliteSpeed : 1) * (e.drummed[i] ? FOES.drummer.faster : 1);
-  if (falls) dy *= falls[0] + (falls[1] - falls[0]) * Math.max(0, e.y[i]! / TUNING.baseLine);
+  if (falls) dy *= falls[0] + (falls[1] - falls[0]) * Math.max(0, e.y[i]! / baseline);
   else if (id === 'sandbag' && e.timer[i]) dy *= FOES.sandbag.faster;
   else if (id === 'brake-star' && e.timer[i]) dy *= FOES.brakeStar.slower;
   else if (id === 'nest-egg') dy *= FOES.nestEgg.speed[e.timer[i]!]!;
@@ -54,12 +57,12 @@ export function fallSpeed(run: Battle, i: number, free = false) {
 }
 
 export function fallVelocity(run: Battle, i: number) {
-  const e = run.state.enemies, id = ENEMIES[e.kind[i]!]!.id;
+  const e = run.state.enemies, id = foes[e.kind[i]!]!.id;
   // Thrown by a Pinwheel, and only then a dart like any other.
   if (id === 'dart' && e.timer[i]! > 0) return climb(run, i, FOES.pinwheel.up, FOES.pinwheel.ticks);
   const dy = fallSpeed(run, i);
-  if (FALLS[e.kind[i]!]) {
-    const remaining = TUNING.baseLine - e.y[i]!;
+  if (curves[e.kind[i]!]) {
+    const remaining = baseline - e.y[i]!;
     // Interpolate by remaining height so a freeze or a push cannot change the landing point.
     const share = remaining > 0 ? Math.min(1, dy / remaining) : 1;
     e.vx[i] = (e.landingX[i]! - e.x[i]!) * share;

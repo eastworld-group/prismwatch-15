@@ -25,7 +25,64 @@ function anchor(run: Battle) {
   return best;
 }
 
+// The first barrel tags the lead machine. The second covers two lanes.
+// A crafted gun keeps both. Mythic returns through the original paths,
+// so replacements can be hit even after a marked machine dies.
+function tracers(run: Battle) {
+  const { config: { gunTier, robot: set, gunBuild = 0 }, tick, wave, enemies: e } = run.state;
+  if (set === 'rusty' || gunTier < P.tracer || isJammed(run, 0)) return;
+  const c = run.combat.progress.clocks;
+  if (c.backAt !== undefined && tick >= c.backAt) {
+    delete c.backAt;
+    if (c.markWave === wave) {
+      const hit = new Set<number>();
+      for (let n = 0; n < c.markCount!; n++) {
+        const fromX = c['markX' + n]!, fromY = c['markY' + n]!, x = c['barrel' + n]!, y = TUNING.gun.y;
+        run.emit({ tick, kind: 'tracer', set, fromX, fromY, x, y, back: true });
+        const count = trace(run, fromX, fromY, x - fromX, y - fromY, P.tracerCap, true, P.returnWidth);
+        for (let j = 0; j < count && hit.size < P.tracerCap; j++) {
+          const i = run.combat.line[j]!;
+          if (hit.has(i) || run.combat.entry[j]! > 1) continue;
+          hit.add(i);
+          damage(run, 0, i, worth(run, P.returnSeconds), true);
+        }
+      }
+    }
+  }
+  if (!e.count || tick < (c.markAt ?? P.markDelay)) return;
+  const first = anchor(run);
+  if (first < 0) return;
+  c.markAt = tick + P.every;
+  const targets = [first], count = gunBuild + 1;
+  while (targets.length < count) {
+    let best = -1;
+    for (let i = 0; i < e.count; i++) {
+      if (e.hp[i]! <= 0 || e.y[i]! < 0 || targets.includes(i) || shut(e, i)) continue;
+      if (best < 0 || e.y[i]! > e.y[best]!) best = i;
+    }
+    if (best < 0) break;
+    targets.push(best);
+  }
+  if (gunTier >= P.returnAt) {
+    c.backAt = tick + P.travel;
+    c.markWave = wave;
+    c.markCount = targets.length;
+  }
+  targets.forEach((i, n) => {
+    const fromX = TUNING.gun.x + (n - (targets.length - 1) / 2) * P.wing;
+    const x = e.x[i]!, y = e.y[i]!;
+    if (gunTier >= P.returnAt) {
+      c['markX' + n] = x;
+      c['markY' + n] = y;
+      c['barrel' + n] = fromX;
+    }
+    run.emit({ tick, kind: 'tracer', set, fromX, fromY: TUNING.gun.y, x, y, back: false });
+    damage(run, 0, i, worth(run, P.markSeconds), true);
+  });
+}
+
 export function signature(run: Battle) {
+  tracers(run);
   const { config: { robot: set, gunTier }, enemies: e, tick, wave } = run.state;
   if (gunTier < P.from || set === 'rusty' || isJammed(run, 0)) return;
   const c = run.combat.progress.clocks;
@@ -36,11 +93,14 @@ export function signature(run: Battle) {
   if (finish) delete c.echoAt;
   else {
     c.patternAt = tick + P.every;
+    c.echoId = e.id[first]!;
     c.echoX = e.x[first]!;
     c.echoY = e.y[first]!;
     if (gunTier >= P.finish) { c.echoAt = tick + P.delay; c.echoWave = wave; }
   }
-  const x = c.echoX!, y = c.echoY!, amount = worth(run, P.seconds[Number(finish)]!);
+  // The second beat tracks a moving boss instead of missing the old position.
+  const follow = finish && run.state.boss?.id === c.echoId ? e.id.indexOf(c.echoId!) : -1;
+  const x = follow >= 0 ? e.x[follow]! : c.echoX!, y = follow >= 0 ? e.y[follow]! : c.echoY!, amount = worth(run, P.seconds[Number(finish)]!);
   const hit = new Set<number>();
   const strike = (i: number) => {
     if (hit.has(i) || hit.size >= P.cap || e.hp[i]! <= 0) return;
@@ -71,7 +131,7 @@ export function signature(run: Battle) {
       }
       break;
     case 'juno': {
-      const sx = finish ? FIELD_W : 0, sy = TUNING.gun.y;
+      const sx = finish ? FIELD_W : 0, sy = Math.max(TUNING.gun.y, y + 1);
       const dx = x - sx, dy = Math.min(-1, y - sy);
       const k = Math.min(sy / -dy, FIELD_W / Math.abs(dx));
       line(sx, sy, sx + k * dx, sy + k * dy);
@@ -96,12 +156,17 @@ export function signature(run: Battle) {
     case 'hive': {
       let px: number = TUNING.gun.x, py: number = TUNING.gun.y, next = first;
       if (finish) {
+        const start = anchor(run);
         for (let j = c.links! - 1; j >= 0; j--) {
           const i = e.id.indexOf(c['link' + j]!, 0);
           if (i < 0 || i >= e.count || e.hp[i]! <= 0) continue;
           line(px, py, e.x[i]!, e.y[i]!, false);
           strike(i);
           px = e.x[i]!; py = e.y[i]!;
+        }
+        if (!hit.size && start >= 0) {
+          line(px, py, e.x[start]!, e.y[start]!, false);
+          strike(start);
         }
         break;
       }

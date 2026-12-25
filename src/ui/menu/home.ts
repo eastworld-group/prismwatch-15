@@ -45,6 +45,10 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
     const special = info.specials.find(s => s.wanted);
     const open = first ? () => ctx.chooseWeapon() : chests ? () => ctx.go('crates')
       : special ? () => ctx.weapons(special.gun) : info.next.now ? () => ctx.go('items') : robotReady ? () => ctx.go('robots') : null;
+    const goal = info.features.heroes && info.heroes.find(h => h.set === save.goal && h.needs !== null);
+    if (!open && goal && goal.done > 0) return keyed(button('pw-plate pw-side pm-offer', () => {
+      ctx.sound('tap'); ctx.go('robots');
+    }, h('strong', '', setDef(goal.set).name + ' helper · ' + goal.done + '/6 pieces'), pic(ICONS.right)), 'offer');
     if (!open) return goalBar(info.next);
     const text = info.next.text;
     return keyed(button('pw-plate pw-side pm-offer', () => { ctx.sound('tap'); open(); },

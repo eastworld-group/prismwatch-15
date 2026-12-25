@@ -1,7 +1,7 @@
 import type { Command } from './commands';
 import type { SimEvent } from './events';
 import type { CardEffect, Visitor } from './content';
-import type { BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
+import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
   readonly seed: number;
@@ -12,6 +12,8 @@ export interface RunConfig {
   readonly smoothEndless?: boolean;
   readonly robot: RobotId;
   /** Tier of the weapon he wears, 0 for the popgun. Sets the skill and its upgrades. */
+  /** Primary, alternate, or the crafted combination. */
+  readonly gunBuild?: GunBuild;
   readonly gunTier: ItemTier | 0;
   /** The first is the main gun: in hand from the start, and it fires where the player aims. The others find their own targets. */
   readonly loadout: readonly WeaponId[];

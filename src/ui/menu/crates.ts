@@ -35,7 +35,8 @@ export function createCrates(ctx: Ctx): Screen {
     const weapon = holdsGun(id) ? h('strong', 'pm-guarantee', 'One weapon inside') : null;
     const when = info.pity <= 1 ? 'next chest' : `within ${info.pity} chests`;
     return keyed(h('section', `pm-crate ${have ? 'have' : ''}${id === 'star' ? ' star' : ''}`, h('h2', '', wins < save.stagesWon.length ? `${def.name} · Lv ${level + 1}` : def.name), h('div', 'pm-crate-art', cratePic(id), have ? h('span', 'pm-count', `x${have}`) : null),
-      h('p', 'pm-contents', `${def.pieces} items`, weapon), h('div', 'pm-all-odds', odds, wonders), h('div', '', id === 'star' ? null : h('p', 'pm-pity', def.pity === null ? '' : `Tier ${tierName(SURE[level]!)} or better ${when}`), sure), open), `crate-${id}`);
+      h('p', 'pm-contents', `${def.pieces} items`, weapon), h('div', 'pm-all-odds', h('small', 'pm-dim', 'Per item'), odds,
+        wonders ? h('small', 'pm-dim', 'One upgrade roll per chest') : null, wonders), h('div', '', id === 'star' ? null : h('p', 'pm-pity', def.pity === null ? '' : `Tier ${tierName(SURE[level]!)} or better ${when}`), sure), open), `crate-${id}`);
   }
 
   return {

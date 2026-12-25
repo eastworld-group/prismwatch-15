@@ -2,7 +2,7 @@ import { ITEM_TIERS, type Command, type Outfit, type RunConfig } from '../contra
 import type { Box } from './save';
 
 // Raise this whenever the simulation or its data changes a replay's outcome.
-export const REPLAY_VERSION = 9;
+export const REPLAY_VERSION = 10;
 const KEY = 'prismwatch.run';
 
 export interface StoredRun {
@@ -71,6 +71,7 @@ function decode(text: string): StoredRun | null {
         !Number.isSafeInteger(wave) || wave < 1 || hash !== (hash >>> 0) ||
         !Number.isSafeInteger(config.seed) || !Number.isSafeInteger(config.stage) ||
         typeof config.robot !== 'string' || typeof config.endless !== 'boolean' ||
+        (config.gunBuild !== undefined && ![0, 1, 2].includes(config.gunBuild)) ||
         (config.gunTier !== 0 && !ITEM_TIERS.includes(config.gunTier)) || !Number.isSafeInteger(config.ascension) ||
         !Array.isArray(config.loadout) || !config.loadout.length || !Array.isArray(config.effects) ||
         !Array.isArray(config.turrets) || !Array.isArray(run.commands)) return null;

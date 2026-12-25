@@ -1,7 +1,8 @@
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
 import { nextChest } from '../../data/tour';
-import { retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { flagRetry } from '../game/retry';
+import { familyCounts, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -98,6 +99,10 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       worn = meta.save.worn;
       refreshPrize = null;
       const { config } = result, { stage, endless } = config, opened = rewards.unlocks.find((u) => u.kind === 'stage');
+      const chapter = !endless && !config.ascension && result.won && CHAPTERS.find(w => w.first <= stage && stage <= w.last);
+      const mastered = chapter && rewards.stars.some(s => s.fresh) && meta.info.stages
+        .filter(s => s.id >= chapter.first && s.id <= chapter.last)
+        .every(s => s.won && s.stars.filter(Boolean).length === STAR_GOALS.length);
       const { title, line } = runHeading({ ...result, bossLeft: result.bossLeft ?? rewards.boss?.left });
       heading.textContent = title;
       const total = h('strong', 'pm-total-number'), count = counter(total, 0, 0.16);
@@ -132,6 +137,17 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy' && !(campaignClear && u.id === 'ascension')).map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
 
       const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage], stage);
+      const counts = familyCounts(result.cards);
+      const idea = !endless && !config.ascension && fell && fell.helps.find(f => counts[f] < 6);
+      const family = idea && FAMILIES.find(f => f.id === idea);
+      const coach = family ? keyed(button('pw-plate pw-side pm-retry', () => {
+        const on = coach!.getAttribute('aria-pressed') !== 'true';
+        ctx.sound('tap');
+        flagRetry(stage, on ? family.id : null);
+        coach!.setAttribute('aria-pressed', String(on));
+        coach!.textContent = on ? '✓ ' + family.name + ' marked · Undo' : 'Mark ' + family.name + ' cards on retry';
+      }, 'Mark ' + family.name + ' cards on retry'), 'retry-family') : null;
+      coach?.setAttribute('aria-pressed', 'false');
       robot = living(meta.info.outfit, result.won ? 'cheer' : 'slump');
       const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;
       const bossHint = finalWave ? finalBoss(stage) : null;
@@ -148,6 +164,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
       const scroll = h('div', 'pm-scroll',
+        mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
         campaignClear ? h('p', 'pm-prize new', 'Ascension is open. Beat each world’s last stage for a Prime chest.') : null,
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey) : null,
@@ -155,10 +172,11 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         bossHint ? h('p', 'pm-prize', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
         assist ? h('p', 'pm-prize new', `Retry bonus · +${Math.round(assist * 100)}% base damage here until you win`) : null,
         h('section', 'pm-pay', h('div', 'pm-total', coinPic(), total, h('span', '', 'coins')), endless ? null : more, h('ul', 'pm-parts', ...parts)),
-        crateRow || items.length ? h('ul', 'pm-found-list', ...items, crateRow) : null,
         // A lost run says what broke through and what to try. The stars can wait for a win.
         fell ? h('section', 'pm-fell', h('span', '', h('span', 'pm-dim', 'What broke through'), h('strong', '', fell.name), h('span', 'pm-dim', `${fell.percent}% of the damage to the city`)), h('span', 'pm-helps', h('span', 'pm-dim', 'Try'), ...fell.helps.map(id => h('span', 'pm-help-family', sign(id), h('strong', '', FAMILIES.find(f => f.id === id)!.name)))))
           : rewards.stars.length ? starGoals(rewards.stars) : null,
+        coach,
+        crateRow || items.length ? h('ul', 'pm-found-list', ...items, crateRow) : null,
         lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && lesson > lessonOf(meta.save.losses[stage]! - 1, stage) ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
         ...rewards.unlocks.filter((u) => u.kind === 'trophy').map((u) => h('p', 'pm-prize new', symbol('trophy', ICONS.goals), h('span', '', h('strong', '', u.title), u.text))),
         endless ? null : waveLine(ctx, stage, result.wavesCleared, 0),

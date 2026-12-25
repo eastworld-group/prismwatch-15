@@ -72,10 +72,11 @@ function mend(run: Battle, i: number) {
   if (best >= 0) e.hp[best] = Math.min(e.maxHp[best]!, e.hp[best]! + FOES.healShare * e.maxHp[best]!);
 }
 
+const mender = ENEMIES.findIndex(def => def.id === 'mender');
 export function support(run: Battle) {
   const e = run.state.enemies;
   for (let i = 0; i < e.count; i++) {
-    if (ENEMIES[e.kind[i]!]!.id !== 'mender' || e.y[i]! < 0 || e.hp[i]! <= 0 || !e.slow[i]) continue;
+    if (e.kind[i] !== mender || e.y[i]! < 0 || e.hp[i]! <= 0 || !e.slow[i]) continue;
     if (++e.timer[i]! >= run.rules.healTicks) {
       e.timer[i] = 0;
       mend(run, i);
@@ -84,9 +85,10 @@ export function support(run: Battle) {
 }
 
 export function moveFoes(run: Battle) {
+  const defs = ENEMIES;
   const { rules, state: { enemies: e } } = run;
   for (let i = 0; i < e.count; i++) {
-    const def = ENEMIES[e.kind[i]!]!;
+    const def = defs[e.kind[i]!]!;
     if (run.combat.burns.slamAt[i]! > run.state.tick) continue;
     switch (def.id) {
       case 'warden': {

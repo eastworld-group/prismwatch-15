@@ -290,3 +290,5 @@
   to { transform: none; }
 }
 @keyframes pm-kept { from { transform: scaleX(0); } }
+.pm-retry { min-height: 44px; width: 100%; margin: .3em 0; }
+.pm-retry[aria-pressed=true], .pm-mastered { color: #a1f3db; }

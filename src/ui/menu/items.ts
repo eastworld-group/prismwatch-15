@@ -35,7 +35,7 @@ function sleepNote(ctx: Ctx) {
     ctx.guard();
   }, pic(ICONS.ban)), 'dismiss-sleep');
   close.setAttribute('aria-label', 'Dismiss sleeping item tip');
-  return h('div', 'pm-sleep-note', h('p', '', `Your ${tierName(tierOf(item), starsOf(save, item))} ${name} is sleeping. It wakes up step by step as you win stages.`), close);
+  return h('div', 'pm-sleep-note', h('p', '', `Your ${tierName(tierOf(item), starsOf(save, item))} ${name} is sleeping. It works at tier ${tierName(info.limits.tier)} until your next tier opens.`), close);
 }
 
 function raise(ctx: Ctx, slot: ItemSlot) {
@@ -148,7 +148,7 @@ export function createItems(ctx: Ctx): Screen {
       all.disabled = !info.merges;
       const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
       off.disabled = !GEAR.some(slot => save.worn[slot]);
-      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag'), tiles.length ? off : null, tiles.length ? all : null), bag] };
+      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length ? off : null, tiles.length ? all : null), bag] };
     },
   };
 }
@@ -202,16 +202,26 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
-    if (v.build !== null && tier >= PATTERN.from - 1) {
+    if (v.build !== null && tier >= PATTERN.tracer) {
+      const angles = ['One tracer strikes the lead target.', 'Two tracers split between targets.', 'Three tracers cover the front.'];
+      const back = tier >= PATTERN.returnAt;
+      const flight = h('span', 'pm-tracers' + (back ? ' returns' : ''),
+        ...Array.from({ length: v.build + 1 }, () => h('i')));
+      flight.setAttribute('aria-hidden', 'true');
+      facts.append(h('div', 'pm-signature', flight, h('div', '',
+        h('strong', '', back ? 'Mythic · Return fire' : 'S · Gold tracers'),
+        h('span', '', back ? 'Tracers fly back through new targets.' : angles[v.build]!))));
+    }
+    if (v.build !== null && tier >= PATTERN.from) {
       const { name, ss, sss, tint } = SIGNATURES[v.set];
       const full = tier >= PATTERN.finish;
       const icon = h('span', 'pm-pattern ' + v.set, h('i'), full ? h('b') : null);
       icon.setAttribute('aria-hidden', 'true');
       icon.style.setProperty('--spark', '#' + tint.toString(16).padStart(6, '0'));
       facts.append(h('div', 'pm-signature', icon, h('div', '',
-        h('strong', '', (tier < PATTERN.from ? 'Next · SS' : full ? 'SSS' : 'SS') + ' · ' + name),
+        h('strong', '', (full ? 'SSS' : 'SS') + ' · ' + name),
         h('span', '', ss + (full ? ' ' + sss : '')),
-        full ? h('small', '', 'Counter a boss to reload.') : tier === PATTERN.from ? h('small', '', 'At SSS · ' + sss) : null)));
+        full ? h('small', '', 'Counter a boss to reload.') : h('small', '', 'At SSS · ' + sss))));
     }
     if (q && (tier >= q.from || selected === next)) {
       const sleeping = tier < q.from;

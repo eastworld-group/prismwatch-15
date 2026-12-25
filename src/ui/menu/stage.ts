@@ -153,6 +153,9 @@ export function createStages(ctx: Ctx): Stages {
         };
         let collapse: (() => void) | undefined;
         const part = CHAPTERS[chapter]!, here = info.stages.filter((s) => s.id >= part.first && s.id <= part.last), done = here.filter((s) => s.won).length;
+        const earned = here.reduce((n, s) => n + s.stars.filter(Boolean).length, 0);
+        const total = here.length * STAR_GOALS.length;
+        const progress = done === here.length ? earned === total ? '★ Mastered · All stars' : `Cleared · ${earned}/${total} stars` : done ? `${done} of ${here.length} won` : part.text;
         const starts = save.colour ? STARTERS[save.colour].filter((_, i) => info.stages.find((s) => s.id === STARTER_STAGES[i])!.won).map((id) => CARDS.find((c) => c.id === id)!.name).join(' and ') : '';
         const colours = !info.features.colour ? null : h('section', 'pm-colours', h('strong', '', 'Your colour'),
           h('span', 'pm-dim', save.colour ? `Every run starts with ${starts}` : 'Choose one. Every run then starts with a card of it'),
@@ -169,7 +172,7 @@ export function createStages(ctx: Ctx): Stages {
           isEndless() ? null : waveLine(ctx, current(), info.stages.find((s) => s.id === current())!.best),
           colours,
           h('div', 'pm-chapter', stepper('Chapter before', ICONS.left, chapter > 0, () => turn(-1), 'chapter-down'),
-            h('span', '', medal(part.first), h('strong', '', `Chapter ${chapter + 1}: ${part.name}`), save.ascension ? null : h('span', 'pm-dim', done ? `${done} of ${here.length} won` : part.text)),
+            h('span', '', medal(part.first), h('strong', '', `Chapter ${chapter + 1}: ${part.name}`), save.ascension ? null : h('span', 'pm-dim', progress)),
             stepper('Next chapter', ICONS.right, chapter < CHAPTERS.length - 1, () => turn(1), 'chapter-up')),
           ...here.map((s) => {
             const left = info.milestones(s.id).filter((m) => !m.done).length, boss = stageBoss(s.id);

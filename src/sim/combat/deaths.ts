@@ -100,13 +100,14 @@ export function hurt(run: Battle, amount: number, by: HurtBy) {
 }
 
 export function baseHits(run: Battle) {
+  const { baseLine } = TUNING;
   const { state } = run;
   const e = state.enemies;
   // Repulse may save other enemies on the line, so resolve simultaneous contacts by id.
   while (state.hp > 0) {
     let first = -1;
     for (let i = 0; i < e.count; i++) {
-      if (e.hp[i]! > 0 && e.y[i]! >= TUNING.baseLine && (first < 0 || e.id[i]! < e.id[first]!)) first = i;
+      if (e.hp[i]! > 0 && e.y[i]! >= baseLine && (first < 0 || e.id[i]! < e.id[first]!)) first = i;
     }
     if (first < 0) break;
     const def = ENEMIES[e.kind[first]!]!;

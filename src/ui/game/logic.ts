@@ -232,6 +232,13 @@ export function roadLength(wave: number): number {
   return stretch ? stretch.until - stretch.from + 1 : 0;
 }
 
+export function forkPreview({ config, wave }: Pick<SimState, 'config' | 'wave'>) {
+  if (config.endless) return '';
+  const upcoming = STAGES.find(s => s.id === config.stage)?.waves.slice(wave, wave + roadLength(wave)) ?? [];
+  const shapes = { rain: 'Rain', pincer: 'Pincer', steady: 'Steady', silence: 'Lull', wall: 'Wall', convoy: 'Convoy' };
+  return upcoming.map(w => w.mini ? 'Mini' : shapes[w.shape ?? 'steady']).join(' · ');
+}
+
 export const nextWorth = (owed: number) => Math.min(TUNING.cardsPerPick, Math.max(1, owed));
 
 export function skipRepair({ config, draft }: Pick<SimState, 'config' | 'draft'>): number {

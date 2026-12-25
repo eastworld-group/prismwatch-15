@@ -48,7 +48,7 @@ export function arsenal({ items, weapons, partner, robot: own, build }: Outfit) 
       ready.push({ weapon, rank: 1 });
     }
   }
-  return { robot, gunTier, loadout, ready } as const;
+  return { robot, gunTier, ...(own && build !== null ? { gunBuild: build } : {}), loadout, ready } as const;
 }
 
 function scaled(effect: CardEffect, times: number): CardEffect {

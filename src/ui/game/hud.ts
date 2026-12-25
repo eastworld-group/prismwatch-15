@@ -252,8 +252,10 @@ export function createHud(actions: UiActions): Hud {
       const gesture = attack?.marks.find(m => m.open && m.lit < m.need)?.gesture;
       const cue = gesture === 'hold' ? 'HOLD' : gesture === 'slide' ? 'TRACE' : gesture === 'order' ? 'IN ORDER'
         : gesture === 'tap' ? (attack?.rule === 'true-one' ? 'TWO MARKS' : 'TAP') : '';
-      setPicks(cue || nextWorth(state.picksOwed));
-      showCore(!cue && state.cores > 0);
+      const finale = !state.config.endless && state.wave === TUNING.waves;
+      const extra = Math.round((state.spared ?? 0) * TUNING.spareCard * 100);
+      setPicks(cue || (finale ? extra ? '+' + extra + '% DMG' : 'FINAL' : nextWorth(state.picksOwed)));
+      showCore(!cue && !finale && state.cores > 0);
       setCoins(state.coins);
 
       showSkill(!!state.skill);

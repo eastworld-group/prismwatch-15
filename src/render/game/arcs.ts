@@ -4,8 +4,8 @@ import { clamp, extent, type Layers, noise, WHITE, WORLD } from './paint';
 
 const SIDES = [-1, 1] as const;
 const SLOTS = 72;
-export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3;
-const LIFE = [0.17, 0.62, 0.7, 0.5] as const;
+export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3, TRACER = 4;
+const LIFE = [0.17, 0.62, 0.7, 0.5, 0.42] as const;
 
 interface Arc { primary: boolean; kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
 
@@ -53,12 +53,29 @@ export class Arcs {
       this.live++;
       const f = s.age / s.life;
       const id = s.kind === RAIL ? 'rail-driver' : 'arc-coil', rank = this.forms.ranks[id];
-      if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
+      if (s.kind === TRACER) this.tracer(s, f);
+      else if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
         this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (s.kind === RAIL ? 1 - f : 1), s.kind === LIGHTNING, s.tint);
       } else if (s.kind === RAIL) this.rail(s, f);
       else if (s.kind === STRIKE) this.strike(s, f);
       else this.bolt(s, f, busy);
       s.age += dt;
+    }
+  }
+
+  /** A fast gold needle out, a cool return at Mythic. The impact stays fixed
+   * while the tail catches up. Keep warning targets visible through the line. */
+  private tracer(s: Arc, f: number) {
+    const { fx } = this.layers, { glow, soft, star } = this.atlas;
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, head = this.calm ? 1 : Math.min(1, f * 3);
+    const tail = this.calm ? 0 : f * f, x = s.x0 + head * dx, y = s.y0 + head * dy;
+    const a = (1 - f) * (this.calm ? 0.42 : 0.85), w = s.width;
+    const backX = s.x0 + tail * dx, backY = s.y0 + tail * dy;
+    fx.line(soft, backX, backY, x, y, 2 * w, 12 * w, s.tint, 0, a);
+    fx.line(soft, backX, backY, x, y, w, 3 * w, WHITE, a * 0.38, a);
+    if (!this.calm) {
+      fx.sprite(glow, x, y, w * 0.55, w * 0.55, 0, s.tint, a);
+      fx.sprite(star, x, y, w * 0.32, w * 0.32, f * 2, WHITE, a);
     }
   }
 

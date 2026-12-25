@@ -182,7 +182,7 @@ it('marks sleeping copies on Rusty, in the bag and on the rack, with one dismiss
   expect(byClass('pm-sleep-mark')).toHaveLength(4);
   for (const key of ['slot-gun', 'slot-core', 'item-' + gun, 'gun-hive-0']) expect(byKey(key)!.attrs['aria-label']).toContain('sleeping');
   expect(byClass('pm-sleep-note')).toHaveLength(1);
-  expect(byClass('pm-sleep-note')[0]!.textContent).toContain('Your SS weapon is sleeping. It wakes up step by step as you win stages.');
+  expect(byClass('pm-sleep-note')[0]!.textContent).toContain('Your SS weapon is sleeping. It works at tier D until your next tier opens.');
   press('dismiss-sleep');
   nodes.length = 0;
   items.draw();

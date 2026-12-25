@@ -7,7 +7,7 @@ import { addEnemy, config, stub } from '../core/fixtures';
 import { signature } from './signatures';
 
 function rig(robot: SetId, tier: ItemTier, build: 0 | 1 | 2 = 0) {
-  const run = createBattle({ ...config, robot, gunTier: tier, loadout: [gunWeapon(robot, build)] }, stub);
+  const run = createBattle({ ...config, robot, gunTier: tier, gunBuild: build, loadout: [gunWeapon(robot, build)] }, stub);
   for (const x of [270, 310, 350, 370, 395, 415, 425]) addEnemy(run, x, 350, 1e6);
   run.grid.rebuild();
   return run;
@@ -68,4 +68,18 @@ it('uses the same target once at a double blast intersection and keeps the other
   bram.state.tick += PATTERN.delay;
   signature(bram);
   expect(bram.state.barrier?.hp).toBe(PATTERN.mend);
+});
+
+it('gives each S build its own tracer count and only Mythic fires back', () => {
+  for (const build of [0, 1, 2] as const) for (const gunTier of [4, 5, 6, 7, 8, 9] as const) {
+    const run = createBattle({ ...config, gunBuild: build, gunTier }, stub);
+    for (const x of [230, 270, 310]) addEnemy(run, x, 380, 1e6);
+    run.grid.rebuild();
+    run.state.tick = PATTERN.markDelay;
+    signature(run);
+    expect(run.events.filter(e => e.kind === 'tracer' && !e.back)).toHaveLength(gunTier >= 5 ? build + 1 : 0);
+    run.state.tick += PATTERN.travel;
+    signature(run);
+    expect(run.events.filter(e => e.kind === 'tracer' && e.back)).toHaveLength(gunTier === 9 ? build + 1 : 0);
+  }
 });

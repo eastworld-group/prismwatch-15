@@ -10,6 +10,8 @@ import { launchFromRack } from './launch';
 import { radiusOf, shut } from './targeting';
 import { atLeast } from './power';
 
+// Immutable lookups shared by every active body in the frame.
+const foes = ENEMIES, curves = FALLS, baseline = TUNING.baseLine;
 const { gun, lock } = TUNING;
 const lowestAim = gun.y - 60;
 
@@ -54,10 +56,10 @@ function turn(aim: AimState, dx: number, dy: number, limit: number) {
 
 // Missile speed grows linearly with height fallen. Integrate reciprocal speed
 // over the remaining descent with a midpoint and both endpoints (Simpson's rule).
-function landingTicks(height: number, vy: number, falls: (typeof FALLS)[number]) {
+function landingTicks(height: number, vy: number, falls: (typeof curves)[number]) {
   if (!vy) return Infinity;
   if (!falls) return height / vy;
-  const [from, to] = falls, now = to - (to - from) * height / TUNING.baseLine;
+  const [from, to] = falls, now = to - (to - from) * height / baseline;
   return height / vy * (1 + 8 * now / (now + to) + now / to) / 6;
 }
 
@@ -96,11 +98,11 @@ function steer(run: Battle, auto: boolean) {
       dx = e.x[i]! - gun.x;
       dy = e.y[i]! - gun.y;
       id = e.id[i]!;
-      const kind = ENEMIES[e.kind[i]!]!.id;
-      const missile = FALLS[e.kind[i]!]!;
+      const kind = foes[e.kind[i]!]!.id;
+      const missile = curves[e.kind[i]!]!;
       const vy = fallSpeed(run, i);
       // A closed Shutter waits until there is nothing else, or until it opens.
-      wait = kind === 'bomber' || shut(e, i) ? Infinity : landingTicks(TUNING.baseLine - e.y[i]!, vy, missile);
+      wait = kind === 'bomber' || shut(e, i) ? Infinity : landingTicks(baseline - e.y[i]!, vy, missile);
       if (slugSpeed) {
         const vx = missile ? e.vx[i]! : e.x[i]! - e.prevX[i]!;
         const fall = kind === 'bomber' && e.y[i] === e.prevY[i] ? 0 : vy;

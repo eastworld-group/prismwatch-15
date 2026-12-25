@@ -1,10 +1,11 @@
+import { takeRetry } from './retry';
 import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
-import { FAMILIES, familyCounts, ROADS } from '../../data';
+import { FAMILIES, familyCounts, ROADS, TUNING } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
-import { RARITIES, cardView, copiesOf, familyProgress, matchesPlan, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
+import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
 import { familySign } from './pictures';
 import { changesOf, rankPicture, targetOf, weaponOf } from './preview';
 import { art, fetchRenders } from './renders';
@@ -96,12 +97,15 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   }
   if (def && effect?.kind === 'road') {
     const road = ROADS.find((r) => r.id === effect.road)!;
+    const last = !state.config.endless && state.wave + roadLength(state.wave) === TUNING.waves - 1;
+    const prize = last && road.pay.rare ? 'Rare pick · excess adds damage'
+      : last && road.pay.picks ? 'Extra picks · excess adds damage' : roadPrize(road, state);
     const el = button(`pw-card pw-plate pw-road ${road.hard ? 'hard' : 'calm'}`, onPress,
       art(def), h('span', 'pw-card-body',
         h('b', 'pw-risk', road.hard ? 'Hard' : 'Calm'),
         h('strong', 'pw-word', road.name),
         h('span', 'pw-text', ...numbers(road.text)),
-        h('span', 'pw-pay', h('span', '', 'At the end'), h('strong', '', roadPrize(road, state)))));
+        h('span', 'pw-pay', h('span', '', 'At the end'), h('strong', '', prize))));
     el.dataset['card'] = id;
     return el;
   }
@@ -185,12 +189,17 @@ export function createPicker(actions: UiActions): Picker {
   el.setAttribute('aria-labelledby', title.id);
   el.hidden = true;
 
+  let checked = false, hint: ReturnType<typeof takeRetry> = null;
   const drawCards = (state: Readonly<SimState>) => cards.replaceChildren(...(state.draft?.offers ?? []).map((id) => {
     const card = cardButton(id, state, () => {
       // Read before `choose`, which leaves ban mode.
       const kind = banning ? 'ban' : 'pick';
       choose(card, () => actions.send({ kind, card: id }));
     });
+    if (hint && card.dataset['family'] === hint && familyCounts(state.cards)[hint] < 6) {
+      card.classList.add('pw-flagged');
+      card.append(h('span', 'pw-hear', 'Marked on your last defeat'));
+    }
     return card;
   }));
 
@@ -224,6 +233,7 @@ export function createPicker(actions: UiActions): Picker {
     el,
     get open() { return !el.hidden; },
     update(state) {
+      if (!checked && state.config) { checked = true; hint = takeRetry(state.config); }
       if (state.phase !== 'draft' || !state.draft) {
         if (!el.hidden) { el.hidden = true; key = ''; awake(); }
         return false;
@@ -235,8 +245,9 @@ export function createPicker(actions: UiActions): Picker {
       if (next === key && !el.hidden) return false;
       key = next;
       const roads = guest === 'crossroads', planning = guest === 'planner';
-      stretch = roads ? `Next ${roadLength(state.wave)} waves` : '';
-      badge.textContent = worth > 1 ? `Counts ×${worth}` : '';
+      stretch = roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
+      const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
+      badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? `Counts ×${worth}` : '';
       actionsRow.hidden = roads || planning;
       el.classList.toggle('planning', planning);
       if (guest) el.dataset['visitor'] = guest;
@@ -263,6 +274,6 @@ export function createPicker(actions: UiActions): Picker {
     setTip(text) { if (text !== tip) { tip = text; words(); } },
     cancelBan() { const was = banning; if (was) setBanning(false); return was; },
     focus() { title.focus({ preventScroll: true }); },
-    reset() { el.hidden = true; key = ''; awake(); setBanning(false); },
+    reset() { checked = false; hint = null; el.hidden = true; key = ''; awake(); setBanning(false); },
   };
 }

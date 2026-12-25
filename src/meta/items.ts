@@ -124,7 +124,10 @@ const paired = (bag: Bag, set: SetId, tier: ItemTier) => tier >= SPECIAL_FROM &&
   && ([0, 1] as const).every(build => bag[itemKey(gunId(set, build), tier)]);
 
 /** The helpers he could build right now. Their armour must stay, in whatever tier it is by then. */
-const promised = (s: Save): readonly SetId[] => SETS.filter(set => heroInfo(s, set).ready);
+const promised = (s: Save): readonly SetId[] => SETS.filter(set => {
+  const hero = heroInfo(s, set);
+  return hero.ready || (set === s.goal && hasFeature(s, 'heroes') && hero.needs !== null);
+});
 
 /**
  * How many of this item are free to be used up. Never the worn one or one that a helper needs, and never a weapon he may still want:

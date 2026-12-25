@@ -2,7 +2,7 @@ import { SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type 
 import { carried, fitsWith, fitted, gunId, huntOf, ITEMS, itemKey, MERGE, nameAt, powersOf, SET_DEFS, SLOT_DEFS, SPECIAL_FROM, TIER_NAMES, WONDER_TIER } from '../../data';
 import { MYTHIC } from '../../data/mythic';
 import { bonus } from '../../meta/config';
-import { mergeOf } from '../../meta/items';
+import { heroInfo, mergeOf } from '../../meta/items';
 import { copies, starsOf } from '../../meta/mythic';
 import { buildDef } from '../../meta/guns';
 import { mustChoose, type Known } from './logic';
@@ -144,8 +144,14 @@ export function mergeView({ info, save }: Known, key: ItemKey, stars = starsOf(s
   const worn = uses.some(k => k !== key && save.worn[itemDef(k).slot] === k && !starsOf(save, k)
     && copies(save, k, 0) === uses.filter(u => u === k).length);
   const last = lost.some(k => itemDef(k).slot === 'gun' && !info.bag.some(b => b.item !== k && itemDef(b.item) === itemDef(k)));
-  const warning = !canMerge ? null : worn && last ? 'Uses your equipped weapon and last copy'
+  const goal = heroInfo(save, save.goal);
+  const losesGoal = info.features.heroes && goal.needs !== null && lost.some(k => {
+    const { set, slot } = itemDef(k);
+    return set === save.goal && slot !== 'gun' && slot !== 'pack' && goal.have[slot] === tierOf(k);
+  });
+  const risk = worn && last ? 'Uses your equipped weapon and last copy'
     : worn ? 'Uses an item Rusty wears' : last ? 'Uses your last copy of a weapon' : null;
+  const warning = !canMerge ? null : [risk, losesGoal ? 'Uses your best piece for helper ' + setDef(save.goal).name : null].filter(Boolean).join('. ') || null;
   return { inputs: [key, ...uses], ...(plan.resultStars && { resultStars: plan.resultStars }), output: result, have, need, opensAt, canMerge, warning };
 }
 

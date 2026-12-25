@@ -186,12 +186,13 @@ function boulder(run: Battle, i: number, stats: Stats) {
 }
 
 export function flyProjectiles(run: Battle) {
+  const swarm = SWARM, kinds = PROJECTILE_KINDS, wall = WALL, motion = COMBAT;
   const { projectiles: p, enemies: e } = run.state;
   const wind = traits(run)?.wind;
   // Consecutive shots usually belong to the same volley.
   let previous = -1, previousRank = -1, stats: Stats | undefined;
   for (let i = p.count - 1; i >= 0; i--) {
-    const kind = PROJECTILE_KINDS[p.kind[i]!]!;
+    const kind = kinds[p.kind[i]!]!;
     if (kind === 'bolt') continue;
     const rank = p.rank[i]!, source = p.secondary[i] ? -1 : p.source[i]!;
     const lob = kind === 'rocket' || kind === 'charge';
@@ -200,9 +201,9 @@ export function flyProjectiles(run: Battle) {
       if (p.last[i] !== run.state.wave) { run.removeShot(i); continue; }
       if (p.age[i]) { p.age[i]!--; continue; }
     }
-    const homing = (kind === 'missile' || kind === 'queen') && p.source[i]! < WALL, wait = drone || homing;
+    const homing = (kind === 'missile' || kind === 'queen') && p.source[i]! < wall, wait = drone || homing;
     if (!stats || previous !== source || previousRank !== rank) {
-      stats = source >= WALL ? run.turretStats[source - WALL]!
+      stats = source >= wall ? run.turretStats[source - wall]!
         : source < 0 ? weaponStats(run.build, 'seeker-missiles', 1) : statsOf(run, source, rank);
       previous = source;
       previousRank = rank;
@@ -230,29 +231,29 @@ export function flyProjectiles(run: Battle) {
       slug(run, i, stats);
       continue;
     }
-    const age = homing ? ++p.age[i]! : 0, flown = Math.max(0, age - (p.secondary[i] ? 0 : SWARM.coast));
+    const age = homing ? ++p.age[i]! : 0, flown = Math.max(0, age - (p.secondary[i] ? 0 : swarm.coast));
     const old = p.target[i]!;
-    const enemy = trackedEnemy(run, i, !lob && (source >= WALL || wait || rank >= 2), homing);
+    const enemy = trackedEnemy(run, i, !lob && (source >= wall || wait || rank >= 2), homing);
     const boost = wind && homing && !source ? dive(run, i, old) : 1;
     if (homing && !flown) {
       coast(run, i);
       continue;
     }
     if (enemy < 0 && !lob) {
-      if (source >= WALL) coast(run, i);
-      else if (wait) circle(run, i, drone ? COMBAT.droneSpeed : stats.speed!);
+      if (source >= wall) coast(run, i);
+      else if (wait) circle(run, i, drone ? motion.droneSpeed : stats.speed!);
       else run.removeShot(i);
       continue;
     }
     const dx = p.aimX[i]! - p.x[i]!, dy = p.aimY[i]! - p.y[i]!;
     const distance = Math.sqrt(dx * dx + dy * dy);
     const radius = enemy < 0 ? 0 : radiusOf(e, enemy);
-    const speed = drone ? COMBAT.droneSpeed : homing ? boost * stats.speed! * (kind === 'queen' ? SWARM.queen.speed : 1) * Math.min(SWARM.fast, SWARM.slow + flown * SWARM.gain) : stats.speed!;
+    const speed = drone ? motion.droneSpeed : homing ? boost * stats.speed! * (kind === 'queen' ? swarm.queen.speed : 1) * Math.min(swarm.fast, swarm.slow + flown * swarm.gain) : stats.speed!;
     if (distance <= radius + speed) {
       impact(run, i, enemy, kind, stats);
       continue;
     }
-    const scale = speed / distance, turn = drone ? COMBAT.droneTurn : homing ? Math.min(SWARM.most, (SWARM.from + flown * SWARM.bend) * stats.turn! / SWARM.turn) : stats.turn!;
+    const scale = speed / distance, turn = drone ? motion.droneTurn : homing ? Math.min(swarm.most, (swarm.from + flown * swarm.bend) * stats.turn! / swarm.turn) : stats.turn!;
     p.vx[i]! += (dx * scale - p.vx[i]!) * turn;
     p.vy[i]! += (dy * scale - p.vy[i]!) * turn;
     p.prevX[i] = p.x[i]!;

@@ -13,7 +13,7 @@ import type { Outfit, RenderFrame } from '../../contracts/view';
 import { ROADS } from '../../data/roads';
 import { STAGES } from '../../data/stages';
 import { TUNING } from '../../data/tuning';
-import { Arcs, RAIL } from './arcs';
+import { Arcs, RAIL, TRACER } from './arcs';
 import { Aim, angleTo, JOIN } from './aim';
 import { loadBosses, loadEnemies, makeAtlas, type Atlas } from './atlas';
 import { Barrier, crest } from './barrier';
@@ -502,6 +502,10 @@ export class BattleScene extends Phaser.Scene {
         effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         if (e.radius > 90) this.jolt(0.12);
         break;
+      case 'tracer':
+        this.arcs.add(TRACER, e.fromX, e.fromY, e.x, e.y, e.back ? SIGNATURES[e.set].tint : 0xffcc59,
+          WORLD * (state.boss?.attack ? 0.45 : 1));
+        break;
       case 'signature': {
         const tint = SIGNATURES[e.set].tint;
         const light = this.calm || !!state.boss?.attack;
@@ -511,7 +515,7 @@ export class BattleScene extends Phaser.Scene {
         } else if (e.set === 'hive') {
           this.arcs.lightning(e.tick, e.fromX, e.fromY, e.x, e.y, tint, false);
         } else {
-          this.arcs.add(RAIL, e.fromX, e.fromY, e.x, e.y, tint, WORLD * (light ? 0.4 : e.finish ? 1 : 0.75));
+          this.arcs.add(light ? TRACER : RAIL, e.fromX, e.fromY, e.x, e.y, tint, WORLD * (light ? 0.4 : e.finish ? 1 : 0.75));
         }
         if (!light && e.finish) effects.pop(atlas.star, e.x, e.y, 0.85, 0.1, 0.32, tint, 0.82);
         break;
