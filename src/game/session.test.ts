@@ -316,3 +316,27 @@ describe('battle presentation', () => {
     expect(session.state).toMatchObject({ phase: 'draft', tick: 1 });
   });
 });
+
+it('only banks a paused Endless run after a clear, exactly once, and removes Continue', () => {
+  for (const endless of [false, true]) {
+    const { session, results, snapshots } = play(4, createSim, { ...config, endless });
+    const state = session.state as SimState;
+    session.actions.setPaused(true);
+    session.actions.cashOut?.();
+    expect(results).toHaveLength(0);
+    session.actions.setPaused(false);
+    state.wave = 226;
+    state.kills = 700;
+    state.coins = 2300;
+    session.actions.cashOut?.();
+    expect(results).toHaveLength(0);
+    session.actions.setPaused(true);
+    session.actions.cashOut?.();
+    session.actions.cashOut?.();
+    expect(results).toHaveLength(endless ? 1 : 0);
+    if (endless) {
+      expect(results[0]).toMatchObject({ won: false, cashedOut: true, coins: 2300, wavesCleared: 225 });
+      expect(snapshots.at(-1)).toBeNull();
+    }
+  }
+});

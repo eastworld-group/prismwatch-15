@@ -292,3 +292,16 @@
 @keyframes pm-kept { from { transform: scaleX(0); } }
 .pm-retry { min-height: 44px; width: 100%; margin: .3em 0; }
 .pm-retry[aria-pressed=true], .pm-mastered { color: #a1f3db; }
+
+/* Endless can pay five or six digits. Give each line the width of the phone. */
+.endless .pm-pay { grid-template-columns: minmax(0, 1fr); padding: .55em .7em; background: var(--panel); }
+.endless .pm-total { display: flex; justify-content: center; gap: .5em; }
+.endless .pm-total-number { font-size: 2.15em; font-variant-numeric: tabular-nums; }
+.endless .pm-parts { border-top: 1px solid #35565e; padding-top: .35em; }
+.endless .pm-parts strong { color: #ffe1a6; white-space: nowrap; }
+.pm-ui .endless .pm-result-head h1 { font-size: 2.25em; }
+@container (max-width: 360px) {
+  .endless .pm-result-head { grid-template-columns: 6em minmax(0, 1fr); }
+  .endless .pm-result-head .pm-living { height: 6em; }
+  .endless .pm-ways > .pw-btn { font-size: 1.05em; min-height: 3.6em; }
+}

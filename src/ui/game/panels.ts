@@ -9,7 +9,7 @@ import { art } from './renders';
 
 export interface PauseMenu {
   readonly el: HTMLElement;
-  show(state: Readonly<SimState>): void;
+  show(state: Readonly<SimState>, coins?: number): void;
   hide(): void;
   focus(): void;
 }
@@ -25,7 +25,12 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
   const restart = button('pw-plate pw-side', () => ask(true), 'Restart');
   const leave = button('pw-plate pw-side', () => actions.leave(), 'Leave');
   const keep = button('pw-plate pw-main', () => ask(false), 'Keep playing');
-  const sure = button('pw-plate pw-side pw-danger', () => { ask(false); actions.restart(); }, 'Restart run');
+  let collect = false;
+  const sure = button('pw-plate pw-side pw-danger', () => {
+    ask(false);
+    if (collect) actions.cashOut?.();
+    else actions.restart();
+  }, 'Restart run');
   const question = h('p', 'pw-ask', 'Lose this run and start over?');
   question.setAttribute('role', 'alert');
   // "Keep playing" takes the place of both, so a double tap can never lose a run.
@@ -44,7 +49,12 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
 
   return {
     el,
-    show(state) {
+    show(state, coins) {
+      collect = state.config.endless && coins !== undefined && !!actions.cashOut;
+      restart.textContent = collect ? 'Cash out' : 'Restart';
+      sure.textContent = collect ? 'Collect' : 'Restart run';
+      sure.classList.toggle('pw-danger', !collect);
+      question.textContent = collect ? `End this run and collect ${coins?.toLocaleString('en-US')} coins plus any bonuses?` : 'Lose this run and start over?';
       wave.textContent = `Wave ${state.wave}${state.config.endless ? '' : ` of ${TUNING.waves}`}, level ${state.level}`;
       const weapons = h('ul', 'pw-list', ...state.weapons.map((w) => {
         const def = weaponDef(w.weapon);

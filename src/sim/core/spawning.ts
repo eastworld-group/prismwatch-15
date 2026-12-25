@@ -1,4 +1,5 @@
 import { FIELD_W, type EnemyId, type StageDef, type WaveShape } from '../../contracts';
+import { endlessCrowd } from '../../data/tour';
 import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, TUNING, WAVE, waveBudget } from '../../data';
 import { fallVelocity } from '../foes/fall';
 import { line, shelter, trio } from '../foes/tricks';
@@ -131,7 +132,8 @@ export function scheduleEndless(run: Battle) {
     enemies[def.id] = (enemies[def.id] ?? 0) + count;
     budget -= count * def.points;
   }
-  appendWave(plan, rng, { enemies, elite, shape: ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, run.growth * run.rules.hp, run.rules);
+  const hp = run.growth * run.rules.hp * (s.config.endlessPressure ? endlessCrowd(s.wave) : 1);
+  appendWave(plan, rng, { enemies, elite, shape: ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, hp, run.rules);
 }
 
 export function spawnEnemy(run: Battle, kind: number, hp: number, x: number, points = 0, elite = false,

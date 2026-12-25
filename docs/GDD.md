@@ -141,3 +141,11 @@ All three builds in a set share its pattern. Standard attacks and crafted combin
 - Colour is always paired with a shape: red triangle, green square, blue circle. Item tiers are also written as letters.
 - At most 8 ticks a frame. Past that the game slows down. It never freezes.
 - Nothing to buy, no ads, no energy, no daily chores. Nothing copied from another game.
+
+## Endless rewards and difficulty
+
+New Endless runs start with 29% of the last cleared stage's health scale. Per-wave health growth starts at 22% and approaches 5.7%. Crowds get a further gradual increase up to 5×. Bosses use their own multiplier, which eases after wave 45 to keep late fights moving. In-progress saves retain their original combat rules.
+
+All cleared waves pay coins, including clears beyond 60. Apply the stage multiplier to each stretch of 15 clears at 75%, 100%, 125%, then 150% of campaign wave pay. The final rate continues indefinitely. Field coins and blocks combined add up to 60% of wave earnings. The gear drop calculation still uses at most 60 waves. Milestone chests remain one-time rewards.
+
+After the first clear with at least one kill, the HUD shows the run amount before mission and achievement bonuses. Pause and choose Cash out, then Collect to end the run. Leave keeps the battle for later. Cashing out and losing use the same reward rules and neither counts as a campaign victory.

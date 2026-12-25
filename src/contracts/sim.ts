@@ -10,6 +10,8 @@ export interface RunConfig {
   readonly endless: boolean;
   /** Older replays keep their constant growth rate. */
   readonly smoothEndless?: boolean;
+  /** New runs only. Stored battles replay with the curve they started on. */
+  readonly endlessPressure?: boolean;
   readonly robot: RobotId;
   /** Tier of the weapon he wears, 0 for the popgun. Sets the skill and its upgrades. */
   /** Primary, alternate, or the crafted combination. */
@@ -352,6 +354,8 @@ export interface SimState {
 export type HurtBy = EnemyId | 'bolt' | 'bomb' | 'boss';
 
 export interface RunResult {
+  /** The player collected an Endless run from pause. No campaign victory. */
+  readonly cashedOut?: boolean;
   readonly won: boolean;
   readonly wavesCleared: number;
   readonly ticks: Tick;
@@ -397,7 +401,8 @@ export interface Sim {
   drainEvents(into: SimEvent[]): void;
   /** Hash of the whole state, including the random generator. Replays must match on every engine. */
   hash(): number;
-  result(): RunResult | null;
+  readonly blocked?: number;
+  result(cashOut?: boolean): RunResult | null;
 }
 
 export type CreateSim = (config: RunConfig) => Sim;

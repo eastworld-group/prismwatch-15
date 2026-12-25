@@ -1,7 +1,7 @@
 import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
 import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
-import { endlessGrowth } from '../../data/tour';
+import { endlessBoss, endlessGrowth, PRESSURE } from '../../data/tour';
 import type { Battle } from '../core/battle';
 import { hasNest } from '../core/roads';
 import { hitGrowth } from '../combat/skills';
@@ -56,8 +56,8 @@ export function startBoss(run: Battle) {
   let hp = def.hp * run.rules.hp * (mini ? BOSS.miniHp : s.config.endless ? BOSS.endlessHp : TUNING.bossHp[s.config.stage - 1]!);
   if (s.config.endless) {
     // The first boss already includes 14 waves of growth.
-    hp *= TUNING.stageHp[s.config.stage - 1]! * TUNING.endlessStart;
-    for (let n = TUNING.waves; n < s.wave; n++) hp *= endlessGrowth(n + 1, s.config.smoothEndless);
+    hp *= TUNING.stageHp[s.config.stage - 1]! * (s.config.endlessPressure ? PRESSURE.start * endlessBoss(s.wave) : TUNING.endlessStart);
+    for (let n = TUNING.waves; n < s.wave; n++) hp *= endlessGrowth(n + 1, s.config.smoothEndless, s.config.endlessPressure);
   } else hp *= TUNING.stageHp[s.config.stage - 1]!;
   // The last boss fights alone: what is left of the crowd pulls back. Otherwise the crowd is the wall, and nobody ever scratches the boss.
   if (final && !mini) {

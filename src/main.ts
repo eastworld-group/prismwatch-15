@@ -124,11 +124,13 @@ async function start(): Promise<void> {
         // Paid once, whatever happens in other tabs. Test pages repeat one seed.
         const rewards = meta.finish(result, test ? undefined : result.config.seed);
         remaining = result.won ? WIN_SECONDS : 2.7;
-        reveal = () => {
+        const show = () => {
           view.hide(); quiet();
           if (rewards) menu.showResult(result, rewards);
           else { menu.showHome(); notice('That run has already ended.'); }
         };
+        if (result.cashedOut) show();
+        else reveal = show;
       },
       onLeave: () => { live = false; view.hide(); quiet(); menu.showHome(); },
     });

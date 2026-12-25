@@ -1,3 +1,6 @@
+import type { SimState } from '../contracts/sim';
+import { ECONOMY } from './economy';
+import { TUNING } from './tuning';
 import { CHAPTERS, WAVE } from './stages';
 
 export const TOUR: readonly number[] = CHAPTERS.map(world => world.last);
@@ -10,14 +13,43 @@ export const ENDLESS_GOALS = [
 ] as const;
 export const nextChest = (best: number) => ENDLESS_GOALS.find(g => g.wave > best)?.wave;
 
-// Leave room for the one-time chests. The combined bonus for blocks and
-// field coins cannot exceed half the reduced wave pay.
-export const ENDLESS_PAY = { share: 0.5, bonus: 0.5, pieceInterval: 2 } as const;
+// Every 15 clears raise the rate for the next stretch. The last rate continues
+// indefinitely. Only incidental income is bounded, to prevent farming one boss.
+export const ENDLESS_PAY = { rates: [0.75, 1, 1.25, 1.5], bonus: 0.6, pieceInterval: 2 } as const;
+
+// An end-of-wave draft is already earned. An opening draft has no elapsed ticks.
+export const heldWaves = (s: Pick<SimState, 'wave' | 'phase' | 'waveTick'>) =>
+  s.wave - 1 + Number(s.phase === 'draft' && s.waveTick > 0);
+
+export function endlessPay(stage: number, waves: number, coins: number, blocked: number) {
+  const scale = 1 + ECONOMY.perStage * (stage - 1);
+  const { rates, bonus } = ENDLESS_PAY;
+  const base = Math.round(ECONOMY.base * scale * rates[0]);
+  let units = 0;
+  for (const [i, rate] of rates.entries()) {
+    const left = waves - i * TUNING.waves;
+    if (left <= 0) break;
+    units += rate * (i === rates.length - 1 ? left : Math.min(left, TUNING.waves));
+  }
+  const pay = Math.round(units * ECONOMY.perWave * scale);
+  const budget = Math.floor(pay * bonus);
+  const field = Math.min(budget, coins);
+  const blocks = Math.min(budget - field, Math.round(blocked * ECONOMY.perBlocked * scale));
+  return { base, pay, field, blocks, total: base + pay + field + blocks };
+}
+
+// Keep the opening playable, then sustain enough growth to catch triple Power picks.
+// The second curve is retained so paused runs reconstruct exactly after an update.
+export const PRESSURE = { start: 0.29, floor: 1.057, span: 9, boss: 1.55, mobSpan: 18, mobExtra: 4, bossSpan: 45 } as const;
 
 // Start at the old rate. Halve the excess over 1.5% every time the
 // denominator doubles. The point budget also keeps climbing each wave.
-export function endlessGrowth(wave: number, smooth?: boolean) {
+export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean) {
   if (!smooth) return WAVE.endlessGrowth;
-  const floor = 1.015, span = 7;
+  const { floor, span } = pressure ? PRESSURE : { floor: 1.015, span: 7 };
   return floor + (WAVE.endlessGrowth - floor) * span / (span + wave - 2);
 }
+
+// Strengthen the crowds between bosses without making a late boss take minutes.
+export const endlessCrowd = (wave: number) => 1 + Math.min(PRESSURE.mobExtra, (wave - 1) / PRESSURE.mobSpan);
+export const endlessBoss = (wave: number) => PRESSURE.boss * Math.min(1, PRESSURE.bossSpan / wave);

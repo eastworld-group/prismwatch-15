@@ -256,7 +256,7 @@ export function createHud(actions: UiActions): Hud {
       const extra = Math.round((state.spared ?? 0) * TUNING.spareCard * 100);
       setPicks(cue || (finale ? extra ? '+' + extra + '% DMG' : 'FINAL' : nextWorth(state.picksOwed)));
       showCore(!cue && !finale && state.cores > 0);
-      setCoins(state.coins);
+      setCoins(state.config.endless ? info.endlessCoins ?? 0 : state.coins);
 
       showSkill(!!state.skill);
       ready = false;

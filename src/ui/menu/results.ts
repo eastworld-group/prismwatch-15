@@ -104,7 +104,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         .filter(s => s.id >= chapter.first && s.id <= chapter.last)
         .every(s => s.won && s.stars.filter(Boolean).length === STAR_GOALS.length);
       const { title, line } = runHeading({ ...result, bossLeft: result.bossLeft ?? rewards.boss?.left });
-      heading.textContent = title;
+      heading.textContent = result.cashedOut ? 'Cashed out' : title;
       const total = h('strong', 'pm-total-number'), count = counter(total, 0, 0.16);
       const parts = rewards.parts.map((p) => h('li', 'wait', h('span', '', p.label), h('strong', '', `+${amount(p.amount)}`)));
       // The crates of this run only. Older ones stay on their own tab.
@@ -136,7 +136,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const wave = endless && nextChest(meta.save.bestEndless);
       const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy' && !(campaignClear && u.id === 'ascension')).map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
 
-      const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage], stage);
+      const damage = damageRows(result), fell = result.won || result.cashedOut ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage], stage);
       const counts = familyCounts(result.cards);
       const idea = !endless && !config.ascension && fell && fell.helps.find(f => counts[f] < 6);
       const family = idea && FAMILIES.find(f => f.id === idea);
@@ -148,7 +148,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         coach!.textContent = on ? '✓ ' + family.name + ' marked · Undo' : 'Mark ' + family.name + ' cards on retry';
       }, 'Mark ' + family.name + ' cards on retry'), 'retry-family') : null;
       coach?.setAttribute('aria-pressed', 'false');
-      robot = living(meta.info.outfit, result.won ? 'cheer' : 'slump');
+      robot = living(meta.info.outfit, result.won || result.cashedOut ? 'cheer' : 'slump');
       const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;
       const bossHint = finalWave ? finalBoss(stage) : null;
       const assist = lesson ? retryAssist(stage, meta.save.losses[stage]) : 0;

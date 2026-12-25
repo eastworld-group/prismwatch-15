@@ -89,7 +89,7 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
       const now = performance.now();
       const freshCards = picker.update(state);
       const wantMenu = info.paused;
-      if (wantMenu && menu.el.hidden) menu.show(state);
+      if (wantMenu && menu.el.hidden) menu.show(state, info.endlessCoins);
       else if (!wantMenu && !menu.el.hidden) menu.hide();
 
       gamble.update(state, info);
@@ -100,6 +100,11 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
       showTip(!picker.open && !wantMenu && !announcing && !!message);
       if (!picker.open) setTip(message);
       arrange(false, freshCards);
+    },
+    hide() {
+      menu.hide();
+      root.hidden = true;
+      arrange(true, false);
     },
     reset() {
       battle.reset();

@@ -1,7 +1,7 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
 import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, FIRST_GUNS, GUN_STAGES, OPENING, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
-import { ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
+import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
@@ -120,9 +120,10 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const unlocks: Unlock[] = [], parts: { label: string; amount: number }[] = [], crates: { crate: CrateId; why: string }[] = [];
   const { stage, endless, ascension } = r.config;
   const firstWin = r.won && !endless && !save.stagesWon.includes(stage);
-  const waves = Math.min(r.wavesCleared, endless ? ECONOMY.endlessWaves : TUNING.waves);
+  const waves = endless ? r.wavesCleared : Math.min(r.wavesCleared, TUNING.waves);
   const payingStage = endless ? Math.max(1, ...save.stagesWon) : stage;
-  const scale = (1 + ECONOMY.perStage * (payingStage - 1)) * (endless ? ENDLESS_PAY.share : 1 + ECONOMY.perAscension * ascension);
+  const scale = (1 + ECONOMY.perStage * (payingStage - 1)) * (1 + ECONOMY.perAscension * ascension);
+  const bank = endless ? endlessPay(stage, waves, r.coins, r.blocked) : null;
   const add = (label: string, amount: number) => {
     if (Math.round(amount) > 0) parts.push({ label, amount: Math.round(amount) });
   };
@@ -131,7 +132,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
     s.crates = { ...s.crates, [crate]: (s.crates[crate] ?? 0) + 1 };
     unlocks.push({ kind: 'crate', id: crate, title: CRATES[crate].name, text: why });
   };
-  add('Run finished', ECONOMY.base * scale);
+  add('Run finished', bank?.base ?? ECONOMY.base * scale);
   // A struggling campaign run can hold several waves without a kill.
   // Keep short exits, repeat farming and side modes on the base payout.
   const survival = !endless && !ascension && !save.stagesWon.includes(stage) && waves >= LESSON.fromWave;
@@ -140,13 +141,11 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
     s.coins += coins;
     return { save: s, rewards: { coins, parts, items: [], crates, unlocks, stars: [], newBest: false, boss: null, gun: null, next: nextGoal(s) } };
   }
-  add(`${waves} ${waves === 1 ? 'wave' : 'waves'}`, waves * ECONOMY.perWave * scale);
-  const budget = endless ? Math.floor(waves * ECONOMY.perWave * scale * ENDLESS_PAY.bonus) : Infinity;
-  const blocks = Math.min(budget, Math.round(r.blocked * ECONOMY.perBlocked * scale));
-  add('Attacks stopped', blocks);
+  add(`${waves} ${waves === 1 ? 'wave' : 'waves'}`, bank?.pay ?? waves * ECONOMY.perWave * scale);
+  add('Attacks stopped', bank?.blocks ?? r.blocked * ECONOMY.perBlocked * scale);
   if (r.won) add('Victory', ECONOMY.win * scale);
   if (firstWin) add('First win here', ECONOMY.firstWin * scale);
-  add('Found in battle', Math.min(budget - blocks, r.coins));
+  add('Found in battle', bank?.field ?? r.coins);
 
   const stars = endless ? [] : STAR_GOALS.map(({ text, met }, i) => {
     const owned = save.stars[stage]?.includes(i) ?? false;
@@ -169,7 +168,7 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
 
   const tour = tourWin(s, r, firstWin);
   if (tour) award('prime', tour.tier ? `Ascension ${ascension} complete · ${TIER_NAMES[tour.tier - 1]} item` : `Ascension ${ascension} · Stage ${stage}`);
-  const items = r.kills ? looseItems(s, r, payingStage, waves) : [];
+  const items = r.kills ? looseItems(s, r, payingStage, endless ? Math.min(waves, ECONOMY.endlessLootWaves) : waves) : [];
   // A one-time starter floor. Preserve the old piece, the selected family and the boss prize order.
   const starter = heldGun(s), grade = firstWin && !ascension ? OPENING.grades[stage] : undefined;
   const upgrade = grade && starter && FIRST_GUNS.includes(starter) && gunTier(s, starter) < grade

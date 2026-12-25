@@ -1,4 +1,5 @@
 import type { Command, CommandBody, CreateSim, GameUi, GameView, RenderFrame, Replay, RunConfig, RunResult, Sim, SimEvent, SimState, Speed, UiActions } from '../contracts';
+import { endlessPay, heldWaves } from '../data/tour';
 import { bossFocus } from '../data';
 import { FixedClock } from '../render/clock';
 import { outfit, power } from '../meta/config';
@@ -85,6 +86,14 @@ export class Session {
       this.view?.reset();
       this.ui?.reset();
       this.view?.wake?.();
+    },
+    cashOut: () => {
+      if (!this.paused || this.restoring || this.left || this.resultShown || !this.sim.state.config.endless) return;
+      const result = this.sim.result(true);
+      if (!result?.cashedOut) return;
+      this.left = true;
+      this.ui?.hide?.();
+      this.complete(result);
     },
     leave: () => {
       if (this.left) return;
@@ -259,6 +268,13 @@ export class Session {
     return { ...state, boss: null };
   }
 
+  private complete(result: RunResult) {
+    this.resultShown = true;
+    this.options.onSnapshot?.(null);
+    this.options.onResult(result);
+    this.remember(result);
+  }
+
   private frame(seconds: number): RenderFrame {
     const state = this.sim.state;
     if (this.restoring) return { state, alpha: 1, events: [], speed: this.speed, paused: true };
@@ -272,16 +288,13 @@ export class Session {
       if (boss && !state.boss && (this.sim.state.phase === 'combat' || this.sim.state.phase === 'draft')) this.exit(boss);
     } else this.clock.reset();
 
-    const info = { speed: this.speed, paused: this.paused, fps: this.view?.fps ?? 0, presenting: !!this.interlude && !this.paused };
-    this.ui?.update(this.state, info);
+    const endlessCoins = state.config.endless && state.kills && heldWaves(state) > 0
+      ? endlessPay(state.config.stage, heldWaves(state), state.coins, this.sim.blocked ?? 0).total : undefined;
+    const info = { ...(endlessCoins !== undefined && { endlessCoins }), speed: this.speed, paused: this.paused, fps: this.view?.fps ?? 0, presenting: !!this.interlude && !this.paused };
+    if (!this.left) this.ui?.update(this.state, info);
     if (state.phase === 'lost') this.defeat ??= this.loss(state);
     const result = !this.resultShown && (state.phase === 'won' || state.phase === 'lost') && this.sim.result();
-    if (result) {
-      this.resultShown = true;
-      this.options.onSnapshot?.(null);
-      this.options.onResult(result);
-      this.remember(result);
-    }
+    if (result) this.complete(result);
     const frame: RenderFrame = { state: this.defeat ?? this.interlude?.canvas ?? state, alpha: !this.interlude && state.phase === 'combat' && !this.paused ? this.clock.alpha : 1, events: this.takeEvents(), speed: this.speed, paused: this.paused, cheer: !!this.interlude && !this.defeat };
     this.options.onFrame?.(frame, elapsed);
     return frame;

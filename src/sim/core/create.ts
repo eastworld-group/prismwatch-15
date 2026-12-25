@@ -1,3 +1,4 @@
+import { heldWaves } from '../../data/tour';
 import type { CreateSim } from '../../contracts';
 import type { Draft } from '../run';
 import { createBattle, type Battle } from './battle';
@@ -19,11 +20,15 @@ export function createSimWith(draft: Draft, slugs?: Battle['slugs']): CreateSim 
         events.length = 0;
       },
       hash() { return hash(run); },
-      result() {
-        if (state.phase !== 'won' && state.phase !== 'lost') return null;
+      get blocked() { return run.blocked; },
+      result(cashOut = false) {
+        const finished = state.phase === 'won' || state.phase === 'lost';
+        const collect = !finished && cashOut && state.config.endless && state.kills > 0 && heldWaves(state) > 0;
+        if (!finished && !collect) return null;
         const won = state.phase === 'won', at = state.boss ? state.enemies.id.indexOf(state.boss.id) : -1;
         return {
-          won, wavesCleared: won ? state.wave : state.wave - 1,
+          ...(collect && { cashedOut: true }),
+          won, wavesCleared: collect ? heldWaves(state) : won ? state.wave : state.wave - 1,
           ticks: state.tick, level: state.level, kills: state.kills, hp: state.hp, maxHp: state.maxHp, hurtBy: { ...run.hurtBy }, bombs: { ...run.bombs }, perfects: run.perfects, powerDamage: run.powerDamage,
           config: state.config, fusions: [...state.fusions], cards: [...state.cards],
           coins: state.coins, elites: run.elites, bosses: [...run.bosses], blocked: run.blocked,

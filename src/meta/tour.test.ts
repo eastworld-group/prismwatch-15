@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunResult, Save } from '../contracts';
 import { ACHIEVEMENTS, ASCENSION, MILESTONES, STAGES } from '../data';
-import { TOUR } from '../data/tour';
+import { endlessPay, TOUR } from '../data/tour';
 import { apply, createMeta, finishRun, runConfig } from './index';
 import { clean, newSave, pack, unpack } from './save';
 import { beaten, nextWorld } from './tour';
@@ -106,8 +106,23 @@ describe('Endless', () => {
     const campaign = finishRun(s, run(s)).rewards;
     expect(pay(16).coins).toBeLessThan(campaign.coins);
     expect(pay(16).items.length).toBeLessThan(campaign.items.length);
-    expect(pay(121).coins).toBe(pay(61).coins);
+    expect(pay(121).coins).toBeGreaterThan(pay(61).coins);
+    expect(pay(227).coins).toBeGreaterThan(pay(226).coins);
+    expect(pay(227).coins).toBeLessThan(999999);
     expect(pay(121).items).toEqual(pay(61).items);
     expect(run(s, 50, 1).config.smoothEndless).toBe(true);
   });
+});
+
+it('keeps the Endless payout in sync with the HUD beyond wave 60 and leaves item drops bounded', () => {
+  const s = { ...ready, ascension: 0, orders: [], bestEndless: 300 };
+  for (const wave of [1, 15, 16, 30, 31, 45, 46, 60, 61, 120, 225, 226]) {
+    const r = { ...run(s, 50, wave + 1), coins: 2300, blocked: 40 };
+    const { rewards, save } = finishRun(s, r);
+    const expected = endlessPay(50, wave, r.coins, r.blocked);
+    expect(rewards.coins).toBe(expected.total);
+    expect(save.coins - s.coins).toBe(expected.total);
+    expect(rewards.parts.find(p => p.label === wave + (wave === 1 ? ' wave' : ' waves'))?.amount).toBe(expected.pay);
+    expect(rewards.crates).toEqual([]);
+  }
 });

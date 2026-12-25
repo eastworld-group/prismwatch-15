@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { WAVE } from './stages';
-import { endlessGrowth, nextChest, TOUR } from './tour';
+import { endlessBoss, endlessCrowd, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
 
 it('marks each world finale and the next unclaimed wave', () => {
   expect(TOUR).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
@@ -16,4 +16,27 @@ it('keeps climbing smoothly through every goal and preserves old replay growth',
     expect(endlessGrowth(wave)).toBe(WAVE.endlessGrowth);
     last = step;
   }
+});
+
+it('sustains late pressure for new runs while the previous rules retain their original factors', () => {
+  let mobs = 1, boss = 1;
+  for (let wave = 2; wave <= 250; wave++) {
+    const step = endlessGrowth(wave, true, true);
+    expect(step).toBeGreaterThan(1.05);
+    expect(endlessGrowth(wave, true)).toBe(1.015 + (1.22 - 1.015) * 7 / (wave + 5));
+    expect(step * endlessCrowd(wave)).toBeGreaterThan(mobs);
+    expect(step * endlessBoss(wave)).toBeGreaterThan(boss);
+    mobs = endlessCrowd(wave);
+    boss = endlessBoss(wave);
+  }
+});
+
+it('raises the coin rate on the next wave after each of the first three bosses', () => {
+  const coins = (waves: number) => endlessPay(6, waves, 0, 0).pay;
+  for (const [wave, rate] of [[1, 15], [15, 15], [16, 20], [31, 25], [46, 30], [226, 30]] as const) {
+    expect(coins(wave) - coins(wave - 1)).toBe(rate);
+  }
+  expect(heldWaves({ phase: 'draft', wave: 1, waveTick: 0 })).toBe(0);
+  expect(heldWaves({ phase: 'draft', wave: 225, waveTick: 240 })).toBe(225);
+  expect(heldWaves({ phase: 'combat', wave: 226, waveTick: 10 })).toBe(225);
 });

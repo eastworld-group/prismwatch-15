@@ -78,7 +78,7 @@ function nextWave(run: Battle) {
   if (s.phase !== 'combat') return;
   do {
     s.wave++;
-    if (s.config.endless) run.growth *= endlessGrowth(s.wave, s.config.smoothEndless);
+    if (s.config.endless) run.growth *= endlessGrowth(s.wave, s.config.smoothEndless, s.config.endlessPressure);
   } while (skips(run, s.wave));
   s.waveTick = 0;
   useSpareCards(run);

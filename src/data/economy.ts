@@ -32,8 +32,8 @@ export const ECONOMY = {
   /** Each stage after the first pays this much more. */
   perStage: 0.2,
   perAscension: 0.15,
-  /** Endless pays per wave only up to here, so waiting is never the best plan. */
-  endlessWaves: 60,
+  /** Endless limits loose gear drops only. Coin pay continues for every clear. */
+  endlessLootWaves: 60,
   weaponPower: 0.06,
   /** Each wall gun supports a fraction of the main arsenal. */
   turretShare: 0.06,

@@ -51,6 +51,8 @@ export interface GameView {
 }
 
 export interface UiInfo {
+  /** Current run total before one-time goals, available once a wave is held. */
+  readonly endlessCoins?: number;
   readonly speed: Speed;
   readonly paused: boolean;
   readonly fps: number;
@@ -62,12 +64,15 @@ export interface UiActions {
   setSpeed(speed: Speed): void;
   setPaused(paused: boolean): void;
   restart(): void;
+  cashOut?(): void;
   /** Leaves the battle for the menus. The run ends unpaid if it is not over. */
   leave(): void;
 }
 
 /** Owned by src/ui/game. Plain HTML over the canvas. */
 export interface GameUi {
+  /** Close a live pause panel when collecting an Endless run. */
+  hide?(): void;
   /** Called every screen frame. Must only touch the page when something changed. */
   update(state: Readonly<SimState>, info: UiInfo): void;
   /** Back to a clean screen, before a new run. */
