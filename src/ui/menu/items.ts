@@ -1,5 +1,5 @@
-import { FINISHERS, LEGENDARY, PATTERN, SIGNATURES, STARBURST } from '../../data/signatures';
-import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
+import { FINISHERS, LEGENDARY, OPENERS, PATTERN, SIGNATURES, STARBURST } from '../../data/signatures';
+import { ITEM_TIERS, SLOTS, type GunBuild, type SetId, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
 import { MYTHIC } from '../../data/mythic';
 import { starsOf } from '../../meta/mythic';
@@ -25,6 +25,15 @@ function label(key: ItemKey, sleeping: boolean, stars: number) {
   return `${v.name}, tier ${v.tierName}, ${setDef(v.set).name}${sleeping ? ', sleeping' : ''}`;
 }
 
+function shotPath(set: SetId, build: GunBuild) {
+  const id = `${set}-${build}` as const;
+  return [
+    ['Gold tracers', ['A tracer hits the lead target.', 'Two tracers split between targets.', 'Three tracers cover the front.'][build]!],
+    OPENERS[id], FINISHERS[id], LEGENDARY[build],
+    ['Starburst', 'Tracers return. Every third finisher blasts the area. ' + STARBURST[set]],
+  ] as const;
+}
+
 function sleepNote(ctx: Ctx) {
   const { save, info } = ctx.meta, id = 'sleeping-items';
   if (save.seen.includes(id)) return null;
@@ -36,7 +45,12 @@ function sleepNote(ctx: Ctx) {
     ctx.guard();
   }, pic(ICONS.ban)), 'dismiss-sleep');
   close.setAttribute('aria-label', 'Dismiss sleeping item tip');
-  return h('div', 'pm-sleep-note', h('p', '', `Your ${tierName(tierOf(item), starsOf(save, item))} ${name} is sleeping. It works at tier ${tierName(info.limits.tier)} until your next tier opens.`), close);
+  const tier = tierOf(item), grade = tierName(tier, starsOf(save, item));
+  const active = tierName(info.limits.tier);
+  const note = item === save.worn.gun && tier >= PATTERN.tracer
+    ? `${grade} barrel · ${active} attacks. Beat stage ${info.limits.next} for ${tierName(ITEM_TIERS.at(info.limits.tier)!)} attacks.`
+    : `${grade} ${name} · ${active} active. Beat stage ${info.limits.next} to unlock the next tier.`;
+  return h('div', 'pm-sleep-note', h('p', '', note), close);
 }
 
 function raise(ctx: Ctx, slot: ItemSlot) {
@@ -139,8 +153,13 @@ export function createItems(ctx: Ctx): Screen {
       const top = bag.scrollTop;
       bag.replaceChildren(...(tiles.length ? tiles : [h('p', 'pm-dim', !save.runs ? 'Clear wave 3 for your first chest.' : 'Find items in battle and in chests.')]));
       bag.scrollTop = top;
+      const gun = save.worn.gun && pieceView(save.worn.gun, save.worn.gun, info.limits);
+      const move = gun && gun.build !== null && gun.works >= PATTERN.tracer
+        ? shotPath(gun.set, gun.build)[gun.works - PATTERN.tracer]?.[0] : null;
+      const subtitle = gun && gun.tier >= PATTERN.tracer ? tierName(gun.works) + (move ? ' · ' + move : ' attacks active')
+        : info.form.needs ? 'Grows at weapon tier ' + tierName(info.form.needs) : null;
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
-        info.form.needs ? h('p', 'pm-dim', `Grows at weapon tier ${tierName(info.form.needs)}`) : null);
+        subtitle ? h('p', 'pm-dim', subtitle) : null);
       const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit)), ...SLOTS.map(place));
       const kit = SLOTS.map(slot => save.skins?.[slot] ?? save.worn[slot]).join('/');
       if (previous && previous !== kit) display.classList.add('pm-equipped');
@@ -228,30 +247,23 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     }
     if (v.build !== null && tier >= PATTERN.tracer) {
       const label = selected ? 'Preview' : ctx.meta.save.worn.gun === key ? 'Active' : 'If equipped';
+      const finish = selected ? tier : Math.max(tier, v.tier);
       facts.append(h('p', 'pm-tier-shot', h('strong', '', label + ' · ' + tierName(tier)),
-        h('span', '', ['Gold ring', 'Twin fins', 'Echo wings', 'Orbit ring', 'Prism stars'][tier - PATTERN.tracer]! + ' on main shots')));
-      const angles = ['One tracer strikes the lead target.', 'Two tracers split between targets.', 'Three tracers cover the front.'];
-      const back = tier >= PATTERN.returnAt, legendary = tier >= PATTERN.legendary;
-      const [move, detail] = LEGENDARY[v.build];
-      const flight = h('span', 'pm-tracers' + (back ? ' returns' : ''),
-        ...Array.from({ length: v.build + 1 }, () => h('i')));
-      flight.setAttribute('aria-hidden', 'true');
-      facts.append(h('div', 'pm-signature', flight, h('div', '',
-        h('strong', '', back ? 'Mythic · Starburst' : legendary ? 'Legendary · ' + move : 'S · Gold tracers'),
-        h('span', '', back ? 'Tracers return. Every third finisher blasts the area. ' + STARBURST[v.set] : legendary ? detail : angles[v.build]!),
-        h('small', '', 'Quick cycle · 6 cards of one colour cut special reloads from 4s to 3s.'))));
-    }
-    if (v.build !== null && tier >= PATTERN.from) {
-      const { name, ss, tint } = SIGNATURES[v.set];
-      const [finisher, sss] = FINISHERS[`${v.set}-${v.build}`];
-      const full = tier >= PATTERN.finish;
-      const icon = h('span', 'pm-pattern ' + v.set, h('i'), full ? h('b') : null);
+        h('span', '', ['Gold ring', 'Twin fins', 'Echo wings', 'Orbit ring', 'Prism stars'][finish - PATTERN.tracer]! + ' on main shots')));
+      const path = shotPath(v.set, v.build);
+      const index = tier - PATTERN.tracer, [move, detail] = path[index]!, upcoming = path[index + 1];
+      const icon = tier === PATTERN.tracer || tier >= PATTERN.legendary
+        ? h('span', 'pm-tracers' + (tier >= PATTERN.returnAt ? ' returns' : ''), ...Array.from({ length: v.build + 1 }, () => h('i')))
+        : h('span', 'pm-pattern ' + v.set, h('i'), tier >= PATTERN.finish ? h('b') : null);
       icon.setAttribute('aria-hidden', 'true');
-      icon.style.setProperty('--spark', '#' + tint.toString(16).padStart(6, '0'));
+      icon.style.setProperty('--spark', '#' + SIGNATURES[v.set].tint.toString(16).padStart(6, '0'));
+      const after = ITEM_TIERS.at(tier);
       facts.append(h('div', 'pm-signature', icon, h('div', '',
-        h('strong', '', full ? 'SSS · ' + finisher : 'SS · ' + name),
-        h('span', '', ss + (full ? ' ' + sss : '')),
-        full ? h('small', '', 'Counter a boss to reload.') : h('small', '', 'At SSS · ' + sss))));
+        h('strong', '', move), h('span', '', detail),
+        upcoming && after ? h('small', '', 'Next · ' + tierName(after) + ' · ' + upcoming[0] +
+          (after > limits.tier ? ' after stage ' + limits.opens[after - 1] : '') + ' — ' + upcoming[1]) : null,
+        h('small', 'pm-more-only', 'Six cards of one colour cut special reloads from 4s to 3s.' +
+          (tier >= PATTERN.finish ? ' Counter a boss to reload.' : '')))));
     }
     if (q && (tier >= q.from || selected === next)) {
       const sleeping = tier < q.from;

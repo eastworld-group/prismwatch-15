@@ -174,3 +174,13 @@ See [the mobile balance checks](V19-MOBILE.md). New battles use the new rules. S
 * Quick cycle starts when an active S or better gun completes its first family of six. Tracers and SS patterns then begin their next cooldown at three seconds instead of four. The bonus applies once and keeps the delay before the second strike.
 * When a counter-family is suggested after defeat, players who have unlocked colour starters can try that family once on retry without losing their saved choice. Earlier players can flag its cards.
 * Endless offers an optional trade after the normal reward at waves 30, 60 and 90. The first exchanges firepower and city health. The second trades boss damage against Power Shot charge. The last favours survival or fire rate. Skip costs nothing. The run keeps its plan.
+
+## Revision 20 · Portrait skill tree and weapon paths
+
+A gun has one automatic path. The earned S+ barrel is visible when firing even while its strength sleeps. At active S, the shape and motion of the muzzle and tracer identify the gun. At SS each of the 21 guns has a different opening stroke. SSS adds its finisher, Legendary adds a relay, and Mythic brings tracers back and empowers every third finisher. The item sheet previews the current move and the next unlock. Each stroke can hit a given machine once and can damage at most five. Reduced motion keeps the gun emblem still. Boss warnings suppress extra accents.
+
+All guns share seven skill branches. A third card of one colour unlocks the first skill. A sixth unlocks its Legendary effect and activates Quick cycle for S or better. These powers last for the run. Stars on the tree indicate the second milestone. A Legendary card is independently labelled by its own rarity. Inspect the tree in Pause or Guide → Cards. No new combat inputs, stops or currency.
+
+Drafts prefer choices outside the previous two hands, then favour synergies and skill thresholds. Guaranteed choices, recipes and restricted pools can still repeat. Endless tracks each gun's best wave and first clears of milestone bosses. The record follows the gun across tiers. Switching weapons during a suspended run leaves its record attached to the original gun.
+
+New simulations set revision20. Older saved runs and replays retain their original combat rules. See [the mobile checks](V20-MOBILE.md) for results and limits.

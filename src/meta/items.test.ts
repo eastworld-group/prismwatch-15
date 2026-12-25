@@ -611,7 +611,10 @@ describe('what the campaign has opened', () => {
     const low = Object.fromEntries(SLOTS.map(slot => [slot, itemKey(place('hive', slot), 1)])) as Save['worn'];
     const mighty: Save = { ...bag(full('hive', 6), high), ...won(0), form: 6, levels: bySlot(() => 40) };
     const modest: Save = { ...bag(full('hive', 1), low), ...won(0), form: 1, levels: bySlot(() => 8) };
-    expect(runConfig(mighty, options)).toEqual(runConfig(modest, options));
+    // The owned barrel can shine immediately. Every combat input stays identical.
+    const { barrelTier, ...combat } = runConfig(mighty, options);
+    expect(barrelTier).toBe(6);
+    expect(combat).toEqual(runConfig(modest, options));
     expect(infoFor(mighty).outfit).toEqual(infoFor(modest).outfit);
     expect(infoFor(mighty).slots.gun).toMatchObject({ level: 40, cost: null, item: 'hive-0:6', now: infoFor(modest).slots.gun.now });
     expect(clean(mighty)).toMatchObject({ worn: high, form: 6, levels: mighty.levels });

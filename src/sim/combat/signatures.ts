@@ -163,6 +163,34 @@ export function signature(run: Battle) {
   // All overlapping strokes share the original hit budget. The crown adds
   // reach and a bounded damage pulse, never a second hit on the same enemy.
   const attack = () => {
+    if (!finish && run.state.config.revision20) {
+      const left = Math.max(0, x - P.flank), right = Math.min(FIELD_W, x + P.flank);
+      const wall = (sx: number) => line(sx, TUNING.gun.y, x, y);
+      const pull = (radius: number) => drawIn(run, 0, x, y, radius, P.pull, statsOf(run, 0));
+      // Reserve the lock even when a piercing stroke passes through five scouts first.
+      if (set !== 'hive') strike(first);
+      switch (`${set}-${gunBuild}`) {
+        case 'rook-1': line(x, TUNING.gun.y, x, 0); ring(x, P.shell); return;
+        case 'rook-2': ring(left, P.shell); ring(right, P.shell); return;
+        case 'juno-1':
+          wall(TUNING.gun.x);
+          for (const side of [-1, 1]) {
+            const rise = Math.min(y, (side < 0 ? x : FIELD_W - x) / P.fan);
+            if (rise > 0) line(x, y, x + side * rise * P.fan, y - rise);
+          }
+          return;
+        case 'juno-2': line(x < FIELD_W / 2 ? FIELD_W : 0, 0, x, y); ring(x, V.orbit); return;
+        case 'nix-1': pull(V.crown); ring(x, V.crown); return;
+        case 'nix-2': pull(V.bloom); ring(x, P.well); line(0, y, FIELD_W, y); return;
+        case 'isla-1': line(x, 0, x, TUNING.baseLine); return;
+        case 'isla-2': wall(left); wall(right); ring(x, P.ice); return;
+        case 'bram-0': line(0, y, FIELD_W, y); ring(x, P.well); return;
+        case 'bram-1': wall(0); wall(FIELD_W); return;
+        case 'bram-2': line(0, y, FIELD_W, y); line(x, TUNING.baseLine, x, 0); return;
+        case 'cosmo-1': ring(x, P.nova); line(FIELD_W, y, 0, y); return;
+        case 'cosmo-2': pull(P.nova); ring(left, V.orbit); ring(right, V.orbit); return;
+      }
+    }
     if (special) {
       const clampX = (n: number) => Math.max(0, Math.min(FIELD_W, n));
       const clampY = (n: number) => Math.max(0, Math.min(TUNING.baseLine, n));
@@ -285,8 +313,11 @@ export function signature(run: Battle) {
         c.links = 0;
         while (next >= 0 && c.links < P.chain) {
           c['link' + c.links++] = e.id[next]!;
-          line(px, py, e.x[next]!, e.y[next]!, false);
-          px = e.x[next]!; py = e.y[next]!;
+          const pods = run.state.config.revision20 && gunBuild === 2;
+          const fork = run.state.config.revision20 && gunBuild === 1;
+          if (pods) line(c.links % 2 ? 0 : FIELD_W, TUNING.gun.y, e.x[next]!, e.y[next]!, false);
+          else line(px, py, e.x[next]!, e.y[next]!, false);
+          px = fork ? x : e.x[next]!; py = fork ? y : e.y[next]!;
           strike(next);
           next = -1;
           let best = P.link * P.link;

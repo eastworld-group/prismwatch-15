@@ -13,6 +13,9 @@ export const TUNING = {
   spareCard: 0.25,
   /** Boss health on each stage, on top of the numbers in bosses.ts and `stageHp`. */
   /** Additional health factors for new campaign runs at the first double twist. */
+  // Additional campaign-only adjustments to the mobile curve, after the SS unlock.
+  pathWave: { 22: 0.97, 23: 0.92, 24: 0.95, 28: 1.17 } as Readonly<Partial<Record<number, number>>>,
+  pathBoss: { 22: 0.95, 23: 0.73, 28: 1.14 } as Readonly<Partial<Record<number, number>>>,
   mobileWave: { 21: 0.91, 22: 0.89, 23: 0.74, 24: 0.82 } as Readonly<Partial<Record<number, number>>>,
   mobileBoss: { 21: 0.83, 22: 0.79, 23: 0.8, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
   bossRelief: { 21: 0.80, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,

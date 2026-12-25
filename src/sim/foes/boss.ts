@@ -58,6 +58,7 @@ export function startBoss(run: Battle) {
     if (s.config.endless) hp *= openingBossFactor(stage, s.wave);
     else if (!s.config.ascension) {
       hp *= TUNING.bossRelief[stage] ?? 1;
+      if (s.config.revision20) hp *= TUNING.pathBoss[stage] ?? 1;
       if (s.config.mobileRevision) hp *= TUNING.mobileBoss[stage] ?? 1;
     }
   }

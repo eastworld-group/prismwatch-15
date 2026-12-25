@@ -2,11 +2,12 @@ import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot
 import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, FIRST_GUNS, GUN_STAGES, OPENING, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
 import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
+import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
 import { pieces, put, receive, tierOf } from './items';
-import { bossGun, gunTier, heldGun, isSpecial } from './guns';
+import { bossGun, gunTier, heldGun, isSpecial, RACK } from './guns';
 import { nextGoal } from './info';
 import { bySlot, chestWins, hasFeature, wonders, type Draft } from './progression';
 
@@ -113,6 +114,29 @@ function looseItems(s: Save, r: RunResult, stage: number, waves: number) {
   });
   if (r.won && !r.config.endless) items.push(drop(rng, s, hunt, Math.min(LOOT.bossBest, rollTier(rng, odds) + LOOT.bossBetter) as ItemTier));
   return items;
+}
+
+function gunMastery(save: Save, r: RunResult, life: Record<string, number>): Rewards['mastery'] {
+  const { revision20, endless, robot, gunBuild, gunTier } = r.config;
+  if (!revision20 || !endless || robot === 'rusty' || gunBuild === undefined || !gunTier) return;
+  // A suspended battle keeps its original gun even if the rack has changed.
+  const gun = gunId(robot, gunBuild);
+  if (!RACK.includes(gun)) return;
+  const before = gunRecord(save, gun);
+  const clears = Math.min(r.wavesCleared, r.cashOutWave ?? r.wavesCleared);
+  const best = Math.max(before.best, clears);
+  if (best > before.best) life[bestKey(gun)] = best;
+
+  // A cash-out can be on the boss wave or in its completed draft. Require
+  // both the kill and the clear in this run, never the displayed wave.
+  let level = before.level, coins = 0;
+  for (const goal of GUN_MASTERY.slice(level)) {
+    if (clears < goal.wave || r.bosses.length < goal.bosses) break;
+    coins += goal.coins;
+    level++;
+  }
+  if (coins) life[masteryKey(gun)] = level;
+  return { gun, previous: before.best, best, level, coins };
 }
 
 export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewards } {
@@ -224,6 +248,8 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
 
   const counts = countRun(r), life = { ...s.counts };
   for (const [key, value] of Object.entries(counts)) life[key] = (life[key] ?? 0) + value;
+  const mastery = gunMastery(save, r, life);
+  if (mastery?.coins) add('Gun mastery', mastery.coins);
   s.counts = life;
   let paid = 0;
   const left: OrderState[] = [];
@@ -248,5 +274,5 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const done = payAchievements(s);
   add('Achievements', done.reduce((sum, a) => sum + a.coins, 0));
   for (const a of done) unlocks.push({ kind: 'achievement', id: a.id, title: a.name, text: a.text });
-  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, next: nextGoal(s) } };
+  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, ...(mastery && { mastery }), next: nextGoal(s) } };
 }

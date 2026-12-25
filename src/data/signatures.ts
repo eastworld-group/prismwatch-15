@@ -67,3 +67,28 @@ export const EVOLUTION = {
   bloom: 130, rise: 109, orbit: 105, double: 47, frost: 130, reach: 185,
   interval: 3, crown: 148, bonus: 0.09, spread: 0.38, pods: 3,
 } as const;
+
+// The opening stroke and the next unlock share a key across the item sheet and combat.
+export const OPENERS = {
+  'rook-0': ['Sky mortar', 'A shell drops on the target.'],
+  'rook-1': ['Rolling thunder', 'A boulder ploughs up the lane and bursts.'],
+  'rook-2': ['Fault line', 'Two vents erupt on either side of the target.'],
+  'juno-0': ['Crossfire', 'A side laser pierces the target.'],
+  'juno-1': ['Fire fork', 'Two flames spread behind the impact.'],
+  'juno-2': ['Meteor', 'A diagonal lance explodes on impact.'],
+  'nix-0': ['Scissor', 'A blade cuts through the whole row.'],
+  'nix-1': ['Sinkhole', 'A heavy pulse pulls a wide group together.'],
+  'nix-2': ['Reaper', 'A gravity well pulls enemies into a blade sweep.'],
+  'hive-0': ['Live wire', 'A chain hunts four nearby machines.'],
+  'hive-1': ['Fork lightning', 'Bolts jump out from the first target.'],
+  'hive-2': ['Storm net', 'Two wall pods alternate fire on linked targets.'],
+  'isla-0': ['Ice lens', 'A cold pulse freezes a cluster.'],
+  'isla-1': ['Ice spear', 'A freezing beam pierces the entire column.'],
+  'isla-2': ['Polar arc', 'Twin ice beams converge and freeze a cluster.'],
+  'bram-0': ['Saw trap', 'A saw sweeps the front row and bursts.'],
+  'bram-1': ['Portcullis', 'Wall guns converge on the front threat.'],
+  'bram-2': ['Rampart', 'A wall sweep and a vertical saw cross at the front.'],
+  'cosmo-0': ['Supernova', 'A gravity ring draws in a pack.'],
+  'cosmo-1': ['Sonic boom', 'A wide pressure wave bursts across the row.'],
+  'cosmo-2': ['Binary star', 'Two gravity rings pull enemies towards the impact.'],
+} as const satisfies Record<GunId, readonly [string, string]>;

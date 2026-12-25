@@ -53,7 +53,7 @@ export function familyDots(count: number, added = 0): HTMLElement {
 }
 
 function unlockLine(name: string, detail: string, sign: HTMLElement | null = null): HTMLElement {
-  const line = h('span', 'pw-fam unlocks', sign, h('span', 'pw-gift', h('b', '', `Unlocks ${name}`), h('span', 'pw-hear', '.'), ` ${detail}`));
+  const line = h('span', 'pw-fam unlocks', sign, h('span', 'pw-gift', h('b', '', `Unlocks ${name}`), h('span', 'pw-hear', '.'), h('span', 'pw-gift-detail', ` ${detail}`)));
   line.title = detail;
   return line;
 }
@@ -70,7 +70,8 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
     full.setAttribute('aria-label', `${family.name} complete`);
     const boosts = state.config?.mobileRevision && state.config.gunTier >= PATTERN.tracer &&
       !Object.values(familyCounts(state.cards)).some(n => n >= 6);
-    return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), step.text, full);
+    const gift = h('span', '', full, h('span', 'pw-legend-tag', 'Legendary'));
+    return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), step.text, gift);
   }
   if (left <= 0) return unlockLine(step.name, step.text, pic(familySign(family.id)));
   return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
@@ -122,7 +123,7 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   const copies = def ? copiesOf(def, state, worth) : worth, extra = spareDamage(worth - copies, matchesPlan(state.plan, def));
   const weapon = def && weaponOf(def), owner = weapon && !fresh ? weapon : null;
   const level = rank ? state.weapons.find((w) => w.weapon === weapon)?.rank : 0;
-  const marks = h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
+  const marks = view.rarity === 'legendary' ? h('span', 'pw-legend-tag', '★ Legendary') : h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
   marks.title = rarity.label;
   const all = !perk && def && (worth > 1 || rank || def.effect.kind === 'weapon') ? changesOf(def, state) : [], changes = all.slice(0, 1);
   const picture = def && rank ? rankPicture(def, state, worth) : null;

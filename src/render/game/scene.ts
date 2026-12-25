@@ -402,15 +402,15 @@ export class BattleScene extends Phaser.Scene {
     this.waiting.length = 0;
     for (const e of frame.events) this.read(e, frame);
     // Settle the whole volley (including any flinch) before reading the muzzle even once.
+    const beam = !!main && (!!main.end || (main.targets.length > 0 && (main.weapon === 'lance-laser' ||
+      main.weapon === 'cryo-beam' || main.weapon === 'scorch-jet')));
     if (robot instanceof PixelRusty) {
       robot.soon = !!state.skill && state.skill.cooldown > 0 && state.skill.cooldown < 60;
-      const beam = main && (main.end || (main.targets.length && (main.weapon === 'lance-laser' ||
-        main.weapon === 'cryo-beam' || main.weapon === 'scorch-jet')));
       robot.draw(this.clock, dt, angleTo(state.aim.x, state.aim.y), beam ? 1 : 0, state.phase, state.enemies.count > 0);
     }
     for (const e of this.gunEvents) this.emitShot(e);
     this.gunEvents.length = 0;
-    this.paint(frame, dt);
+    this.paint(frame, dt, beam);
     if (this.eliteDied && this.pace < 1.5 && this.sinceHold > HIT_STOP_GAP && !this.calm) { this.hold = HIT_STOP; this.sinceHold = 0; }
     this.eliteDied = false;
   }
@@ -519,7 +519,7 @@ export class BattleScene extends Phaser.Scene {
           break;
         }
         this.arcs.add(TRACER, e.fromX, e.fromY, e.x, e.y, e.back ? SIGNATURES[e.set].tint : 0xffcc59,
-          WORLD * (state.boss?.attack ? 0.45 : 1));
+          WORLD * (state.boss?.attack ? 0.45 : 1), !e.back && !state.boss?.attack);
         break;
       case 'signature': {
         const tint = e.crown ? 0xffe38d : SIGNATURES[e.set].tint;
@@ -714,7 +714,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private paint(frame: RenderFrame, dt: number): void {
+  private paint(frame: RenderFrame, dt: number, beam: boolean): void {
     const { state } = frame, { layers, atlas, effects, robot } = this, combat = state.phase === 'combat';
     // Animation in the field runs on game time, so a frozen run looks frozen.
     const field = (state.tick + frame.alpha) / 60;
@@ -738,9 +738,8 @@ export class BattleScene extends Phaser.Scene {
     // Write first on the body layer so no number can cover a machine.
     // A normal blend preserves the gold edges even against a white beam core.
     if (combat && !warning && !frame.paused) {
-      const active = state.weapons[0]?.end;
       drawMuzzle(layers.bodies, atlas, state.config, robot.muzzle.x, robot.muzzle.y, robot.turn,
-        active ? 0 : this.clock - this.firedAt, this.clock, calm || settings.effects < 0.5);
+        beam ? 0 : this.clock - this.firedAt, this.clock, calm || settings.effects < 0.5, this.arcs.tracerHead);
     }
     // Keep totals on a real-time clock, even when four ticks arrive per frame.
     if (warning) this.numbers.clear();

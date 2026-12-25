@@ -7,11 +7,16 @@ const SLOTS = 72;
 export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3, TRACER = 4;
 const LIFE = [0.17, 0.62, 0.7, 0.5, 0.42] as const;
 
+export interface TracerHead { x: number; y: number; angle: number }
+const travel = (f: number) => Math.min(1, f * 3);
+
 interface Arc { primary: boolean; kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
 
 /** Lines that appear at once and fade: lightning, rail shots and boss blows. A fixed pool, the oldest is reused. */
 export class Arcs {
   private readonly slots: Arc[] = Array.from({ length: SLOTS }, () => ({ primary: false, kind: 0, x0: 0, y0: 0, x1: 0, y1: 0, tint: 0, age: 1, life: 0, seed: 0, width: 1 }));
+  private lead?: Arc;
+  private readonly head: TracerHead = { x: 0, y: 0, angle: 0 };
   private next = 0;
   private live = 0;
   private seed = 0;
@@ -24,7 +29,21 @@ export class Arcs {
   private readonly forms;
   constructor(private readonly atlas: Atlas, private readonly layers: Layers) { this.forms = formsFor(atlas, layers); }
 
-  clear(): void { this.lastTick = -1; for (const s of this.slots) s.life = 0; }
+  clear(): void { this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
+
+  /** Read before draw advances the pool. The accent rides the actual gold
+   * needle only while moving, never a relay, return or speculative path. */
+  get tracerHead(): TracerHead | undefined {
+    const s = this.lead;
+    if (this.calm || !s || s.age <= 0) return;
+    const f = travel(s.age / s.life);
+    if (f >= 1) return;
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+    this.head.x = s.x0 + f * dx;
+    this.head.y = s.y0 + f * dy;
+    this.head.angle = Math.atan2(dx, -dy);
+    return this.head;
+  }
 
   /** A new bolt starts at a muzzle. Each jump starts where the last one ended. */
   lightning(tick: number, x: number, y: number, toX: number, toY: number, tint: number, muzzle: boolean): void {
@@ -37,6 +56,9 @@ export class Arcs {
   add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false): void {
     const s = this.slots[this.next]!;
     this.next = (this.next + 1) % SLOTS;
+    if (s === this.lead) this.lead = undefined;
+    // Keep just the first outbound tracer of a volley, even across pool wrap.
+    if (kind === TRACER && primary && this.lead?.age !== 0) this.lead = s;
     if (kind === RAIL && y1 <= 2 && y1 < y0) {
       // The rules stop at the field's edge. The sky goes on.
       const k = (y0 + extent.sky + 30) / Math.max(1, y0 - y1);
@@ -67,7 +89,7 @@ export class Arcs {
    * while the tail catches up. Keep warning targets visible through the line. */
   private tracer(s: Arc, f: number) {
     const { fx } = this.layers, { glow, soft, star } = this.atlas;
-    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, head = this.calm ? 1 : Math.min(1, f * 3);
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, head = this.calm ? 1 : travel(f);
     const tail = this.calm ? 0 : f * f, x = s.x0 + head * dx, y = s.y0 + head * dy;
     const a = (1 - f) * (this.calm ? 0.42 : 0.85), w = s.width;
     const backX = s.x0 + tail * dx, backY = s.y0 + tail * dy;

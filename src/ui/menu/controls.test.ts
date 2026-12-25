@@ -1,3 +1,4 @@
+import { skillTree } from '../game/skillTree';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Save } from '../../contracts';
 import { CARDS, FAMILIES, STAGES } from '../../data';
@@ -182,9 +183,11 @@ it('marks sleeping copies on Rusty, in the bag and on the rack, with one dismiss
   items.draw();
   weaponSheet(ctx).draw();
   expect(byClass('pm-sleep-mark')).toHaveLength(4);
+  expect(byKey('held-copy')!.textContent).toContain('In use');
   for (const key of ['slot-gun', 'slot-core', 'item-' + gun, 'gun-hive-0']) expect(byKey(key)!.attrs['aria-label']).toContain('sleeping');
   expect(byClass('pm-sleep-note')).toHaveLength(1);
-  expect(byClass('pm-sleep-note')[0]!.textContent).toContain('Your SS weapon is sleeping. It works at tier D until your next tier opens.');
+  expect(byClass('pm-sleep-note')[0]!.textContent).toContain('SS barrel · D attacks. Beat stage 1 for C attacks.');
+  expect(meta.runConfig({ seed: 1, stage: 1, endless: false })).toMatchObject({ barrelTier: 6, gunTier: 1 });
   press('dismiss-sleep');
   nodes.length = 0;
   items.draw();
@@ -436,4 +439,17 @@ it('marks the missing parts of a Legendary recipe with a letter, and says the wh
   itemSheet(ctx, 'core', 'rook-core:8').draw();
   expect(byClass('pm-socket').map(el => el.textContent)).toEqual(['L', 'L']);
   expect(byClass('pm-recipe')[0]!.attrs['aria-label']).toContain('Tier Legendary');
+});
+
+it('shows all seven skill branches and lets players inspect Legendary without spending', () => {
+  const cards = ['burn-rounds', 'burn-rounds', 'burn-rounds', 'burn-rounds', 'ice-rounds'] as const;
+  skillTree(cards);
+  const nodes = byClass('pw-node'), info = byClass('pw-tree-info')[0]!;
+  expect(nodes).toHaveLength(14);
+  expect(byClass('lit')).toHaveLength(1);
+  expect(info.textContent).toContain('Legendary · Inferno 2 more Fire');
+  nodes[3]!.onPress!();
+  expect(info.textContent).toContain('Legendary · Deep winter 5 more Ice');
+  expect(nodes.filter(n => n.attrs['aria-pressed'] === 'true')).toEqual([nodes[3]]);
+  expect(cards).toHaveLength(5);
 });

@@ -4,6 +4,8 @@ import type { CardEffect, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** New gun patterns, draft variety and mastery. Absent from older replays. */
+  readonly revision20?: boolean;
   /** Mobile campaign balance, Quick cycle and Endless choices. Omitted by prior replays. */
   readonly mobileRevision?: boolean;
   readonly seed: number;
@@ -24,6 +26,8 @@ export interface RunConfig {
   /** Primary, alternate, or the crafted combination. */
   readonly gunBuild?: GunBuild;
   readonly gunTier: ItemTier | 0;
+  /** Owned barrel finish while a higher-tier gun is sleeping. Visual only. */
+  readonly barrelTier?: ItemTier;
   /** The first is the main gun: in hand from the start, and it fires where the player aims. The others find their own targets. */
   readonly loadout: readonly WeaponId[];
   /** Weapons that fire from the first wave besides the main gun: what he wears, and his partner. Others of the loadout need a card. */

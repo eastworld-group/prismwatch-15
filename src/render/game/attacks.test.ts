@@ -7,7 +7,8 @@ import { WEAPONS } from '../../data/weapons';
 import { FORM_NAMES } from '../../data/words';
 import { formsFor } from './forms';
 import { TUNING } from '../../data/tuning';
-import { Arcs } from './arcs';
+import { Arcs, TRACER } from './arcs';
+import { SETS } from '../../contracts/ids';
 import type { Atlas } from './atlas';
 import { Beams } from './beams';
 import { BOOST, Boost } from './boost';
@@ -328,4 +329,55 @@ it('gives each working S+ tier its own barrel silhouette with bounded draw cost'
   };
   expect(([4, 5, 6, 7, 8, 9] as const).map(t => draw(t))).toEqual([0, 1, 3, 5, 6, 10]);
   expect(draw(9, 0.24)).toBe(0);
+  drawMuzzle(layers.fx, atlas, { ...config, gunTier: 1, barrelTier: 6 }, 150, 710, 0, 0, 2, false);
+  expect(layers.fx.sprite.mock.calls.length + layers.fx.line.mock.calls.length).toBe(3);
+});
+
+it('distinguishes all 21 S shots without colour, with at most six extra quads and still poses in calm mode', () => {
+  const { layers: { fx }, wipe } = setup(), shapes = new Set<string>();
+  for (const robot of SETS) for (const gunBuild of [0, 1, 2] as const) {
+    const frame = (time: number, calm: boolean, gunTier: 4 | 5 | 9 = 5) => {
+      wipe();
+      drawMuzzle(fx, atlas, { ...config, robot, gunBuild, gunTier }, 150, 710, 0, 0, time, calm);
+      // Drop tint and opacity. A recolour by itself must not pass.
+      return JSON.stringify([
+        ...fx.sprite.mock.calls.map(c => c.slice(0, 6)),
+        ...fx.line.mock.calls.map(c => c.slice(0, 7)),
+        ...fx.quad.mock.calls.map(c => c.slice(0, 9)),
+      ]);
+    };
+    expect(frame(0, false, 4)).toBe('[]');
+    const start = frame(0, false);
+    shapes.add(start);
+    expect(frame(4 / 60, false)).not.toBe(start);
+    expect(frame(0, true)).toBe(frame(1, true));
+    frame(1, false, 9);
+    expect(fx.sprite.mock.calls.length + fx.line.mock.calls.length + fx.quad.mock.calls.length).toBeLessThanOrEqual(16);
+    expect(fx.sprite.mock.calls.filter(([pic]) => name(pic) === 'star')).toHaveLength(3);
+  }
+  expect(shapes.size).toBe(21);
+});
+
+it('moves one accent onto the first real needle at 4× while the tier ring stays on the gun', () => {
+  const { board, layers, sprites, wipe } = setup(), arcs = new Arcs(atlas, board);
+  const gun = { ...config, gunTier: 5, robot: 'rook', gunBuild: 1 } as const;
+  const draw = (calm = false) => drawMuzzle(layers.shots, atlas, gun, 150, 710, 0, 0, 2, calm, arcs.tracerHead);
+  arcs.add(TRACER, 10, 50, 20, 80, 1); // Return or relay.
+  arcs.draw(1.7 / 60);
+  expect(arcs.tracerHead).toBeUndefined();
+  for (const x of [200, 270, 340]) arcs.add(TRACER, x, 700, x + 90, 100, 1, 1, true);
+  arcs.draw(1.7 / 60);
+  for (let i = 0; i < 4; i++) {
+    wipe();
+    draw();
+    arcs.draw(1.7 / 60);
+    const [, needle] = sprites('fx', 'star');
+    expect(sprites('shots', 'chunk')).toHaveLength(1);
+    expect(sprites('shots', 'chunk')[0]!.slice(1, 3)).toEqual(needle!.slice(1, 3));
+    expect(sprites('shots', 'ring')[0]!.slice(1, 3)).toEqual([150, 704]);
+    wipe();
+    draw(true);
+    expect(sprites('shots', 'chunk')[0]!.slice(1, 3)).toEqual([150, 689]);
+  }
+  expect(arcs.tracerHead).toBeUndefined();
 });

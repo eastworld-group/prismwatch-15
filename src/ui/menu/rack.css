@@ -51,8 +51,17 @@
 }
 .pm-gun-tile > .pm-item { width: min(5.4em, 20cqw); }
 .pm-gun-label { display: grid; gap: .22em; line-height: 1.12; }
-.pm-gun-label strong { color: #fff1cf; font-size: min(1.25em, 5.1cqw); }
+.pm-gun-label > strong { color: #fff1cf; font-size: min(1.25em, 5.1cqw); }
 .pm-gun-label em { font-size: max(12px, .86em); }
+.pm-rack-mastery { display: block; color: var(--lamp); }
+.pm-gun-mastery {
+  display: grid; margin-top: .2em; gap: .15em; color: var(--dim);
+  font: 500 max(12px, .86em)/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.pm-gun-mastery > :last-child { color: #ffe1a6; }
+.pm-gun-mastery .pm-price { vertical-align: middle; }
+.pm-gun-mastery .pm-price .pw-pic { font-size: 1em; }
+.pm-gun-report > span:last-child { display: grid; gap: .15em; }
 .pm-gun-tile > .pw-pic { position: absolute; top: .4em; right: .4em; --c: var(--green); }
 .pm-ui .pm-gun-tile.missing { background: #0d2128; box-shadow: inset 0 0 0 1px #2e4951; }
 .missing .pm-gun-art .pw-pic { filter: brightness(0) drop-shadow(0 0 1px #d4f5f8) drop-shadow(0 0 5px #39606b); opacity: .88; }

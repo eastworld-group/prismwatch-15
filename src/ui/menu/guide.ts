@@ -1,10 +1,10 @@
 import { ENDLESS_PAY } from '../../data/tour';
 import { starsOf } from '../../meta/mythic';
-import { CARDS, CHAPTERS as JOURNEY, FAMILIES, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
+import { CARDS, CHAPTERS as JOURNEY, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS, shapeSvg } from '../game/icons';
 import { symbol } from './sprite';
-import { familySign } from '../game/pictures';
+import { skillTree } from '../game/skillTree';
 import { itemArt } from './art';
 import { MERGE as MERGE_ICON } from './icons';
 import { tierName } from './inventory';
@@ -40,9 +40,6 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.boss), `Wave ${ENDLESS_PAY.bountyFrom} and every ${TUNING.waves} waves after`, `Beat each bounty boss for ${1 + ENDLESS_PAY.bountyWaves} waves’ worth of coins, even on repeat runs. Milestone chests pay only once.`),
         fact(pic(ICONS.planner), 'Plan for the next district', 'After wave 15, shielded elites, fast convoys and pincer attacks rotate between bosses. Once cards run low, Power cards give damage per copy and one bonus per pick. These bonuses double after each bounty boss for that pick only.'),
         fact(pic(ICONS.check), 'Keep your earnings', 'After a clear, pause and choose Cash out to collect. A defeat pays the same for waves cleared. Choose Leave to continue later.')),
-      group('Families: three of one colour',
-        h('p', 'pm-dim', 'Nearly every card has a colour. The third card unlocks its power, the sixth makes it huge.'),
-        ...FAMILIES.map((f) => { const row = fact(pic(familySign(f.id)), f.steps[0].name, f.steps[0].text); row.dataset['family'] = f.id; row.classList.add('pw-fam'); return row; })),
       group('Stages',
         fact(symbol('star-full', ICONS.goals), 'Winning a stage is your save point', 'The next stage stays open. Replay a stage to earn missing stars. Collect all three for a Prime chest.')),
       group('What you keep, win or lose',
@@ -89,6 +86,7 @@ export function createGuide(ctx: Ctx): Guide {
     const fusions = CARDS.filter((c) => c.effect.kind === 'fusion');
     return [
       h('p', 'pm-lead', `Pick one card at a time. Kills fill the energy bar so that card can count up to ×${TUNING.cardsPerPick}.`),
+      group('Skill tree', h('p', 'pm-dim', 'Collect one colour to unlock both skills for this run. Tap any skill to inspect it.'), skillTree()),
       group('Make a plan',
         fact(pic(ICONS.goals), 'Follow a colour', 'Three cards of one colour unlock a power. Six make it huge. The dots show how far you are.'),
         fact(pic(ICONS.energy), 'Extra copies', 'At the limit, extra copies give damage and still count for the family. Skipping multiplies repairs too.'),

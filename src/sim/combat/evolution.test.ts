@@ -168,3 +168,34 @@ for (const robot of SETS) for (const gunBuild of [0, 1, 2] as const) {
     }
   });
 }
+
+it('gives every SS gun a distinct opening stroke on the same formation at 4×', () => {
+  const paths = new Set<string>();
+  for (const robot of SETS) for (const gunBuild of [0, 1, 2] as const) {
+    const run = createBattle({ ...config, revision17: true, revision18: true, revision20: true, robot,
+      gunBuild, gunTier: 6, loadout: [gunWeapon(robot, gunBuild)] }, stub);
+    for (const [dx, dy] of pack) addEnemy(run, 270 + dx, 390 + dy, 1e6);
+    run.grid.rebuild();
+    signature(run);
+    const events = run.events.filter(e => e.kind === 'signature');
+    expect(events.length).toBeGreaterThan(0);
+    paths.add(JSON.stringify(events.map(e => [e.fromX, e.fromY, e.x, e.y, e.radius])));
+    const hits = run.events.filter(e => e.kind === 'hit');
+    expect(hits[0]!.target).toBe(run.state.enemies.id[0]);
+    expect(hits.length).toBeLessThanOrEqual(PATTERN.cap);
+    for (const hit of hits) expect(hit.amount).toBeCloseTo(worth(run, PATTERN.seconds[0]) * strength(run, 0), 6);
+  }
+  expect(paths.size).toBe(21);
+});
+
+it('keeps all special shots locked when only the shiny barrel is earned', () => {
+  const run = createBattle({ ...config, robot: 'rook', revision20: true, gunBuild: 0,
+    gunTier: 4, barrelTier: 9, loadout: [gunWeapon('rook', 0)] }, stub);
+  addEnemy(run, 270, 390, 1e6);
+  run.grid.rebuild();
+  for (let tick = 0; tick < period * 2; tick++) {
+    run.state.tick = tick;
+    signature(run);
+  }
+  expect(run.events.filter(e => e.kind === 'signature' || e.kind === 'tracer' || e.kind === 'hit')).toEqual([]);
+});

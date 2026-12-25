@@ -1,3 +1,4 @@
+import { DRAFT_VARIETY } from '../../data/draftVariety';
 import { endlessTrades, overtime, tradeCity, type TradeChange } from '../../data/overtime';
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, StatId, Visitor } from '../../contracts';
 import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
@@ -5,17 +6,26 @@ import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
 import type { Draft, Run } from '../run';
 
-const history = new WeakMap<SimState, { first: boolean; core: boolean; now: number; shown: CardId[]; banned: Set<CardId> }>();
+const history = new WeakMap<SimState, { first: boolean; core: boolean; now: number; shown: CardId[]; recent: CardId[][]; banned: Set<CardId> }>();
 const weapons = new Map(WEAPONS.map(w => [w.id, w]));
 const cards = new Map(CARDS.map(c => [c.id, c]));
 
 function record(s: SimState) {
   let entry = history.get(s);
   if (!entry) {
-    entry = { first: true, core: false, now: 0, shown: [], banned: new Set() };
+    entry = { first: true, core: false, now: 0, shown: [], recent: [], banned: new Set() };
     history.set(s, entry);
   }
   return entry;
+}
+
+// A reroll is a new hand. A ban changes just one slot of the current hand.
+function remember(s: SimState, offers: readonly CardId[], replacement = false) {
+  if (!s.config.revision20) return;
+  const { recent } = record(s);
+  if (replacement) recent.pop();
+  recent.push([...offers]);
+  if (recent.length > DRAFT_VARIETY.recentHands) recent.shift();
 }
 
 const pairs = new Set(PAIRS.map(c => c.id));
@@ -44,7 +54,7 @@ function hasArmour(s: SimState) {
   return false;
 }
 
-function eligible({ state: s, build }: Run) {
+function eligible({ state: s, build }: Run, worth: number, copying = false) {
   const { banned, core } = record(s);
   const ranks = new Map(s.weapons.map(w => [w.weapon, w.rank]));
   const colours = new Map<Colour, number>();
@@ -68,9 +78,10 @@ function eligible({ state: s, build }: Run) {
     const { id, effect, needs, maxCopies, rarity, visitor, spare, family } = card;
     if (visitor || spare || (s.config.robot === 'rusty' && (rarity === 'epic' || rarity === 'legendary'))) return false;
     if (family && done.has(family) && ordinary(card)) return false;
-    if (final && CROWD_ONLY.has(id)) return false;
-    if (core && rarity === 'common') return false;
-    if (banned.has(id) || (copies.get(id) ?? 0) >= maxCopies) return false;
+    // An extra Scorch beam, like Splitter lens, needs a second target.
+    if (final && (CROWD_ONLY.has(id) || (s.config.revision20 && id === 'firebreak'))) return false;
+    if (!copying && core && rarity === 'common') return false;
+    if (banned.has(id) || (!copying && (copies.get(id) ?? 0) >= maxCopies)) return false;
     if (s.level < (needs?.minLevel ?? 0) || needs?.cards?.some(c => !copies.has(c))) return false;
     if ((needs?.slowing && !slowing && (final || !freeze)) || (needs?.burning && !burning) || (needs?.blasts && !blasts)) return false;
     const required = pairs.has(id) ? DRAFT.pairRank : 1;
@@ -116,6 +127,10 @@ function eligible({ state: s, build }: Run) {
     if (missing.length === 1) ready.add(missing[0]!);
   }
   const held = familyCounts(s.cards), plan = planFamily(s), wanted = plan && !done.has(plan) ? plan : null;
+  const milestones = new Set<FamilyId>();
+  if (s.config.revision20) for (const { id, steps } of FAMILIES) {
+    if (held[id] && steps.some(({ at }) => held[id] < at && held[id] + worth >= at)) milestones.add(id);
+  }
   const completesFusion = ({ effect }: CardDef) => effect.kind === 'rank' && ranks.get(effect.weapon) === TUNING.fusion.rank - 1
     && ready.has(weapons.get(effect.weapon)!.colour);
   function weight(card: CardDef) {
@@ -124,14 +139,24 @@ function eligible({ state: s, build }: Run) {
     // What is started comes back more often, so a plan can be followed.
     if (family && !done.has(family) && effect.kind !== 'build' && effect.kind !== 'rank') weight *= Math.min(DRAFT.familyMost, 1 + held[family] * DRAFT.familyPull);
     if (family && family === wanted) weight *= PLAN_FAMILY.pull;
+    if (s.config.revision20) {
+      // Reward a payoff the current weapons can trigger, or a family step this bundle can reach.
+      const { needs } = card;
+      if (needs?.burning || needs?.slowing || needs?.blasts || card.id === 'ice-shards' || card.id === 'thermal-debt') weight *= DRAFT_VARIETY.synergy;
+      if (family && milestones.has(family)) weight *= DRAFT_VARIETY.milestone;
+    }
     return completesFusion(card) ? weight * DRAFT.fusionWeight : weight;
   }
   return { pool, weight, wanted, completesFusion };
 }
 
-function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): CardId[] {
-  const { pool, weight, wanted, completesFusion } = eligible(run);
+function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: CardId[] = []): CardId[] {
+  const { pool, weight, wanted, completesFusion } = eligible(run, worth);
   const entry = record(run.state);
+  // Later hands overwrite earlier sightings. Unseen cards have priority zero.
+  const recency = new Map<CardId, number>();
+  entry.recent.forEach((hand, i) => { for (const id of hand) recency.set(id, i + 1); });
+  const lastSeen = (card: CardDef) => recency.get(card.id) ?? 0;
   const limit = Math.min(DRAFT.maxOffers, TUNING.offers + Math.max(0, run.build.flats.offers));
   const offers = keep.map(id => cards.get(id)!);
   const available = pool.filter(c => c.weight > 0 && !keep.includes(c.id));
@@ -141,9 +166,19 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
     const choices = available.filter(c => matches(c) && room(c));
     if (!choices.length || offers.length >= limit) return;
     const fresh = choices.filter(c => !avoid.includes(c.id));
-    const seen = fresh.length ? fresh : choices, kinds = new Set(offers.map(kindOf)), other = seen.filter(c => !kinds.has(kindOf(c)) || (wanted && c.family === wanted));
+    let candidates = fresh.length ? fresh : choices;
+    // Relax freshness within this slot only, oldest hand first.
+    if (recency.size) {
+      const oldest = Math.min(...candidates.map(lastSeen));
+      candidates = candidates.filter(c => lastSeen(c) === oldest);
+    }
     // Three cards that do three different kinds of thing. What the plan is about may come twice.
-    const candidates = other.length ? other : seen;
+    const kinds = new Set(offers.map(kindOf)), other = candidates.filter(c => !kinds.has(kindOf(c)) || (wanted && c.family === wanted));
+    if (other.length) candidates = other;
+    if (run.state.config.revision20) {
+      const uses = new Set(offers.map(purpose)), different = candidates.filter(c => !uses.has(purpose(c)));
+      if (different.length) candidates = different;
+    }
     let roll = run.draftRng.float() * candidates.reduce((sum, c) => sum + weight(c), 0);
     const card = candidates.find(c => (roll -= weight(c)) < 0)!;
     offers.push(card);
@@ -178,12 +213,13 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
     for (let n = offers.filter(build).length; n < DRAFT.openingBuilds && offers.length < limit - reservedFit; n++) draw(build);
   }
   // The plan never takes the one place that makes a weapon stronger.
-  if (needPlan && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
+  const planFilled = run.state.config.revision20 && offers.some(c => c.family === wanted);
+  if (needPlan && !planFilled && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
   // Once one colour is in place, reserve the last rank while there is still
   // a later choice to take the recipe. A reroll may still ask for something fresh.
   if (!avoid.length && !keep.length && !offers.some(completesFusion) && run.state.wave < TUNING.waves - 1) draw(completesFusion);
   if (!offers.some(growth)) draw(growth);
-  if (needPersonal) draw(personal);
+  if (needPersonal && !(run.state.config.revision20 && offers.some(personal))) draw(personal);
   if (!offers.some(fits)) draw(fits);
   while (offers.length < limit && available.some(room)) draw(() => true);
   // An endless run can take every card there is. Plain damage fills the empty places.
@@ -207,6 +243,7 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
         }
       } else if (spares.length) spares.push(...spares.splice(0, (run.state.wave + run.state.level) % spares.length));
     }
+    if (recency.size) spares.sort((a, b) => lastSeen(a) - lastSeen(b));
     for (const again of [false, true]) for (const c of spares) if (offers.length < limit && !offers.includes(c) && (again || !avoid.includes(c.id))) offers.push(c);
   }
   return offers.map(c => c.id);
@@ -317,7 +354,11 @@ const ONCE = ['every', 'everyMul', 'freezeEvery', 'freezeTicks', 'cone'];
 const repeats = (e: CardEffect): boolean => (e.kind === 'stat' && e.amount > 0) || (e.kind === 'weapon' && !e.mul && !Object.keys(e.add ?? {}).some(k => ONCE.includes(k) || k.endsWith('Damage'))) || (e.kind === 'all' && e.effects.every(repeats));
 /** Up to three cards of this run that are worth having again, the best ones first. */
 function copies(run: Run): CardId[] {
-  const { state: s, draftRng: rng } = run, { banned } = record(s), done = complete(s), held = [...new Set(s.cards)].map(id => cards.get(id)!)
+  const { state: s, draftRng: rng } = run, { banned } = record(s), done = complete(s);
+  // The copier ignores copy limits and cores, but a card must still work now.
+  const live = s.config.revision20 ? new Set(eligible(run, DRAFT.guestWorth, true).pool) : null;
+  const held = [...new Set(s.cards)].map(id => cards.get(id)!)
+    .filter(c => !live || live.has(c))
     .filter(c => !banned.has(c.id) && !(c.family && done.has(c.family) && ordinary(c)) && !c.spare && !c.visitor && !pairs.has(c.id) && (c.effect.kind === 'rank' ? canRank(s, c.effect.weapon) : repeats(c.effect) || (c.effect.kind === 'behaviour' && c.maxCopies > 1)));
   const order = held.map(c => ({ c, by: RARITY.indexOf(c.rarity) + rng.float() * 2 })).sort((a, b) => b.by - a.by);
   return order.slice(0, TUNING.offers).map(({ c }) => c.id);
@@ -352,7 +393,7 @@ function open(run: Run, visitor?: Visitor) {
     if (offers.length) return show(run, s.level, offers, visitor, visitor === 'copier' || visitor === 'smith' ? DRAFT.guestWorth : 1);
     // A copier with nothing to copy and a smith with nothing to do send the mechanic.
     const guest = visitor === 'copier' || visitor === 'smith' ? 'mechanic' : visitor;
-    return show(run, s.level, CARDS.filter(c => c.visitor === guest).map(c => c.id), guest);
+    return show(run, s.level, CARDS.filter(c => c.visitor === guest && !(s.config.revision20 && c.id === 'patch-up' && s.hp >= s.maxHp)).map(c => c.id), guest);
   }
   if (s.picksOwed > 0) {
     const entry = record(s), worth = Math.min(entry.now || s.picksOwed, TUNING.cardsPerPick);
@@ -360,8 +401,11 @@ function open(run: Run, visitor?: Visitor) {
     entry.core = s.cores > 0;
     s.cores = Math.max(0, s.cores - worth);
     entry.now = 0;
-    const offers = deal(run);
-    if (offers.length) return show(run, s.level, offers, null, worth);
+    const offers = deal(run, worth);
+    if (offers.length) {
+      remember(s, offers);
+      return show(run, s.level, offers, null, worth);
+    }
     skip(s, worth);
     entry.first = false;
     s.picksOwed -= worth;
@@ -418,16 +462,18 @@ export const draft: Draft = {
       case 'reroll':
         if (s.rerollsLeft <= 0) return;
         s.rerollsLeft--;
-        current.offers = deal(run, offers);
+        current.offers = deal(run, worth, offers);
+        remember(s, current.offers);
         return;
       case 'ban': {
         if (s.bansLeft <= 0 || !offers.includes(command.card)) return;
         s.bansLeft--;
         record(s).banned.add(command.card);
         const kept = offers.filter(id => id !== command.card);
-        const replacement = deal(run, [], kept)[kept.length];
+        const replacement = deal(run, worth, [], kept)[kept.length];
         if (replacement) kept.splice(offers.indexOf(command.card), 0, replacement);
         current.offers = kept;
+        remember(s, kept, true);
         if (kept.length) return;
         skip(s, worth);
         break;
@@ -467,6 +513,10 @@ export const draft: Draft = {
     if (entry.core) h = Math.imul(h ^ -2, 16777619);
     h = Math.imul(h ^ entry.now, 16777619);
     for (const id of entry.shown) h = Math.imul(h ^ ~CARDS.indexOf(cards.get(id)!), 16777619);
+    for (const hand of entry.recent) {
+      h = Math.imul(h ^ hand.length, 16777619);
+      for (const id of hand) h = Math.imul(h ^ ~CARDS.indexOf(cards.get(id)!), 16777619);
+    }
     for (const id of entry.banned) {
       h = Math.imul(h ^ (CARDS.indexOf(cards.get(id)!) + 1), 16777619);
     }

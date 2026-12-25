@@ -217,7 +217,7 @@
 .pw-price { color: #ff8e80; font-size: 1em; font-weight: 700; }
 .pw-fam { display: flex; align-items: center; gap: .4em; margin-top: .25em; font-size: .92em; line-height: 1.2; color: var(--f); } .pw-fam .pw-pic { font-size: 1.15em; } .pw-fam-left { color: var(--dim); }
 .pw-fam.unlocks { padding-inline: .25em; background: #10252d; color: var(--bone); }
-.pw-full { flex: none; display: grid; align-content: center; height: 1em; text-align: center; line-height: 1; color: var(--f); font-size: .85em; }
+.pw-full { flex: none; display: grid; align-content: center; min-height: 2em; text-align: center; line-height: 1; color: var(--f); font-size: .85em; }
 .pw-gift { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pw-unlock { position: absolute; z-index: 1; pointer-events: none; left: 50%; bottom: 22%; max-width: 60%; transform: translateX(-50%); display: flex; gap: .42em; align-items: center; padding: .22em .55em; background: #071419ed; border-bottom: 2px solid var(--f); animation: pw-unlock .15s ease-out backwards; }
 .pw-unlock .pw-pic { flex: none; font-size: 1.25em; }
@@ -442,4 +442,42 @@
 @keyframes pw-deal { from { opacity: .86; transform: translateY(.24em); } }
 @media (prefers-reduced-motion: reduce) {
   .pw-picker .pw-card { animation: none; }
+}
+
+/* The seven colour branches fit one thumb-width per milestone on a small phone. */
+.pw-tree { background: #091b24; padding: .5em; border: 1px solid #33505c; font-size: max(13px, .92em); }
+.pw-tree .pw-branches { display: grid; align-items: stretch; grid-template-columns: 28% 32% 40%; }
+.pw-tree .pw-branches:first-child { padding-block: .3em .5em; text-align: center; color: #b8cdd5; }
+.pw-tree .pw-branches:first-child b, .pw-tree-info b { color: #ffcf68; }
+.pw-tree-root { position: relative; display: flex; align-items: center; gap: .3em; color: var(--tone); padding-right: .3em; }
+.pw-tree-root::before { content: ""; position: absolute; left: .65em; top: 0; bottom: 0; border-left: 2px solid #32505d; }
+.pw-tree-root .pw-pic { position: relative; background: #091b24; font-size: 1.35em; padding-block: .2em; }
+.pw-tree-root .f { fill: var(--tone); }
+.pw-tree-root b { margin-left: auto; }
+.pw-tree .pw-node { border: 0; background: none; color: #b4cbd4; display: flex; align-items: center; gap: .33em; text-align: left; font: inherit; line-height: 1.08; overflow-wrap: anywhere; padding-block: .3em; }
+.pw-node::before { content: ""; width: 9%; height: 2px; background: linear-gradient(90deg, var(--tone) var(--progress), #45616b var(--progress)); }
+.pw-tree-mark { display: grid; flex: none; place-items: center; margin-left: -.33em; width: 1.55em; height: 1.55em; border-radius: 50%; border: 1.5px solid var(--tone); color: var(--tone); background: #102934; }
+.pw-node:nth-child(3) .pw-tree-mark { border-color: #c09752; color: #ffd36c; }
+.pw-tree .pw-node.lit { color: #fff6db; }
+
+.pw-node.lit .pw-tree-mark { background: var(--tone); color: #071921; border-color: var(--tone); font-weight: bold; }
+.pw-node.lit:nth-child(3) .pw-tree-mark { box-shadow: 0 0 0 2px #131e2c, 0 0 0 3px #ffd370; }
+.pw-tree .pw-node:is([aria-pressed=true],:focus-visible) { background: #193641; box-shadow: inset 0 -2px var(--tone); color: #fff; }
+.pw-tree-info { grid-column: 1 / -1; scroll-margin-block: .5em; padding: .65em; margin-bottom: .35em; border-left: 3px solid var(--tone); background: #122f39; color: #e1edf1; line-height: 1.25; }
+.pw-tree-info strong { color: var(--tone); margin-right: .65em; }
+.pw-tree-info span { display: block; margin-top: .3em; }
+.pw-legend-tag { white-space: nowrap; color: #ffcf63; font-size: max(12px,.88em); font-weight: bold; }
+.pw-fam .pw-legend-tag { display: block; }
+@container (max-width: 370px) {
+  .pw-tree .pw-branches { grid-template-columns: 21% 36% 43%; }
+  .pw-tree .pw-node { gap: .22em; }
+  .pw-tree-root { flex-wrap: wrap; justify-content: center; align-content: center; }
+  .pw-tree-root::before { display: none; }
+  .pw-tree-root .pw-pic { padding: 0; }
+  .pw-tree-root b { margin: 0; }
+  .pw-tree-root > span:nth-child(2) { order: 2; width: 100%; text-align: center; }
+}
+@container (max-height: 680px) {
+  .pw-fam .pw-full { display: flex; justify-content: center; align-items: center; gap: .2em; min-height: 1em; }
+  .many .pw-gift-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

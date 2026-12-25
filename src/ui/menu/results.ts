@@ -1,5 +1,6 @@
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
+import { GUN_MASTERY, gunRecord } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
 import { familyCounts, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
@@ -85,6 +86,21 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
     return card;
   }
 
+  function gunReport(record: NonNullable<Rewards['mastery']>) {
+    const { gun, best, previous, level, coins } = record, next = GUN_MASTERY[level];
+    const { guns } = meta.info;
+    const name = guns.find(g => g.gun === gun)!.type;
+    const fresh = best > previous;
+    const other = !next && guns.find(g => g.best && g.gun !== gun && gunRecord(meta.save, g.gun).level < GUN_MASTERY.length);
+    const hint = next ? `Beat the wave ${next.wave} boss for ${next.coins} coins`
+      : other ? `Try ${other.type} next · Beat wave ${GUN_MASTERY[gunRecord(meta.save, other.gun).level]!.wave}` : '';
+    const progress = next ? `Mastery ${level}/${GUN_MASTERY.length}` : 'Mastered';
+    return h('p', `pm-prize pm-gun-report${fresh || coins ? ' new' : ''}`, pic(ICONS.goals),
+      h('span', '', h('strong', '', `${name} · ${fresh ? 'New best' : 'Best'} ${best} ${best === 1 ? 'wave' : 'waves'} held`),
+        h('span', '', progress, coins ? ` · +${amount(coins)} coins` : ''),
+        hint ? h('span', 'pm-dim', hint) : null));
+  }
+
   /** Something still ahead. What can be bought or opened right now has its own button here. */
   function nextGoal(goal: Goal, stage: StageId, endless: boolean): Goal | null {
     if (goal.have < goal.need) return goal;
@@ -166,6 +182,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
       const scroll = h('div', 'pm-scroll',
+        rewards.mastery ? gunReport(rewards.mastery) : null,
         mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
         campaignClear ? h('p', 'pm-prize new', 'Ascension is open. Beat each world’s last stage for a Prime chest.') : null,
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
