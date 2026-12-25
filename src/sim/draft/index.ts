@@ -1,3 +1,5 @@
+import { EVOLUTIONS } from '../../data/pairs';
+import { BLACK_MARKET, HAIL_POWER, marketPrice, WALL_FAMILY, WALL_LINK } from '../../data/runSkills';
 import { DRAFT_VARIETY } from '../../data/draftVariety';
 import { endlessTrades, overtime, tradeCity, type TradeChange } from '../../data/overtime';
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, StatId, Visitor } from '../../contracts';
@@ -6,6 +8,7 @@ import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
 import type { Draft, Run } from '../run';
 
+const newRecipes = new Set(EVOLUTIONS.map(c => c.id));
 const history = new WeakMap<SimState, { first: boolean; core: boolean; now: number; shown: CardId[]; recent: CardId[][]; banned: Set<CardId> }>();
 const weapons = new Map(WEAPONS.map(w => [w.id, w]));
 const cards = new Map(CARDS.map(c => [c.id, c]));
@@ -56,10 +59,11 @@ function hasArmour(s: SimState) {
 
 function eligible({ state: s, build }: Run, worth: number, copying = false) {
   const { banned, core } = record(s);
+  const links = new Set(s.config.revision23 ? s.turrets.map(t => WALL_FAMILY[t.turret]) : []);
   const ranks = new Map(s.weapons.map(w => [w.weapon, w.rank]));
   const colours = new Map<Colour, number>();
   let freeze = build.hooks.has('blackout') || build.hooks.has('frost') || build.hooks.has('power-freeze') || s.skill?.id === 'deep-freeze';
-  let direct = false, slowing = build.hooks.has('ice-rounds') || s.fusions.includes('cyan'), burning = build.hooks.has('burn-rounds'), blasts = build.hooks.has('blast-rounds') || build.hooks.has('lock-blast') || build.hooks.has('cluster-warheads') || build.hooks.has('airstrike');
+  let direct = false, slowing = links.has('ice') || build.hooks.has('ice-rounds') || s.fusions.includes('cyan'), burning = build.hooks.has('burn-rounds'), blasts = build.hooks.has('blast-rounds') || build.hooks.has('lock-blast') || build.hooks.has('cluster-warheads') || build.hooks.has('airstrike');
   for (const { weapon, rank } of s.weapons) {
     const colour = weapons.get(weapon)!.colour;
     colours.set(colour, Math.max(rank, colours.get(colour) ?? 0));
@@ -76,6 +80,7 @@ function eligible({ state: s, build }: Run, worth: number, copying = false) {
 
   const pool = CARDS.filter(card => {
     const { id, effect, needs, maxCopies, rarity, visitor, spare, family } = card;
+    if (!s.config.revision23 && newRecipes.has(id)) return false;
     if (visitor || spare || (s.config.robot === 'rusty' && (rarity === 'epic' || rarity === 'legendary'))) return false;
     if (family && done.has(family) && ordinary(card)) return false;
     // An extra Scorch beam, like Splitter lens, needs a second target.
@@ -138,6 +143,7 @@ function eligible({ state: s, build }: Run, worth: number, copying = false) {
     let weight = card.weight;
     // What is started comes back more often, so a plan can be followed.
     if (family && !done.has(family) && effect.kind !== 'build' && effect.kind !== 'rank') weight *= Math.min(DRAFT.familyMost, 1 + held[family] * DRAFT.familyPull);
+    if (family && links.has(family)) weight *= WALL_LINK.weight;
     if (family && family === wanted) weight *= PLAN_FAMILY.pull;
     if (s.config.revision20) {
       // Reward a payoff the current weapons can trigger, or a family step this bundle can reach.
@@ -188,8 +194,10 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
   // Keep a progression slot even when several recipes unlock together. Rotate
   // overflow in least-recently-shown order so an ignored recipe cannot starve another.
   const needGrowth = !offers.some(growth) && available.some(growth);
+  const mainPair = (c: CardDef) => run.state.config.revision23 && c.needs?.weapons?.includes(run.state.weapons[0]!.weapon);
   const recipes = pool.filter(c => !c.weight && !keep.includes(c.id))
-    .sort((a, b) => entry.shown.indexOf(a.id) - entry.shown.indexOf(b.id));
+    .sort((a, b) => entry.shown.indexOf(a.id) - entry.shown.indexOf(b.id)
+      || Number(!!mainPair(b)) - Number(!!mainPair(a)));
   function offerRecipe(card: CardDef) {
     offers.push(card);
     entry.shown = entry.shown.filter(id => id !== card.id);
@@ -217,9 +225,28 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
   if (needPlan && !planFilled && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
   // Once one colour is in place, reserve the last rank while there is still
   // a later choice to take the recipe. A reroll may still ask for something fresh.
-  if (!avoid.length && !keep.length && !offers.some(completesFusion) && run.state.wave < TUNING.waves - 1) draw(completesFusion);
+  // Finish the closest attainable pair before suggesting an unrelated weapon rank.
+  // Count the whole bundle. Keep plans, rerolls and bans in control of the player.
+  const s = run.state;
+  if (s.config.revision23 && needGrowth && offers.length < limit && !avoid.length && !keep.length && s.wave < TUNING.waves - 1) {
+    const rank = (id: string) => s.weapons.find(w => w.weapon === id)?.rank ?? 0;
+    const main = s.weapons[0]!.weapon;
+    const next = PAIRS.filter(c => !entry.banned.has(c.id) && !s.cards.includes(c.id))
+      .map(c => c.needs!.weapons!)
+      .filter(ws => ws.every(w => rank(w) > 0) && ws.filter(w => rank(w) < DRAFT.pairRank).length === 1)
+      .sort((a, b) => Number(b.includes(main)) - Number(a.includes(main)))
+      .map(ws => ws.find(w => rank(w) < DRAFT.pairRank)!)
+      .find(w => rank(w) + worth >= DRAFT.pairRank && available.some(c => c.effect.kind === 'rank' && c.effect.weapon === w));
+    if (next) draw(c => c.effect.kind === 'rank' && c.effect.weapon === next);
+  }
+  if (!avoid.length && !keep.length && !offers.some(completesFusion) && !(s.config.revision23 && offers.some(growth)) && run.state.wave < TUNING.waves - 1) draw(completesFusion);
   if (!offers.some(growth)) draw(growth);
   if (needPersonal && !(run.state.config.revision20 && offers.some(personal))) draw(personal);
+  // Use a free slot to teach wall links. Growth and recipes retain priority.
+  if (s.config.revision23 && s.turrets.length && s.wave >= WALL_LINK.opening && offers.length < limit) {
+    const match = (c: CardDef) => s.turrets.some(t => WALL_FAMILY[t.turret] === c.family);
+    if (!offers.some(match)) draw(c => match(c) && (offers.some(growth) || offers.some(fits) || fits(c) || offers.length + 1 < limit));
+  }
   if (!offers.some(fits)) draw(fits);
   while (offers.length < limit && available.some(room)) draw(() => true);
   // An endless run can take every card there is. Plain damage fills the empty places.
@@ -268,6 +295,7 @@ function pick(run: Run, id: CardId) {
   s.cards.push(id);
   if (card.family && card.family === planFamily(s)) applyEffect(build, { kind: 'stat', stat: 'damage', amount: PLAN_FAMILY.damage });
   joinFamily(run, card);
+  if (s.config.revision23 && id === 'pair-hail') applyEffect(build, { kind: 'weapon', weapon: 'seeker-missiles', mul: { power: HAIL_POWER } });
   switch (effect.kind) {
     case 'build':
       s.weapons.push({ weapon: effect.weapon, rank: 1, cooldown: 0, ramp: 0, targets: [], end: null });
@@ -395,6 +423,24 @@ function open(run: Run, visitor?: Visitor) {
     const guest = visitor === 'copier' || visitor === 'smith' ? 'mechanic' : visitor;
     return show(run, s.level, CARDS.filter(c => c.visitor === guest && !(s.config.revision20 && c.id === 'patch-up' && s.hp >= s.maxHp)).map(c => c.id), guest);
   }
+  // A guest or road can coincide with the kill. Wait for the next normal stop.
+  // Taking or declining the deal still opens the full earned hand, including cores.
+  if (s.market === 'earned' && s.picksOwed > 0) {
+    s.market = 'done';
+    if (s.wave <= BLACK_MARKET.lastWave && s.hp > marketPrice(s.maxHp)) {
+      const { pool } = eligible(run, 1);
+      const candidates = pool.filter(c => c.rarity === 'epic' && c.weight > 0);
+      const main = s.weapons[0]!.weapon;
+      const priority = (c: CardDef) => c.needs?.weapons?.includes(main) ? 2 : personal(c) ? 1 : 0;
+      if (candidates.length) {
+        const offset = run.draftRng.int(candidates.length);
+        const choices = candidates.slice(offset).concat(candidates.slice(0, offset))
+          .sort((a, b) => priority(b) - priority(a)).slice(0, BLACK_MARKET.offers);
+        s.market = 'open';
+        return show(run, s.level, choices.map(c => c.id), 'dealer');
+      }
+    }
+  }
   if (s.picksOwed > 0) {
     const entry = record(s), worth = Math.min(entry.now || s.picksOwed, TUNING.cardsPerPick);
     // A core makes the whole choice rare, and one choice uses as many as it is worth.
@@ -448,6 +494,17 @@ export const draft: Draft = {
     if (s.phase !== 'draft' || !current) return;
     const { offers, visitor, worth } = current;
     if (visitor && (command.kind === 'ban' || command.kind === 'reroll')) return;
+    if (s.market === 'open') {
+      if (command.kind === 'pick') {
+        const cost = marketPrice(s.maxHp);
+        if (!offers.includes(command.card) || s.hp <= cost) return;
+        s.hp -= cost;
+        s.maxHp -= cost;
+        pick(run, command.card);
+      } else if (command.kind !== 'skip') return;
+      s.market = 'done';
+      return open(run);
+    }
     const trades = visitor === 'planner' && endlessTrades(s.config, s.wave);
     if (trades) {
       if (command.kind === 'pick') {

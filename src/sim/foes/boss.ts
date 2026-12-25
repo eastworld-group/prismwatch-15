@@ -238,6 +238,7 @@ function place(run: Battle, i: number, def: BossDef, marks: BossAttackDef['marks
 
 /** A small boss has had enough. It pays nothing. */
 export function leaveBoss(run: Battle) {
+  if (run.state.market === 'watching') delete run.state.market;
   const { state: s } = run, { boss, tick, enemies: e } = s, i = e.id.indexOf(boss!.id);
   run.emit({ tick, kind: 'boss-leave', boss: boss!.boss, x: e.x[i]!, y: e.y[i]! });
   s.boss = null;

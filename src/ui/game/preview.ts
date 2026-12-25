@@ -4,7 +4,7 @@ import { STATS, TICKS_PER_SECOND, type CardDef, type CardEffect, type HookId, ty
 import { CARDS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
 import { applyEffect, createBuild, weaponStats } from '../../sim/build';
 import type { Build } from '../../sim/run';
-import { copiesOf, matchesPlan, planOf, weaponDef } from './logic';
+import { copiesOf, matchesPlan, planOf, shortWeapon, weaponDef } from './logic';
 
 /** What a card is for, in the words of somebody playing. Every card has exactly one. */
 export const GOALS = {
@@ -52,12 +52,12 @@ export function weaponOf({ effect, needs }: CardDef): WeaponId | null {
 }
 
 /** What a card works on: a weapon, a pair, a colour, the city or everything. */
-export function targetOf(card: CardDef): string {
+export function targetOf(card: CardDef, compact = false): string {
   const { effect: e, needs } = card, weapon = weaponOf(card);
-  if (weapon) return weaponDef(weapon)?.name ?? '';
+  if (weapon) return compact ? shortWeapon[weapon] : weaponDef(weapon)?.name ?? '';
   if (card.id.startsWith('power-')) return 'Power Shot';
   if (card.id.startsWith('bomb-')) return 'Bombs';
-  if (e.kind === 'all') return needs?.weapons ? needs.weapons.map((w) => weaponDef(w)?.name).join(' + ') : 'All weapons';
+  if (e.kind === 'all') return needs?.weapons ? needs.weapons.map((w) => compact ? shortWeapon[w] : weaponDef(w)?.name).join(' + ') : 'All weapons';
   if (e.kind === 'fusion') return 'All direct hits';
   if (e.kind === 'deal' || e.kind === 'plan' || e.kind === 'gamble') return '';
   if (e.kind === 'stat' && e.stat.startsWith('damage-')) return `All ${e.stat.slice(7)} weapons`;

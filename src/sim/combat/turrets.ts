@@ -30,7 +30,7 @@ export function createTurret(placement: Placement): TurretState {
 
 function power(run: Battle, t: TurretState) {
   const { stats } = run.build;
-  return (1 + TURRET.power * (t.level - 1)) * (1 + TURRET.robotShare * (stats.damage - 1)) * stats['turret-power'];
+  return (1 + TURRET.power * (t.level - 1)) * (1 + TURRET.robotShare * (stats.damage - 1)) * stats['turret-power'] * (t.link ?? 1);
 }
 
 // Damage and chains expect a weapon slot. Supply its colour with neutral weapon stats
@@ -107,7 +107,7 @@ export function fireTurrets(run: Battle) {
       }
       if (!t.cooldown) {
         // Rusty's damage does not mend walls, and one repair never brings back more than a small share of the city.
-        const heal = stats.heal! * (1 + TURRET.power * (t.level - 1)) * run.build.stats['turret-power'];
+        const heal = stats.heal! * (1 + TURRET.power * (t.level - 1)) * run.build.stats['turret-power'] * (t.link ?? 1);
         const before = s.hp;
         s.hp = Math.min(s.maxHp, s.hp + Math.min(heal, s.maxHp * TURRET.mostRepair) * run.rules.repair);
         repaired(run, before);

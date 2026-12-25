@@ -1,3 +1,4 @@
+import { BLACK_MARKET } from '../../data/runSkills';
 import { repaired, tickQuirks } from '../combat/quirks';
 import type { Command, Visitor, HurtBy } from '../../contracts';
 import { TUNING } from '../../data';
@@ -141,6 +142,7 @@ export function step(run: Battle) {
   // A small one that is still here makes way. Its end must never count as the end of the last one.
   if (bossWave && s.boss?.mini) leaveBoss(run);
   if (!s.boss && (bossWave || !s.waveTick)) startBoss(run);
+  if (!s.waveTick && s.config.revision23 && !s.config.endless && s.wave <= BLACK_MARKET.lastWave && s.boss?.mini && !s.market) s.market = 'watching';
   spawnDue(run);
   run.grid.rebuild();
   updateAim(run);

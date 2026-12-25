@@ -1,3 +1,4 @@
+import { WEAPON_FAMILY } from '../../data/words';
 import type { CardDef } from '../../contracts';
 import { h, pic } from './dom';
 import { cardPicture, renderName } from './pictures';
@@ -15,9 +16,25 @@ export function cardFiles(renders: Record<string, string>, cards: Record<string,
 const files = cardFiles(old, pixels);
 export const renderOf = (card: CardDef | null): string | undefined => card ? files.get(renderName(card))?.src : undefined;
 
+// A pair can be composed directly from its two pixel-art weapons.
+export function pairFaces(card: CardDef | null): string[] {
+  if (card?.word !== 'Combo' || !card.needs?.weapons || renderOf(card)) return [];
+  return card.needs.weapons.flatMap(w => files.get(w + '-' + WEAPON_FAMILY[w])?.src ?? []);
+}
+
 /** Keep the SVG until the picture loads. Pause chips use it for cards without pixel art. */
 export function art(def: CardDef | null, chip = false): HTMLElement {
   const file = def && files.get(renderName(def)), flat = pic(cardPicture(def));
+  if (!chip && !file) {
+    const faces = pairFaces(def);
+    if (faces.length === 2) return h('span', 'pw-art pw-duet', ...faces.map(src => {
+      const image = h('img');
+      image.alt = '';
+      image.draggable = false;
+      image.src = src;
+      return image;
+    }));
+  }
   if (chip && !file?.pixel) return flat;
   const el = h('span', chip ? 'pw-card-thumb' : 'pw-art', flat);
   if (!file) return el;

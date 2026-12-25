@@ -95,6 +95,7 @@ export function resolveDeaths(run: Battle) {
 /** Takes health from the city and remembers what did it. */
 export function hurt(run: Battle, amount: number, by: HurtBy) {
   const s = run.state, taken = Math.min(s.hp, amount);
+  if (taken > 0 && s.market === 'watching') delete s.market;
   s.hp -= taken;
   run.hurtBy[by] = (run.hurtBy[by] ?? 0) + taken;
 }

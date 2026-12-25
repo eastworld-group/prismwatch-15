@@ -22,8 +22,8 @@ function weapon(weapon: WeaponId, rank = 1) {
   return { weapon, rank, cooldown: 0, targets: [], ramp: 0, end: null };
 }
 
-function makeRun(seed = 1, weapons = loadout, level = 2, picksOwed = 1) {
-  const config: RunConfig = { seed, loadout: weapons, robot: 'rook', stage: 1, ascension: 0, effects: [], turrets: [], endless: false, gunTier: 1 };
+function makeRun(seed = 1, weapons = loadout, level = 2, picksOwed = 1, revision23 = false) {
+  const config: RunConfig = { revision23, seed, loadout: weapons, robot: 'rook', stage: 1, ascension: 0, effects: [], turrets: [], endless: false, gunTier: 1 };
   const events: SimEvent[] = [];
   const state: SimState = {
     config, tick: 1200, wave: 1, waveTick: 1200, kills: 0, phase: 'combat', hp: 50, maxHp: 100,
@@ -344,7 +344,7 @@ it('covers all hooks and gives every weapon four personal choices beyond builds 
 
 it.each(PAIRS)('$name needs both rank threes and changes both weapons when taken', pair => {
   const [a, b] = pair.needs!.weapons!;
-  const r = makeRun(5, [a!, b!], 10, 4);
+  const r = makeRun(5, [a!, b!], 10, 4, true);
   r.state.weapons = [weapon(a!, 3), weapon(b!, 2)];
   draft.open(r);
   expect(offers(r)).not.toContain(pair.id);

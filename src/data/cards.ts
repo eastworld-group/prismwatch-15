@@ -1,6 +1,6 @@
 import { FAMILY_IDS, type CardDef as Full, type HookId, type Rarity, type Visitor } from '../contracts/content';
 import type { WeaponId } from '../contracts/ids';
-import { PAIRS as RAW_PAIRS } from './pairs';
+import { EVOLUTIONS, PAIRS as RAW_PAIRS } from './pairs';
 import { PLANS } from './plans';
 import { ROADS } from './roads';
 import { wordOf } from './words';
@@ -228,6 +228,7 @@ const all: readonly CardDef[] = [
   visit('wreck', 'wreck-carry', 'Carry it all', 'The city takes 25% damage. A card that counts three times', { hurt: 0.25, picks: 3 }),
   { id: 'wreck-button', name: 'Press the button', text: '50% chance of 1 Rare ×3 or lose 20% HP', visitor: 'wreck', rarity: 'epic', weight: 0, maxCopies: 1,
     effect: { kind: 'gamble', chance: 0.5, win: { kind: 'deal', picks: 3, rare: 3 }, lose: { kind: 'deal', hurt: 0.2 } } },
+  ...EVOLUTIONS,
 ];
 
 export const CARDS: readonly Full[] = all.map(c => ({ ...c, ...wordOf(c.id) }));
@@ -260,6 +261,6 @@ export const CROWD_ONLY = new Set([
   'shock-rounds', 'blast-rounds', 'cluster', 'rubber-slugs', 'big-nails', 'needle', 'static', 'razor-wire',
   'prism-scar', 'winter-circuit', 'firestorm', 'arc-fork', 'spark-gap', 'ring-static', 'fusion-yellow',
   'hollow-points', 'wide-blast', 'wide-aperture', 'cold-wake', 'wide-lock', 'laser-split', 'bomb-wide', 'conductive',
-  'lock-echo', 'pair-moonlight', 'pair-trip-switch', 'pair-grindstone',
+  'lock-echo', 'pair-moonlight', 'pair-trip-switch', 'pair-grindstone', 'pair-storm-bell',
   'shockwave', 'firewall', 'scrap-trap', 'fusion-magenta', 'pair-sawtooth', 'pair-orbit', 'pair-big-band',
 ]);

@@ -4,6 +4,8 @@ import type { CardEffect, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** Pair evolutions, turret affinities and the clean mini-boss offer. */
+  readonly revision23?: boolean;
   /** Stage 24 and density limits apply only to runs started after the update. */
   readonly revision21?: boolean;
   readonly armourAegis?: 8 | 9;
@@ -135,6 +137,8 @@ export interface SkillState {
 }
 
 export interface TurretState {
+  /** Family skill multiplier, never applied to the player's permanent items. */
+  link?: number;
   readonly turret: TurretId;
   readonly pad: number;
   readonly level: number;
@@ -315,6 +319,8 @@ export interface DraftState {
 export type Phase = 'combat' | 'draft' | 'won' | 'lost';
 
 export interface SimState {
+  /** A mini-boss must die before city HP drops. Offer once, between waves only. */
+  market?: 'watching' | 'earned' | 'open' | 'done';
   readonly config: RunConfig;
   tick: Tick;
   phase: Phase;

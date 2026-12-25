@@ -1,3 +1,4 @@
+import { marketPrice, WALL_FAMILY, WALL_LINK } from '../../data/runSkills';
 import { bountyWave, ENDLESS_PAY } from '../../data/tour';
 import { endlessTrades, overtime } from '../../data/overtime';
 import { takeRetry } from './retry';
@@ -5,10 +6,10 @@ import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
-import { FAMILIES, familyCounts, ROADS, TUNING } from '../../data';
+import { FAMILIES, familyCounts, PAIRS, ROADS, TUNING } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
-import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
+import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, pairHint, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
 import { familySign } from './pictures';
 import { changesOf, rankPicture, targetOf, tradeText, weaponOf } from './preview';
 import { art, fetchRenders } from './renders';
@@ -65,16 +66,18 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
   if (!step) return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', `${family.name} is complete`));
   const { after, added } = familyProgress(count, state.draft?.worth ?? 1);
   const left = step.at - after;
+  const wall = state.config?.revision23 && state.config.turrets.some(t => WALL_FAMILY[t.turret] === family.id);
+  const detail = (s: string) => wall ? s + ' · Wall +' + Math.round(100 * (WALL_LINK.strength[after === 6 ? 1 : 0] - 1)) + '%' : s;
   if (after === 6) {
     const full = h('b', 'pw-full', family.name, h('span', '', ' full'));
     full.setAttribute('aria-label', `${family.name} complete`);
     const boosts = state.config?.mobileRevision && state.config.gunTier >= PATTERN.tracer &&
       !Object.values(familyCounts(state.cards)).some(n => n >= 6);
     const gift = h('span', '', full, h('span', 'pw-legend-tag', 'Legendary'));
-    return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), step.text, gift);
+    return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), detail(step.text), gift);
   }
-  if (left <= 0) return unlockLine(step.name, step.text, pic(familySign(family.id)));
-  return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
+  if (left <= 0) return unlockLine(step.name, detail(step.text), pic(familySign(family.id)));
+  return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', wall ? family.name + ' + wall' : family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
 }
 
 function comparison({ id, before, after }: NonNullable<ReturnType<typeof rankPicture>>, colour: string | undefined): HTMLElement {
@@ -123,24 +126,33 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   const copies = def ? copiesOf(def, state, worth) : worth, extra = spareDamage(worth - copies, matchesPlan(state.plan, def));
   const weapon = def && weaponOf(def), owner = weapon && !fresh ? weapon : null;
   const level = rank ? state.weapons.find((w) => w.weapon === weapon)?.rank : 0;
-  const marks = view.rarity === 'legendary' ? h('span', 'pw-legend-tag', '★ Legendary') : h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
+  const market = state.market === 'open';
+  const modern = state.config.revision23 && (!state.draft?.visitor || market);
+  const pair = modern && def && PAIRS.includes(def);
+  const hint = modern && def && state.config.robot !== 'rusty' ? pairHint(def, state, copies) : null;
+  const marks = view.rarity === 'legendary' ? h('span', 'pw-legend-tag', '★ Legendary')
+    : modern ? h('span', 'pw-rarity', rarity.label) : h('span', 'pw-marks', ...Array.from({ length: rarity.marks }, () => h('i')));
   marks.title = rarity.label;
   const all = !perk && def && (worth > 1 || rank || def.effect.kind === 'weapon') ? changesOf(def, state) : [], changes = all.slice(0, 1);
   const picture = def && rank ? rankPicture(def, state, worth) : null;
   const text = picture ? rankBenefit(picture.id, picture.after.rank) : view.text;
   const mark = planMark(state.plan, def);
+  // Use the comparison slot for the recipe. Keep the numbers available to screen readers.
+  const comparisonLine = changes.length || (extra && !hint) ? h('span', hint ? 'pw-hear' : 'pw-changes',
+    ...changes.map((c) => h('span', '', `${c.label} `, h('s', '', c.from), hint ? ' to ' : ' ', h('b', '', c.to), ' ')),
+    extra && !hint ? h('b', 'pw-extra', extra) : null) : null;
   const el = button('pw-card pw-plate', onPress,
     picture ? comparison(picture, FAMILIES.find(f => f.id === def!.family)?.colour) : art(def), mark ? h('span', 'pw-plan-mark', mark) : null,
     h('span', 'pw-card-body',
       h('span', 'pw-card-heading',
         h('span', 'pw-card-top',
-          h('span', 'pw-target', owner ? pic(weaponIcon(owner)) : null, fresh ? 'New weapon' : def?.visitor ? view.name : def ? targetOf(def) : '',
+          h('span', 'pw-target', owner ? pic(weaponIcon(owner)) : null, fresh ? 'New weapon' : def?.visitor ? view.name : def ? targetOf(def, modern) : '',
             level ? h('span', 'pw-level', `, level ${level + copies}`) : null), marks),
-        h('strong', 'pw-word', perk?.name ?? picture?.after.name ?? (fresh || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
-      h('span', 'pw-text', copies > 1 && !rank ? h('b', '', `×${copies} `) : null, ...numbers(text)),
-      // One line of numbers. What the text above says already ("1 more enemy") is not said again.
-      extra || changes.length ? h('span', 'pw-changes', ...changes.map((c) => h('span', '', `${c.label} `, h('s', '', c.from), ' ', h('b', '', c.to), ' ')), extra ? h('b', 'pw-extra', extra) : null) : null,
-      view.price ? h('span', 'pw-price', ...numbers(view.price)) : null,
+        h('strong', 'pw-word', perk?.name ?? picture?.after.name ?? (fresh || pair || market || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
+      h('span', 'pw-text', copies > 1 && !rank ? h('b', '', `×${copies} `) : null, ...numbers(text), hint && extra ? h('b', 'pw-extra', ` · ${extra}`) : null),
+      comparisonLine,
+      hint ? h('span', 'pw-pair', h('span', 'pw-hear', 'Legendary pair after pick '), h('b', '', `★ ${hint.name}`), ` · ${hint.progress}`) : null,
+      market ? h('span', 'pw-price', `Pay ${marketPrice(state.maxHp)} city HP this run`) : view.price ? h('span', 'pw-price', ...numbers(view.price)) : null,
       perk ? h('b', 'pw-extra', perk.text) : def ? familyLine(def, state) : null,
       view.hint?.completes ? unlockLine(`${view.hint.recipe.name} fusion`, view.hint.recipe.text) : null));
   el.dataset['rarity'] = view.rarity;
@@ -257,8 +269,10 @@ export function createPicker(actions: UiActions): Picker {
       key = next;
       const roads = guest === 'crossroads', planning = guest === 'planner';
       const trading = planning && !!endlessTrades(state.config, state.wave);
-      tradeTitle = trading ? `Wave ${state.wave} trade` : '';
-      stretch = trading ? 'For the rest of this run' : roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
+      const market = state.market === 'open';
+      const cost = marketPrice(state.maxHp);
+      tradeTitle = market ? 'Black market' : trading ? `Wave ${state.wave} trade` : '';
+      stretch = market ? `Clean kill · Epic for −20% max HP (${state.maxHp} → ${state.maxHp - cost})` : trading ? 'For the rest of this run' : roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
       const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
       badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? `Counts ×${worth}` : '';
       if (!guest && state.config.endless && bountyWave(state.wave + 1)) {
@@ -268,7 +282,7 @@ export function createPicker(actions: UiActions): Picker {
       el.classList.toggle('planning', planning);
       if (guest) el.dataset['visitor'] = guest;
       else delete el.dataset['visitor'];
-      skip.setLeft(trading ? 'Keep current build' : `Repair ${skipRepair(state)}`);
+      skip.setLeft(market ? 'Keep city health' : trading ? 'Keep current build' : `Repair ${skipRepair(state)}`);
       el.classList.toggle('roads', roads);
       visitor = guest;
       el.classList.toggle('visiting', !!visitor && !roads);

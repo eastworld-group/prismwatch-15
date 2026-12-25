@@ -1,6 +1,7 @@
+import { HAIL_TEXT } from '../../data/runSkills';
 import { ENDLESS_PAY, LATE } from '../../data/tour';
 import { starsOf } from '../../meta/mythic';
-import { CARDS, CHAPTERS as JOURNEY, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
+import { DRAFT, PAIRS, WEAPONS, CARDS, CHAPTERS as JOURNEY, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS, shapeSvg } from '../game/icons';
 import { symbol } from './sprite';
@@ -29,7 +30,8 @@ export function createGuide(ctx: Ctx): Guide {
       group('How a run works',
         fact(pic(ICONS.battle), `Boss on wave ${WAVES}`, 'Every run starts at wave 1 and takes a few minutes. The boss waits at the end. You can leave in the middle and go on later.'),
         fact(pic(ICONS.robots), 'Rusty fights by himself', 'He aims, fires and uses his skill. You decide what he becomes.'),
-        fact(pic(ICONS.reroll), 'One stop after every wave', 'A card, a guest or a road. Cards last for one run.'),
+        fact(pic(ICONS.reroll), 'After each wave', 'Pick a card, a guest reward or a road. Cards last for one run.'),
+        fact(pic(ICONS.energy), 'Black market', 'Defeat a mini-boss without losing city health while it fights. Once per campaign run, you can trade 20% of maximum city health for an Epic before your next card pick. Skip to keep your health.'),
         fact(pic(ICONS.mechanic), 'Guests change every run', 'The bar at the top shows who comes and when.'),
         fact(pic(ICONS.planner), 'Pick a plan', `After ${PLANS_FROM} runs and your first weapon, pick a plan after wave 1. Choose a family to see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
         fact(pic(ICONS.boss), 'Counter the boss', 'Tap a weak point once. Rusty tracks it until the ring fills. Break the marked parts to cancel the attack and stun the boss. A manual counter reloads SSS and better weapons. Auto helps, and warnings stay at 1×.'),
@@ -94,6 +96,9 @@ export function createGuide(ctx: Ctx): Guide {
       group('What to look for',
         fact(pic(ICONS.weapons), 'The same weapon again', 'Each copy raises its rank and counts toward its family.'),
         fact(pic(ICONS.lock), 'Rarer cards', 'Later waves offer better ones, and elites drop cores for even better ones.')),
+      group(`Legendary pairs · Both weapons at rank ${DRAFT.pairRank}`,
+        h('p', 'pm-dim', 'Choose a matching backpack before the run. Rank up both weapons to make their combo available.'),
+        ...PAIRS.map(c => fact(pic(ICONS.weapons), c.name, c.needs!.weapons!.map(w => WEAPONS.find(d => d.id === w)!.name).join(' + ') + ' · ' + (c.id === 'pair-hail' ? HAIL_TEXT : c.text)))),
       group(`Fuse two families at rank ${TUNING.fusion.rank}`, ...fusions.map((c) => fact(h('span', 'pm-mix', ...(c.needs?.colours ?? []).map((x) => pic(shapeSvg(x)))), c.name, c.text))),
       h('p', 'pm-dim', 'Raise one weapon from each family in the pair to unlock their fusion card.'),
     ];

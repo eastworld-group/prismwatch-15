@@ -1,6 +1,7 @@
+import { WALL_FAMILY, WALL_LINK } from '../../data/runSkills';
 import type { TurretId } from '../../contracts';
 import { TURRET_LOOKS, turretLook, turretSvg } from '../../art/turrets';
-import { TURRET_MAX, TURRETS } from '../../data';
+import { FAMILIES, TURRET_MAX, TURRETS } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { still, symbol } from './sprite';
@@ -71,6 +72,8 @@ export function wallSheet(ctx: Ctx, pad: number): Sheet {
       h('div', 'pm-turret-grows', ...TURRET_LOOKS.map((l) => h('span', l <= Math.max(1, level) ? 'has' : '', art(id, l), h('em', '', mark(l))))),
       h('div', 'pm-up', keyed(h('div', 'pm-change', h('span', 'pm-dim', 'Strength'), ...(level ? [h('strong', '', t.now)] : []), ...(t.cost === null || !level ? [] : [pic(ICONS.right), h('strong', 'after', t.after)]), ...(level ? [] : [h('strong', '', `up to ${t.top}`)])), 'turret'), upgrade),
       levelTrack(level, TURRET_MAX, def.steps.map((s) => s.level)),
+      h('p', 'pm-dim', h('strong', '', FAMILIES.find(f => f.id === WALL_FAMILY[id])!.name + ' cards'), ' appear more often. ',
+        WALL_LINK.strength.map((v, i) => `+${Math.round((v - 1) * 100)}% ${id === 'repair-crane' ? 'healing' : 'damage'} at ${(i + 1) * 3}`).join(', ') + ' cards.'),
       h('ol', 'pm-turret-steps', ...def.steps.map((s) => h('li', level >= s.level ? 'done' : '', h('strong', '', mark(s.level)), h('span', '', s.text)))),
       put,
     ];

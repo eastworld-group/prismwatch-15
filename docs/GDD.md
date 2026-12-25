@@ -197,3 +197,10 @@ New runs ease Stage 24, prevent player pulls from dragging a pack into the city 
 
 - After Stage 10, pick a free starting card by name and effect. After Stage 20 the same family gives a second card. Switch families on the stage map without spending coins. Three and six cards in a family unlock its two skills.
 - New boss warnings display sights on the attack's actual parts. Tap once per point. Rusty follows the selected part until it breaks, closes or the player aims away. Repeated taps give no damage or progress bonus. A timely manual counter still reloads SSS and higher weapon patterns. At ×4 the warning runs at ×1 and play then resumes at the chosen speed.
+
+## Revision 23 · Legendary combinations
+
+- Equipment keeps all nine tiers through Legendary and Mythic. Card rarity and equipment tier are separate. New battles add seven two-weapon recipes, bringing the total to 21. Both weapons need rank three. The player chooses the resulting card. Combo progress appears during ranking and the report suggests a recipe for the equipped weapons.
+- Matching wall guns encourage their linked family during drafts. Three and six picks grant 15% and 30% total extra damage or healing to that pad for this run. These replace each other. No new equipment slots or currencies.
+- In campaign, a mini-boss killed without losing city HP during the fight can earn one optional Black Market stop, up to wave 12. At the next eligible pick the player can take one displayed Epic for 20% of max city HP (deducted from current and max), or decline for free. The ordinary hand still follows. Guests and roads retain priority. No lethal trade, no mid-fight prompts.
+- Existing replays continue with their previous draft pool, stats and ordering. Hailstorm in new runs adds 30% missile power once acquired.

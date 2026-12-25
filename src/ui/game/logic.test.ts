@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { BossState, CommandBody, Gesture, WeaponId } from '../../contracts';
-import { CARDS, PLANS, restingBoss, restingTrait, TUNING, WEAPONS } from '../../data';
+import { CARDS, DRAFT, PAIRS, PLANS, restingBoss, restingTrait, TUNING, WEAPONS } from '../../data';
 import { cardIcon, effectIcon, weaponIcon } from './icons';
 import { hasPicture } from './pictures';
-import { BattleTouches, fieldPoint, targetAt, PressGuard, planMark, waveMarks, copiesOf, familyProgress, furyText, nextWorth, roadLength, spareDamage, barSteps, cityIsLow, cardView, damageRows, fusionProgress, resultText, shortNumber, shownHp, skillView, takenCards } from './logic';
+import { targetOf } from './preview';
+import { BattleTouches, fieldPoint, targetAt, PressGuard, pairHint, planMark, waveMarks, copiesOf, familyProgress, furyText, nextWorth, roadLength, spareDamage, barSteps, cityIsLow, cardView, damageRows, fusionProgress, resultText, shortNumber, shownHp, skillView, takenCards } from './logic';
 import { gambleResult } from './gamble';
 import { createTips } from './tips';
 
@@ -163,6 +164,49 @@ describe('card text', () => {
       expect(hasPicture(c), `${c.id} has no picture for "${c.word}"`).toBe(true);
     }
     expect(WEAPONS.every((w) => weaponIcon(w.id) !== unknown)).toBe(true);
+  });
+});
+
+describe('Legendary pair hints', () => {
+  const card = (id: string) => CARDS.find(c => c.id === id)!;
+  const coil = card('rank-arc-coil');
+  const loadout: WeaponId[] = ['seeker-missiles', 'arc-coil', 'lance-laser'];
+
+  it('uses the same short names on the pair and its rank cards, preserving the full legacy target', () => {
+    const pair = card('pair-thunder-hive');
+    expect(targetOf(pair)).toBe('Seeker Missiles + Arc Coil');
+    expect(targetOf(pair, true)).toBe('Missiles + Coil');
+    expect(targetOf(coil, true)).toBe('Coil');
+  });
+
+  it('puts the main gun first even when another partner is closer', () => {
+    const state = build({ 'seeker-missiles': 2, 'arc-coil': 1, 'lance-laser': 3 }, { loadout });
+    expect(pairHint(coil, state)).toEqual({ name: 'Thunder Hive', progress: 'Missiles 2/3 · Coil 2/3' });
+  });
+
+  it('uses the closest partner, counts the full pick and caps both ranks', () => {
+    const state = build({ 'seeker-missiles': 4, 'arc-coil': 1, 'lance-laser': 1 }, { loadout: ['arc-coil', 'seeker-missiles', 'lance-laser'] });
+    expect(pairHint(coil, state, 3)).toEqual({ name: 'Thunder Hive', progress: 'Coil 3/3 · Missiles 3/3' });
+  });
+
+  it('shows an unbuilt partner only in the loadout, and skips owned or unaffected pairs', () => {
+    const state = build({ 'arc-coil': 2 }, { loadout: ['arc-coil', 'seeker-missiles'] });
+    expect(pairHint(coil, state)?.progress).toBe('Coil 3/3 · Missiles 0/3');
+    expect(pairHint(coil, build({ 'arc-coil': 2 }, { loadout: ['arc-coil'] }))).toBeNull();
+    expect(pairHint(coil, { ...state, cards: ['pair-thunder-hive'] })).toBeNull();
+    expect(pairHint(coil, build({ 'arc-coil': 3, 'seeker-missiles': 2 }, { loadout }))).toBeNull();
+    expect(pairHint(card('build-seeker-missiles'), state)).toBeNull();
+    expect(pairHint(card('power'), state)).toBeNull();
+  });
+
+  it.each(PAIRS)('matches the name and requirement of $name from either side', pair => {
+    const weapons = pair.needs!.weapons!;
+    for (const id of weapons) {
+      const state = build(Object.fromEntries(weapons.map(w => [w, DRAFT.pairRank - 1])), { loadout: [...weapons] });
+      const hint = pairHint(card('rank-' + id), state);
+      expect(hint?.name).toBe(pair.name);
+      expect(hint?.progress).toContain(`${DRAFT.pairRank}/${DRAFT.pairRank}`);
+    }
   });
 });
 

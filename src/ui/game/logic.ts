@@ -1,5 +1,6 @@
+import { HAIL_TEXT } from '../../data/runSkills';
 import { FIELD_H, FIELD_W, TICKS_PER_SECOND, type BossState, type UiActions, type CardDef, type Colour, type FamilyId, type FusionColour, type Rarity, type RoadDef, type Visitor, type RunResult, type SimState, type TurretId, type WeaponDef, type WeaponId, type WeaponState } from '../../contracts';
-import { CARDS, FAMILIES, PLAN_FAMILY, PLANS, roadCoins, roadHeal, STAGES, STRETCHES, stageRules, TUNING, TURRETS, WEAPON_FAMILY, WEAPONS } from '../../data';
+import { CARDS, DRAFT, FAMILIES, PAIRS, PLAN_FAMILY, PLANS, roadCoins, roadHeal, STAGES, STRETCHES, stageRules, TUNING, TURRETS, WEAPON_FAMILY, WEAPONS } from '../../data';
 
 /** Everything here is free of the page, so it can be tested on its own. */
 
@@ -170,7 +171,7 @@ export class PressGuard<T> {
 /** The rank both colours need. */
 export const FUSION_RANK = TUNING.fusion.rank;
 
-type Build = Pick<SimState, 'weapons' | 'cards' | 'fusions'> & { readonly config: Pick<SimState['config'], 'loadout'> & Partial<Pick<SimState['config'], 'stage' | 'endless' | 'ascension'>> };
+type Build = Pick<SimState, 'weapons' | 'cards' | 'fusions'> & { readonly config: Pick<SimState['config'], 'loadout'> & Partial<Pick<SimState['config'], 'stage' | 'endless' | 'ascension' | 'revision23'>> };
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cardById = new Map(CARDS.map((c) => [c.id, c]));
@@ -272,6 +273,35 @@ export function copiesOf(card: CardDef, build: Pick<Build, 'cards' | 'weapons'> 
 const spare = CARDS.find((c) => c.spare)!.effect;
 export const spareDamage = (extra: number, planned = false) => extra && spare.kind === 'stat' ? `+${Math.round(extra * (spare.amount + (planned ? PLAN_FAMILY.damage : 0)) * 100)}% damage` : '';
 
+export const shortWeapon: Readonly<Record<WeaponId, string>> = {
+  popgun: 'Popgun', 'seeker-missiles': 'Missiles', 'buzz-blade': 'Blade', 'lance-laser': 'Laser',
+  'siege-rocket': 'Rocket', 'cryo-beam': 'Cryo', 'scorch-jet': 'Scorch', 'rail-driver': 'Rail',
+  'arc-coil': 'Coil', 'gravity-charge': 'Gravity', 'shield-pylon': 'Shield', 'ray-gun': 'Ray', 'sonic-horn': 'Horn',
+};
+
+/** Preview only pairs this rank advances. Prefer the main gun, then the partner closest to ready. */
+export function pairHint(card: CardDef, build: Build, copies = 1) {
+  if (card.effect.kind !== 'rank' || !copies) return null;
+  const { weapon } = card.effect, { loadout } = build.config, goal = DRAFT.pairRank;
+  const rank = rankOf(build, weapon);
+  if (!rank || rank >= goal || !loadout.includes(weapon)) return null;
+
+  let best: { name: string; partner: WeaponId; rank: number } | undefined;
+  for (const pair of PAIRS) {
+    const parts = pair.needs?.weapons;
+    if (!parts?.includes(weapon) || build.cards.includes(pair.id)) continue;
+    const partner = parts.find(id => id !== weapon);
+    if (!partner || !loadout.includes(partner)) continue;
+    const other = Math.min(goal, rankOf(build, partner));
+    if (!best || partner === loadout[0] || other > best.rank) best = { name: pair.name, partner, rank: other };
+    if (partner === loadout[0]) break;
+  }
+  if (!best) return null;
+  const next = `${shortWeapon[weapon]} ${Math.min(goal, rank + copies)}/${goal}`;
+  const other = `${shortWeapon[best.partner]} ${best.rank}/${goal}`;
+  return { name: best.name, progress: best.partner === loadout[0] ? `${other} · ${next}` : `${next} · ${other}` };
+}
+
 /** The fusion a weapon card brings closer, or null. Of two, the one that is nearer to done. */
 export function fusionHint(card: CardDef, build: Build, copies = 1): FusionHint | null {
   if (card.effect.kind !== 'build' && card.effect.kind !== 'rank') return null;
@@ -353,7 +383,8 @@ export function cardView(id: string, build: Build, worth = 1): CardView {
   const def = cardById.get(id);
   if (!def) return { id, name: capital(id.replaceAll('-', ' ')), text: '', note: '', rarity: 'common', colours: [], def: null, hint: null };
   const copies = copiesOf(def, build, worth);
-  const base = { id, name: cardName(def), text: def.text, rarity: def.rarity, colours: cardColours(def), def, hint: fusionHint(def, build, copies) };
+  const text = build.config.revision23 && id === 'pair-hail' ? HAIL_TEXT : def.text;
+  const base = { id, name: cardName(def), text, rarity: def.rarity, colours: cardColours(def), def, hint: fusionHint(def, build, copies) };
   const e = def.effect;
   if (e.kind === 'plan') {
     const plan = planOf(e.plan)!;

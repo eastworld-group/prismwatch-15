@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CARDS } from '../../data';
 import { cardIcon } from './icons';
 import { cardPicture, renderName } from './pictures';
-import { cardFiles, renderOf } from './renders';
+import { cardFiles, pairFaces, renderOf } from './renders';
 import { targetOf } from './preview';
 
 describe('rendered cards', () => {
@@ -11,9 +11,9 @@ describe('rendered cards', () => {
     expect(files.get('a')).toEqual({ src: 'new', pixel: true });
     expect(files.get('b')).toEqual({ src: 'fallback', pixel: false });
   });
-  it('covers all 146 picture names with pixels or old renders', () => {
-    expect(new Set(CARDS.map(renderName)).size).toBe(146);
-    expect(CARDS.filter((c) => !renderOf(c)).map((c) => c.id)).toEqual([]);
+  it('covers 153 picture names with renders or two distinct weapon faces', () => {
+    expect(new Set(CARDS.map(renderName)).size).toBe(153);
+    expect(CARDS.filter((c) => !renderOf(c) && new Set(pairFaces(c)).size !== 2).map((c) => c.id)).toEqual([]);
   });
   it('gives each plan and wreck offer its own art, icon and stable render name', () => {
     const cards = CARDS.filter((c) => c.visitor === 'planner' || c.visitor === 'wreck');

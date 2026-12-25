@@ -1,3 +1,4 @@
+import { WALL_FAMILY, WALL_LINK } from '../../data/runSkills';
 import { FAMILIES, familyCounts, POWER, TUNING } from '../../data';
 import { PATTERN } from '../../data/signatures';
 import type { CardDef, FamilyId } from '../../contracts';
@@ -20,6 +21,9 @@ export function joinFamily(run: Run, card: CardDef) {
   const count = familyCounts(run.state.cards)[card.family], step = FAMILIES.find(f => f.id === card.family)!.steps.findIndex(s => s.at === count);
   if (step < 0) return;
   const { config } = run.state;
+  if (config.revision23) for (const t of run.state.turrets) {
+    if (WALL_FAMILY[t.turret] === card.family) t.link = WALL_LINK.strength[step]!;
+  }
   if (step === 1 && config.mobileRevision && config.gunTier >= PATTERN.tracer) run.build.quickCycle = true;
   applyEffect(run.build, FAMILIES.find(f => f.id === card.family)!.steps[step]!.effect);
   run.emit({ tick: run.state.tick, kind: 'family', family: card.family, step: step as 0 | 1 });

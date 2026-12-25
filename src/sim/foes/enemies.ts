@@ -33,7 +33,10 @@ export function removeFoe(run: Battle, i: number, drop: (i: number) => void) {
       s.coins += ECONOMY.perBoss;
       run.bosses.push(boss);
       run.emit({ tick, kind: 'boss-death', boss, x, y });
-    } else dropBoost(run, x, y);
+    } else {
+      if (s.market === 'watching') s.market = 'earned';
+      dropBoost(run, x, y);
+    }
     s.boss = null;
     run.bossClock.jamSlot = -1;
   }

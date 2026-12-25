@@ -72,6 +72,7 @@ function decode(text: string): StoredRun | null {
         !Number.isSafeInteger(config.seed) || !Number.isSafeInteger(config.stage) ||
         typeof config.robot !== 'string' || typeof config.endless !== 'boolean' ||
         (config.armourAegis !== undefined && config.armourAegis !== 8 && config.armourAegis !== 9) ||
+        (config.revision23 !== undefined && typeof config.revision23 !== 'boolean') ||
         (config.revision21 !== undefined && typeof config.revision21 !== 'boolean') ||
         (config.revision20 !== undefined && typeof config.revision20 !== 'boolean') ||
         (config.mobileRevision !== undefined && typeof config.mobileRevision !== 'boolean') ||
