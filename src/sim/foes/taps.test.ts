@@ -12,9 +12,9 @@ import { pathPoint } from './taps';
 let seq = 0;
 
 /** The warning of one attack has just begun, and the gun looks away. `free` starts without one. */
-function warn(id: string, free = false) {
+function warn(id: string, free = false, gunTier: 0 | 7 = 0) {
   const found = ATTACKS.find(a => a.id === id)!, { stage, endless, wave, index } = found;
-  const run = createBattle({ ...config, stage, endless, loadout: ['popgun'] }, stub), s = run.state;
+  const run = createBattle({ ...config, stage, endless, gunTier, loadout: ['popgun'] }, stub), s = run.state;
   run.empty = run.quiet = true;
   s.wave = wave;
   s.hp = s.maxHp = 1e6;
@@ -44,6 +44,17 @@ describe('a finger on a mark', () => {
     expect(boss!.stunned).toBeGreaterThan(0);
     expect(boss!.combo).toMatchObject({ count: 1, best: 1 });
     expect(of(run, 'boss-attack')[0]!.counter).toBeUndefined();
+  });
+
+  it('readies another SSS pattern for a counter, without cancelling the current follow-up', () => {
+    const run = warn('pile-driver', false, 7), clocks = run.combat.progress.clocks;
+    clocks.patternAt = 900;
+    clocks.echoAt = 600;
+    clocks.echoWave = run.state.wave;
+    for (let i = 0; i < 16 && !run.blocked; i++) tap(run, run.state.boss!.attack!.marks[0]!, true);
+    expect(of(run, 'boss-attack')[0]!.counter).toBe(true);
+    expect(clocks.patternAt).toBeLessThanOrEqual(run.state.tick);
+    expect(clocks.echoAt).toBe(600);
   });
 
   it.each(['clamp', 'pile-driver'])('repeated taps cannot replace the gesture on %s', id => {

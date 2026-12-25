@@ -185,7 +185,7 @@ export function createStages(ctx: Ctx): Stages {
             const choose = s.open ? keyed(button('pw-plate pw-main', () => pick(s.id, false), `Choose stage ${s.id}`), `choose-${s.id}`)
               : h('p', 'pm-dim', `Win stage ${s.id - 1} to open`);
             const twists = stageTwists(s.id).map((t) => t.name).join(' and ');
-            const lesson = Math.round(100 * lessonOf(save.losses[s.id]));
+            const lesson = Math.round(100 * lessonOf(save.losses[s.id], s.id));
             const assist = s.won || save.ascension ? 0 : retryAssist(s.id, save.losses[s.id]);
             const traits = stageBossTraits(s.id);
             const scar = save.scars[s.id];

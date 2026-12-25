@@ -131,7 +131,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const wave = endless && nextChest(meta.save.bestEndless);
       const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy' && !(campaignClear && u.id === 'ascension')).map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
 
-      const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage]);
+      const damage = damageRows(result), fell = result.won ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage], stage);
       robot = living(meta.info.outfit, result.won ? 'cheer' : 'slump');
       const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;
       const bossHint = finalWave ? finalBoss(stage) : null;
@@ -159,7 +159,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         // A lost run says what broke through and what to try. The stars can wait for a win.
         fell ? h('section', 'pm-fell', h('span', '', h('span', 'pm-dim', 'What broke through'), h('strong', '', fell.name), h('span', 'pm-dim', `${fell.percent}% of the damage to the city`)), h('span', 'pm-helps', h('span', 'pm-dim', 'Try'), ...fell.helps.map(id => h('span', 'pm-help-family', sign(id), h('strong', '', FAMILIES.find(f => f.id === id)!.name)))))
           : rewards.stars.length ? starGoals(rewards.stars) : null,
-        lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && meta.save.losses[stage]! <= LESSON.most ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
+        lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && lesson > lessonOf(meta.save.losses[stage]! - 1, stage) ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
         ...rewards.unlocks.filter((u) => u.kind === 'trophy').map((u) => h('p', 'pm-prize new', symbol('trophy', ICONS.goals), h('span', '', h('strong', '', u.title), u.text))),
         endless ? null : waveLine(ctx, stage, result.wavesCleared, 0),
         wave ? h('p', 'pm-dim', `Next chest: wave ${wave}`) : goalBar(nextGoal(rewards.next, stage, endless)),

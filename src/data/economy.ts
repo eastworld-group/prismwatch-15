@@ -53,8 +53,10 @@ export function retryAssist(stage: number, losses = 0) {
 
 /** Every lost try makes the robot stronger on that stage, until it is won, and each one more than the last: a hard stage stays hard, but it is never a wall. A try counts from this wave on. */
 export const LESSON = { damage: 0.04, more: 0.01, most: 20, fromWave: 3 } as const;
-export function lessonOf(losses = 0): number {
-  const n = Math.min(LESSON.most, losses);
+// After the opening, repeated credible attempts count twice from the third loss.
+export function lessonOf(losses = 0, stage = 1): number {
+  const extra = stage > OPENING.through ? Math.max(0, losses - 2) : 0;
+  const n = Math.min(LESSON.most, losses + extra);
   return n * (LESSON.damage + LESSON.more * n);
 }
 

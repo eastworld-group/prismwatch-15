@@ -131,7 +131,7 @@ function build(save: Save, lesson = 0, rating = false) {
 }
 
 export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' | 'stage' | 'endless'>): RunConfig {
-  const lesson = options.endless || s.ascension ? 0 : lessonOf(s.losses[options.stage]);
+  const lesson = options.endless || s.ascension ? 0 : lessonOf(s.losses[options.stage], options.stage);
   const assist = options.endless || s.ascension || s.stagesWon.includes(options.stage) ? 0 : retryAssist(options.stage, s.losses[options.stage]);
   const config = build(s, lesson).config;
   if (assist) config.effects.push({ kind: 'stat', stat: 'damage', amount: assist });

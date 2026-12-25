@@ -1,3 +1,4 @@
+import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
 import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
 import { endlessGrowth } from '../../data/tour';
@@ -128,7 +129,11 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
       signal(run, i, burners.kind, false);
     }
     run.blocked++;
-    if (counter) hurtBoss(run, i, TAPS.counter);
+    if (counter) {
+      hurtBoss(run, i, TAPS.counter);
+      // Let a pending second strike resolve first. A real gesture earns the next volley.
+      if (s.config.gunTier >= PATTERN.finish) run.combat.progress.clocks.patternAt = tick;
+    }
     boss.stunned = (boss.second && id === 'pour' ? BOSS.pourStun : BOSS.stun) + clock.taps.stun;
     clock.taps.stun = 0;
     clock.rest = Math.max(boss.stunned, clock.rest + boss.attack.warnTicks - boss.attack.tick);

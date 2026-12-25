@@ -1,3 +1,4 @@
+import { signature } from './signatures';
 import { beamHit, openingRate, opposite } from './quirks';
 import { TICKS_PER_SECOND, type WeaponDef, type WeaponState } from '../../contracts';
 import { BOOST, COMBAT, TUNING } from '../../data';
@@ -231,6 +232,7 @@ function beam(run: Battle, slot: number, w: WeaponState, def: WeaponDef, stats: 
 
 export function fireWeapons(run: Battle) {
   tickBoost(run);
+  signature(run);
   const { weapons, skill } = run.state;
   const rate = openingRate(run) * run.build.stats['fire-rate'] * (skill?.id === 'overdrive' && skill.active ? run.skill!.params.rate! : 1)
     * (boosted(run, 'overdrive') ? BOOST.rate : 1)

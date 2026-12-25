@@ -1,3 +1,4 @@
+import { SIGNATURES } from '../../data/signatures';
 import { registerCanvas } from '../artTextures';
 import Phaser from 'phaser';
 import { getHelperArt } from '../../art/steam/helpers';
@@ -501,6 +502,20 @@ export class BattleScene extends Phaser.Scene {
         effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         if (e.radius > 90) this.jolt(0.12);
         break;
+      case 'signature': {
+        const tint = SIGNATURES[e.set].tint;
+        const light = this.calm || !!state.boss?.attack;
+        if (e.radius) {
+          const r = e.radius / 80, pull = e.set === 'cosmo' && !e.finish;
+          effects.pop(atlas.ring, e.x, e.y, pull ? r : r * 0.25, pull ? r * 0.25 : r, 0.42, tint, light ? 0.36 : 0.85, 0.3);
+        } else if (e.set === 'hive') {
+          this.arcs.lightning(e.tick, e.fromX, e.fromY, e.x, e.y, tint, false);
+        } else {
+          this.arcs.add(RAIL, e.fromX, e.fromY, e.x, e.y, tint, WORLD * (light ? 0.4 : e.finish ? 1 : 0.75));
+        }
+        if (!light && e.finish) effects.pop(atlas.star, e.x, e.y, 0.85, 0.1, 0.32, tint, 0.82);
+        break;
+      }
       case 'arc': this.gunEvents.push(e); break;
       case 'foe': foeEffect(e, this.enemies, effects, atlas); break;
       case 'death': {

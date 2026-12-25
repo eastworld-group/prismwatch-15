@@ -55,6 +55,7 @@ function cue(e: SimEvent, counting: boolean, main?: Effect): Effect | undefined 
     case 'power-hit': return e.shot === 'ball' || e.shot === 'rocket' || e.kills ? 'power-hit' : undefined;
     case 'threat': return e.threat === 'courier' ? 'courier' : 'threat';
     case 'threat-pop': return e.threat === 'bomb' ? 'bomb' : e.threat === 'courier' ? 'coins' : 'beacon';
+    case 'signature': return e.finish ? 'crack' : undefined;
     case 'strike': return e.family === 'ice' ? 'beacon' : e.family === 'shock' ? 'power-shot' : 'bomb';
     case 'family': return 'fusion';
     case 'road-paid': return 'coins';

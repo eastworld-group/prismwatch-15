@@ -99,6 +99,22 @@ A fresh first battle starts with Double Barrel. On a first clear of stages 1, 3 
 
 On uncleared campaign stages, surviving three full waves with no kills now earns wave and milestone credit without loose drops. On stages 1–10 the second qualifying defeat adds 50% of base damage and the third raises that bonus to 100%. It stacks with lessons, clears on victory and never applies in Endless or Ascension.
 
+## SS and SSS weapon patterns
+
+A weapon's working tier determines its firing pattern. A sleeping weapon uses the tier the campaign allows. Every four seconds of simulation time, an SS weapon fires an extra pattern at a visible target. At SSS and above a second shot follows 48 ticks later. At 4× speed this leaves 0.2 seconds between beats outside boss warnings. A hands-on counter at SSS reloads the pattern after any pending second shot.
+
+| Set | SS | SSS follow-up |
+|---|---|---|
+| Rook | Mortar from above | Two flanking shells |
+| Juno | Piercing diagonal | Opposite diagonal |
+| Nix | Horizontal cut | Vertical cut |
+| Hive | Lightning links four enemies | Current retraces the survivors |
+| Isla | Brief freeze | Three rays from the ice |
+| Bram | Sweep the lowest row | Sweep back and mend the barrier |
+| Cosmo | Pull a group together | Burst in a larger radius |
+
+All three builds in a set share its pattern. Standard attacks and crafted combinations retain their differences. Each beat can damage five machines at most, once each. A player can inspect a future tier in the weapon detail sheet.
+
 ## Balance goals (bots check them)
 | | Goal |
 |---|---|
@@ -113,7 +129,7 @@ On uncleared campaign stages, surviving three full waves with no kills now earns
 | A plan against random picks | At least three times the wins |
 | The seven families | Each wins about as often as the others, with no family that is a trap and none that is always best |
 | Campaign beaten | Run 101 to 255, middle 184. Then ten Ascension levels |
-| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one, 45% after five, 140% after ten, at most 480% after twenty |
+| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one and 12% after two. From stage 11, each further loss counts twice for the damage calculation. The same 480% cap applies at 11 qualifying losses there and 20 in the opening |
 
 ## Rules that do not bend
 - Nothing hangs in the air for good. Cold and pushes lose their grip on a machine they have already held back for long.

@@ -186,6 +186,14 @@ it('raises a starter at the three grade gates and never duplicates the reward on
   }
 });
 
+it('shortens repeat losses after the opening without raising the damage ceiling', () => {
+  expect(lessonOf(2, 11)).toBe(lessonOf(2));
+  expect(lessonOf(5, 10)).toBe(lessonOf(5));
+  expect(lessonOf(5, 11)).toBe(lessonOf(8));
+  expect(lessonOf(11, 50)).toBe(lessonOf(LESSON.most));
+  expect(lessonOf(50, 50)).toBe(lessonOf(LESSON.most));
+});
+
 it('keeps lifetime weapon and colour damage through reload', () => {
   const counts = { 'damage:popgun': 3e9, 'damage:red': Number.MAX_SAFE_INTEGER };
   expect(clean({ ...newSave(), counts })!.counts).toEqual(counts);

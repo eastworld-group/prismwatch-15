@@ -22,10 +22,15 @@ function onTheWay(run: Battle) {
   if (reserve.tick === tick) return reserve.by;
   reserve.tick = tick;
   reserve.by.clear();
+  let previous = -1, scale = 0;
   for (let i = 0; i < p.count; i++) {
     const kind = PROJECTILE_KINDS[p.kind[i]!];
     if (p.source[i]! >= WALL || !p.target[i] || (kind !== 'missile' && kind !== 'queen')) continue;
-    reserve.by.set(p.target[i]!, (reserve.by.get(p.target[i]!) ?? 0) + p.damage[i]! * strength(run, p.source[i]!));
+    if (p.source[i] !== previous) {
+      previous = p.source[i]!;
+      scale = strength(run, previous);
+    }
+    reserve.by.set(p.target[i]!, (reserve.by.get(p.target[i]!) ?? 0) + p.damage[i]! * scale);
   }
   return reserve.by;
 }

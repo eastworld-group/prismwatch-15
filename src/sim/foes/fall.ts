@@ -18,7 +18,7 @@ export function gripOn(run: Battle, i: number) {
 }
 
 /** What cold leaves of any movement of its own. */
-const pace = (run: Battle, i: number) => 1 - (1 - run.state.enemies.slow[i]!) * gripOn(run, i);
+const pace = (run: Battle, i: number) => run.state.enemies.slow[i] === 1 ? 1 : 1 - (1 - run.state.enemies.slow[i]!) * gripOn(run, i);
 
 /** The winding path of a Crawler. It hangs in the sky, so every link takes the same turns. `landingX` is its middle. */
 export function pathX(middle: number, y: number) {

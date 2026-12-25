@@ -1,3 +1,4 @@
+import { PATTERN, SIGNATURES } from '../../data/signatures';
 import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
 import { MYTHIC } from '../../data/mythic';
@@ -201,6 +202,17 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
+    if (v.build !== null && tier >= PATTERN.from - 1) {
+      const { name, ss, sss, tint } = SIGNATURES[v.set];
+      const full = tier >= PATTERN.finish;
+      const icon = h('span', 'pm-pattern ' + v.set, h('i'), full ? h('b') : null);
+      icon.setAttribute('aria-hidden', 'true');
+      icon.style.setProperty('--spark', '#' + tint.toString(16).padStart(6, '0'));
+      facts.append(h('div', 'pm-signature', icon, h('div', '',
+        h('strong', '', (tier < PATTERN.from ? 'Next · SS' : full ? 'SSS' : 'SS') + ' · ' + name),
+        h('span', '', ss + (full ? ' ' + sss : '')),
+        full ? h('small', '', 'Counter a boss to reload.') : tier === PATTERN.from ? h('small', '', 'At SSS · ' + sss) : null)));
+    }
     if (q && (tier >= q.from || selected === next)) {
       const sleeping = tier < q.from;
       facts.append(h('div', sleeping ? 'pm-trait asleep' : 'pm-trait', h('strong', '', q.name),

@@ -1,6 +1,6 @@
 import type { BossTraitKind, FamilyId, Visitor } from './content';
 import type { BoostId, PowerKind, ThreatKind } from './sim';
-import type { BossId, Colour, EnemyId, EntityId, FusionColour, RoadId, SkillId, Tick, WeaponId } from './ids';
+import type { SetId, BossId, Colour, EnemyId, EntityId, FusionColour, RoadId, SkillId, Tick, WeaponId } from './ids';
 
 /** What happened during a tick. Rendering and sound read these. They never change the run. */
 export type SimEvent = { readonly tick: Tick } & (
@@ -9,6 +9,7 @@ export type SimEvent = { readonly tick: Tick } & (
   | { readonly kind: 'fire'; readonly slot: number; readonly weapon: WeaponId; readonly target: EntityId }
   | { readonly kind: 'hit'; readonly target: EntityId; readonly x: number; readonly y: number; readonly amount: number; readonly colour: Colour | FusionColour; readonly focused: boolean; readonly armoured: boolean }
   /** A jump of electricity, or a rail shot's line. */
+  | { readonly kind: 'signature'; readonly set: SetId; readonly finish: boolean; readonly x: number; readonly y: number; readonly fromX: number; readonly fromY: number; readonly radius: number }
   | { readonly kind: 'arc'; readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number }; readonly colour: Colour | FusionColour; readonly rail: boolean }
   | { readonly kind: 'splash'; readonly x: number; readonly y: number; readonly radius: number; readonly colour: Colour | FusionColour }
   | { readonly kind: 'death'; readonly id: EntityId; readonly enemy: EnemyId; readonly x: number; readonly y: number; readonly light: number; readonly elite: boolean }
