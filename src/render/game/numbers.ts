@@ -1,6 +1,6 @@
 import { FIELD_W, type EntityId } from '../../contracts/ids';
 import type { Atlas, PicName } from './atlas';
-import { clamp, type Painter, type Pic, WHITE, WORLD } from './paint';
+import { clamp, extent, type Painter, type Pic, WHITE, WORLD } from './paint';
 
 const SLOTS = 6;
 const LIFE = 0.5;
@@ -20,7 +20,8 @@ export class DamageNumbers {
   private shown = 0;
   private readonly digits: readonly Pic[];
 
-  constructor(private readonly atlas: Atlas, private readonly layer: Painter) {
+  constructor(private readonly atlas: Atlas, private readonly layer: Painter,
+    private readonly occupied?: (x: number, y: number, halfWidth: number, halfHeight: number) => boolean) {
     this.digits = Array.from({ length: 10 }, (_, d) => atlas[`n${d}` as PicName]!);
   }
 
@@ -69,9 +70,12 @@ export class DamageNumbers {
       const s = this.ranked[i]!;
       if ((busy || count >= 4) && s.amount < this.ranked[0]!.amount * 0.2) break;
       const f = s.age / LIFE, rise = 1 - (1 - f) * (1 - f), grey = s.blocked > s.amount / 2;
-      const size = WORLD * (s.focused ? 1.02 : 0.86) * (grey ? 0.82 : 1) * (1 + s.pop * 0.18) * Math.min(1.18, 1 + s.amount / 800);
+      // A single, stable total on fast runs. Repeated hits should not pump the width.
+      const pop = pace >= 3 ? 1 : 1 + s.pop * 0.18;
+      const base = WORLD * (s.focused ? 1.02 : 0.86) * (grey ? 0.82 : 1);
+      const size = Math.max(base, 11 / (28 * extent.pixels)) * pop * Math.min(1.18, 1 + s.amount / 800);
       const alpha = f < 0.6 ? 1 : 1 - (f - 0.6) / 0.4;
-      this.write(s.amount, s.x, s.y - 10 - rise * 22, size, grey ? 0x93a3ab : s.focused ? 0xffdf7a : WHITE, alpha);
+      this.write(s.amount, s.x, s.y - 19 - rise * 18, size, grey ? 0x93a3ab : s.focused ? 0xffdf7a : WHITE, alpha);
     }
   }
 
@@ -84,6 +88,7 @@ export class DamageNumbers {
     for (let k = n; k > 0; k = Math.floor(k / 10)) width += this.digits[k % 10]!.w - tight;
     const w = width * size / 2, h = this.atlas.nk.h * size / 2;
     x = clamp(x, w + 3, FIELD_W - w - 3);
+    if (this.occupied?.(x, y, w, h)) return;
     for (let i = 0; i < this.shown; i++) {
       const b = this.boxes[i]!;
       if (Math.abs(x - b.x) < w + b.w + 4 && Math.abs(y - b.y) < h + b.h + 4) return;

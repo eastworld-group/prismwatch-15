@@ -4,7 +4,7 @@ import { Helper, PERCH } from './helper';
 import { Robot, robotPose, STAND } from './robot';
 import { describe, expect, it, vi } from 'vitest';
 import type { BossState, EnemyPool, ProjectilePool, SimState } from '../../contracts/sim';
-import { BOSS, BOSSES, restingBoss, restingTrait } from '../../data/bosses';
+import { BOSS, BOSSES, restingBoss, restingTrait, TAPS } from '../../data/bosses';
 import { ENEMIES } from '../../data/enemies';
 import { TUNING } from '../../data/tuning';
 import { TURRET } from '../../data/turrets';
@@ -52,6 +52,29 @@ describe('boss warnings', () => {
   const setup = () => { const it = board(), effects = new Effects(atlas, it.layers.fx, it.layers.bodies); return { ...it, warnings: new Warnings(atlas, it.layers, effects) }; };
   const ahead = { x: TUNING.gun.x, y: 0 };
   const word = (seen: Record<string, Seen[]>) => seen['warn']!.filter((q) => q.pic.startsWith('small:')).map((q) => q.pic.slice(6)).join('');
+
+  it('shows just the stationary tap count and sockets until the interrupt closes', () => {
+    const { warnings, seen, wipe } = setup();
+    const tap: NonNullable<Attack['tap']> = { x: 65, y: 225, radius: TAPS.burst.radius, need: TAPS.burst.count,
+      lit: 0, open: true, gesture: 'tap', path: null };
+    const draw = (dt: number) => {
+      wipe();
+      warnings.draw(warned([spot(270, { gesture: 'hold' }), spot(405)], { tap, rule: 'mirror' }),
+        ahead, 290, 200, 90, 270, 40, 30, 1, dt, true);
+    };
+    for (let lit = 0; lit < 3; lit++) {
+      tap.lit = lit;
+      draw(lit ? 1 / 60 : 0);
+      expect(warnings.centre()).toEqual({ x: 65, y: 225 });
+      expect(seen['warn']!.filter(q => q.pic.startsWith('big:'))).toMatchObject([{ x: 65, y: 225, pic: 'big:' + (3 - lit) }]);
+      expect(seen['warn']!.filter(q => q.tint === 0x70fff1)).toHaveLength(lit);
+      expect(seen['warn']!.filter(q => q.tint === 0xffca72)).toHaveLength(3 - lit);
+      expect(seen['warn']!.every(q => q.x >= 0 && q.x < 130)).toBe(true);
+    }
+    tap.open = false; draw(1 / 60);
+    expect(seen['warn']).toHaveLength(0);
+    expect(warnings.centre()).toBeNull();
+  });
 
   it('are drawn on the top layer only, and leave their places behind for the blow', () => {
     const { seen, warnings } = setup();
@@ -524,6 +547,18 @@ describe('damage numbers', () => {
     n.draw(0.2);
     n.hit(1, 0, 0, 7, false, false, 1);
     expect(live(n).map((s) => s.amount)).toEqual([11, 1, 7]);
+  });
+
+  it('omits an entire damage total behind a machine and keeps the next clear total', () => {
+    const { layers, seen, wipe } = board(), foes = new Enemies(atlas, layers), pool = enemyPool();
+    pool.count = 1; pool.id[0] = 7; pool.x[0] = 225; pool.y[0] = 281;
+    foes.draw(pool, 1, 1, 0, 1);
+    const n = new DamageNumbers(atlas, layers.bodies, (x, y, w, h) => foes.coversLabel(x, y, w, h));
+    wipe();
+    n.hit(1, 225, 300, 9999, true, false, 4);
+    n.hit(2, 400, 300, 5555, true, false, 4);
+    n.draw(0, 4, true);
+    expect(seen['bodies']!.map(q => q.pic)).toEqual(['n5', 'n5', 'n5', 'n5']);
   });
 
   it('reserves overlapping space for the biggest hit and skips chip damage when busy', () => {

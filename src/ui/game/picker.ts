@@ -1,15 +1,16 @@
 import { bountyWave, ENDLESS_PAY } from '../../data/tour';
-import { overtime } from '../../data/overtime';
+import { endlessTrades, overtime } from '../../data/overtime';
 import { takeRetry } from './retry';
 import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
+import { PATTERN } from '../../data/signatures';
 import { FAMILIES, familyCounts, ROADS, TUNING } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
 import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
 import { familySign } from './pictures';
-import { changesOf, rankPicture, targetOf, weaponOf } from './preview';
+import { changesOf, rankPicture, targetOf, tradeText, weaponOf } from './preview';
 import { art, fetchRenders } from './renders';
 
 /** If the run ignores a choice, the cards come back to life after this long. */
@@ -57,7 +58,7 @@ function unlockLine(name: string, detail: string, sign: HTMLElement | null = nul
   return line;
 }
 
-export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'>): HTMLElement | null {
+export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'> & Partial<Pick<SimState, 'config'>>): HTMLElement | null {
   const family = FAMILIES.find((f) => f.id === def.family);
   if (!family) return null;
   const count = familyCounts(state.cards)[family.id], step = family.steps.find((s) => s.at > count);
@@ -67,7 +68,9 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
   if (after === 6) {
     const full = h('b', 'pw-full', family.name, h('span', '', ' full'));
     full.setAttribute('aria-label', `${family.name} complete`);
-    return unlockLine(step.name, step.text, full);
+    const boosts = state.config?.mobileRevision && state.config.gunTier >= PATTERN.tracer &&
+      !Object.values(familyCounts(state.cards)).some(n => n >= 6);
+    return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), step.text, full);
   }
   if (left <= 0) return unlockLine(step.name, step.text, pic(familySign(family.id)));
   return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
@@ -87,14 +90,18 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   const worth = state.draft?.worth ?? 1;
   const view = cardView(id, state, worth), { def } = view, rarity = RARITIES[view.rarity], fresh = def?.effect.kind === 'build', rank = def?.effect.kind === 'rank';
   const effect = def?.effect;
-  if (def && effect?.kind === 'plan') {
-    const plan = planOf(effect.plan)!, fits = planFits(plan.family, state.weapons);
+  const trade = state.draft?.visitor === 'planner' ? endlessTrades(state.config, state.wave)?.find(t => t.id === id) : undefined;
+  if (def && (trade || effect?.kind === 'plan')) {
+    const plan = !trade && effect?.kind === 'plan' ? planOf(effect.plan) : null;
+    const fits = plan && planFits(plan.family, state.weapons);
+    const benefit = trade ? tradeText(trade.gain, state) : view.text;
+    const price = trade ? tradeText(trade.cost, state) : view.price;
     const el = button('pw-card pw-plate pw-plan-choice', onPress, art(def),
       h('span', 'pw-card-body', h('strong', 'pw-word', view.name), fits ? h('b', 'pw-fits', fits) : null,
-        h('span', 'pw-text', ...numbers(view.text)),
-        view.price ? h('span', 'pw-price', ...numbers(view.price)) : null));
+        h('span', 'pw-text', ...numbers(benefit)),
+        price ? h('span', 'pw-price', ...numbers(price)) : null));
     el.dataset['card'] = el.dataset['key'] = id;
-    if (plan.family) el.dataset['family'] = plan.family;
+    if (plan?.family) el.dataset['family'] = plan.family;
     return el;
   }
   if (def && effect?.kind === 'road') {
@@ -207,11 +214,11 @@ export function createPicker(actions: UiActions): Picker {
   }));
 
   let visitor: Visitor | null = null;
-  let held = false, stretch = '', tip = '';
+  let held = false, stretch = '', tip = '', tradeTitle = '';
   const setSub = setText(sub), setTitle = setText(title), markHeld = setClass(el, 'held');
   const words = () => {
     const guest = visitor && guests[visitor];
-    setTitle(guest ? guest.name : banning ? 'Ban a card' : 'Pick a card');
+    setTitle(tradeTitle || (guest ? guest.name : banning ? 'Ban a card' : 'Pick a card'));
     setSub(held ? 'Lift your thumb first' : banning ? 'Gone for this run' : stretch || guest?.talk || tip);
     badge.hidden = banning || !badge.textContent;
     markHeld(held || (tip !== '' && !banning));
@@ -248,17 +255,19 @@ export function createPicker(actions: UiActions): Picker {
       if (next === key && !el.hidden) return false;
       key = next;
       const roads = guest === 'crossroads', planning = guest === 'planner';
-      stretch = roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
+      const trading = planning && !!endlessTrades(state.config, state.wave);
+      tradeTitle = trading ? `Wave ${state.wave} trade` : '';
+      stretch = trading ? 'For the rest of this run' : roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
       const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
       badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? `Counts ×${worth}` : '';
       if (!guest && state.config.endless && bountyWave(state.wave + 1)) {
         badge.textContent = (worth > 1 ? `×${worth} · ` : '') + `Boss pays ${1 + ENDLESS_PAY.bountyWaves}×`;
       }
-      actionsRow.hidden = roads || planning;
+      actionsRow.hidden = roads || (planning && !trading);
       el.classList.toggle('planning', planning);
       if (guest) el.dataset['visitor'] = guest;
       else delete el.dataset['visitor'];
-      skip.setLeft(`Repair ${skipRepair(state)}`);
+      skip.setLeft(trading ? 'Keep current build' : `Repair ${skipRepair(state)}`);
       el.classList.toggle('roads', roads);
       visitor = guest;
       el.classList.toggle('visiting', !!visitor && !roads);

@@ -37,7 +37,7 @@ export class Forms {
   private shield = 0;
   private shotRoom = 0;
   private beamRoom = 0;
-  private beams = 0;
+  private beamLoad = 0;
   private jets = 0;
   private readonly hits = Array.from({ length: 3 }, () => ({ age: 1, x: 0, y: 0, tint: 0, rank: 1 }));
   private hitRoom = 0;
@@ -71,7 +71,7 @@ export class Forms {
     // 44 shot accents + 44 extra beam quads + 9 hit quads + 8 shield
     // quads + 14 glyphs + 1 flare. Jets replace a larger particle pass.
     this.shotRoom = busy ? 24 : 44;
-    this.beams = this.jets = 0;
+    this.beamLoad = this.jets = 0;
     this.beamRoom = busy ? 28 : 44;
     this.hitRoom = busy ? 1 : 3;
     for (const h of this.hits) {
@@ -144,9 +144,14 @@ export class Forms {
     // Charge only the difference from the original pass, including its endpoint sprites.
     const replaced = frost ? 32 : bolt ? 5 : rail ? (d >= 75 ? 8 : 2) : hit ? 9 : 7;
     const cost = Math.max(0, 2 * segments * count + (mega ? 5 : frost ? count : 1) + (hit ? 3 : 0) - replaced);
-    const attenuation = 1 / (1 + Math.min(1.6, this.beams++ * 0.17));
-    const alpha = this.light * Math.min(1, strength) * attenuation;
-    const scale = Math.max(0.78, Math.min(1.22, strength) * Math.sqrt(attenuation));
+    // Share one bright mantle between the gun, helper and lingering rails.
+    // A fading stroke consumes only its remaining light, not a whole new beam.
+    const power = Math.min(1, strength), load = this.beamLoad;
+    this.beamLoad += power;
+    const busy = this.light < 0.8, accent = load < (busy ? 1 : 2);
+    const attenuation = 1 / (1 + load * (busy ? 0.72 : 0.42));
+    const alpha = this.light * power * attenuation;
+    const scale = Math.max(0.56, Math.min(1.22, strength) * Math.sqrt(attenuation)) * (busy ? 0.83 : 1);
     if (cost > this.beamRoom && (r === 2 || r === 3) && replaced >= count * 2) {
       // One tapered strip per strand. Save the two outer joins even under load.
       for (let i = 0; i < count; i++) {
@@ -163,7 +168,7 @@ export class Forms {
       return;
     }
     this.beamRoom -= cost;
-    const width = (mega ? 36 : 8 + r * 1.75) * scale, phase = this.calm ? 0.45 : time % 1;
+    const width = (mega ? (accent ? 32 : 21) : 8 + r * 1.75) * scale, phase = this.calm ? 0.45 : time % 1;
     for (let i = 0; i < count; i++) {
       const lane = (i - (count - 1) / 2) * Math.min(d * 0.13, bolt ? 27 : frost ? 22 : 17);
       let px = x, py = y;
@@ -179,8 +184,9 @@ export class Forms {
       }
       if (frost && !mega) fx.sprite(this.a.shard, x + dx * 0.58 + nx * lane, y + dy * 0.58 + ny * lane, 0.8, 2, Math.atan2(dy, dx) + Math.PI / 2, ICE, alpha);
     }
+    if (!accent) return;
     if (mega) {
-      fx.line(soft, x, y, tx, ty, 63, 47, colour, alpha * 0.38, alpha * 0.3);
+      fx.line(soft, x, y, tx, ty, width * 1.65, width * 1.15, colour, alpha * 0.32, alpha * 0.19);
       for (const side of sides) {
         const f = (phase + (side > 0 ? 0.5 : 0)) % 1;
         fx.sprite(glow, x + dx * f, y + dy * f, 0.78, 1.35, Math.atan2(dy, dx) + Math.PI / 2, colour, alpha * Math.sin(f * Math.PI));
@@ -188,7 +194,7 @@ export class Forms {
       }
     } else if (!frost) fx.sprite(glow, x, y, 0.46, 0.46, 0, colour, alpha);
     if (hit) {
-      const k = 0.24 + r * 0.19;
+      const k = (0.24 + r * 0.19) * (busy ? 0.66 : 0.85);
       fx.sprite(glow, tx, ty, k, k, 0, colour, alpha);
       fx.sprite(flare, tx, ty, k * 1.6, k, 0.35, WHITE, alpha);
       fx.sprite(frost ? this.a.frost : ring, tx, ty, k * 0.39, k * 0.39, 0, colour, alpha);

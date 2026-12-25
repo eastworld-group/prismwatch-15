@@ -140,13 +140,15 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const counts = familyCounts(result.cards);
       const idea = !endless && !config.ascension && fell && fell.helps.find(f => counts[f] < 6);
       const family = idea && FAMILIES.find(f => f.id === idea);
+      const swap = family && meta.save.colour && meta.save.colour !== family.id && meta.save.stagesWon.includes(10);
+      const offer = family ? (swap ? 'Try ' + family.name + ' starters once' : 'Mark ' + family.name + ' cards on retry') : '';
       const coach = family ? keyed(button('pw-plate pw-side pm-retry', () => {
         const on = coach!.getAttribute('aria-pressed') !== 'true';
         ctx.sound('tap');
         flagRetry(stage, on ? family.id : null);
         coach!.setAttribute('aria-pressed', String(on));
-        coach!.textContent = on ? '✓ ' + family.name + ' marked · Undo' : 'Mark ' + family.name + ' cards on retry';
-      }, 'Mark ' + family.name + ' cards on retry'), 'retry-family') : null;
+        coach!.textContent = on ? '✓ ' + family.name + (swap ? ' next run' : ' marked') + ' · Undo' : offer;
+      }, offer), 'retry-family') : null;
       coach?.setAttribute('aria-pressed', 'false');
       robot = living(meta.info.outfit, result.won || result.cashedOut ? 'cheer' : 'slump');
       const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;

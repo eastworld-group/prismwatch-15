@@ -1,7 +1,7 @@
 /** Register in the background. Even an already downloaded update waits for an idle Home. */
 export function startOffline(idle: () => boolean): void {
-  // A trial build stands beside the real game and must not touch what that has stored on the phone.
-  if (!import.meta.env.PROD || import.meta.env.MODE === 'trial' || !('serviceWorker' in navigator)) return;
+  // Each published path has its own cache namespace.
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   try {
     const workers = navigator.serviceWorker;
     keepFresh(workers, idle);

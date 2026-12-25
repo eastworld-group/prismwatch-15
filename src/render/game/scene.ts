@@ -1,5 +1,6 @@
 import { district } from '../../data/tour';
 import { wardrobeKey } from '../../art/pixel/wardrobe';
+import { drawMuzzle } from './muzzle';
 import { SIGNATURES } from '../../data/signatures';
 import { registerCanvas } from '../artTextures';
 import Phaser from 'phaser';
@@ -132,6 +133,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** Seconds the picture has been alive. Stops while paused or held. */
   private clock = 0;
+  private firedAt = -1;
   /** How fast the run really goes, in ticks per tick of x1. It sets how busy the picture may be. */
   private pace = 1;
   private lastTick = -1;
@@ -202,7 +204,8 @@ export class BattleScene extends Phaser.Scene {
       hold: (seconds) => { if (!this.calm) { this.hold = Math.max(this.hold, seconds); this.sinceHold = 0; } },
     };
     this.bosses = new Bosses(atlas, layers, this.effects, this.arcs, words, stage);
-    this.numbers = new DamageNumbers(atlas, layers.bodies);
+    this.numbers = new DamageNumbers(atlas, layers.bodies, (x, y, w, h) =>
+      this.bosses.coversLabel(x, y, w, h) || this.enemies.coversLabel(x, y, w, h));
     this.words = words;
     this.banner = new Banner(atlas, layers.marks);
     this.turrets = new Turrets(this, this.ratio, atlas, layers, this.effects, layer(80, 4.5, false));
@@ -346,6 +349,7 @@ export class BattleScene extends Phaser.Scene {
     this.partnerArc = false;
     this.strength = 1;
     this.roadAge = 9;
+    this.firedAt = -1;
     this.hold = this.shake = this.alarm = this.wash = this.wall = this.streak = 0;
     this.sinceHold = 9;
     this.lastTick = -1;
@@ -387,7 +391,7 @@ export class BattleScene extends Phaser.Scene {
       else this.entrance = Math.max(0, 1 - frame.state.tick / 20) ** 3;
       this.posePartner(frame, dt);
     }
-    this.effects.beginFrame(this.pace, frame.state.ground.count, this.calm, frame.speed === 4 || frame.state.projectiles.count > 160);
+    this.effects.beginFrame(this.pace, frame.state.ground.count, this.calm, frame.speed === 4 || !!frame.state.boss?.attack || frame.state.projectiles.count > 160);
     this.shots.quiet = this.effects.quiet;
     this.shots.calm = this.beams.calm = this.partnerBeams.calm = this.arcs.calm = this.calm;
     const { state } = frame, { robot } = this;
@@ -484,14 +488,16 @@ export class BattleScene extends Phaser.Scene {
     this.wash = force; this.washTint = tint;
   }
 
-  private read(e: SimEvent, { state }: RenderFrame): void {
+  private read(e: SimEvent, { state, speed }: RenderFrame): void {
     const { effects, robot, atlas, bosses } = this;
     switch (e.kind) {
       case 'hit': {
         const v = this.enemies.find(e.target), tint = LIGHT[e.colour] ?? WHITE;
         if (v) v.flash = this.calm ? 0.25 : 1;
         effects.hit(e.x, e.y, tint, e.focused, e.target);
-        this.numbers.hit(e.target, v?.boss ? bosses.numberX : e.x, e.y - (v?.boss ? 0 : v?.size ?? 12), e.amount, e.focused, e.armoured, this.pace);
+        if (!state.boss?.attack) {
+          this.numbers.hit(e.target, v?.boss ? bosses.numberX : e.x, e.y - (v?.boss ? 0 : v?.size ?? 12), e.amount, e.focused, e.armoured, speed);
+        }
         break;
       }
       case 'boost':
@@ -549,6 +555,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'fire':
+        if (e.slot === 0) this.firedAt = this.clock;
         if (robot instanceof PixelRusty && e.slot !== this.partnerSlot) {
           // Damage ticks of a steady beam are not repeated trigger pulls.
           if (e.slot === 0 && e.weapon !== 'lance-laser' && e.weapon !== 'cryo-beam' && e.weapon !== 'scorch-jet') {
@@ -716,7 +723,8 @@ export class BattleScene extends Phaser.Scene {
 
     // Ease sustained light and patches so a volley cannot resize them in one frame.
     this.strength += (effects.strength - this.strength) * Math.min(1, dt * 10);
-    layers.trails.strength = layers.fx.strength = settings.effects * (0.4 + 0.6 * this.strength);
+    const warning = state.boss?.attack;
+    layers.trails.strength = layers.fx.strength = settings.effects * (0.4 + 0.6 * this.strength) * (warning ? 0.62 : 1);
     this.fight = state.boss !== null;
     this.threaten(state.wave, dt);
     this.glow(dt);
@@ -728,7 +736,15 @@ export class BattleScene extends Phaser.Scene {
     if (combat) this.aim.draw(state.aim, robot.muzzle, this.enemies.locked, !state.aim.auto || state.tick < state.aim.handUntil, state.weapons.some((w) => w.end), this.clock, dt);
     const boss = this.bosses.idOf(state);
     // Write first on the body layer so no number can cover a machine.
-    this.numbers.draw(quick, this.pace, this.strength < 0.5);
+    // A normal blend preserves the gold edges even against a white beam core.
+    if (combat && !warning && !frame.paused) {
+      const active = state.weapons[0]?.end;
+      drawMuzzle(layers.bodies, atlas, state.config, robot.muzzle.x, robot.muzzle.y, robot.turn,
+        active ? 0 : this.clock - this.firedAt, this.clock, calm || settings.effects < 0.5);
+    }
+    // Keep totals on a real-time clock, even when four ticks arrive per frame.
+    if (warning) this.numbers.clear();
+    else this.numbers.draw(dt, frame.speed, effects.quiet || this.strength < 0.5);
     // The boss is drawn from the last place its picture had, then its escort in front of it.
     this.bosses.draw(state, this.enemies, field, dt, calm);
     // Gear and cards change these numbers only between waves.
@@ -739,7 +755,7 @@ export class BattleScene extends Phaser.Scene {
       this.beams.sizeFrom(state);
       if (this.partner) this.partnerBeams.sizeFrom(state);
     }
-    this.enemies.draw(state.enemies, frame.alpha, field, quick, calm ? 0.08 : 0.32, boss, calm);
+    this.enemies.draw(state.enemies, frame.alpha, field, quick, calm ? 0.08 : effects.quiet ? 0.14 : 0.25, boss, calm);
     // A restored run opens paused with shots already in flight.
     const launch = frame.paused ? undefined : this.partner?.muzzle;
     const shots = robot instanceof PixelRusty ? robot.launches.shots(state.projectiles) : state.projectiles;
@@ -783,7 +799,8 @@ export class BattleScene extends Phaser.Scene {
       if (!calm) { layers.screen.sprite(atlas.solid, FIELD_W / 2, mid, (FIELD_W + 60) / 8, (tall + 60) / 8, 0, this.washTint, this.wash * this.wash * 0.25); rim(this.washTint, this.wash * 0.7); }
       this.wash = Math.max(0, this.wash - dt * 2.5);
     }
-    this.shake = Math.max(0, this.shake - dt * 2.6);
+    // A fixed tap target must also stay fixed in screen space.
+    this.shake = warning?.tap?.open ? 0 : Math.max(0, this.shake - dt * 2.6);
     const reach = this.shake * this.shake * 13, t = this.clock;
     // Whole pixels of the screen, or every sprite would shimmer.
     this.cameras.main.setScroll(fine(reach * Math.sin(t * 71)), fine(reach * Math.sin(t * 89 + 2) - extent.sky));

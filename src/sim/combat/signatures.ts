@@ -52,7 +52,7 @@ function tracers(run: Battle) {
   if (!e.count || tick < (c.markAt ?? P.markDelay)) return;
   const first = anchor(run);
   if (first < 0) return;
-  c.markAt = tick + P.every;
+  c.markAt = tick + (run.build.quickCycle ? P.quickCycle : P.every);
   const targets = [first], count = gunBuild + 1;
   while (targets.length < count) {
     let best = -1;
@@ -127,7 +127,7 @@ export function signature(run: Battle) {
   if (!finish && first < 0) return;
   if (finish) delete c.echoAt;
   else {
-    c.patternAt = tick + P.every;
+    c.patternAt = tick + (run.build.quickCycle ? P.quickCycle : P.every);
     c.echoId = e.id[first]!;
     c.echoX = e.x[first]!;
     c.echoY = e.y[first]!;

@@ -1,7 +1,7 @@
 // Filled in by tools/offline.ts at build time. One cache per build, so files from two builds never mix.
-const BASE = __BASE__, FILES = __FILES__, PREFIX = 'prismwatch-', CACHE = PREFIX + __VERSION__, PAGE = __PAGE__;
+const BASE = __BASE__, FILES = __FILES__, PREFIX = 'pw:' + BASE + ':', CACHE = PREFIX + __VERSION__, PAGE = __PAGE__;
 // Pictures of worlds and bosses, stored when they are first shown. Their names change with their content, so every build shares them.
-const LATER = __LATER__, FIRST = __FIRST__, ART = 'prismwatch-art';
+const LATER = __LATER__, FIRST = __FIRST__, ART = PREFIX + 'art';
 
 // A server can answer for a missing file with a web page. Only what begins like a PNG or a JPEG is a picture.
 async function isPicture(answer) {

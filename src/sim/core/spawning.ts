@@ -112,7 +112,8 @@ export function scheduleWave(run: Battle) {
   plan.splice(0, run.cursor);
   run.cursor = 0;
   if (run.empty) return;
-  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp, run.rules);
+  const scale = s.config.mobileRevision && !s.config.ascension ? TUNING.mobileWave[s.config.stage] ?? 1 : 1;
+  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules);
 }
 
 // Plan just one endless wave at its actual start tick. Overtime has no fixed length.

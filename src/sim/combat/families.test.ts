@@ -150,3 +150,16 @@ it('counters city hits at six with a cooldown, even on repeated hits', () => {
   onBaseHit(run);
   expect(run.state.projectiles.count).toBe(12);
 });
+
+it('unlocks a single Quick cycle on the sixth card for new S+ runs only', () => {
+  for (const mobileRevision of [false, true]) for (const gunTier of [4, 5, 6, 7, 8, 9] as const) {
+    const run = createBattle({ ...config, mobileRevision, gunTier }, draft);
+    take(run, 'fire', 5);
+    take(run, 'shock', 1);
+    expect(run.build.quickCycle).toBeUndefined();
+    take(run, 'fire', 1);
+    expect(!!run.build.quickCycle).toBe(mobileRevision && gunTier >= 5);
+    take(run, 'shock', 5);
+    expect(!!run.build.quickCycle).toBe(mobileRevision && gunTier >= 5);
+  }
+});

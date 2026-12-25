@@ -25,3 +25,13 @@ body {
 #message { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: var(--dim); }
 #notice { position: absolute; z-index: 90; inset: calc(env(safe-area-inset-top) + 8px) 12px auto; margin: 0; padding: 10px 14px; border-radius: 10px; background: #5a1f16; color: #ffe9dc; font-size: 15px; text-align: center; pointer-events: none; }
 #notice button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; pointer-events: auto; }
+@media (pointer: coarse) {
+  /* Keep recovery actions clear of side cutouts and the home indicator. */
+  #notice {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    overflow-wrap: anywhere;
+  }
+  #notice button { min-height: 48px; }
+}

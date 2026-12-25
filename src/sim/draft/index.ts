@@ -1,5 +1,5 @@
-import { overtime } from '../../data/overtime';
-import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, Visitor } from '../../contracts';
+import { endlessTrades, overtime, tradeCity, type TradeChange } from '../../data/overtime';
+import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, StatId, Visitor } from '../../contracts';
 import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
 import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
@@ -276,6 +276,22 @@ function resize(s: SimState, share: number) {
   s.hp = Math.min(s.maxHp, Math.max(1, s.hp + change));
 }
 
+// These bonuses have no copy in s.cards. Keep their net change for previews.
+function endlessBonus({ state: s, build }: Run, stat: StatId, amount: number) {
+  applyEffect(build, { kind: 'stat', stat, amount });
+  if (s.config.mobileRevision) {
+    const bonuses = s.endlessBonuses ??= {};
+    bonuses[stat] = (bonuses[stat] ?? 0) + amount;
+  }
+}
+
+function tradeChange(run: Run, { stat, percent }: TradeChange) {
+  if (stat === 'city') { Object.assign(run.state, tradeCity(run.state, percent)); return; }
+  // Scale today's total once. Future cards still add their normal amounts.
+  const { stats, base } = run.build;
+  if (stats[stat]) endlessBonus(run, stat, stats[stat] * (percent / 100) / (base?.[stat] ?? 1));
+}
+
 function takePlan(run: Run, id: PlanId) {
   const s = run.state, { effects, max, rerolls, family } = plans.get(id)!;
   s.plan = id;
@@ -388,6 +404,16 @@ export const draft: Draft = {
     if (s.phase !== 'draft' || !current) return;
     const { offers, visitor, worth } = current;
     if (visitor && (command.kind === 'ban' || command.kind === 'reroll')) return;
+    const trades = visitor === 'planner' && endlessTrades(s.config, s.wave);
+    if (trades) {
+      if (command.kind === 'pick') {
+        const choice = trades.find(t => t.id === command.card);
+        if (!choice || !offers.includes(command.card)) return;
+        tradeChange(run, choice.gain);
+        tradeChange(run, choice.cost);
+      } else if (command.kind !== 'skip') return;
+      return close(run);
+    }
     switch (command.kind) {
       case 'reroll':
         if (s.rerollsLeft <= 0) return;
@@ -414,7 +440,7 @@ export const draft: Draft = {
         if (!visitor) {
           const perk = overtime(s.config, command.card, s.wave);
           if (perk?.stat === 'city') { s.hp += perk.amount; s.maxHp += perk.amount; }
-          else if (perk) applyEffect(run.build, { kind: 'stat', stat: perk.stat, amount: perk.amount });
+          else if (perk) endlessBonus(run, perk.stat, perk.amount);
         }
         break;
       case 'skip':
@@ -427,6 +453,8 @@ export const draft: Draft = {
     if (!visitor) {
       record(s).first = false;
       s.picksOwed -= worth;
+      const trades = endlessTrades(s.config, s.wave);
+      if (trades) return show(run, s.level, trades.map(t => t.id), 'planner');
     }
     // One stop, one choice. Only what a visitor deals comes right after.
     if (visitor && record(s).now) open(run); else close(run);

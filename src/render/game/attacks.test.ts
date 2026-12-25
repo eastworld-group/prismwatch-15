@@ -1,3 +1,5 @@
+import { drawMuzzle } from './muzzle';
+import { config } from '../../sim/core/fixtures';
 import { describe, expect, it, vi } from 'vitest';
 import type { BoostState, ProjectilePool, WeaponState } from '../../contracts/sim';
 import { BOOST_IDS } from '../../contracts/sim';
@@ -289,6 +291,23 @@ describe('rank forms', () => {
     }
   });
 
+  it('keeps every stacked beam path but shares a single bright impact at ×4', () => {
+    const { board, layers, wipe, sprites } = setup(), forms = formsFor(atlas, board);
+    const draw = (busy: boolean, count: number) => {
+      wipe(); forms.begin(1 / 60, false, busy);
+      for (let i = 0; i < count; i++) forms.beam(i % 2 ? 'cryo-beam' : 'lance-laser', 4, 270, 810, 270, 210, 0.2, 1, true);
+      return layers.fx.line.mock.calls.filter(c => c[7] === 0xffffff);
+    };
+    const normal = draw(false, 1)[0]!;
+    const beams = draw(true, 10);
+    expect(beams).toHaveLength(10);
+    expect(beams[0]![5]).toBeLessThan(normal[5]);
+    expect(beams[9]![8]).toBeLessThan(beams[0]![8] / 5);
+    expect(sprites('fx', 'flare')).toHaveLength(1);
+    expect(layers.fx.sprite.mock.calls.length + layers.fx.line.mock.calls.length).toBeLessThan(32);
+    expect(draw(false, 1)[0]).toEqual(normal);
+  });
+
   it('keeps the mega core and mantle still under reduced motion', () => {
     const { board, layers, wipe } = setup(), forms = formsFor(atlas, board);
     const frame = (t: number) => {
@@ -298,4 +317,15 @@ describe('rank forms', () => {
     };
     expect(frame(0.09)).toBe(frame(0.76));
   });
+});
+
+it('gives each working S+ tier its own barrel silhouette with bounded draw cost', () => {
+  const { layers, wipe } = setup();
+  const draw = (gunTier: typeof config.gunTier, age = 0) => {
+    wipe();
+    drawMuzzle(layers.fx, atlas, { ...config, gunTier }, 150, 710, 0, age, 2, false);
+    return layers.fx.sprite.mock.calls.length + layers.fx.line.mock.calls.length;
+  };
+  expect(([4, 5, 6, 7, 8, 9] as const).map(t => draw(t))).toEqual([0, 1, 3, 5, 6, 10]);
+  expect(draw(9, 0.24)).toBe(0);
 });

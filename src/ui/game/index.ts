@@ -12,7 +12,7 @@ import { wireBattle, wirePresses } from './presses';
 /** Settings and first-time tips come from the save. Without one, tips show once per page. */
 export type Memory = Pick<Meta, 'save' | 'act'>;
 
-export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: Memory): GameUi {
+export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: Memory): GameUi & { interrupt(away: boolean): void } {
   const hud = createHud(actions), picker = createPicker(actions), menu = createPauseMenu(actions, () => presses.rearm());
   const tip = h('p', 'pw-tip');
   tip.setAttribute('role', 'status');
@@ -71,9 +71,20 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
   showTip(false);
 
   const setTextSize = memo((size: string) => { root.dataset['text'] = size; });
+  const setFlashes = memo((on: boolean) => { root.dataset['flashes'] = String(on); });
   const setHand = memo((left: boolean) => { root.dataset['hand'] = left ? 'left' : 'right'; });
 
   return {
+    interrupt(away) {
+      // Pagehide and freeze can arrive without blur, pointercancel or a final
+      // frame. Drop any charge and require a fresh press after coming back.
+      presses.rearm();
+      if (away) {
+        battle.reset();
+        picker.cancelBan();
+        menu.hide(); // Cancel a pending Restart or Collect confirmation too.
+      } else if (!menu.el.hidden) menu.focus();
+    },
     update(state, info: UiInfo & { presenting?: boolean }) {
       battle.update(info.paused || info.presenting ? null : state);
       if (info.presenting || state.phase === 'won' || state.phase === 'lost') {
@@ -84,12 +95,14 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
       if (!drawn) { drawn = true; root.style.visibility = ''; }
       setTextSize(memory?.save.settings.textSize ?? 'normal');
       setHand(memory?.save.settings.leftHanded ?? false);
+      setFlashes(memory?.save.settings.flashes ?? true);
       field.classList.toggle('in-fight', !!state.boss);
       hud.update(state, info);
       const now = performance.now();
       const freshCards = picker.update(state);
       const wantMenu = info.paused;
-      if (wantMenu && menu.el.hidden) menu.show(state, info.endlessCoins);
+      const openingMenu = wantMenu && !!menu.el.hidden;
+      if (openingMenu) menu.show(state, info.endlessCoins);
       else if (!wantMenu && !menu.el.hidden) menu.hide();
 
       gamble.update(state, info);
@@ -99,7 +112,7 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
       picker.setTip(picker.open ? message : '');
       showTip(!picker.open && !wantMenu && !announcing && !!message);
       if (!picker.open) setTip(message);
-      arrange(false, freshCards);
+      arrange(false, freshCards || openingMenu);
     },
     hide() {
       menu.hide();

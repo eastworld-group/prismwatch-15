@@ -392,3 +392,5 @@
   .pm-ui .pm-power:has(.pm-appearance) { gap: .3em; }
   .pm-power:has(.pm-appearance) .pm-set-label { display: none; }
 }
+.pm-tier-facts .pm-tier-shot { display: block; background: #0b2c34; padding: .42em .6em; box-shadow: inset 3px 0 0 #75e0d2; }
+.pm-tier-facts .pm-tier-shot strong { display: block; color: #84f3d8; }

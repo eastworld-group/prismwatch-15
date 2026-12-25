@@ -131,6 +131,19 @@ export class Enemies {
     return this.views.get(id);
   }
 
+  /** Cull whole labels instead of leaving stray digits around a silhouette.
+   * Use the last drawn positions, including the approach through extra sky. */
+  coversLabel(x: number, y: number, w: number, h: number): boolean {
+    for (const v of this.views.values()) {
+      if (v.dead || v.boss) continue;
+      const halfHeight = v.pixel ? v.body.h * grid.unit / 2 : v.size;
+      if (Math.abs(y - v.y) > h + halfHeight + 3) continue;
+      const halfWidth = v.pixel ? v.body.w * grid.unit / 2 : v.size;
+      if (Math.abs(x - v.x) < w + halfWidth + 3) return true;
+    }
+    return false;
+  }
+
   /** Something is Locked. */
   get locked(): boolean { return this.litCount > 0; }
 

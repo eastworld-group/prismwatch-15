@@ -1,5 +1,6 @@
+import { tradeCity, type TradeChange } from '../../data/overtime';
 import { FORM_NAMES } from '../../data/words';
-import { TICKS_PER_SECOND, type CardDef, type CardEffect, type HookId, type SimState, type StatId, type WeaponId } from '../../contracts';
+import { STATS, TICKS_PER_SECOND, type CardDef, type CardEffect, type HookId, type SimState, type StatId, type WeaponId } from '../../contracts';
 import { CARDS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
 import { applyEffect, createBuild, weaponStats } from '../../sim/build';
 import type { Build } from '../../sim/run';
@@ -80,7 +81,17 @@ const NUMBERS: readonly [key: string, label: string, show: (v: number) => string
   ['slow', 'Slow', percent], ['slowTicks', 'Slow time', seconds], ['freezeTicks', 'Freeze time', seconds], ['burnDps', 'Burn/s', whole], ['turn', '', whole],
 ];
 
-type PreviewState = Pick<SimState, 'config' | 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft' | 'plan' | 'roadsPaid'>>;
+export function tradeText(change: TradeChange, state: Pick<SimState, 'hp' | 'maxHp'>): string {
+  const { stat, percent } = change;
+  if (stat === 'city') {
+    const { hp, maxHp } = tradeCity(state, percent);
+    return `City HP ${Math.ceil(state.hp)}/${state.maxHp} → ${Math.ceil(hp)}/${maxHp}`;
+  }
+  const label = { damage: 'damage', 'fire-rate': 'fire rate', 'boss-damage': 'boss damage', 'power-rate': 'Power Shot rate' };
+  return `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% ${label[stat]}`;
+}
+
+type PreviewState = Pick<SimState, 'config' | 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft' | 'plan' | 'roadsPaid' | 'endlessBonuses'>>;
 
 function addCard(build: Build, card: CardDef, plan: PreviewState['plan']) {
   applyEffect(build, card.effect);
@@ -92,6 +103,10 @@ function buildOf(state: PreviewState): Build {
   for (const effect of planOf(state.plan)?.effects ?? []) applyEffect(build, effect);
   for (const id of state.roadsPaid ?? []) { const { effect } = ROADS.find((r) => r.id === id)!.pay; if (effect) applyEffect(build, effect); }
   for (const id of state.cards) { const card = CARDS.find((c) => c.id === id); if (card) addCard(build, card, state.plan); }
+  if (state.endlessBonuses) for (const stat of STATS) {
+    const amount = state.endlessBonuses[stat];
+    if (amount) applyEffect(build, { kind: 'stat', stat, amount });
+  }
   return build;
 }
 

@@ -88,7 +88,14 @@ describe('the worker', () => {
     const get = async (name: string) => [...new Uint8Array(await (await send('fetch', { request: { url: site + name, method: 'GET', mode: 'no-cors' } }))!.arrayBuffer())];
     return { stores, asked, send, get, self, open };
   }
-  const art = (w: ReturnType<typeof worker>) => [...w.stores.get('prismwatch-art')?.keys() ?? []];
+  const art = (w: ReturnType<typeof worker>) => [...w.stores.get('pw:/g/:art')?.keys() ?? []];
+
+  it('cleans its own previous builds without deleting another game on the same host', async () => {
+    const w = worker({});
+    for (const name of ['prismwatch-art', 'pw:/other/:v', 'pw:/g/:old', 'pw:/g/:v']) await w.open(name);
+    await w.send('activate');
+    expect([...w.stores.keys()]).toEqual(['prismwatch-art', 'pw:/other/:v', 'pw:/g/:v', 'pw:/g/:art']);
+  });
 
   it('brings the first world along, but installs without it too', async () => {
     const w = worker({ '/g/': () => answer(HTML), '/g/one.jpg': () => answer(JPG) });
@@ -97,7 +104,7 @@ describe('the worker', () => {
     for (const net of [{}, { '/g/one.jpg': () => answer(HTML) }] as Record<string, () => Response>[]) {
       const poor = worker({ '/g/': () => answer(HTML), ...net });
       await poor.send('install');
-      expect(art(poor)).toEqual([]); expect(poor.stores.get('prismwatch-v')!.size).toBe(1);
+      expect(art(poor)).toEqual([]); expect(poor.stores.get('pw:/g/:v')!.size).toBe(1);
     }
   });
 
@@ -116,7 +123,7 @@ describe('the worker', () => {
     expect(await w.get('/g/boss.png')).toEqual(HTML);
     expect(art(w)).toEqual([]);
     // The version before this one did keep it.
-    await (await w.open('prismwatch-art')).put('/g/boss.png', answer(HTML));
+    await (await w.open('pw:/g/:art')).put('/g/boss.png', answer(HTML));
     up = true;
     expect(await w.get('/g/boss.png')).toEqual(PNG);
     expect(await w.get('/g/boss.png')).toEqual(PNG);

@@ -69,10 +69,13 @@ export class Warnings {
       this.bolt(sx, sy, r, 0, 1);
     }
     this.crumble(dt);
-    const live = boss?.attack;
-    const attack = live?.tap ? { ...live, rule: 'all' as const, marks: [live.tap] } : live;
-    if (live?.tap && !live.tap.open) { this.open = this.count = 0; return; }
-    if (live?.tap) dx = dy = 0;
+    const attack = boss?.attack;
+    if (attack?.tap) {
+      this.open = 0;
+      this.count = attack.tap.open ? 1 : 0;
+      if (this.count) this.button(attack.tap, clamp(1 - attack.tick / attack.warnTicks, 0, 1));
+      return;
+    }
     if (!attack) { this.open = this.count = 0; return; }
     const fresh = this.open === 0 || attack.tick < this.tick;
     if (fresh) for (const m of this.marks) { m.squash = m.lit = m.glow = m.full = m.open = m.vx = m.vy = 0; m.seen = false; }
@@ -130,16 +133,9 @@ export class Warnings {
           this.number(m, i + 1, SHUT);
         } else this.shut(m);
       } else {
-        if (!live?.tap && m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, calm ? 0 : time);
+        if (m.full === 0 && from.gesture === 'tap') this.arrows(m, tint, calm ? 0 : time);
         if (attack.rule === 'part' && m.full === 0) this.gauge(m, share, tint);
         else this.mark(m, share, DANGER, calm ? 0 : beat, from.gesture, i + 1);
-      }
-      if (live?.tap && !m.full) {
-        for (let j = 0; j < from.need; j++) {
-          const px = m.x + (j - 1) * 21, py = m.y + m.radius + 10;
-          block(warn, solid, px, py, 9, INK, this.open);
-          block(warn, solid, px, py, 6, j < from.lit ? 0x70fff1 : 0xffb561, this.open);
-        }
       }
       // Twinpane keeps a readable cue at 4x and when flashes are disabled.
       if (choice && boss?.boss === 'twinpane' && i === attack.real && !m.full) {
@@ -150,6 +146,33 @@ export class Warnings {
           block(warn, solid, px, py, 5, 0xffdc72, this.open);
         }
       }
+    }
+  }
+
+  /** One fixed button. Only the clock and the number change, even when the hull leaps away. */
+  private button(tap: NonNullable<NonNullable<BossState['attack']>['tap']>, left: number): void {
+    const { warn } = this.layers, { solid, disc } = this.atlas, { x, y, radius, need, lit } = tap;
+    // Keep the origin of a counter or missed blow, without copying the Auto marks each frame.
+    const m = this.marks[0]!;
+    m.x = x; m.y = y;
+    const face = radius - 11, rim = (radius + 9) / 80;
+    warn.sprite(disc, x, y, rim, rim, 0, INK, 1);
+    if (left > 0) arc(warn, solid, x, y, radius - 8, radius - 2, TOP, TOP + ROUND * left,
+      Math.ceil(40 * left), left < 0.34 ? URGENT : 0xffdc82, 1);
+    const remaining = String(need - lit);
+    if (hasMarks()) {
+      put(warn, `tap${lens(face)}`, x, y);
+      put(warn, remaining, x, y);
+    } else {
+      warn.sprite(disc, x, y, face / 80, face / 80, 0, 0xd41126, 1);
+      warn.sprite(this.atlas[`big:${remaining}`]!, x, y, 0.8, 0.8, 0, WHITE, 1);
+    }
+    // Hollow brass sockets fill with blue, so progress also reads without colour.
+    for (let j = 0; j < need; j++) {
+      const px = x + (j - (need - 1) / 2) * 22, py = y + radius + 9;
+      block(warn, solid, px, py, 12, INK, 1);
+      block(warn, solid, px, py, 9, j < lit ? 0x70fff1 : 0xffca72, 1);
+      if (j >= lit) block(warn, solid, px, py, 5, INK, 1);
     }
   }
 

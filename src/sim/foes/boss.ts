@@ -56,7 +56,10 @@ export function startBoss(run: Battle) {
   let hp = def.hp * run.rules.hp * (mini ? BOSS.miniHp : s.config.endless ? BOSS.endlessHp : TUNING.bossHp[s.config.stage - 1]!);
   if (s.config.revision18 && final && !mini) {
     if (s.config.endless) hp *= openingBossFactor(stage, s.wave);
-    else if (!s.config.ascension) hp *= TUNING.bossRelief[stage] ?? 1;
+    else if (!s.config.ascension) {
+      hp *= TUNING.bossRelief[stage] ?? 1;
+      if (s.config.mobileRevision) hp *= TUNING.mobileBoss[stage] ?? 1;
+    }
   }
   if (s.config.endless) {
     // The first boss already includes 14 waves of growth.

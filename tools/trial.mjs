@@ -1,5 +1,5 @@
 // Builds and uploads version 15 to its own repository and address. The live version 10 lives in another repository and is never touched.
-// Both share one web origin, so this one keeps its battles and history under its own names and has no offline part yet.
+// Both share one web origin, so this one keeps its battles and history under its own names and caches its own build separately.
 // `node tools/trial.mjs build` only builds, `node tools/trial.mjs publish` uploads that build. Run the tests first.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const git = (args, env = {}) => execFileSync('git', args, { encoding: 'utf8', en
 
 function build() {
   execFileSync('npx', ['vite', 'build', '--mode', 'trial', '--base', BASE, '--outDir', OUT, '--emptyOutDir'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  rmSync(join(OUT, 'sw.js'), { force: true });
+  if (!existsSync(join(OUT, 'sw.js'))) throw new Error('Missing mobile offline worker.');
   const found = new Set();
   for (const name of readdirSync(join(OUT, 'assets')).filter((n) => n.endsWith('.js'))) {
     const file = join(OUT, 'assets', name), text = readFileSync(file, 'utf8');

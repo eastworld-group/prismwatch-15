@@ -416,3 +416,30 @@
 .pw-ui :is(.pw-art, .pw-chips) svg .r { fill: #ff5840; }
 .pw-picker .pw-card.pw-flagged:not(.chosen) { --edge: #ffe69a; box-shadow: inset 0 0 0 .18em #ffe69a; }
 .pw-flagged .pw-word::before { content: '★ '; color: #ffe69a; }
+
+@media (pointer: coarse) {
+  /* Keep the painted plates where they are. Extend into empty space only,
+     with a square hit area around the skill even while it is pressed. */
+  .pw-pause::after, .pw-tool::after, .pw-skill::before {
+    content: ""; position: absolute; inset: -3px; pointer-events: auto;
+  }
+  .pw-tool::after { inset-block: 0; }
+  .pw-skill.pressed { transform: none; box-shadow: 0 0 0 2px var(--lamp); }
+  .pw-picker.drafting .pw-act { min-height: 48px; }
+  .pw-menu .pw-foot .pw-btn { overflow-wrap: anywhere; }
+  .pw-menu .pw-scroll { scroll-padding-block: .5em; }
+
+  /* Keep the warning and ready states visible without their pulsing light. */
+  .pw-ui[data-flashes=false] :is(.pw-alarm.on, .pw-picks[data-bump]),
+  .pw-ui[data-flashes=false] .pw-skill[data-mode=ready]::after,
+  .pw-ui[data-flashes=false] .pw-card[data-rarity]::after { animation: none; }
+}
+
+/* At high speed a choice must already be readable on its first painted frame. */
+@media (pointer: coarse) {
+  .pw-picker .pw-card { animation: pw-deal .15s ease-out; }
+}
+@keyframes pw-deal { from { opacity: .86; transform: translateY(.24em); } }
+@media (prefers-reduced-motion: reduce) {
+  .pw-picker .pw-card { animation: none; }
+}

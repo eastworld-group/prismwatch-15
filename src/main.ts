@@ -11,6 +11,7 @@ import { startOffline } from './offline';
 import type { Box } from './meta/save';
 import { turns } from './turn';
 import { buzz } from './ui/buzz';
+import { retryStart } from './ui/game/retry';
 import { createMenu } from './ui/menu';
 import { frontier } from './ui/menu/logic';
 
@@ -45,8 +46,10 @@ const INCOMPATIBLE = 'This run can’t be continued. Your other progress is safe
 async function start(): Promise<void> {
   const meta = createMeta(storage), audio = createAudio();
   const test = params.has('test');
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let where: { stage: StageId; endless: boolean } = { stage: 1, endless: false };
-  const newRun = (): RunConfig => meta.runConfig({ ...where, seed: test && params.has('seed') ? Number(params.get('seed')) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]! });
+  const newRun = (): RunConfig => retryStart(meta.runConfig({ ...where, seed: test && params.has('seed') ? Number(params.get('seed')) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]! }));
 
   // Test pages keep no run, so each starts clean. `keep` turns it on.
   const keeps = !test || params.has('keep');
@@ -56,11 +59,18 @@ async function start(): Promise<void> {
   const forget = () => { waiting = null; if (keeps) clearRun(storage); };
   const status = () => notice(!meta.saved ? UNSAVED : kept ? '' : UNKEPT);
   let setViewSettings: typeof import('./render/game').setViewSettings | undefined;
+  const picture = () => {
+    const s = meta.save.settings, calm = mobile && reducedMotion.matches;
+    // Only tone down the picture. Keep the player's saved settings for later.
+    setViewSettings?.({ shake: !calm && s.shake, flashes: !calm && s.flashes,
+      effects: calm ? 0.3 : s.effects, largeText: s.textSize === 'large' });
+  };
+  if (mobile) reducedMotion.addEventListener('change', picture);
   const settings = () => {
     const s = meta.save.settings;
     audio.setVolumes(s.sound, s.music);
     audio.setTrack(s.track);
-    setViewSettings?.({ shake: s.shake, flashes: s.flashes, effects: s.effects, largeText: s.textSize === 'large' });
+    picture();
   };
 
   /** The menus play the music of the world he has reached. */
@@ -80,10 +90,15 @@ async function start(): Promise<void> {
   if (!test) menu.showHome();
   if (incompatible) notice(INCOMPATIBLE);
 
-  let current: Session | undefined;
+  let current: Session | undefined, interruptedStart = false;
+  let interruptUi: ((away: boolean) => void) | undefined;
   const away = watchInterruptions(() => {
     if (live) current?.actions.setPaused(true);
-  }, value => audio.setSuspended(value));
+  }, value => {
+    if (mobile && starting && value) interruptedStart = true;
+    if (mobile && live) interruptUi?.(value);
+    audio.setSuspended(value);
+  });
   let graphics = true;
   async function loadBattle() {
     const [render, { createSim }, { createGameUi }] = await Promise.all([import('./render/game'), import('./sim'), import('./ui/game')]);
@@ -93,7 +108,7 @@ async function start(): Promise<void> {
     try { await view.ready; } catch (error) { graphics = false; view.destroy(); throw error; }
     let reveal: (() => void) | undefined, remaining = 0;
     const session = new Session({
-      createSim, newRun, settings: () => meta.save.settings,
+      mobile, createSim, newRun, settings: () => meta.save.settings,
       onSettings: (settings) => { meta.act({ kind: 'settings', settings }); },
       onSnapshot: (run) => {
         if (!live || !keeps) return;
@@ -112,7 +127,7 @@ async function start(): Promise<void> {
           show();
           return;
         }
-        if (meta.save.settings.vibration) {
+        if (meta.save.settings.vibration && !(mobile && (frame.paused || away()))) {
           let force = 0;
           for (const e of frame.events) {
             if (e.kind === 'boss-tap') force = Math.max(force, e.on === 'spot' ? 22 : 10);
@@ -146,7 +161,9 @@ async function start(): Promise<void> {
       menu.showHome();
       notice('The game goes on in another tab.');
     });
-    session.attach(view, createGameUi(stage, { ...session.actions, restart: () => { void enter(where.stage, where.endless); } }, meta));
+    const ui = createGameUi(stage, { ...session.actions, restart: () => { void enter(where.stage, where.endless); } }, meta);
+    session.attach(view, ui);
+    interruptUi = ui.interrupt;
     // This layer arrived after the menu covered its siblings. Keep its shortcuts quiet too.
     const controls = stage.querySelector<HTMLElement>('.pw-ui:not(.pm-ui)')!;
     controls.inert = menu.visible;
@@ -164,6 +181,8 @@ async function start(): Promise<void> {
   async function enter(next: StageId, endless: boolean, run?: StoredRun) {
     if (starting || (!run && (!meta.info.stages.some(s => s.id === next && s.open) || (endless && !meta.info.features.endless)))) return;
     starting = true;
+    // A call can begin and end while the art is loading, before there is a live run.
+    interruptedStart = mobile && away();
     const panel = stage.querySelector<HTMLElement>('.pm-ui')!;
     panel.inert = true;
     message.inert = false;
@@ -201,7 +220,7 @@ async function start(): Promise<void> {
       } else {
         live = true;
         session.actions.restart();
-        if (away()) session.actions.setPaused(true);
+        if (interruptedStart || away()) session.actions.setPaused(true);
       }
       ready.controls.inert = false; // Continue focuses the pause title on the first frame.
       view.show();

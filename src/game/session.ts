@@ -15,6 +15,8 @@ const device: Box = { getItem: k => localStorage.getItem(k), setItem: (k, v) => 
 
 export interface SessionOptions {
   readonly storage?: Box;
+  /** Phones can suspend frame delivery without sending a page lifecycle event. */
+  readonly mobile?: boolean;
   readonly createSim: CreateSim;
   readonly newRun: () => RunConfig;
   /** Read at the start of every run, since the player can change them in the menu. */
@@ -64,21 +66,20 @@ export class Session {
       if (this.restoring || this.left || this.interlude || this.resultShown) return;
       if (body.kind === 'speed') return this.actions.setSpeed(body.speed);
       // A release can arrive after interruption, before the paused UI gets a frame.
-      if (this.paused && body.kind !== 'auto-aim') return;
+      if (this.paused && (this.options.mobile || body.kind !== 'auto-aim')) return;
       this.send(body);
       if (body.kind === 'auto-aim') { this.autoAim = body.enabled; this.options.onSettings?.({ autoAim: body.enabled }); }
     },
     setSpeed: (speed) => {
-      if (this.restoring || this.left || this.interlude || this.resultShown || speed === this.speed) return;
+      if (this.restoring || this.left || this.interlude || this.resultShown || speed === this.speed || (this.options.mobile && this.paused)) return;
       this.speed = speed;
       this.send({ kind: 'speed', speed });
       this.options.onSettings?.({ speed });
     },
     setPaused: (paused) => {
       if (this.restoring || this.left || this.resultShown) return;
-      this.paused = paused;
-      this.clock.reset();
-      if (paused) this.snapshot();
+      if (paused) this.pause();
+      else { this.paused = false; this.clock.reset(); }
       this.view?.wake?.();
     },
     restart: () => {
@@ -292,9 +293,18 @@ export class Session {
     return total;
   }
 
+  private pause(): void {
+    this.paused = true;
+    this.clock.reset();
+    this.snapshot();
+  }
+
   private frame(seconds: number): RenderFrame {
     const state = this.sim.state;
     if (this.restoring) return { state, alpha: 1, events: [], speed: this.speed, paused: true };
+    // Phaser resets its delta on intentional wakes. A multi-second gap during
+    // play means the player missed the picture. Save before spending any ticks.
+    if (this.options.mobile && seconds >= 2 && !this.paused && !this.resultShown && state.phase === 'combat') this.pause();
     const elapsed = this.paused ? 0 : Math.min(seconds, 0.05);
     if (this.interlude && (this.interlude.left -= elapsed) <= 0) this.interlude = null;
     if (!this.paused && !this.interlude && state.phase === 'combat') {

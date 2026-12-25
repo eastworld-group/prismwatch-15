@@ -222,7 +222,14 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
+    if (v.build !== null && v.tier >= PATTERN.tracer && tier < PATTERN.tracer && !selected) {
+      facts.append(h('p', 'pm-tier-shot', h('strong', '', tierName(v.works) + ' active'),
+        h('span', '', 'Gold tracers unlock after stage ' + limits.opens[PATTERN.tracer - 1] + '.')));
+    }
     if (v.build !== null && tier >= PATTERN.tracer) {
+      const label = selected ? 'Preview' : ctx.meta.save.worn.gun === key ? 'Active' : 'If equipped';
+      facts.append(h('p', 'pm-tier-shot', h('strong', '', label + ' · ' + tierName(tier)),
+        h('span', '', ['Gold ring', 'Twin fins', 'Echo wings', 'Orbit ring', 'Prism stars'][tier - PATTERN.tracer]! + ' on main shots')));
       const angles = ['One tracer strikes the lead target.', 'Two tracers split between targets.', 'Three tracers cover the front.'];
       const back = tier >= PATTERN.returnAt, legendary = tier >= PATTERN.legendary;
       const [move, detail] = LEGENDARY[v.build];
@@ -231,7 +238,8 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
       flight.setAttribute('aria-hidden', 'true');
       facts.append(h('div', 'pm-signature', flight, h('div', '',
         h('strong', '', back ? 'Mythic · Starburst' : legendary ? 'Legendary · ' + move : 'S · Gold tracers'),
-        h('span', '', back ? 'Tracers return. Every third finisher blasts the area. ' + STARBURST[v.set] : legendary ? detail : angles[v.build]!))));
+        h('span', '', back ? 'Tracers return. Every third finisher blasts the area. ' + STARBURST[v.set] : legendary ? detail : angles[v.build]!),
+        h('small', '', 'Quick cycle · 6 cards of one colour cut special reloads from 4s to 3s.'))));
     }
     if (v.build !== null && tier >= PATTERN.from) {
       const { name, ss, tint } = SIGNATURES[v.set];

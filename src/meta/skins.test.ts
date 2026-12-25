@@ -53,11 +53,12 @@ it('removes the corresponding override when gear leaves the slot or bag', () => 
   expect(s.skins?.helmet).toBe('juno-helmet:5');
 });
 
-it('helps repeated cloud attempts while keeping first tries and maximum assistance unchanged', () => {
+it('keeps the double-twist stages on the same retry curve as their neighbours', () => {
   for (const stage of [21, 22, 23, 24]) {
     expect(lessonOf(0, stage)).toBe(0);
     expect(lessonOf(1, stage)).toBe(lessonOf(1, 20));
-    expect(lessonOf(3, stage)).toBeGreaterThan(lessonOf(3, 20));
+    expect(lessonOf(2, stage)).toBeCloseTo(0.12);
+    expect(lessonOf(3, stage)).toBeCloseTo(0.32);
     expect(lessonOf(20, stage)).toBe(lessonOf(20, 25));
   }
 });

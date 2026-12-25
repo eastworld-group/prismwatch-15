@@ -1,9 +1,11 @@
 import type { Command } from './commands';
 import type { SimEvent } from './events';
-import type { CardEffect, Visitor } from './content';
+import type { CardEffect, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** Mobile campaign balance, Quick cycle and Endless choices. Omitted by prior replays. */
+  readonly mobileRevision?: boolean;
   readonly seed: number;
   readonly stage: StageId;
   /** Waves never end. A boss comes every 15th. */
@@ -325,6 +327,8 @@ export interface SimState {
   aim: AimState;
   weapons: WeaponState[];
   cards: CardId[];
+  /** Stat changes from Endless trades and bundle bonuses outside the card list. */
+  endlessBonuses?: Partial<Record<StatId, number>>;
   /** What this run is about, once chosen. */
   plan: PlanId | null;
   /** Who waits after which wave, 1 to 14. Known from the start. In Endless it repeats, except for the planner. */

@@ -131,7 +131,7 @@ The first beat belongs to the set. The second depends on the gun. A beat can dam
 | A plan against random picks | At least three times the wins |
 | The seven families | Each wins about as often as the others, with no family that is a trap and none that is always best |
 | Campaign beaten | Run 101 to 255, middle 184. Then ten Ascension levels |
-| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one and 12% after two. From stage 11, each further loss counts twice for the damage calculation. Stages 21–24 grant one extra lesson on the second qualifying loss and two from the third. The 480% cap still applies |
+| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one and 12% after two. From stage 11, each further loss counts twice for the damage calculation. Stages 21–24 follow the same curve as their neighbours, with easier opening fights instead of extra lessons. The 480% cap still applies |
 
 ## Rules that do not bend
 - Nothing hangs in the air for good. Cold and pushes lose their grip on a machine they have already held back for long.
@@ -165,3 +165,12 @@ Armour changes the fabric, while helmet, backpack, core and glove follow the pos
 [Wardrobe, weapon paths, boss adjustments and playtests](V18-BALANCE.md)
 
 The Appearance sheet lets players assign owned looks to occupied slots. Cosmetics never contribute to a set bonus or damage. Slot removal or losing the last copy restores the default look. Legendary adds three tracer behaviours across the rack. Mythic adds a family effect to each third finisher. On waves 60, 75, 90 and every 15 after, a boss pays four additional waves of coins. The bounty can repeat and does not inflate field income or gear drops.
+
+## Mobile revision 19
+
+See [the mobile balance checks](V19-MOBILE.md). New battles use the new rules. Suspended battles retain the config and bonuses they started with.
+
+* Main shots gain a gold ring at S, coloured fins at SS, echo wings at SSS, an orbit at Legendary and three prism stars at Mythic. The working tier determines these effects. They stay at the muzzle and fade during special warnings.
+* Quick cycle starts when an active S or better gun completes its first family of six. Tracers and SS patterns then begin their next cooldown at three seconds instead of four. The bonus applies once and keeps the delay before the second strike.
+* When a counter-family is suggested after defeat, players who have unlocked colour starters can try that family once on retry without losing their saved choice. Earlier players can flag its cards.
+* Endless offers an optional trade after the normal reward at waves 30, 60 and 90. The first exchanges firepower and city health. The second trades boss damage against Power Shot charge. The last favours survival or fire rate. Skip costs nothing. The run keeps its plan.

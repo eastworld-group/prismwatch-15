@@ -6,6 +6,8 @@ import type { Rng } from './rng';
 export interface Hook { copies: number; params: Readonly<Record<string, number>>; each: readonly Readonly<Record<string, number>>[] }
 export interface Build {
   /** Multipliers. 1 means unchanged. */
+  /** Completing a family shortens the signature cooldown once per battle. */
+  quickCycle?: boolean;
   readonly stats: Record<StatId, number>;
   /** The multipliers the run started with. What a card adds is a share of these, so +25% is a quarter more in any stage. */
   base?: Readonly<Record<StatId, number>>;

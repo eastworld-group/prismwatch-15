@@ -146,10 +146,12 @@ it('shows the next step for a sleeping weapon and the full unlock stage on tap',
   expect(byClass('pm-tier-note')[0]!.textContent).toBe('Sleeping: works like tier B until you win stage 6.');
   const facts = byClass('pm-tier-facts')[0]!;
   expect(facts.textContent).toContain('Now 4 missiles Next');
+  expect(facts.textContent).toContain('Gold tracers unlock after stage 11.');
   press('tier-A');
   expect(facts.textContent).toContain('Opens after stage 6');
   press('tier-SS');
   expect(facts.textContent).toContain('Now 4 missiles Tier SS');
+  expect(facts.textContent).toContain('Preview · SS Twin fins');
   expect(facts.textContent).toContain('Opens after stage 17');
   press('tier-SS');
   expect(facts.textContent).not.toContain('Opens');

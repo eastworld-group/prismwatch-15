@@ -108,6 +108,11 @@ export class Bosses {
   private caption = 0;
   private counter = false;
 
+  coversLabel(x: number, y: number, w: number, h: number): boolean {
+    return !!this.boss && Math.abs(x - this.rig.x) < w + this.radius * 1.5 &&
+      Math.abs(y - this.rig.y) < h + this.radius * 1.25;
+  }
+
   get numberX(): number {
     return this.rig.x + (this.rig.x < FIELD_W / 2 ? 1 : -1) * (this.radius * 1.4 + 44);
   }
@@ -207,8 +212,8 @@ export class Bosses {
   tap(e: Extract<SimEvent, { kind: 'boss-tap' }>, calm: boolean): void {
     const { x, y } = e, tint = e.amount === 0 ? 0x70fff1 : e.on === 'spot' ? AMBER : 0xff7566;
     if (e.amount === 0) {
-      this.warnings.tap(x, y);
-      this.effects.pop(this.atlas.ring, x, y, 0.85, calm ? 0.88 : 0.32, 0.19, tint, 1, 0.06, this.layers.warn);
+      // Feedback sits below the control, leaving its remaining count unobscured.
+      this.effects.pop(this.atlas.ring, x, y, 0.66, calm ? 0.68 : 0.92, 0.16, tint, 0.85, 0.06, this.layers.marks);
       if (!calm && e.combo === 3) this.effects.shatter(x, y, 10, 270, 0.64, tint, this.layers.warn);
       return;
     }
@@ -365,7 +370,7 @@ export class Bosses {
       const tilt = lean + this.roll * 0.24 + pose.stun * Math.sin(own * 2.6) * 0.05;
       if (pixel) this.stand(x, y, dx, dy, tilt);
       else { rig.x = x + dx; rig.y = y + dy; rig.rotation = tilt; rig.scale = this.size * (1 + this.knock * 0.05); }
-      rig.flash = Math.max(position.flash * 0.5, this.jerk);
+      rig.flash = Math.max(position.flash * (attack ? 0.14 : 0.3), this.jerk);
       rig.shade = pose.stun > 0.5 ? 0xb9c0da : cold ? 0xc4e6ff : WHITE;
       const tint = now.last ? RED : BOSS_TINT[now.boss];
       rig.heat = 0;
@@ -373,7 +378,7 @@ export class Bosses {
         const heat = calm ? 0.8 : 0.8 + 0.2 * Math.sin(time * 7);
         rig.heat = heat * 0.16;
         this.layers.ground.sprite(this.atlas.solid, 270, (FIELD_H - extent.sky) / 2, 76, (FIELD_H + extent.sky + 48) / 8, 0, 0x9a110f, heat * 0.34);
-        this.layers.foeLight.sprite(this.atlas.glow, rig.x, rig.y, 3.5, 3.1, 0, 0xff4818, heat);
+        this.layers.under.sprite(this.atlas.glow, rig.x, rig.y, 3.5, 3.1, 0, 0xff4818, heat * 0.64);
       }
       this.layers.under.sprite(this.atlas.glow, rig.x, rig.y, this.radius / 21, this.radius / 26, 0, pose.stun > 0.5 ? AMBER : tint, (pixel ? 0.1 : 0.4) + pose.second * 0.2 + pose.stun * 0.3);
       this.traits.draw(state, pose, this.radius, shield, dt, calm);
@@ -384,8 +389,8 @@ export class Bosses {
         this.text.write(this.layers.marks, this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + 26, labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
       }
       this.lastX = x - px; this.lastY = y - py;
+      if (this.small) this.tag(share, dt); else this.bar(share, stunned, !!attack && (!attack.tap || attack.tap.open), time, dt, now.trait.learned, calm, now.last);
       this.warnings.draw(now, state.aim, rig.x, rig.y, this.radius, x, x - px, y - py, time, dt, calm);
-      if (this.small) this.tag(share, dt); else this.bar(share, stunned, attack !== null, time, dt, now.trait.learned, calm, now.last);
     } else if (this.end >= 0 && known) this.finale(known, dt, calm);
     else if (!now) { this.boss = null; this.id = 0; }
     if (now || this.ending) this.taps.draw(this.layers.warn, now?.combo, rig.x, rig.y + this.radius + 70, dt, calm);
@@ -567,7 +572,7 @@ export class Bosses {
     if (warned) {
       const left = 1 - this.pose.wind, w = Math.round(((width + 6) * left) / 4) * 4, line = y + high / 2 + 8;
       warn.sprite(solid, 270, line, (width + 6) / 8, 8 / 8, 0, 0x05070d, 0.92 * a);
-      if (w) warn.sprite(solid, 270, line, w / 8, 4 / 8, 0, left < 0.34 && Math.sin(time * 26) > 0 && !calm ? WHITE : 0xff3b3b, a);
+      if (w) warn.sprite(solid, 270, line, w / 8, 4 / 8, 0, left < 0.34 ? 0xff4935 : 0xffdc82, a);
     }
     this.text.write(warn, note || this.name, 270, y, size, note ? colour : 0xf4ead2, a, true, 1.2);
   }

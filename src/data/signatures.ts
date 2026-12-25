@@ -16,7 +16,7 @@ export const PATTERN = {
   legendary: 8, relaySeconds: 0.12, relayRange: 265, relayWidth: 38, relayCap: 2,
   tracer: 5, returnAt: 9, markDelay: 112, travel: 60, markSeconds: 0.15, returnSeconds: 0.12,
   wing: 68, tracerCap: 3, returnWidth: 10,
-  from: 6, finish: 7, every: 240, delay: 48, seconds: [0.18, 0.15], cap: 5,
+  from: 6, finish: 7, every: 240, quickCycle: 180, delay: 48, seconds: [0.18, 0.15], cap: 5,
   width: 14, flank: 78, shell: 89, chain: 4, link: 215, freeze: 20, ice: 98,
   pull: 30, well: 78, nova: 183, mend: 4, max: 16, fan: 0.65,
 } as const;

@@ -83,3 +83,14 @@ it('gives each S build its own tracer count and only Mythic fires back', () => {
     expect(run.events.filter(e => e.kind === 'tracer' && e.back)).toHaveLength(gunTier === 9 ? build + 1 : 0);
   }
 });
+
+it('shortens the next pattern and tracer cooldowns without changing follow-up timing', () => {
+  const run = rig('rook', 7);
+  run.build.quickCycle = true;
+  run.state.tick = PATTERN.markDelay;
+  signature(run);
+  const c = run.combat.progress.clocks;
+  expect(c.echoAt).toBe(PATTERN.markDelay + PATTERN.delay);
+  expect(c.patternAt).toBe(PATTERN.markDelay + PATTERN.quickCycle);
+  expect(c.markAt).toBe(c.patternAt);
+});

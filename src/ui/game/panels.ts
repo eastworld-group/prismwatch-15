@@ -1,4 +1,5 @@
 import type { SimState, UiActions } from '../../contracts';
+import { PATTERN } from '../../data/signatures';
 import { FAMILIES, familyCounts, TUNING } from '../../data';
 import { button, dialog, h, pic } from './dom';
 import { FUSION_ICONS, shapeSvg, weaponIcon } from './icons';
@@ -80,6 +81,10 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
         return chip;
       }));
       build.replaceChildren(
+        ...(state.config.mobileRevision && state.config.gunTier >= PATTERN.tracer
+          ? [group('Quick cycle', none(Object.values(counts).some(n => n >= 6)
+            ? 'Active · Special shots recharge in 3s instead of 4s.'
+            : 'Take 6 cards of one colour to speed up special shots.'))] : []),
         group('Families', started.length ? families : none('Take 3 cards of one colour to unlock its power')),
         group('Weapons', weapons),
         ...(fusions.length ? [group('Fusions', fusionList)] : []),
