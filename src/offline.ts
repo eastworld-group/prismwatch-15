@@ -33,11 +33,19 @@ const QUIET = 4000, AGAIN = 10 * 60 * 1000;
 /** A phone can keep the game open for days. Never reload over a screen the player has started using. */
 export function keepFresh(workers: ServiceWorkerContainer, idle: () => boolean): void {
   let touched = performance.now(), looked = touched, busy = false, changed = false;
+  const held = new Set<number>();
   const activity = () => { touched = performance.now(); };
-  for (const kind of ['pointerdown', 'pointerup', 'click', 'keydown', 'input', 'paste']) {
+  const reset = () => { held.clear(); activity(); };
+  window.addEventListener('pointerdown', e => held.add(e.pointerId), true);
+  const release = (e: PointerEvent) => { held.delete(e.pointerId); activity(); };
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
+  window.addEventListener('blur', reset);
+  window.addEventListener('pageshow', reset);
+  for (const kind of ['click', 'keydown', 'input', 'paste', 'wheel', 'scroll']) {
     window.addEventListener(kind, activity, { capture: true, passive: true });
   }
-  const safe = () => !document.hidden && performance.now() - touched >= QUIET && idle();
+  const safe = () => !document.hidden && !held.size && performance.now() - touched >= QUIET && idle();
   // Activation can finish after a tap or even while another tab is in charge of the update.
   const reload = () => { if (changed && safe()) location.reload(); };
   workers.addEventListener('controllerchange', () => { changed = true; reload(); });
@@ -53,6 +61,6 @@ export function keepFresh(workers: ServiceWorkerContainer, idle: () => boolean):
       // No connection. The next look is soon enough.
     } finally { busy = false; }
   };
-  document.addEventListener('visibilitychange', () => { looked = -AGAIN; void check(); });
+  document.addEventListener('visibilitychange', () => { reset(); looked = -AGAIN; void check(); });
   window.setInterval(() => void check(), QUIET);
 }

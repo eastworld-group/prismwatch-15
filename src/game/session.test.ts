@@ -340,3 +340,23 @@ it('only banks a paused Endless run after a clear, exactly once, and removes Con
     }
   }
 });
+
+it('ignores late releases during an interruption at 4×, including an open draft', () => {
+  const { session, frames } = play(4);
+  frames(4);
+  session.actions.setPaused(true);
+  const before = session.replay();
+  session.actions.send({ kind: 'tap', x: 270, y: 500 });
+  frames(2);
+  expect(session.replay()).toEqual(before);
+  session.actions.setPaused(false);
+  frames(185);
+  const draft = session.state.draft;
+  expect(draft).toBeTruthy();
+  session.actions.setPaused(true);
+  session.actions.send({ kind: 'pick', card: 'tenth-shot' });
+  expect(session.state.draft).toBe(draft);
+  session.actions.setPaused(false);
+  session.actions.send({ kind: 'pick', card: 'tenth-shot' });
+  expect(session.state.phase).toBe('combat');
+});

@@ -72,7 +72,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       floats.replaceChildren(text);
     },
     draw() {
-      const { info } = meta, partner = info.outfit.partner, key = `${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(info.outfit.items)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
+      const { info } = meta, partner = info.outfit.partner, key = `${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(info.outfit.skins ?? info.outfit.items)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
       if (key !== wears) {
         wears = key;
         robot.replaceChildren(living(info.outfit, 'pm-home-rusty'));

@@ -63,6 +63,8 @@ export class Session {
     send: (body) => {
       if (this.restoring || this.left || this.interlude || this.resultShown) return;
       if (body.kind === 'speed') return this.actions.setSpeed(body.speed);
+      // A release can arrive after interruption, before the paused UI gets a frame.
+      if (this.paused && body.kind !== 'auto-aim') return;
       this.send(body);
       if (body.kind === 'auto-aim') { this.autoAim = body.enabled; this.options.onSettings?.({ autoAim: body.enabled }); }
     },

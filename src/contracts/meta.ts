@@ -5,6 +5,8 @@ import type { RunConfig, RunResult } from './sim';
 import type { Form, HeroRank, Outfit } from './view';
 
 export type MetaAction =
+  | { readonly kind: 'skin'; readonly slot: ItemSlot; readonly item: ItemKey | null }
+  | { readonly kind: 'clear-skins' }
   /** The family every run starts with. Opens after stage 10. */
   | { readonly kind: 'colour'; readonly family: FamilyId }
   /** Rusty's first real weapon, one of `FIRST_GUNS`. Free, once, when the feature `gun` is open. */

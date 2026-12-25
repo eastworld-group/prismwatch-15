@@ -142,3 +142,29 @@ it('shares the five-hit cap with the crown when the anchor is last in a dense pa
   expect(crowned[0]!.target).toBe(run.state.enemies.id[anchor]);
   expect(new Set(crowned.map(e => e.target)).size).toBe(5);
 });
+
+for (const robot of SETS) for (const gunBuild of [0, 1, 2] as const) {
+  it(`adds a bounded Legendary relay and Mythic pulse to ${robot}-${gunBuild}`, () => {
+    for (const gunTier of [7, 8, 9] as const) {
+      const run = createBattle({ ...config, revision17: true, revision18: true, robot, gunBuild, gunTier, loadout: [gunWeapon(robot, gunBuild)] }, stub);
+      for (const [x, y] of [[270, 430], [270, 355], [270, 290], [292, 201], [230, 271], [370, 200]] as const) {
+        addEnemy(run, x, y, 1e7);
+      }
+      run.grid.rebuild();
+      for (let tick = 0; tick <= 2 * period + delay; tick++) {
+        run.state.tick = tick;
+        signature(run);
+      }
+      const first = run.events.filter(e => e.tick === PATTERN.markDelay);
+      const relay = first.filter(e => e.kind === 'tracer' && e.relay);
+      expect(relay).toHaveLength(gunTier < 8 ? 0 : [1, 2, 1][gunBuild]!);
+      const marked = first.filter(e => e.kind === 'hit').map(e => e.target);
+      expect(new Set(marked).size).toBe(marked.length);
+      const final = run.events.filter(e => e.tick === 2 * period + delay);
+      expect(final.filter(e => e.kind === 'signature' && e.crown)).toHaveLength(gunTier === 9 ? 1 : 0);
+      const hit = final.filter(e => e.kind === 'hit').map(e => e.target);
+      expect(hit.length).toBeLessThanOrEqual(PATTERN.cap);
+      expect(new Set(hit).size).toBe(hit.length);
+    }
+  });
+}

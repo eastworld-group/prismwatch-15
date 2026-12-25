@@ -4,7 +4,7 @@ import { createBattle } from '../core/battle';
 import { config, FIGHTS, stub } from '../core/fixtures';
 import { hash } from '../core/hash';
 import { send, step } from '../core/step';
-import { hitScale, isJammed } from './boss';
+import { hitScale, isJammed, startBoss } from './boss';
 
 const at = (stage: number) => FIGHTS.find(f => f.stage === stage && !f.endless)!;
 
@@ -154,4 +154,20 @@ it('restores health and adds a shield based on maximum HP after a missed transfe
   for (let n = 0; n < 500 && !e.shield[0]; n++) step(run);
   expect(e.hp[0]).toBeCloseTo(hp * 0.76);
   expect(e.shield[0]).toBeCloseTo(hp * 0.06);
+});
+
+it('applies Cloud boss relief only to fresh campaign rules and preserves the Ascension fight', () => {
+  const hp = (stage: number, revision18: boolean, ascension = 0, endless = false, wave: number = TUNING.waves) => {
+    const run = createBattle({ ...config, stage, revision18, ascension, endless }, stub);
+    run.state.wave = wave;
+    startBoss(run);
+    expect(run.state.boss).toBeTruthy();
+    return run.state.enemies.hp[0]!;
+  };
+  for (const stage of [20, 21, 22, 23, 24, 25]) {
+    expect(hp(stage, true) / hp(stage, false)).toBeCloseTo(stage === 21 ? 0.8 : stage === 24 ? 0.85 : 1);
+    expect(hp(stage, true, 1)).toBe(hp(stage, false, 1));
+  }
+  expect(hp(45, true, 0, true, 15)).toBeGreaterThan(hp(45, false, 0, true, 15));
+  expect(hp(45, true, 0, true, 120)).toBeLessThan(hp(45, false, 0, true, 120));
 });

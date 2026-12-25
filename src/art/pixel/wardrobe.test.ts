@@ -3,7 +3,7 @@ import { ITEM_TIERS, SETS, SLOTS } from '../../contracts/ids';
 import type { Outfit } from '../../contracts/view';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
-import { dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
+import { accentsFor, dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
 
 const bare: Outfit['items'] = { gun: null, pack: null, armour: null, core: null, helmet: null, glove: null };
 const slots = SLOTS.filter(slot => slot !== 'gun');
@@ -82,4 +82,19 @@ describe('Rusty’s wardrobe', () => {
       expect(sprite?.box[3], name).toBeGreaterThan(0);
     }
   });
+});
+
+it('keeps animated lights on the torso as it moves and rests between pulses', () => {
+  const lights = accentsFor(SPRITES['rusty/rook']!, { ...bare, helmet: piece, core: piece })!;
+  const draw = (frame: number, dx: number) => {
+    const dots: number[] = [];
+    lights({ sheet: '', x: 0, y: 0, w: 70, h: 60, dx, dy: 0 }, frame / 12, x => dots.push(x));
+    return dots;
+  };
+  for (const frame of [4, 14]) {
+    const atRest = draw(frame, 0);
+    expect(atRest.length).toBeGreaterThan(0);
+    expect(draw(frame, -3)).toEqual(atRest.map(x => x - 3));
+  }
+  expect(draw(25, 0)).toEqual([]);
 });

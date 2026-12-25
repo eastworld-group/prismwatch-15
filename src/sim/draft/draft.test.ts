@@ -554,3 +554,24 @@ it('offers to shake armour loose only while there is armour left', () => {
   draft.open(r);
   expect(offers(r)).toContain('loose-screws');
 });
+
+it('mixes late Power cards by seed and doubles only the perk on bounty clears', () => {
+  function late(seed: number, wave: number, revision18 = true) {
+    const r = makeRun(seed, loadout, 6, 3);
+    Object.assign(r.state, { wave, skill: null, config: { ...r.state.config, endless: true, revision17: true, revision18 } });
+    exhaust(r);
+    real.open(r);
+    return r;
+  }
+  const offers = (seed: number) => late(seed, 60).state.draft!.offers;
+  expect(offers(10)).toEqual(offers(10));
+  expect(new Set([1, 2, 3, 4].map(seed => offers(seed).join())).size).toBeGreaterThan(1);
+  for (const wave of [45, 59, 60, 61, 75]) {
+    const r = Array.from({ length: 16 }, (_, i) => late(i, wave)).find(r => r.state.draft!.offers.includes('spare-blast'))!;
+    const { damage, 'boss-damage': boss } = r.build.stats;
+    real.command(r, { kind: 'pick', card: 'spare-blast' });
+    expect(r.build.stats.damage - damage).toBeCloseTo(0.6);
+    expect(r.build.stats['boss-damage'] - boss).toBeCloseTo(wave === 60 || wave === 75 ? 0.08 : 0.04);
+  }
+  expect(late(1, 60, false).state.draft!.offers).toEqual(late(10, 60, false).state.draft!.offers);
+});

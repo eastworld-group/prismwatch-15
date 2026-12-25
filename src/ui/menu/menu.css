@@ -82,7 +82,7 @@
 
 .pm-count { position: absolute; right: .1em; top: .1em; padding: 0 .3em; background: #07161a; color: #fff6de; font-size: .92em; line-height: 1.35; }
 /* ---------- The sheet over the lower half ---------- */
-.pm-sheet { --sheet: 23em; top: auto; max-height: calc(100% - var(--st)); height: calc(var(--sheet) + var(--sb)); gap: .5em; padding: .6em .8em calc(var(--sb) + .7em); background: linear-gradient(#1a333c, #10232a); box-shadow: 0 -2px 0 var(--worn), 0 -1.4em 2em rgb(4 14 17 / .75); }
+.pm-sheet { --sheet: 23em; top: auto; max-height: calc(100% - var(--st)); height: calc(var(--sheet) + var(--sb)); gap: .5em; padding: .6em calc(var(--sr) + .8em) calc(var(--sb) + .7em) calc(var(--sl) + .8em); background: linear-gradient(#1a333c, #10232a); box-shadow: 0 -2px 0 var(--worn), 0 -1.4em 2em rgb(4 14 17 / .75); }
 .sheeted .pm-sheet { animation: pm-slide .2s ease-out; } @keyframes pm-slide { from { transform: translateY(40%); opacity: 0; } }
 .pm-sheet-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-height: 2.6em; } .pm-ui .pm-sheet-head h2 { font-size: 1.7em; line-height: 1.05; outline: none; } .pm-sheet-head p { line-height: 1.2; } .pm-sheet-head .pm-item { margin-right: .8em; font-size: .88em; }
 .pm-close { margin: -.3em -.3em -.3em 0; display: grid; place-items: center; font-size: 1.3em; }

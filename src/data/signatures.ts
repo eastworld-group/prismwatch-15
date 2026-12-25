@@ -13,6 +13,7 @@ export const SIGNATURES = {
 
 // At 4× one pattern per real second. One hit per phase per machine, even at an intersection.
 export const PATTERN = {
+  legendary: 8, relaySeconds: 0.12, relayRange: 265, relayWidth: 38, relayCap: 2,
   tracer: 5, returnAt: 9, markDelay: 112, travel: 60, markSeconds: 0.15, returnSeconds: 0.12,
   wing: 68, tracerCap: 3, returnWidth: 10,
   from: 6, finish: 7, every: 240, delay: 48, seconds: [0.18, 0.15], cap: 5,
@@ -45,6 +46,22 @@ export const FINISHERS = {
   'cosmo-1': ['Resonance', 'Two sound pulses split across the row.'],
   'cosmo-2': ['Event horizon', 'A shockwave and a vertical ray split the pack.'],
 } as const satisfies Record<GunId, readonly [string, string]>;
+
+export const LEGENDARY = [
+  ['Rail split', 'The lead shot pierces up the column.'],
+  ['Relay', 'Shots bounce to nearby enemies.'],
+  ['Sky hunter', 'A sky lance targets the toughest unmarked enemy.'],
+] as const;
+
+export const STARBURST = {
+  rook: 'Blasts both flanks.',
+  juno: 'Fires from both corners.',
+  nix: 'Cuts a cross through the field.',
+  hive: 'Strikes two flanking columns.',
+  isla: 'Freezes the blast zone.',
+  bram: 'Reinforces the city barrier.',
+  cosmo: 'Pulls distant enemies in.',
+} as const satisfies Record<SetId, string>;
 
 export const EVOLUTION = {
   bloom: 130, rise: 109, orbit: 105, double: 47, frost: 130, reach: 185,

@@ -1,7 +1,7 @@
 import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
 import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
-import { endlessBoss, endlessGrowth, PRESSURE } from '../../data/tour';
+import { endlessBoss, endlessGrowth, openingBossFactor, PRESSURE } from '../../data/tour';
 import type { Battle } from '../core/battle';
 import { hasNest } from '../core/roads';
 import { hitGrowth } from '../combat/skills';
@@ -54,6 +54,10 @@ export function startBoss(run: Battle) {
   if (!def) return;
   if (!(final && !mini) && s.enemies.count === s.enemies.capacity) return;
   let hp = def.hp * run.rules.hp * (mini ? BOSS.miniHp : s.config.endless ? BOSS.endlessHp : TUNING.bossHp[s.config.stage - 1]!);
+  if (s.config.revision18 && final && !mini) {
+    if (s.config.endless) hp *= openingBossFactor(stage, s.wave);
+    else if (!s.config.ascension) hp *= TUNING.bossRelief[stage] ?? 1;
+  }
   if (s.config.endless) {
     // The first boss already includes 14 waves of growth.
     hp *= TUNING.stageHp[s.config.stage - 1]! * (s.config.endlessPressure ? PRESSURE.start * endlessBoss(s.wave) : TUNING.endlessStart);

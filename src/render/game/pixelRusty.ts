@@ -1,5 +1,5 @@
 import type { Outfit } from '../../contracts/view';
-import { dressed, tailor } from '../../art/pixel/wardrobe';
+import { accentsFor, dressed, tailor } from '../../art/pixel/wardrobe';
 import { picture, sheetFile } from '../../art/pixel/files';
 import { registerCanvas } from '../artTextures';
 import { SCARF } from '../../art/pixel/scarf';
@@ -196,6 +196,7 @@ export class PixelRusty {
   private readonly cuts = new Map<string, Map<number, Pic>>();
   private readonly layer: QuadLayer;
 
+  private readonly lights = new Map<PixelSprite, ReturnType<typeof accentsFor>>();
   private release?: () => void;
 
   static async load(scene: Phaser.Scene, name: string, atlas: Atlas, atlasKey: string, calm: () => boolean, shimmers = false, gear?: Outfit['items']): Promise<PixelRusty | null> {
@@ -211,12 +212,12 @@ export class PixelRusty {
     const pictures: Pictures = { rest, fire: get('!'), raised: get('^'), follow: get('^!') };
     // Pack only this weapon's four poses. The previous actor owns the other
     // texture until the scene swaps them, including on repeated equipment changes.
+    const originals = { ...pictures }, poses = Object.keys(pictures) as (keyof Pictures)[];
     let key = '';
     if (gear && dressed(gear) && typeof document !== 'undefined') {
       const sheet = scene.textures.exists(sheetKey('suit-a')) ? 'suit-b' : 'suit-a';
       const [source, icons] = await Promise.all([picture(sheetFile(rest.sheet)!), picture(sheetFile('menu-items')!)]).catch(() => []);
       if (source && icons && !scene.textures.exists(sheetKey(sheet))) {
-        const poses = Object.keys(pictures) as (keyof Pictures)[];
         const canvas = document.createElement('canvas');
         canvas.width = poses.reduce((n, k) => n + (pictures[k]?.box[2] ?? 0) + 2, 0);
         canvas.height = Math.max(...poses.map(k => pictures[k]?.box[3] ?? 0)) + 2;
@@ -236,6 +237,10 @@ export class PixelRusty {
       }
     }
     const actor = new PixelRusty(scene, pictures, throwsIt(name), strikes(name) || !!pictures.raised?.wind, atlas, atlasKey, calm, shimmers);
+    for (const pose of poses) {
+      const picture = pictures[pose];
+      if (picture) actor.lights.set(picture, accentsFor(originals[pose]!, key ? gear : undefined));
+    }
     if (key) actor.release = () => scene.textures.remove(key);
     return actor;
   }
@@ -379,6 +384,7 @@ export class PixelRusty {
     if (this.shimmers && !lost) for (const p of parts) if (p.sheet !== SCARF && p.w > 6) { this.part = p; opal(p.y, p.h, move.calm ? 0 : time, 1, this.gleam); }
     if (this.soon) { if (this.blink > 8) this.blink = 0; } else if (this.blink < 8 && this.blink > 0.5) this.blink = 9;
     if (!lost && !move.calm && (this.blink < 0.16 || (this.blink > 0.28 && this.blink < 0.44))) lenses(look, move, 1, this.dot);
+    if (!lost && !red && !move.calm && !this.soon && this.blink > 0.5) this.lights.get(look)?.(body, time, this.dot);
     mouth(look, move, this.at);
     this.muzzle.x = x0 + this.at.x * facing * unit;
     this.muzzle.y = y0 + this.at.y * unit;

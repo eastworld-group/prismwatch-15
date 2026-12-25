@@ -140,3 +140,15 @@ it('banks cleared waves without kills and only awards milestones actually entere
   expect(combat.save.bestEndless).toBe(15);
   expect(combat.rewards.crates.map(c => c.crate)).toEqual(['salvage']);
 });
+
+it('repeats the boss bounty without repeating chests or adding gear beyond 60 clears', () => {
+  const s = { ...ready, ascension: 0, orders: [], bestEndless: 300 };
+  const collect = (save: Save, clears: number) => finishRun(save, run(save, 50, clears + 1));
+  // Isolate the run quote from new missions assigned after the first clear.
+  const first = collect(s, 75), repeat = collect({ ...first.save, orders: [] }, 75);
+  expect(repeat.rewards.coins).toBe(first.rewards.coins);
+  expect(repeat.rewards.coins - collect(s, 74).rewards.coins).toBe(810);
+  expect(repeat.rewards.crates).toEqual([]);
+  // The guaranteed catch-up slot can change when the first run adds gear.
+  expect(repeat.rewards.items).toHaveLength(collect(s, 60).rewards.items.length);
+});

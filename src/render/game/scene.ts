@@ -506,6 +506,12 @@ export class BattleScene extends Phaser.Scene {
         if (e.radius > 90) this.jolt(0.12);
         break;
       case 'tracer':
+        if (e.relay) {
+          const quiet = this.calm || !!state.boss?.attack;
+          this.arcs.add(quiet ? TRACER : RAIL, e.fromX, e.fromY, e.x, e.y, SIGNATURES[e.set].tint, WORLD * (quiet ? 0.35 : 0.8));
+          if (!quiet) effects.pop(atlas.star, e.fromX, e.fromY, 0.78, 0.08, 0.26, 0xffdd84, 0.84);
+          break;
+        }
         this.arcs.add(TRACER, e.fromX, e.fromY, e.x, e.y, e.back ? SIGNATURES[e.set].tint : 0xffcc59,
           WORLD * (state.boss?.attack ? 0.45 : 1));
         break;

@@ -29,7 +29,12 @@ export function outfit(save: Save): Outfit {
   const gun = heldGun(s), [robot, build] = gun ? gunParts(gun) : [null, null];
   const weapons = carried(items.gun && { ...items.gun, build: build! }, items.pack?.set ?? null);
   const held = tierOf(save.worn.gun), costume = held >= WONDER_TIER && held > most ? { costume: held as ItemTier } : {};
-  return { form: s.form, robot, build, items, ...costume, weapons, partner: s.partner && { set: s.partner, rank: s.heroes[s.partner]! } };
+  const skins = save.skins && bySlot(slot => {
+    const key = save.skins?.[slot], part = key && save.bag[key] && pieces.get(key);
+    if (!part || !items[slot] || part.slot !== slot || slot === 'gun') return items[slot];
+    return { set: part.set, tier: Math.min(part.tier, most) as ItemTier };
+  });
+  return { form: s.form, robot, build, items, ...(skins && { skins }), ...costume, weapons, partner: s.partner && { set: s.partner, rank: s.heroes[s.partner]! } };
 }
 
 export function arsenal({ items, weapons, partner, robot: own, build }: Outfit) {
@@ -138,7 +143,7 @@ export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' 
   const start = s.colour ? STARTERS[s.colour].filter((_, i) => s.stagesWon.includes(STARTER_STAGES[i]!)) : [];
   if (!s.runs && !s.worn.gun && !s.ascension && !options.endless && options.stage === 1) start.push(OPENING.firstCard);
   const stage = options.endless ? Math.max(1, ...s.stagesWon) as StageId : options.stage;
-  return { ...options, tapOnly: true, revision17: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, tapOnly: true, revision17: true, revision18: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {

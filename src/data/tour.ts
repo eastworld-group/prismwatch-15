@@ -16,7 +16,13 @@ export const nextChest = (best: number) => ENDLESS_GOALS.find(g => g.wave > best
 
 // Every 15 clears raise the rate for the next stretch. The last rate continues
 // indefinitely. Only incidental income is bounded, to prevent farming one boss.
-export const ENDLESS_PAY = { rates: [0.75, 1, 1.25, 1.5], bonus: 0.6, pieceInterval: 2 } as const;
+export const ENDLESS_PAY = {
+  rates: [0.75, 1, 1.25, 1.5], bonus: 0.6, pieceInterval: 2,
+  // A clear, including on a repeat run, earns four extra waves at the final rate.
+  bountyFrom: 60, bountyWaves: 4,
+} as const;
+
+export const bountyWave = (wave: number) => wave >= ENDLESS_PAY.bountyFrom && wave % TUNING.waves === 0;
 
 // An end-of-wave draft is already earned. An opening draft has no elapsed ticks.
 export const heldWaves = (s: Pick<SimState, 'wave' | 'phase' | 'waveTick'>) =>
@@ -34,8 +40,12 @@ export function endlessPay(stage: number, waves: number, coins: number, blocked:
     if (left <= 0) break;
     units += rate * (i === rates.length - 1 ? left : Math.min(left, TUNING.waves));
   }
+  // Only actual waves expand the field budget. A boss pays once, regardless
+  // of the time or number of blocks it took to defeat it.
+  const budget = Math.floor(Math.round(units * ECONOMY.perWave * scale) * bonus);
+  const bosses = Math.max(0, 1 + Math.floor((waves - ENDLESS_PAY.bountyFrom) / TUNING.waves));
+  units += bosses * ENDLESS_PAY.bountyWaves * rates[rates.length - 1]!;
   const pay = Math.round(units * ECONOMY.perWave * scale);
-  const budget = Math.floor(pay * bonus);
   const field = Math.min(budget, coins);
   const blocks = Math.min(budget - field, Math.round(blocked * ECONOMY.perBlocked * scale));
   return { base, pay, field, blocks, total: base + pay + field + blocks };
@@ -51,6 +61,31 @@ export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean
   if (!smooth) return WAVE.endlessGrowth;
   const { floor, span } = pressure ? PRESSURE : { floor: 1.015, span: 7 };
   return floor + (WAVE.endlessGrowth - floor) * span / (span + wave - 2);
+}
+
+// Campaign HP compensates for specific encounters. Endless draws the same
+// machines everywhere. Interpolate a separate scale between progression
+// milestones so clearing a single stage never multiplies the whole field.
+// Both the wave planner and the boss builder already include stageHp.
+const ENTRY_HP = [
+  [1, 10], [2, 90], [3, 140], [5, 320], [7, 800], [10, 2100],
+  [12, 5400], [15, 12000], [20, 26000], [25, 52000], [30, 95000],
+  [35, 200000], [40, 430000], [45, 945000], [50, 2050000],
+] as const;
+
+export function endlessEntryFactor(stage: number) {
+  const upper = ENTRY_HP.findIndex(([at]) => at >= stage);
+  const [end, high] = ENTRY_HP[upper]!;
+  const [start, low] = ENTRY_HP[Math.max(0, upper - 1)]!;
+  const hp = stage === end ? high : low + (high - low) * (stage - start) / (end - start);
+  return hp / TUNING.stageHp[stage - 1]!;
+}
+
+// Late equipment erases the early bosses before the first warning. Ease
+// this extra pressure out as regular Endless growth catches up.
+export function openingBossFactor(stage: number, wave: number) {
+  const left = Math.min(1, Math.max(0, (120 - wave) / 105));
+  return 1 + Math.min(15, Math.max(0, stage - 30)) * 0.42 * left * left;
 }
 
 // Strengthen the crowds between bosses without making a late boss take minutes.

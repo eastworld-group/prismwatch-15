@@ -6,7 +6,7 @@ import { Session, WIN_SECONDS } from './game/session';
 import { createMeta } from './meta';
 import { releaseHistory } from './meta/history';
 import { canUpdate, clearRun, loadRun, storeRun, type StoredRun } from './meta/run';
-import { broke, recovery, watch } from './recover';
+import { broke, recovery, watch, watchInterruptions } from './recover';
 import { startOffline } from './offline';
 import type { Box } from './meta/save';
 import { turns } from './turn';
@@ -80,6 +80,10 @@ async function start(): Promise<void> {
   if (!test) menu.showHome();
   if (incompatible) notice(INCOMPATIBLE);
 
+  let current: Session | undefined;
+  const away = watchInterruptions(() => {
+    if (live) current?.actions.setPaused(true);
+  }, value => audio.setSuspended(value));
   let graphics = true;
   async function loadBattle() {
     const [render, { createSim }, { createGameUi }] = await Promise.all([import('./render/game'), import('./sim'), import('./ui/game')]);
@@ -146,9 +150,7 @@ async function start(): Promise<void> {
     // This layer arrived after the menu covered its siblings. Keep its shortcuts quiet too.
     const controls = stage.querySelector<HTMLElement>('.pw-ui:not(.pm-ui)')!;
     controls.inert = menu.visible;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && !menu.visible) session.actions.setPaused(true);
-    });
+    current = session;
     if (test) Object.assign(window, { session, meta, menu });
     // An outfit that fails to decode gets another chance on Play.
     const likely = waiting?.config.stage ?? frontier(meta);
@@ -199,7 +201,7 @@ async function start(): Promise<void> {
       } else {
         live = true;
         session.actions.restart();
-        if (document.hidden) session.actions.setPaused(true);
+        if (away()) session.actions.setPaused(true);
       }
       ready.controls.inert = false; // Continue focuses the pause title on the first frame.
       view.show();
@@ -220,12 +222,13 @@ async function start(): Promise<void> {
 
   const wake = () => audio.unlock();
   for (const kind of ['pointerup', 'touchend', 'keydown', 'click'] as const) window.addEventListener(kind, wake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => audio.setSuspended(document.hidden));
   startOffline(() => menu.visible && !starting && !live && canUpdate(storage, waiting) && meta.saved &&
     !!stage.querySelector('.pm-frame[data-place="home"]:not([hidden], [inert], .sheeted)'));
-  watch(stage, recovery({ shelf: sessionStorage, now: () => Date.now(), live: () => live, reload: () => location.reload(),
+  // The getter itself can throw in restricted tabs. Only access it inside recovery's guards.
+  const shelf: Box = { getItem: k => sessionStorage.getItem(k), setItem: (k, v) => sessionStorage.setItem(k, v) };
+  watch(stage, recovery({ shelf, now: () => Date.now(), live: () => live, reload: () => location.reload(),
     ask: (why) => notice(`The battle stopped (${why}). Tap here to go on.`, () => location.reload()) }));
-  const why = broke(sessionStorage, Date.now());
+  const why = broke(shelf, Date.now());
   if (why) notice(`The battle stopped (${why}). ${waiting ? 'Tap Continue to go on.' : ''}`);
   message.remove();
   if (test) await enter(1, false);

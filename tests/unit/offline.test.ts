@@ -29,10 +29,15 @@ it('waits for idle Home before activation and checks again when the controller c
     events.dispatchEvent(new Event('pointerdown'));
     workers.dispatchEvent(new Event('controllerchange'));
     expect(reload).not.toHaveBeenCalled();
+    await advance(8000);
+    expect(reload).not.toHaveBeenCalled();
+    events.dispatchEvent(new Event('pointercancel'));
     home = false;
     await advance(8000);
     home = true;
     document.dispatchEvent(new Event('visibilitychange'));
+    expect(reload).not.toHaveBeenCalled();
+    await advance(4000);
     expect(reload).toHaveBeenCalledTimes(1);
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });

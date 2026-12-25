@@ -9,7 +9,7 @@ export type SimEvent = { readonly tick: Tick } & (
   | { readonly kind: 'fire'; readonly slot: number; readonly weapon: WeaponId; readonly target: EntityId }
   | { readonly kind: 'hit'; readonly target: EntityId; readonly x: number; readonly y: number; readonly amount: number; readonly colour: Colour | FusionColour; readonly focused: boolean; readonly armoured: boolean }
   /** A jump of electricity, or a rail shot's line. */
-  | { readonly kind: 'tracer'; readonly set: SetId; readonly fromX: number; readonly fromY: number; readonly x: number; readonly y: number; readonly back: boolean }
+  | { readonly kind: 'tracer'; readonly relay?: boolean; readonly set: SetId; readonly fromX: number; readonly fromY: number; readonly x: number; readonly y: number; readonly back: boolean }
   | { readonly kind: 'signature'; readonly crown?: boolean; readonly set: SetId; readonly finish: boolean; readonly x: number; readonly y: number; readonly fromX: number; readonly fromY: number; readonly radius: number }
   | { readonly kind: 'arc'; readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number }; readonly colour: Colour | FusionColour; readonly rail: boolean }
   | { readonly kind: 'splash'; readonly x: number; readonly y: number; readonly radius: number; readonly colour: Colour | FusionColour }

@@ -39,3 +39,32 @@ test('A run goes on after Leave, even without room to store it', async ({ page }
   expect(await page.evaluate(() => window.session.state.tick)).toBeGreaterThanOrEqual(tick);
   expect(errors).toEqual([]);
 });
+
+test('a narrow phone keeps the 4× controls clear and saves on pagehide without session storage', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', {
+    get() { throw new DOMException('Blocked', 'SecurityError'); },
+  }));
+  const errors = await open(page, 'test&keep&seed=11');
+  await page.addStyleTag({ content: ':root { --safe-top: 47px; --safe-bottom: 34px; --safe-left: 12px; --safe-right: 12px; }' });
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('resize'));
+    window.session.actions.setSpeed(4);
+  });
+  const speed = page.getByRole('button', { name: 'Speed x4' });
+  await expect(speed).toBeVisible();
+  const box = (await speed.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(48);
+  expect(box.x + box.width).toBeLessThanOrEqual(308);
+  expect(box.y + box.height).toBeLessThanOrEqual(606);
+  expect((await page.locator('.pw-pause').boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  const tick = await page.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(new Event('pageshow'));
+    return window.session.state.tick;
+  });
+  await expect(page.locator('.pw-menu')).toBeVisible();
+  expect(await page.evaluate(() => window.session.state.tick)).toBe(tick);
+  expect(await page.evaluate(() => localStorage.getItem('prismwatch.run'))).toContain(`"tick":${tick},`);
+  expect(errors).toEqual([]);
+});

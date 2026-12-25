@@ -1,5 +1,5 @@
 import { FIELD_W, type EnemyId, type StageDef, type WaveShape } from '../../contracts';
-import { district, endlessCrowd } from '../../data/tour';
+import { district, endlessCrowd, endlessEntryFactor } from '../../data/tour';
 import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, TUNING, WAVE, waveBudget } from '../../data';
 import { fallVelocity } from '../foes/fall';
 import { line, shelter, trio } from '../foes/tricks';
@@ -132,7 +132,8 @@ export function scheduleEndless(run: Battle) {
     enemies[def.id] = (enemies[def.id] ?? 0) + count;
     budget -= count * def.points;
   }
-  const hp = run.growth * run.rules.hp * (s.config.endlessPressure ? endlessCrowd(s.wave) : 1);
+  let hp = run.growth * run.rules.hp * (s.config.endlessPressure ? endlessCrowd(s.wave) : 1);
+  if (s.config.revision18) hp *= endlessEntryFactor(s.config.stage);
   const sector = s.config.revision17 && s.wave % 3 === 1 ? district(s.wave) : undefined;
   appendWave(plan, rng, { enemies, elite, shape: sector?.shape ?? ENDLESS_RHYTHM[(s.wave - 1) % ENDLESS_RHYTHM.length] }, s.tick, hp, run.rules);
 }
@@ -143,6 +144,8 @@ export function spawnEnemy(run: Battle, kind: number, hp: number, x: number, poi
   if (e.count >= e.capacity) return -1;
   const i = e.count++;
   const def = ENEMIES[kind]!;
+  // Bosses bypass the wave planner. Children inherit their parent's scaled HP.
+  if (!def.points && run.state.config.endless && run.state.config.revision18) hp *= endlessEntryFactor(run.state.config.stage);
   if (def.id === 'lodestone') hp *= FOES.lodestoneHp;
   // The rest is in the shells inside.
   else if (def.id === 'nest-egg') hp *= FOES.nestEgg.share[0];

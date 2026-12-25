@@ -43,6 +43,21 @@ export function apply(save: Save, action: MetaAction): Save | null {
       s.levels = { ...s.levels, [slot]: s.levels[slot] + 1 };
       break;
     }
+    case 'clear-skins':
+      if (!s.skins) return null;
+      delete s.skins;
+      break;
+    case 'skin': {
+      const { slot, item } = action;
+      if (!SLOTS.includes(slot) || slot === 'gun' || !s.worn[slot]) return null;
+      if (item !== null && (!s.bag[item] || pieces.get(item)?.slot !== slot)) return null;
+      const skins = { ...s.skins };
+      if (item && item !== s.worn[slot]) skins[slot] = item;
+      else delete skins[slot];
+      if (skins[slot] === s.skins?.[slot]) return null;
+      s.skins = skins;
+      break;
+    }
     case 'wear': {
       const { slot, item } = action;
       if (!SLOTS.includes(slot) || (item !== null && (!s.bag[item] || pieces.get(item)?.slot !== slot || (slot === 'gun' && !s.worn.gun)))) return null;
@@ -114,6 +129,16 @@ export function apply(save: Save, action: MetaAction): Save | null {
     case 'reset':
       return Object.assign(newSave(), { revision: save.revision, settings: save.settings, generation: (s.generation ?? 0) + 1 });
     default: return null;
+  }
+  // Consuming a skin in the forge or removing the base item restores its normal look.
+  if (s.skins) {
+    const skins = { ...s.skins };
+    for (const slot of SLOTS) {
+      const key = skins[slot];
+      if (key && (!s.bag[key] || !s.worn[slot] || s.worn[slot] === key)) delete skins[slot];
+    }
+    if (Object.keys(skins).length) s.skins = skins;
+    else delete s.skins;
   }
   // What he wears he has seen.
   const news = SLOTS.flatMap(slot => s.worn[slot] ? [seenItem(kindOf(s.worn[slot]))] : []).filter(id => !s.seen.includes(id));

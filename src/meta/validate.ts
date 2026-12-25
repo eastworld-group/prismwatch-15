@@ -57,6 +57,12 @@ function inventory(v: Fields, s: Draft) {
     const key = fields(v.worn)[slot] as ItemKey;
     return pieces.get(key)?.slot === slot && bag[key] ? key : slot === 'gun' && typeof key === 'string' ? owned[0] ?? null : null;
   });
+  const skins: Partial<Record<ItemSlot, ItemKey>> = {};
+  for (const slot of SLOTS) {
+    const key = fields(v.skins)[slot] as ItemKey;
+    if (slot !== 'gun' && s.worn[slot] && key !== s.worn[slot] && bag[key] && pieces.get(key)?.slot === slot) skins[slot] = key;
+  }
+  if (Object.keys(skins).length) s.skins = skins;
   // Whoever has found weapons holds one, even if a broken save lost them all. Without a word about it he has not chosen his first one yet.
   if (s.guns.length && !owned.length) {
     const key: ItemKey = `${s.guns.find(gun => !isSpecial(gun)) ?? gunId(SETS[0], 0)}:1`;

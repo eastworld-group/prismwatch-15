@@ -1,3 +1,4 @@
+import { bountyWave, ENDLESS_PAY } from '../../data/tour';
 import { overtime } from '../../data/overtime';
 import { takeRetry } from './retry';
 import { rankBenefit } from '../../data/words';
@@ -110,7 +111,7 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
     el.dataset['card'] = id;
     return el;
   }
-  const perk = overtime(state.config, id);
+  const perk = overtime(state.config, id, state.wave);
   const copies = def ? copiesOf(def, state, worth) : worth, extra = spareDamage(worth - copies, matchesPlan(state.plan, def));
   const weapon = def && weaponOf(def), owner = weapon && !fresh ? weapon : null;
   const level = rank ? state.weapons.find((w) => w.weapon === weapon)?.rank : 0;
@@ -250,6 +251,9 @@ export function createPicker(actions: UiActions): Picker {
       stretch = roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
       const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
       badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? `Counts ×${worth}` : '';
+      if (!guest && state.config.endless && bountyWave(state.wave + 1)) {
+        badge.textContent = (worth > 1 ? `×${worth} · ` : '') + `Boss pays ${1 + ENDLESS_PAY.bountyWaves}×`;
+      }
       actionsRow.hidden = roads || planning;
       el.classList.toggle('planning', planning);
       if (guest) el.dataset['visitor'] = guest;

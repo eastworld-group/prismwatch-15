@@ -49,6 +49,7 @@ export interface SaveV6 {
   readonly pads: readonly (TurretId | null)[];
   /** Level of each of the six places, 1 to 60. */
   readonly levels: Readonly<Record<ItemSlot, number>>;
+  readonly skins?: Readonly<Partial<Record<ItemSlot, ItemKey>>>;
   readonly worn: Readonly<Record<ItemSlot, ItemKey | null>>;
   /** Every item owned, worn ones included. */
   readonly bag: Readonly<Partial<Record<ItemKey, number>>>;

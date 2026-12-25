@@ -16,6 +16,7 @@ export interface RunConfig {
   readonly tapOnly?: boolean;
   /** Freeze the old pattern and Endless rules for existing saved battles. */
   readonly revision17?: boolean;
+  readonly revision18?: boolean;
   readonly robot: RobotId;
   /** Tier of the weapon he wears, 0 for the popgun. Sets the skill and its upgrades. */
   /** Primary, alternate, or the crafted combination. */

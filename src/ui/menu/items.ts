@@ -1,4 +1,4 @@
-import { FINISHERS, PATTERN, SIGNATURES } from '../../data/signatures';
+import { FINISHERS, LEGENDARY, PATTERN, SIGNATURES, STARBURST } from '../../data/signatures';
 import { ITEM_TIERS, SLOTS, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
 import { MYTHIC } from '../../data/mythic';
@@ -12,6 +12,7 @@ import { itemArt, living } from './art';
 import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
 import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
+import { appearanceButton } from './wardrobe';
 import { merge, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
 
@@ -141,7 +142,7 @@ export function createItems(ctx: Ctx): Screen {
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
         info.form.needs ? h('p', 'pm-dim', `Grows at weapon tier ${tierName(info.form.needs)}`) : null);
       const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit)), ...SLOTS.map(place));
-      const kit = SLOTS.map(slot => save.worn[slot]).join('/');
+      const kit = SLOTS.map(slot => save.skins?.[slot] ?? save.worn[slot]).join('/');
       if (previous && previous !== kit) display.classList.add('pm-equipped');
       previous = kit;
       const sets = setBonuses(info);
@@ -150,7 +151,7 @@ export function createItems(ctx: Ctx): Screen {
         odd ? h('strong', 'pm-odd', ODD_SOCKS) : sets.length ? h('span', 'pm-set-label', 'Set bonus') : 'Outfit sets',
         ...sets.map(s => h('strong', '', s.label)), pic(ICONS.right)), 'sets');
       const power = h('div', 'pm-power', h('span', '', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)),
-        SLOTS.some(slot => save.worn[slot]) ? chip : null);
+        appearanceButton(ctx), SLOTS.some(slot => save.worn[slot]) ? chip : null);
       const note = sleepNote(ctx);
       // Always in the same place, so that nobody has to look for it. It sleeps while there is nothing to merge.
       const all = keyed(button(`pw-plate ${info.merges ? 'pw-main' : 'pw-side'}`, () => merge(ctx), info.merges ? `Merge all · ${info.merges}` : 'Merge all'), 'merge-all');
@@ -223,13 +224,14 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
     if (v.build !== null && tier >= PATTERN.tracer) {
       const angles = ['One tracer strikes the lead target.', 'Two tracers split between targets.', 'Three tracers cover the front.'];
-      const back = tier >= PATTERN.returnAt;
+      const back = tier >= PATTERN.returnAt, legendary = tier >= PATTERN.legendary;
+      const [move, detail] = LEGENDARY[v.build];
       const flight = h('span', 'pm-tracers' + (back ? ' returns' : ''),
         ...Array.from({ length: v.build + 1 }, () => h('i')));
       flight.setAttribute('aria-hidden', 'true');
       facts.append(h('div', 'pm-signature', flight, h('div', '',
-        h('strong', '', back ? 'Mythic · Starburst' : 'S · Gold tracers'),
-        h('span', '', back ? 'Tracers return. Every third finisher adds a golden blast.' : angles[v.build]!))));
+        h('strong', '', back ? 'Mythic · Starburst' : legendary ? 'Legendary · ' + move : 'S · Gold tracers'),
+        h('span', '', back ? 'Tracers return. Every third finisher blasts the area. ' + STARBURST[v.set] : legendary ? detail : angles[v.build]!))));
     }
     if (v.build !== null && tier >= PATTERN.from) {
       const { name, ss, tint } = SIGNATURES[v.set];

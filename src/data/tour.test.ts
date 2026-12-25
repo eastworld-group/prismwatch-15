@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
+import { TUNING } from './tuning';
 import { WAVE } from './stages';
-import { district, endlessBoss, endlessCrowd, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
+import { district, endlessBoss, endlessCrowd, endlessEntryFactor, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
 
 it('marks each world finale and the next unclaimed wave', () => {
   expect(TOUR).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
@@ -54,4 +55,33 @@ it('vests the entry bonus so restarts never multiply it', () => {
     expect(pay(1).base * 15).toBeLessThanOrEqual(pay(15).base);
     expect(pay(1).total * 60).toBeLessThan(pay(60).total);
   }
+});
+
+it('smooths campaign encounter spikes and compresses the late entry gap', () => {
+  const hp = (stage: number) => TUNING.stageHp[stage - 1]! * endlessEntryFactor(stage);
+  expect(hp(15)).toBeCloseTo(12000);
+  expect(hp(30) / hp(15)).toBeLessThan(8); // Previously 33⅓ at the same wave.
+  expect(hp(50)).toBeCloseTo(2050000);
+  for (let stage = 4; stage <= TUNING.stageHp.length; stage++) {
+    const ratio = hp(stage) / hp(stage - 1);
+    expect(ratio).toBeGreaterThan(1);
+    expect(ratio).toBeLessThan(stage <= 15 ? 1.8 : 1.25);
+  }
+});
+
+it('pays five regular waves per late boss without increasing the field cap', () => {
+  for (const stage of [3, 10, 15, 30, 50]) {
+    const bank = (wave: number) => endlessPay(stage, wave, 999999, 999999);
+    const normal = bank(59).pay - bank(58).pay;
+    for (const wave of [60, 75, 90, 255, 300]) {
+      const before = bank(wave - 1), boss = bank(wave);
+      expect(boss.pay - before.pay).toBe(5 * normal);
+      expect(bank(wave + 1).pay - boss.pay).toBe(normal);
+      expect(boss.field - before.field).toBeLessThanOrEqual(Math.ceil(normal * 0.6));
+      expect(boss.blocks).toBe(0);
+    }
+    expect(bank(90).total).toBeGreaterThan(6 * bank(15).total);
+  }
+  // V17's shorter 66-clear late run still beats 92 clears at stage 15.
+  expect(endlessPay(30, 66, 0, 0).total).toBeGreaterThan(endlessPay(15, 92, 0, 0).total);
 });

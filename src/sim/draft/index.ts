@@ -198,7 +198,14 @@ function deal(run: Run, avoid: readonly CardId[] = [], keep: CardId[] = []): Car
     });
     if (run.state.config.revision17) {
       if (entry.core && !entry.banned.has('rare-damage')) offers.push(cards.get('rare-damage')!);
-      if (spares.length) spares.push(...spares.splice(0, (run.state.wave + run.state.level) % spares.length));
+      if (run.state.config.revision18 && offers.length < limit) {
+        // Mix tactical choices independently of level gain. The old rotation
+        // could show the same three neighbours whenever level and wave lined up.
+        for (let i = spares.length - 1; i > 0; i--) {
+          const j = run.draftRng.int(i + 1);
+          [spares[i], spares[j]] = [spares[j]!, spares[i]!];
+        }
+      } else if (spares.length) spares.push(...spares.splice(0, (run.state.wave + run.state.level) % spares.length));
     }
     for (const again of [false, true]) for (const c of spares) if (offers.length < limit && !offers.includes(c) && (again || !avoid.includes(c.id))) offers.push(c);
   }
@@ -405,7 +412,7 @@ export const draft: Draft = {
         if (visitor === 'copier' && cards.get(command.card)!.effect.kind !== 'rank') for (let n = 0; n < worth; n++) pick(run, command.card);
         else pickAll(run, command.card, worth);
         if (!visitor) {
-          const perk = overtime(s.config, command.card);
+          const perk = overtime(s.config, command.card, s.wave);
           if (perk?.stat === 'city') { s.hp += perk.amount; s.maxHp += perk.amount; }
           else if (perk) applyEffect(run.build, { kind: 'stat', stat: perk.stat, amount: perk.amount });
         }

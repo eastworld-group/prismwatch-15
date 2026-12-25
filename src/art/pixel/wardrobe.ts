@@ -1,6 +1,7 @@
 import type { Outfit } from '../../contracts/view';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
+import { POSES, type Dot, type Piece } from './pose';
 import type { PixelSprite } from './types';
 
 type Gear = Outfit['items'];
@@ -73,6 +74,51 @@ export function gloveAt(s: PixelSprite): Hand | undefined {
 export function fullSet({ helmet, armour, glove, core }: Gear) {
   const set = armour?.set;
   return set && helmet?.set === set && glove?.set === set && core?.set === set ? set : null;
+}
+
+function buckleAt(s: PixelSprite, hand: Hand | undefined) {
+  const x = s.lens![0]!, waist = s.pivot[0]!, belt = s.belt!, u = (s.box[3]! - belt) / 29;
+  // Keep the buckle clear of a hand crossing the waist.
+  let buckle = (x + waist) / 2;
+  if (hand && Math.abs(hand[1] - (belt - 5 * u)) < 8 * u) {
+    const away = Math.sign(buckle - hand[0]);
+    buckle += away * Math.min(4 * u, Math.max(0, 10 * u - Math.abs(buckle - hand[0])));
+  }
+  return buckle;
+}
+
+const lamps = { hive: 0xffd866, juno: 0x65f5dc, isla: 0x85eaff, bram: 0xff9756,
+  rook: 0xff7654, nix: 0xff98df, cosmo: 0x85ffc7 };
+const glint = [0, 1, 2, 2, 1, 0];
+const pulse = [0, 1, 1, 2, 2, 2, 1, 1, 0];
+
+/** Cache local marks before the poses are repacked into a battle sheet.
+ * The torso cut carries both lights through recoil, jumps and turns. */
+export function accentsFor(s: PixelSprite, gear?: Gear) {
+  if (!s.lens || !s.belt) return;
+  const u = (s.box[3]! - s.belt) / 29;
+  const x = Math.round(s.lens[0]! - 4 * u), y = Math.max(1, Math.round(s.lens[1]! - 5 * u));
+  const cx = Math.round(buckleAt(s, gloveAt(s))), cy = Math.round(s.belt - 5 * u);
+  const core = gear?.core && lamps[gear.core.set];
+  const rim = gear?.helmet ? lamps[gear.helmet.set] : 0xbdfaff;
+  return (body: Piece, time: number, dot: Dot) => {
+    const frame = Math.floor(time * POSES + 1e-6);
+    const r = glint[frame % 63 - 12];
+    if (r !== undefined) {
+      const left = body.dx + x + r, top = body.dy + y;
+      dot(left - r, top, 2 * r + 1, 1, rim);
+      dot(left, top - r, 1, 2 * r + 1, 0xfff7d6);
+    }
+    if (!core) return;
+    const beat = pulse[frame % 34];
+    if (beat === undefined) return;
+    const left = body.dx + cx, top = body.dy + cy;
+    dot(left - beat, top, beat * 2 + 1, 1, core);
+    if (beat === 2) {
+      dot(left, top - 1, 1, 3, core);
+      dot(left, top, 1, 1, 0xfffbe4);
+    }
+  };
 }
 
 // Each atlas drawing lasts three ranks. Finish the metal differently within
@@ -167,13 +213,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.drawImage(source, bx + lx - Math.floor(width / 2), by, width, height,
       Math.round(x - width / 2), Math.round(y - ly), width, height);
   }
-  // Keep the buckle clear of a hand crossing the waist.
-  let buckle = (x + waist) / 2;
-  if (hand && Math.abs(hand[1] - (belt - 5 * u)) < 8 * u) {
-    const away = Math.sign(buckle - hand[0]);
-    buckle += away * Math.min(4 * u, Math.max(0, 10 * u - Math.abs(buckle - hand[0])));
-  }
-  attach('core', buckle, belt - 5 * u, 10);
+  attach('core', buckleAt(s, hand), belt - 5 * u, 10);
   if (hand) attach('glove', hand[0], hand[1], 11);
 
   // Four matching pieces energise the outline. Keep the dark keyline and

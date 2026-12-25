@@ -5,12 +5,13 @@
 export function turns(onLost: () => void): () => Promise<void> {
   let mine = false;
   return () => new Promise((resolve) => {
-    if (mine || !navigator.locks) { resolve(); return; }
+    if (mine) { resolve(); return; }
     const lost = () => {
       if (mine) { mine = false; onLost(); }
       resolve();
     };
     try {
+      if (!navigator.locks) { resolve(); return; }
       navigator.locks.request('prismwatch.turn', { steal: true }, () => {
         mine = true;
         resolve();

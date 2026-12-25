@@ -3,7 +3,7 @@
  * at every wave, so the page starts again by itself and offers to go on. Twice in a short time it asks first, so it can never circle.
  */
 const KEY = 'prismwatch.broke', SOON = 60_000;
-type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
 interface Broke { at: number; why: string; told?: boolean }
 
 const read = (shelf: Shelf): Broke | null => {
@@ -51,4 +51,32 @@ export function watch(stage: HTMLElement, fail: (why: string) => void): void {
   }, true);
   window.addEventListener('error', (e) => { if (e.error) fail(`${e.message} ${/[\w-]+\.js:\d+:\d+/.exec(String((e.error as Error).stack))?.[0] ?? ''}`); });
   window.addEventListener('unhandledrejection', (e) => fail(`promise: ${String((e.reason as Error | undefined)?.message ?? e.reason)}`));
+}
+
+
+/** A phone can hide, freeze or navigate away without delivering the other events.
+ * Save synchronously before suspension. Coming back wakes audio, never gameplay. */
+export function watchInterruptions(pause: () => void, suspend: (away: boolean) => void) {
+  let away = false;
+  const interrupt = () => {
+    if (away) return;
+    away = true;
+    suspend(true);
+    pause();
+  };
+  const restore = () => {
+    if (document.hidden || !away) return;
+    away = false;
+    suspend(false);
+  };
+  const visibility = () => document.hidden ? interrupt() : restore();
+  window.addEventListener('pagehide', interrupt);
+  window.addEventListener('pageshow', restore);
+  window.addEventListener('blur', interrupt);
+  window.addEventListener('focus', restore);
+  document.addEventListener('freeze', interrupt);
+  document.addEventListener('resume', restore);
+  document.addEventListener('visibilitychange', visibility);
+  visibility();
+  return () => away;
 }

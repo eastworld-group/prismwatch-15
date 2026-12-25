@@ -1,3 +1,4 @@
+import { ENDLESS_PAY } from '../../data/tour';
 import { starsOf } from '../../meta/mythic';
 import { CARDS, CHAPTERS as JOURNEY, FAMILIES, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
 import { button, h, pic } from '../game/dom';
@@ -34,6 +35,11 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.boss), 'Counter the boss', 'Tap the red button three times to cancel the special and stun the boss. At SSS this reloads your special pattern. The warning runs in real time even at 4×. Auto still helps.'),
         fact(pic(ICONS.boss), 'The boss remembers', `Until you win a stage, ${Math.round(SCAR.keeps * 100)}% of the damage you deal to its boss stays broken. The stripes show what’s gone, up to ${Math.round(SCAR.most * 100)}% of full health. The mark shows your previous best.`),
         fact(pic(ICONS.crossroads), 'Pick a road', `After waves ${STRETCHES.map((s) => s.from - 1).join(', ')}, take the calm road or face a harder fight for a bigger prize.`)),
+      group('Endless',
+        fact(pic(ICONS.coins), 'Every clear pays', 'Your highest cleared stage sets enemy strength and coin pay. Wave pay starts at 75% of campaign pay and rises to 100%, 125% and 150% after 15, 30 and 45 clears.'),
+        fact(pic(ICONS.boss), `Wave ${ENDLESS_PAY.bountyFrom} and every ${TUNING.waves} waves after`, `Beat each bounty boss for ${1 + ENDLESS_PAY.bountyWaves} waves’ worth of coins, even on repeat runs. Milestone chests pay only once.`),
+        fact(pic(ICONS.planner), 'Plan for the next district', 'After wave 15, shielded elites, fast convoys and pincer attacks rotate between bosses. Once cards run low, Power cards give damage per copy and one bonus per pick. These bonuses double after each bounty boss for that pick only.'),
+        fact(pic(ICONS.check), 'Keep your earnings', 'After a clear, pause and choose Cash out to collect. A defeat pays the same for waves cleared. Choose Leave to continue later.')),
       group('Families: three of one colour',
         h('p', 'pm-dim', 'Nearly every card has a colour. The third card unlocks its power, the sixth makes it huge.'),
         ...FAMILIES.map((f) => { const row = fact(pic(familySign(f.id)), f.steps[0].name, f.steps[0].text); row.dataset['family'] = f.id; row.classList.add('pw-fam'); return row; })),
@@ -47,7 +53,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(symbol('trophy', ICONS.goals), 'Trophies', 'The boss of every stage leaves one. It makes Rusty stronger for good.')),
       group(`The road ahead: ${won} of ${STAGES.length} stages won`, h('ol', 'pm-journey', ...stages.filter((s) => chapterOf(s.id) === chapterOf(frontier(meta))).map((s) => h('li', s.won ? 'done' : s.open ? 'next' : 'later',
         h('span', 'pm-road-node', s.won ? pic(ICONS.check) : String(s.id)), h('span', 'pm-journey-words', h('strong', '', stageName(s.id)), h('span', 'pm-dim', `Boss: ${stageBoss(s.id)}`)))))),
-      h('p', 'pm-dim', 'In Endless every clear pays coins. After wave 15, watch for shielded elites, fast convoys and pincer attacks. Once normal upgrades run out, Power cards gain a bonus per choice. Wave pay rises after 15, 30 and 45 clears. Pause to cash out after a clear, or leave to resume later. In Ascension, beat all ten world bosses in any order. Tours 1–4 give a Legendary item. Tours 5–10 give a Mythic item.'),
+      h('p', 'pm-dim', 'In Ascension, beat all ten world bosses in any order. Tours 1–4 give a Legendary item. Tours 5–10 give a Mythic item.'),
     ];
   }
 

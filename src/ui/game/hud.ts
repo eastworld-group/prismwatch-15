@@ -2,7 +2,7 @@ import { still } from '../menu/sprite';
 import { BOOST } from '../../render/game/boost';
 import type { BoostId, BoostState } from '../../contracts/sim';
 import { SPEEDS, type SimState, type SkillId, type UiActions, type UiInfo, type WeaponId } from '../../contracts';
-import { ROADS, ROBOTS, TUNING } from '../../data';
+import { bossFocus, ROADS, ROBOTS, TUNING } from '../../data';
 import { bar, button, h, memo, pic, setClass, setShown, setText } from './dom';
 import { ICONS, planIcon, shapeSvg, skillIcon, weaponIcon } from './icons';
 import { roadIcon } from './pictures';
@@ -144,7 +144,7 @@ export function createHud(actions: UiActions): Hud {
   coins.setAttribute('role', 'img');
   const consoleBox = h('div', 'pw-console pw-plate',
     h('div', 'pw-wave', wave, track.el, chip, fury),
-    h('div', 'pw-city', h('span', 'pw-label', 'City ', hp, shield), city.el),
+    h('div', 'pw-city', h('span', 'pw-label', h('span', 'pw-city-name', 'City '), hp, shield), city.el),
     h('div', 'pw-energy', h('span', 'pw-label', picks, core), energy.el),
     h('div', 'pw-coins', still('small/coin', '', () => pic(ICONS.coins)), coins));
   const pause = button('pw-pause pw-plate', () => actions.setPaused(true), pic(ICONS.pause));
@@ -175,6 +175,13 @@ export function createHud(actions: UiActions): Hud {
   let speedNow: UiInfo['speed'] = 1, ready = false;
   const speedText = h('strong'), speedPips = SPEEDS.map(() => h('i'));
   const speed = button('pw-plate pw-tool', () => actions.setSpeed(SPEEDS[(SPEEDS.indexOf(speedNow) + 1) % SPEEDS.length]!), speedText, h('span', 'pw-pips', ...speedPips));
+  const realTime = h('span', 'pw-realtime', '1×');
+  speed.append(realTime);
+  const showRealTime = memo((on: boolean) => {
+    realTime.hidden = !on;
+    if (on) speed.setAttribute('aria-description', 'Boss warning at 1×');
+    else speed.removeAttribute('aria-description');
+  });
   const useSkill = () => { if (ready) actions.send({ kind: 'skill' }); };
   const skill = skillButton(useSkill);
   let auto = true;
@@ -207,7 +214,7 @@ export function createHud(actions: UiActions): Hud {
       return;
     }
     delete picks.dataset['action'];
-    picks.textContent = n > 1 ? `Next card ×${n}` : 'Next card';
+    picks.replaceChildren(h('span', 'pw-next', 'Next '), n > 1 ? `card ×${n}` : 'card');
     if (n > 1) picks.dataset['bump'] = n % 2 ? 'a' : 'b';
     else delete picks.dataset['bump'];
   });
@@ -272,6 +279,7 @@ export function createHud(actions: UiActions): Hud {
         skill.setUses(`${state.skill.uses}/${state.skill.usesMax}`);
       }
       setSpeed(info.speed);
+      showRealTime(info.speed !== 1 && bossFocus(state));
       setAim(state.aim.auto);
       for (const {weapon, rank} of state.weapons) {
         if (!ranks.has(weapon)) {

@@ -257,7 +257,12 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     }
     if (s.config.stage) move(s.config.stage);
     danger = Math.min(1, (s.wave-1)/Math.max(1, TUNING.waves-1) + .72*(1-s.hp/s.maxHp));
-    if (!sfxLevel) { cards = s.cards.length; return; }
+    // A restored run starts paused with its entire deck. No pick or late combat cue was earned now.
+    if (paused || !sfxLevel) {
+      cards = s.cards.length;
+      if (paused) stopLoops();
+      return;
+    }
     batch.clear();
     for (const event of events) {
       const k = cue(event, (s.boss?.trait.count ?? 0) > 0, main);
@@ -272,7 +277,7 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     // A second draft can open immediately without a draft-close event.
     if (s.cards.length > cards && !batch.has('fusion')) play('pick');
     cards = s.cards.length;
-    const live = !paused && s.phase === 'combat';
+    const live = s.phase === 'combat';
     whistles(live ? s.enemies : undefined);
     for (const k of loops) {
       const w = s.weapons.find((w,i) => (i === 0 && main ? main : w.weapon) === k && (w.targets.length || w.end));
@@ -324,11 +329,12 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     bar = undefined;
   }
 
+  function stopLoops() {
+    for (const v of active) if (v.src.loop && v.priority >= 0) fade(v, .045);
+  }
+
   return {
-    play, frame, schedule, move,
-    stopLoops() {
-      for (const v of active) if (v.src.loop && v.priority >= 0) fade(v, .045);
-    },
+    play, frame, schedule, move, stopLoops,
     get voices() { return active.size; },
     volumes(s: number, m: number) {
       if (s === sfxLevel && m === musicLevel) return;

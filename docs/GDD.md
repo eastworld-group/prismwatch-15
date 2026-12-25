@@ -131,7 +131,7 @@ The first beat belongs to the set. The second depends on the gun. A beat can dam
 | A plan against random picks | At least three times the wins |
 | The seven families | Each wins about as often as the others, with no family that is a trap and none that is always best |
 | Campaign beaten | Run 101 to 255, middle 184. Then ten Ascension levels |
-| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one and 12% after two. From stage 11, each further loss counts twice for the damage calculation. The same 480% cap applies at 11 qualifying losses there and 20 in the opening |
+| Longest streak of losses with no new best wave | About 10 for the middle player, and never a wall: a try that got past wave 3 and lost gives more damage on that stage until it is won: 5% after one and 12% after two. From stage 11, each further loss counts twice for the damage calculation. Stages 21–24 grant one extra lesson on the second qualifying loss and two from the third. The 480% cap still applies |
 
 ## Rules that do not bend
 - Nothing hangs in the air for good. Cold and pushes lose their grip on a machine they have already held back for long.
@@ -148,7 +148,7 @@ The weapon sets the silhouette and firing poses. Armour changes the suit colours
 
 ## Endless rewards and difficulty
 
-New Endless runs start with 29% of the last cleared stage's health scale. Per-wave health growth starts at 22% and approaches 5.7%. Crowds get a further gradual increase up to 5×. Bosses use their own multiplier, which eases after wave 45 to keep late fights moving. In-progress saves retain their original combat rules.
+New Endless runs start with 29% of an interpolated health scale based on campaign progress. Above stage 30, bosses have additional early health that fades by wave 120. Per-wave health growth starts at 22% and approaches 5.7%. Crowds get a further gradual increase up to 5×. Bosses use their own multiplier, which eases after wave 45 to keep late fights moving. In-progress saves retain their original combat rules.
 
 All cleared waves pay coins, including clears beyond 60. Apply the stage multiplier to each stretch of 15 clears at 75%, 100%, 125%, then 150% of campaign wave pay. The final rate continues indefinitely. Field coins and blocks combined add up to 60% of wave earnings. The gear drop calculation still uses at most 60 waves. Milestone chests remain one-time rewards.
 
@@ -159,3 +159,9 @@ New runs rotate Iron guard, Fast convoy and Twin assault after the first fifteen
 ## Rusty's wardrobe
 
 Armour changes the fabric, while helmet, backpack, core and glove follow the pose. Matching helmet, armour, core and glove give a coloured outline with a gold edge. A full six-piece bonus still requires a matching weapon and pack. Take off all keeps the weapon and its stance. Equipment levels stay with their slots.
+
+## Revision 18
+
+[Wardrobe, weapon paths, boss adjustments and playtests](V18-BALANCE.md)
+
+The Appearance sheet lets players assign owned looks to occupied slots. Cosmetics never contribute to a set bonus or damage. Slot removal or losing the last copy restores the default look. Legendary adds three tracer behaviours across the rack. Mythic adds a family effect to each third finisher. On waves 60, 75, 90 and every 15 after, a boss pays four additional waves of coins. The bounty can repeat and does not inflate field income or gear drops.

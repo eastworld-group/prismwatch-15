@@ -79,6 +79,41 @@ function tracers(run: Battle) {
     run.emit({ tick, kind: 'tracer', set, fromX, fromY: TUNING.gun.y, x, y, back: false });
     damage(run, 0, i, worth(run, P.markSeconds), true);
   });
+  if (!run.state.config.revision18 || gunTier < P.legendary) return;
+  // A second set of trajectories shares one budget and never retags the front.
+  const used = new Set(targets);
+  const relay = (i: number, fromX: number, fromY: number) => {
+    used.add(i);
+    run.emit({ tick, kind: 'tracer', set, fromX, fromY, x: e.x[i]!, y: e.y[i]!, back: false, relay: true });
+    damage(run, 0, i, worth(run, P.relaySeconds), true);
+  };
+  const eligible = (i: number) => !used.has(i) && e.hp[i]! > 0 && e.y[i]! >= 0 && !shut(e, i)
+    && !(run.state.boss?.id === e.id[i] && run.state.boss?.trait.shut);
+  if (gunBuild === 0) {
+    const x = e.x[first]!, y = e.y[first]!;
+    run.emit({ tick, kind: 'tracer', set, fromX: x, fromY: y, x, y: 0, back: false, relay: true });
+    const count = trace(run, x, y, 0, -y, P.relayCap + 1, true, P.relayWidth);
+    for (let j = 0; j < count && used.size < targets.length + P.relayCap; j++) {
+      const i = run.combat.line[j]!;
+      if (!eligible(i) || e.y[i]! > y) continue;
+      used.add(i);
+      damage(run, 0, i, worth(run, P.relaySeconds), true);
+    }
+  } else if (gunBuild === 1) {
+    for (const from of targets) {
+      let best = -1, distance = P.relayRange * P.relayRange;
+      for (let i = 0; i < e.count; i++) {
+        if (!eligible(i)) continue;
+        const dx = e.x[i]! - e.x[from]!, dy = e.y[i]! - e.y[from]!, d = dx * dx + dy * dy;
+        if (d <= distance) { best = i; distance = d; }
+      }
+      if (best >= 0) relay(best, e.x[from]!, e.y[from]!);
+    }
+  } else {
+    let best = -1;
+    for (let i = 0; i < e.count; i++) if (eligible(i) && (best < 0 || e.hp[i]! > e.hp[best]!)) best = i;
+    if (best >= 0) relay(best, e.x[best]!, 0);
+  }
 }
 
 export function signature(run: Battle) {
@@ -265,5 +300,27 @@ export function signature(run: Battle) {
     }
   };
   attack();
-  if (crown) ring(x, V.crown, y, true);
+  if (!crown) return;
+  if (run.state.config.revision18) {
+    // Give the actual finisher priority, even in a dense wave.
+    switch (set) {
+      case 'rook':
+        for (const side of [-1, 1]) ring(Math.min(FIELD_W, Math.max(0, x + side * V.crown)), P.shell);
+        break;
+      case 'juno': line(0, 0, x, y); line(FIELD_W, 0, x, y); break;
+      case 'nix': line(0, y, FIELD_W, y); line(x, 0, x, TUNING.baseLine); break;
+      case 'hive':
+        for (const side of [-1, 1]) {
+          const lane = Math.min(FIELD_W, Math.max(0, x + side * P.flank));
+          line(lane, 0, lane, TUNING.baseLine);
+        }
+        break;
+      case 'bram': raiseBarrier(run, P.mend, P.max); break;
+      case 'cosmo': drawIn(run, 0, x, y, P.nova, P.pull, statsOf(run, 0)); break;
+    }
+  }
+  ring(x, V.crown, y, true);
+  if (run.state.config.revision18 && set === 'isla') {
+    for (const i of hit) if (e.hp[i]! > 0) freeze(run, 0, i, P.freeze);
+  }
 }

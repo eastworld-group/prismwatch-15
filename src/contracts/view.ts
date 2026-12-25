@@ -24,6 +24,8 @@ export type Form = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /** Everything that changes how Rusty looks, and who flies beside him. */
 export interface Outfit {
+  /** Visual overrides resolved against owned items. Combat always reads items. */
+  readonly skins?: Outfit['items'];
   readonly form: Form;
   /** The set of his weapon. It decides his shape, the tiers of his items how far each part has grown. Null with bare hands. */
   readonly robot: SetId | null;

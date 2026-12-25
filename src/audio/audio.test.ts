@@ -358,3 +358,15 @@ test('4× combines a kill volley into one clatter, preserves skill cues and resp
   expect(sources).toHaveLength(4);
   expect(sources.every(s => s.stopped)).toBe(true);
 });
+
+test('restoring a deck while paused neither plays a pick nor replays old shots on resume', () => {
+  const { mix, sources } = fake();
+  const state = { config: {}, weapons: [], phase: 'combat', cards: ['old'], wave: 3, hp: 5, maxHp: 5 };
+  const frame = { state, paused: true, events: [{ kind: 'hit' }] } as unknown as RenderFrame;
+  mix.frame(frame);
+  mix.frame({ ...frame, paused: false, events: [] });
+  expect(sources).toHaveLength(0);
+  state.cards.push('new');
+  mix.frame({ ...frame, paused: false, events: [] });
+  expect(sources).toHaveLength(1);
+});

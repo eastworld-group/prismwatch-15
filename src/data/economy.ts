@@ -56,7 +56,10 @@ export const LESSON = { damage: 0.04, more: 0.01, most: 20, fromWave: 3 } as con
 // After the opening, repeated credible attempts count twice from the third loss.
 export function lessonOf(losses = 0, stage = 1): number {
   const extra = stage > OPENING.through ? Math.max(0, losses - 2) : 0;
-  const n = Math.min(LESSON.most, losses + extra);
+  // Cloud Canal introduces two simultaneous rules before SSS opens.
+  // Soften repeat attempts only. First attempts and the lesson cap stay intact.
+  const clouds = stage >= 21 && stage <= 24 ? Math.min(2, Math.max(0, losses - 1)) : 0;
+  const n = Math.min(LESSON.most, losses + extra + clouds);
   return n * (LESSON.damage + LESSON.more * n);
 }
 

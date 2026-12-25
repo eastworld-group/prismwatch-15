@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { broke, recovery } from './recover';
+import { broke, recovery, watchInterruptions } from './recover';
 
 function shelf() {
   const map = new Map<string, string>();
@@ -33,4 +33,31 @@ it('leaves the menus alone and survives a full or broken storage', () => {
   expect(ask).toHaveBeenCalledWith('x');
   box.setItem('prismwatch.broke', '{"at":"no"');
   expect(broke(box, 5)).toBeNull();
+});
+
+it('pauses once across overlapping phone interruptions and resumes only audio when visible', () => {
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', page);
+  try {
+    const pause = vi.fn(), audio = vi.fn();
+    const away = watchInterruptions(pause, audio);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(away()).toBe(true);
+    expect(pause).toHaveBeenCalledOnce();
+    page.hidden = true;
+    page.dispatchEvent(new Event('visibilitychange'));
+    page.dispatchEvent(new Event('freeze'));
+    window.dispatchEvent(new Event('pageshow'));
+    expect(audio.mock.calls).toEqual([[true]]);
+    page.hidden = false;
+    page.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    expect(away()).toBe(false);
+    expect(pause).toHaveBeenCalledOnce();
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+    expect(pause).toHaveBeenCalledTimes(2);
+    expect(audio.mock.calls).toEqual([[true], [false], [true], [false]]);
+  } finally { vi.unstubAllGlobals(); }
 });
