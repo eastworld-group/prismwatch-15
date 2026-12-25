@@ -31,6 +31,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.reroll), 'One stop after every wave', 'A card, a guest or a road. Cards last for one run.'),
         fact(pic(ICONS.mechanic), 'Guests change every run', 'The bar at the top shows who comes and when.'),
         fact(pic(ICONS.planner), 'Pick a plan', `After ${PLANS_FROM} runs and your first weapon, pick a plan after wave 1. Choose a family to see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
+        fact(pic(ICONS.boss), 'Counter the boss', 'Tap each red target once. Hold cores, trace tracks or follow numbers to deal a counter hit. While the boss is stunned, break the gold bolt for extra damage. At high speed the entrance and attack cues slow down automatically.'),
         fact(pic(ICONS.boss), 'The boss remembers', `Until you win a stage, ${Math.round(SCAR.keeps * 100)}% of the damage you deal to its boss stays broken. The stripes show what’s gone, up to ${Math.round(SCAR.most * 100)}% of full health. The mark shows your previous best.`),
         fact(pic(ICONS.crossroads), 'Pick a road', `After waves ${STRETCHES.map((s) => s.from - 1).join(', ')}, take the calm road or face a harder fight for a bigger prize.`)),
       group('Families: three of one colour',
@@ -58,7 +59,8 @@ export function createGuide(ctx: Ctx): Guide {
     }));
     return [tiers, h('div', 'pm-weapon-guide',
       fact(itemArt(meta.save.worn.gun ?? 'rook-0:1', false, starsOf(meta.save, meta.save.worn.gun)), 'Rusty grows with his weapon', 'Choose one after your first run. Wear a higher tier to grow for good.'),
-      fact(pic(MERGE_ICON), `Merge ${MERGE} items`, 'Match the place and tier. The item you tap goes up one tier.'),
+      fact(pic(MERGE_ICON), `Merge ${MERGE} items`, 'Choose the piece to upgrade. Two more of that slot and tier are consumed. Merging is permanent.'),
+      fact(pic(ICONS.reroll), 'Move your upgrade coins', 'Open an upgraded slot and choose Reset level. Spend the full refund on any slot. Gear swaps keep your levels for free.'),
       fact(itemArt('rook-2:4'), 'Make a special weapon', `Merge both weapons of a set at the same tier, ${tierName(SPECIAL_FROM)} or higher.`),
       fact(itemArt('rook-armour:3'), 'Each armour piece boosts one thing', 'It has a quirk too, from tier A on. Match two, four or all six pieces for a set bonus.'),
       fact(itemArt('rook-0:8'), 'Legendary and Mythic', 'Add two more Mythic items of the same place to give a Mythic item a star. Five stars is the most.'),

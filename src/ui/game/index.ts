@@ -84,6 +84,7 @@ export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: M
       if (!drawn) { drawn = true; root.style.visibility = ''; }
       setTextSize(memory?.save.settings.textSize ?? 'normal');
       setHand(memory?.save.settings.leftHanded ?? false);
+      field.classList.toggle('in-fight', !!state.boss);
       hud.update(state, info);
       const now = performance.now();
       const freshCards = picker.update(state);

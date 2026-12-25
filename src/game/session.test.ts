@@ -53,6 +53,19 @@ describe('Session', () => {
     expect(copy.hash()).toBe(session.hash);
   });
 
+  it('keeps a complete entrance at x4 then returns to fast play', () => {
+    const { session, frames } = play(4, createSim), state = session.state as SimState;
+    state.wave = 15;
+    frames(89);
+    expect(state.waveTick).toBe(89);
+    expect(state.boss?.attack).toBeNull();
+    frames(1);
+    expect(state.boss?.attack?.marks[0]?.gesture).toBe('hold');
+    frames(1);
+    expect(state.waveTick).toBe(91);
+    expect(state.aim.speed).toBe(4);
+  });
+
   it('drops to x1 only while a boss warns', () => {
     const { session, frames } = play(4), state = session.state as SimState;
     const boss: BossState = { boss: 'rivetmaw', mini: false, ...restingBoss(), trait: restingTrait(), id: 1, second: false, stunned: 0, attack: { id: 'cannon', rule: 'all', real: 0, tick: 0, warnTicks: 120, marks: [] } };

@@ -199,7 +199,14 @@ export function createHud(actions: UiActions): Hud {
   const setWave = setText(wave), setHp = setText(hp), setShield = setText(shield);
   const showBarrier = setShown(barrier.el), showCore = setShown(core);
   const setLow = setClass(consoleBox, 'low'), showAlarm = setClass(alarm, 'on'), setAlarm = setText(alarm);
-  const setPicks = memo((n: number) => {
+  const setPicks = memo((n: number | string) => {
+    if (typeof n === 'string') {
+      picks.textContent = n;
+      picks.dataset['action'] = n;
+      delete picks.dataset['bump'];
+      return;
+    }
+    delete picks.dataset['action'];
     picks.textContent = n > 1 ? `Next card ×${n}` : 'Next card';
     if (n > 1) picks.dataset['bump'] = n % 2 ? 'a' : 'b';
     else delete picks.dataset['bump'];
@@ -241,8 +248,12 @@ export function createHud(actions: UiActions): Hud {
       const warning = state.phase === 'combat' ? furyText(state.boss) : '';
       setFury(warning);
       showFury(!!warning);
-      setPicks(nextWorth(state.picksOwed));
-      showCore(state.cores > 0);
+      const attack = state.boss?.attack;
+      const gesture = attack?.marks.find(m => m.open && m.lit < m.need)?.gesture;
+      const cue = gesture === 'hold' ? 'HOLD' : gesture === 'slide' ? 'TRACE' : gesture === 'order' ? 'IN ORDER'
+        : gesture === 'tap' ? (attack?.rule === 'true-one' ? 'TWO MARKS' : 'TAP') : '';
+      setPicks(cue || nextWorth(state.picksOwed));
+      showCore(!cue && state.cores > 0);
       setCoins(state.coins);
 
       showSkill(!!state.skill);

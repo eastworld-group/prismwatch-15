@@ -241,3 +241,8 @@
 .pm-verdict { display: grid; gap: .1em; margin: 0; padding: .55em .7em; background: #20333b; box-shadow: inset 4px 0 0 #7f949b; }
 .pm-verdict strong { font-size: 1.16em; } .pm-verdict.up { background: #15402f; box-shadow: inset 4px 0 0 #6be3a0; } .pm-verdict.up strong { color: #8df0b8; }
 .pm-verdict.down { background: #45242a; box-shadow: inset 4px 0 0 #ff8d7a; } .pm-verdict.down strong { color: #ffb3a4; }
+
+.pm-slot-info .pm-refund {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center;
+  gap: .45em; padding: .35em; color: var(--lamp); border: 1px solid #47707a;
+}

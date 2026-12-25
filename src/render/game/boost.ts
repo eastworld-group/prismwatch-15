@@ -32,7 +32,7 @@ export class Boost {
     }
   }
 
-  draw(state: BoostState | null, time: number, dt: number, calm: boolean): void {
+  draw(state: BoostState | null, time: number, dt: number, calm: boolean, quiet = false): void {
     const { heart, layers: { fx, marks }, atlas: { glow, capsule } } = this;
     if (state) {
       const { tint } = BOOST[state.boost];
@@ -52,9 +52,10 @@ export class Boost {
         marks.sprite(glow, heart.x, heart.y, 1.6, 1.6, 0, tint, 0.26 * settings.effects);
       }
     }
-    if (this.age >= 1.15) return;
+    if (quiet) this.age = 2;
+    if (this.age >= 0.8) return;
     const { name, tint } = BOOST[this.caught], rise = calm ? 0 : 20 * Math.min(1, this.age * 3);
-    this.words.write(marks, name, heart.x, heart.y - 156 - rise, settings.largeText ? 0.82 : 0.7, tint, Math.min(1, (1.15 - this.age) * 3), false, 1);
+    this.words.write(marks, name, heart.x, heart.y - 156 - rise, settings.largeText ? 0.53 : 0.44, tint, Math.min(1, (0.8 - this.age) * 3), false, 1);
     this.age += dt;
   }
 }

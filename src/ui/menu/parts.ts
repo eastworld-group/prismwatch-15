@@ -70,9 +70,10 @@ export function refundButton(ctx: Ctx, what: Extract<MetaAction, { kind: 'refund
   if (refund <= 0) return null;
   const el = keyed(button('pm-refund', () => {
     ctx.sound('tap');
-    ctx.ask({ title: 'Take back all levels?', text: `You get ${amount(refund)} coins. The level goes to 1.`, yes: 'Take back', no: 'Keep levels' },
+    ctx.ask({ title: `Reset ${name} to level 1?`, text: `Get all ${amount(refund)} coins back to spend elsewhere. ${'slot' in what ? 'You keep your items, tiers and stars.' : 'You keep the wall gun.'}`, yes: 'Refund coins', no: 'Keep levels' },
       () => ctx.act({ kind: 'refund', what }, 'buy'));
   }, pic(ICONS.reroll)), `refund-${'slot' in what ? what.slot : what.turret}`);
+  if ('slot' in what) el.append(h('span', '', `Reset level · +${amount(refund)} coins`));
   el.setAttribute('aria-label', `Take back ${name} levels for ${amount(refund)} coins`);
   el.setAttribute('aria-haspopup', 'dialog');
   return el;

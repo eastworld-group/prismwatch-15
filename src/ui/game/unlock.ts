@@ -3,9 +3,9 @@ import { FAMILIES, familyCounts } from '../../data';
 import { h, pic } from './dom';
 import { familySign } from './pictures';
 
-const SHOW_MS = 3200;
+const SHOW_MS = 1400;
 
-/** Says it once, in big letters, when the third or sixth card of a family has been taken. */
+/** A small non-interactive notification when the third or sixth card of a family has been taken. */
 export function createUnlock() {
   const el = h('div', 'pw-unlock');
   el.setAttribute('role', 'status');
@@ -15,7 +15,7 @@ export function createUnlock() {
   return {
     el,
     /** True while it is on the screen. */
-    update({ cards }: Pick<SimState, 'cards'>, now: number, covered: boolean): boolean {
+    update({ cards, boss }: Pick<SimState, 'cards'> & Partial<Pick<SimState, 'boss'>>, now: number, covered: boolean): boolean {
       if (cards.length !== seen) {
         const counts = familyCounts(cards);
         // A run that is picked up again has nothing new to say.
@@ -23,13 +23,16 @@ export function createUnlock() {
         known = counts;
         seen = cards.length;
       }
+      // Never cover a boss, even when the last draft queued more than one unlock.
+      if (boss) { el.hidden = true; until = 0; waiting.length = 0; return false; }
       if (covered) { el.hidden = true; until = 0; return false; }
       if (now < until) return true;
       const next = waiting.shift();
       el.hidden = !next;
       if (!next) return false;
       el.dataset['family'] = next.family;
-      el.replaceChildren(pic(familySign(next.family)), h('strong', '', next.name), h('span', '', next.text));
+      el.setAttribute('aria-label', next.name + '. ' + next.text);
+      el.replaceChildren(pic(familySign(next.family)), h('strong', '', next.name));
       until = now + SHOW_MS;
       return true;
     },

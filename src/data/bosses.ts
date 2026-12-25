@@ -1,4 +1,5 @@
-import type { BossAttackDef, BossDef, BossId, BossState, StageId } from '../contracts';
+import type { BossAttackDef, BossDef, BossId, BossState, SimState, StageId } from '../contracts';
+import { TUNING } from './tuning';
 import { both, hold, LATE_BOSSES, order, slide, wheel } from './lateBosses';
 import { REMATCHES, SKY_BOSSES } from './skyBosses';
 
@@ -29,6 +30,11 @@ export const BOSS = {
   },
 } as const;
 
+/** Keep the final entrance and every input window at real time, even on fast-forward. */
+export function bossFocus(s: Pick<SimState, 'boss' | 'wave' | 'waveTick'>) {
+  return !!s.boss && (!!s.boss.attack || (!s.boss.mini && s.wave % TUNING.waves === 0 && s.waveTick < BOSS.arrival));
+}
+
 /** What a finger does to a boss. Damage is in seconds of everything the player's weapons do, so it stays worth the same on every stage. */
 export const TAPS = {
   /** Ticks between two touches that count, however many fingers there are. */
@@ -38,17 +44,19 @@ export const TAPS = {
   /** A touch counts this many radii from the middle of a mark or spot, and never closer than `least`. */
   reach: 1.5, least: 34,
   /** Shares of a mark that one touch fills, and the fewest ticks of light it is worth. `start` is a tap on a slide or a hold. */
-  light: { tap: 1 / 3, order: 0.8, hold: 1 / 12, start: 0.1 }, fewest: { tap: 5, order: 5, hold: 3, start: 3 },
+  light: { tap: 1, order: 1, hold: 1 / 12, start: 0.1 }, fewest: { tap: 5, order: 5, hold: 3, start: 3 },
   /** A finger on a line may run this far ahead of the point it has reached. This close to the end it is done. */
   stride: 72, end: 18,
+  /** Extra weapon seconds for a stopped attack with a deliberate hold, trace or sequence. */
+  counter: 0.45, counterShare: 0.35,
   /** Ticks until a row is over. They only pass while there is something to touch. */
   row: 100,
   /** Damage of a touch on a mark and of a broken weak spot. Every touch of the row adds a share, up to `most` touches. */
-  seconds: { mark: 0.014, spot: 0.04 }, grow: 0.04, most: 25,
+  seconds: { mark: 0.014, spot: 0.16 }, grow: 0.04, most: 25,
   /** Prizes at these lengths, then again every `again` touches: extra ticks of stun, a full Power Shot, and a hit worth this many seconds. */
   prizes: [6, 14, 25], again: 50, stun: 30, bigHit: 0.4,
   /** Weak spots of a stunned boss. One comes every `every` ticks, or `next` ticks after one breaks, up to `atOnce` together and `perStun` in all. `spread` is the share of the body they show on. */
-  spots: { radius: 24, life: 70, every: 26, next: 16, atOnce: 3, perStun: 5, spread: 0.55 },
+  spots: { radius: 31, life: 120, every: 26, next: 16, atOnce: 1, perStun: 1, spread: 0.55 },
 } as const;
 
 /** What the picture of a boss reads. Nothing is going on. */
@@ -77,19 +85,19 @@ const lamps = [1, 2, 3, 4, 5].map(n => ({
 
 const CITY_BOSSES: readonly BossDef[] = [
   {
-    id: 'rivetmaw', name: 'Rivetmaw', text: 'Tap the piston marks. Tap both arms when the jaws open.',
+    id: 'rivetmaw', name: 'Rivetmaw', text: 'Hold the piston. Trace the jaws to counter the clamp.',
     hp: 3010, armour: 0, radius: 92, y: 210, sway: 28,
     attacks: [
-      attack('pile-driver', 'Pile-driver', 120, 120, [mark(-129, 50, 24)], { damage: 12 }),
+      attack('pile-driver', 'Pile-driver', 120, 120, [hold(mark(-129, 50, 24))], { damage: 12 }),
       attack('cannon', 'Rivet cannon', 150, 90, [mark(139, 50, 36)], { damage: 18 }),
-      attack('clamp', 'Crushing clamp', 180, 60, [mark(-129, 50, 18), mark(139, 50, 18)], { damage: 24 }),
+      attack('clamp', 'Crushing clamp', 180, 60, [slide(mark(-129, 50, 36), [66, -20], [134, -8], [202, -20], [268, 0])], { damage: 24 }),
     ],
     second: { rest: 0.8, attacks: [
-      attack('jaw', 'Jaw slam', 120, 120, [mark(0, 42)], { damage: 16 }),
+      attack('jaw', 'Jaw slam', 120, 120, [hold(mark(0, 42))], { damage: 16 }),
     ] },
   },
   {
-    id: 'spindle-nest', name: 'Spindle Nest', text: 'Seal the hatch and sweep the eggs before the swarm hatches.',
+    id: 'spindle-nest', name: 'Spindle Nest', text: 'Tap each egg once. Trace the welding arm to block repairs.',
     hp: 2940, armour: 0, radius: 88, y: 195, sway: 52, move: 'bob',
     attacks: [
       attack('brood', 'Brood hatch', 120, 120, [mark(-54, 2)], { spawn: { enemy: 'splitter', count: 2 } }),
@@ -125,7 +133,7 @@ const CITY_BOSSES: readonly BossDef[] = [
     ] },
   },
   {
-    id: 'hail-cabinet', name: 'Hail Cabinet', text: 'Sweep the fans to keep your weapons from icing over.',
+    id: 'hail-cabinet', name: 'Hail Cabinet', text: 'Hold the fans during Blizzard. Trace Cold Snap to avoid freezing.',
     hp: 3060, armour: 0.5, radius: 86, y: 190, sway: 48, move: 'circle',
     attacks: [
       attack('spear', 'Ice spear', 120, 90, [slide(mark(0, 38), [0, 40], [0, 76])], { damage: 15 }),

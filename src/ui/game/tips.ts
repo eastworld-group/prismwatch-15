@@ -39,14 +39,15 @@ export function createTips(memory?: TipMemory) {
       if (state.phase !== 'combat') return '';
       if (state.boss) {
         const marks = state.boss.attack?.marks;
-        if (!known('tip-boss')) return say('tip-boss', 'Tap the red circles for combos', now);
+        if (!marks) return '';
+        if (!known('tip-boss') && marks.some(m => m.gesture === 'tap')) return say('tip-boss', 'Tap each mark once', now);
         for (const m of marks ?? []) {
           if (!m.open || m.lit >= m.need) continue;
-          if (m.gesture === 'slide' && !known('tip-slide')) return say('tip-slide', 'Slide along the line', now);
-          if (m.gesture === 'hold' && !known('tip-hold')) return say('tip-hold', 'Hold the core', now);
-          if (m.gesture === 'order' && !known('tip-order')) return say('tip-order', 'Tap 1, 2, 3', now);
+          if (m.gesture === 'slide' && !known('tip-slide')) return say('tip-slide', 'Trace the line to counter', now);
+          if (m.gesture === 'hold' && !known('tip-hold')) return say('tip-hold', 'Hold the core to counter', now);
+          if (m.gesture === 'order' && !known('tip-order')) return say('tip-order', 'Swipe through the numbers', now);
         }
-        if (bossTip !== 'tip-boss' && !marks?.some(m => 'tip-' + m.gesture === bossTip)) return '';
+        if (!marks.some(m => (m.gesture === 'tap' ? 'tip-boss' : 'tip-' + m.gesture) === bossTip)) return '';
         return bossTip && now < until ? line : '';
       }
       if (bossTip) { line = ''; bossTip = null; }

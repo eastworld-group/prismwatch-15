@@ -718,3 +718,17 @@ describe('a boss that remembers', () => {
     expect(runConfig(rich({ runs: 20 }), options).plans).toBe(false);
   });
 });
+
+it('moves coins between slots without consuming gear or refunding twice', () => {
+  const before = rich({ bag: { 'rook-0:1': 1 }, worn: { ...newSave().worn, gun: 'rook-0:1' } });
+  const raised = act(before, { kind: 'level-slot', slot: 'gun' });
+  const refund = { kind: 'refund', what: { slot: 'gun' } } as const;
+  const reset = act(raised, refund);
+  expect(reset.coins).toBe(before.coins);
+  expect(reset.worn).toEqual(before.worn);
+  expect(reset.bag).toEqual(before.bag);
+  expect(apply(reset, refund)).toBeNull();
+  const moved = act(reset, { kind: 'level-slot', slot: 'pack' });
+  expect(moved.levels).toMatchObject({ gun: 1, pack: 2 });
+  expect(moved.coins).toBe(raised.coins);
+});

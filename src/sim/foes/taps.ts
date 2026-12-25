@@ -1,3 +1,4 @@
+import { Rng } from '../rng';
 import { markHit } from '../combat/quirks';
 import { FIELD_W, type BossState, type Command } from '../../contracts';
 import { TAPS } from '../../data';
@@ -13,6 +14,8 @@ type Mark = NonNullable<BossState['attack']>['marks'][number];
 export interface TapClock {
   /** First tick on which a finger counts again, and on which a finger that stays down adds to the row again. */
   next: number;
+  /** A real gesture contributed to this warning. Reset at the start of each attack. */
+  counter?: number;
   drag: number;
   /** Stun won during an attack. It waits for the next one that is stopped. */
   stun: number;
@@ -58,45 +61,38 @@ function follow(path: readonly Point[], share: number, p: Point) {
 }
 
 const reachOf = (radius: number) => Math.max(radius * TAPS.reach, TAPS.least);
-const enough = (mark: Mark) => mark.lit >= mark.need * TAPS.light.order;
-
-/** Which numbers a finger can touch now: the first unfinished one, and the one after it once that is nearly full. */
-function turns(marks: readonly Mark[]) {
-  const left = marks.map((_, j) => j).filter(j => marks[j]!.gesture === 'order' && marks[j]!.lit < marks[j]!.need);
-  return left.slice(0, left.length && enough(marks[left[0]!]!) ? 2 : 1);
-}
-
 /** Adds light to the mark under the finger. Null when it did nothing. */
 function touchMark(run: Battle, p: Point, drag: boolean) {
   const marks = run.state.boss!.attack?.marks;
   if (!marks) return null;
-  const numbers = turns(marks);
-  let mark: Mark | null = null, at: Point = p, index = -1, near = Infinity;
+  const next = marks.findIndex(m => m.gesture === 'order' && m.lit < m.need);
+  let mark: Mark | null = null, at: Point = p, near = Infinity;
   for (let j = 0; j < marks.length; j++) {
     const m = marks[j]!, line = m.gesture === 'slide' && m.path;
-    if (markTargetX(run, j) === null || (m.gesture === 'order' && !numbers.includes(j)) || (drag && !line && m.gesture !== 'hold')) continue;
+    if (markTargetX(run, j) === null || (m.gesture === 'order' && j !== next) || (drag && !line && m.gesture !== 'hold' && m.gesture !== 'order')) continue;
     const point = line ? pathPoint(line, m.lit / m.need) : m, distance = between(p, point);
     if (distance > (line ? Math.max(TAPS.stride, reachOf(m.radius)) : reachOf(m.radius)) || distance >= near) continue;
-    mark = m; near = distance; index = j; at = { x: point.x, y: point.y };
+    mark = m; near = distance; at = { x: point.x, y: point.y };
   }
   if (!mark) return null;
   const { light, fewest } = TAPS, add = (kind: keyof typeof light) => Math.max(fewest[kind], Math.ceil(mark!.need * light[kind]));
   let lit = mark.lit;
   if (mark.gesture === 'tap') lit += add('tap');
-  else if (mark.gesture === 'order') {
-    lit += add('order');
-    // Going on to the next number finishes the one before.
-    for (const j of numbers) if (j < index && marks[j]!.lit < marks[j]!.need) {
-      marks[j]!.lit = marks[j]!.need;
-      markHit(run);
-    }
-  } else if (!drag) lit += add('start');
-  else if (mark.gesture === 'hold') lit += add('hold');
+  else if (mark.gesture === 'order') lit += add('order');
+  else if (!drag) {
+    // Lifting and tapping repeatedly cannot wind a crank or charge a hold.
+    if (lit > 0) return null;
+    lit = add('start');
+  } else if (mark.gesture === 'hold') lit += add('hold');
   else {
     const share = lit / mark.need, reached = follow(mark.path!, share, p);
     // Standing still on a line does nothing.
     if (reached - share < 1e-6) return null;
     lit = reached * mark.need;
+  }
+  if (drag || mark.gesture === 'order') {
+    const taps = run.bossClock.taps;
+    taps.counter = (taps.counter ?? 0) + (Math.min(lit, mark.need) - mark.lit) / mark.need / marks.length;
   }
   mark.lit = Math.min(mark.need, lit);
   if (mark.lit === mark.need) markHit(run);
@@ -117,7 +113,7 @@ function breakSpot(run: Battle, p: Point) {
 }
 
 /** Counts with the Power Shots. A boss cannot learn a finger, but one that knows the main gun shrugs off both alike. */
-function hurtBoss(run: Battle, i: number, seconds: number) {
+export function hurtBoss(run: Battle, i: number, seconds: number) {
   const { weapons, enemies: { hp, shield } } = run.state, before = hp[i]! + shield[i]!;
   const known = hitScale(run, i, weapons[0]!.weapon) / hitScale(run, i);
   run.piercing = true;
@@ -165,7 +161,7 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
 
 /** Once a tick, after the stun has counted down. */
 export function tickTaps(run: Battle, i: number, body: number) {
-  const { state: { enemies: e }, bossClock: { taps }, combatRng: rng } = run, boss = run.state.boss!, { combo, spots: list } = boss;
+  const { state: { enemies: e }, bossClock: { taps } } = run, boss = run.state.boss!, { combo, spots: list } = boss;
   const { spots } = TAPS;
   if (combo.left && (list.length || boss.attack?.marks.some((_, j) => markTargetX(run, j) !== null)) && !--combo.left) combo.count = 0;
   if (!boss.stunned || boss.mini) {
@@ -180,6 +176,8 @@ export function tickTaps(run: Battle, i: number, body: number) {
     if (!--spot.left) list.splice(j, 1);
   }
   if (taps.shown >= spots.perStun || list.length >= spots.atOnce || --taps.spotIn > 0) return;
+  // Weak-spot layout must never change later attack rolls or reinforcement patterns.
+  const rng = new Rng(run.state.config.seed ^ run.state.tick ^ boss.id);
   const { radius } = spots, reach = Math.round(body * spots.spread);
   let at: Point = { x: 0, y: 0 };
   // A few tries for a place of its own.

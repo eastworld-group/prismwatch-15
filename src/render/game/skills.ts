@@ -25,9 +25,14 @@ export class Skills {
   /** How strongly this skill is at work now. */
   active(skill: SkillId): number { return this.lasting === skill ? this.on : 0; }
 
-  start(skill: SkillId): void {
+  start(skill: SkillId, compact = false): void {
     this.skill = skill; this.age = 0;
     const { effects, atlas } = this, tint = SKILL_TINT[skill];
+    if (compact) {
+      this.age = SHOW;
+      effects.pop(atlas.ring, HEART.x, HEART.y, 0.3, 1.15, .35, tint, .8, .12);
+      return;
+    }
     this.wash(tint, skill === 'eclipse' ? 0.35 : 0.7);
     effects.pop(atlas.shock, HEART.x, HEART.y, 0.5, 9, 0.7, tint, 1, 0.2);
     effects.pop(atlas.glow, HEART.x, HEART.y, 1.5, 5, 0.6, tint, 1, 0.15);

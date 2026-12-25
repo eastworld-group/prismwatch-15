@@ -240,9 +240,10 @@ export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
   const buy = cost === null ? (level === max ? null : levelGate(ctx, `level-${slot}`)) : buyButton(ctx, 'Raise', `Raise ${name}`, cost, () => {
     raise(ctx, slot); ctx.guard();
   }, `level-${slot}`, secondary ? 'pw-side' : 'pw-main');
-  const title = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}`), refundButton(ctx, { slot }, name, refund));
+  const title = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}`));
   return h('section', 'pm-slot-info', h('div', '', title, h('span', '', gain)), buy,
-    next ? h('p', 'pm-dim', `Level ${next.level} · ${next.text}`) : null);
+    next ? h('p', 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
+    h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.'), refundButton(ctx, { slot }, name, refund));
 }
 
 function recipe(key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>) {

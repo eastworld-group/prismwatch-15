@@ -1,4 +1,5 @@
 import type { Command, CommandBody, CreateSim, GameUi, GameView, RenderFrame, Replay, RunConfig, RunResult, Sim, SimEvent, SimState, Speed, UiActions } from '../contracts';
+import { bossFocus } from '../data';
 import { FixedClock } from '../render/clock';
 import { outfit, power } from '../meta/config';
 import { BattleLog, recordRun, reopenRun, type HistoryRun, type HistorySnapshot } from '../meta/history';
@@ -231,12 +232,12 @@ export class Session {
 
   /** False ends the frame here: a draft has opened, or a boss begins to warn and the rest must run at x1. */
   private stepOnce(command?: Command): boolean {
-    const { state } = this.sim, { wave, phase, boss } = state, warned = !!boss?.attack;
+    const { state } = this.sim, { wave, phase, boss } = state, warned = bossFocus(state);
     this.log.step(state, this.speed, command);
     this.sim.step();
     this.sim.drainEvents(this.events);
     if (state.wave !== wave || phase === 'draft' || state.phase === 'draft') this.snapshot();
-    return state.phase === 'combat' && (!boss || !!state.boss) && (warned || !state.boss?.attack);
+    return state.phase === 'combat' && (!boss || !!state.boss) && (warned || !bossFocus(state));
   }
 
   private exit(boss: NonNullable<SimState['boss']>): void {
@@ -266,7 +267,7 @@ export class Session {
     if (!this.paused && !this.interlude && state.phase === 'combat') {
       // Leave time for gestures even at x4.
       const boss = state.boss;
-      this.clock.speed = boss?.attack ? 1 : this.speed;
+      this.clock.speed = bossFocus(state) ? 1 : this.speed;
       this.clock.advance(seconds, () => this.stepOnce());
       if (boss && !state.boss && (this.sim.state.phase === 'combat' || this.sim.state.phase === 'draft')) this.exit(boss);
     } else this.clock.reset();

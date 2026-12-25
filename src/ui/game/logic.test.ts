@@ -306,8 +306,8 @@ describe('battle touches', () => {
     ]);
   });
 
-  it('a line wants a finger that moves', () => {
-    const commands: CommandBody[] = [], fingers = new BattleTouches(c => commands.push(c)), boss = bossWith('slide');
+  it.each(['slide', 'order'] as const)('a %s track accepts a continuous swipe', gesture => {
+    const commands: CommandBody[] = [], fingers = new BattleTouches(c => commands.push(c)), boss = bossWith(gesture);
     fingers.down(5, 92, 220, { boss, tick: 6 });
     for (let tick = 7; tick < 40; tick++) fingers.update({ boss, tick });
     expect(commands).toHaveLength(1);
@@ -352,10 +352,10 @@ describe('battle touches', () => {
     const seen: string[] = [], memory = { save: { seen }, act({ id }: { id: string }) { seen.push(id); return true; } };
     const tips = createTips(memory);
     const fight = (gesture: Gesture) => ({ boss: bossWith(gesture), phase: 'combat' as const, draft: null, cards: [], threats: [] });
-    expect(tips.update(fight('tap'), 0)).toBe('Tap the red circles for combos');
-    expect(tips.update(fight('slide'), 900)).toBe('Slide along the line');
-    expect(tips.update(fight('order'), 2100)).toBe('Tap 1, 2, 3');
-    expect(tips.update(fight('hold'), 3200)).toBe('Hold the core');
+    expect(tips.update(fight('tap'), 0)).toBe('Tap each mark once');
+    expect(tips.update(fight('slide'), 900)).toBe('Trace the line to counter');
+    expect(tips.update(fight('order'), 2100)).toBe('Swipe through the numbers');
+    expect(tips.update(fight('hold'), 3200)).toBe('Hold the core to counter');
     expect(createTips(memory).update(fight('hold'), 0)).toBe('');
     expect(seen).toEqual(['tip-boss', 'tip-slide', 'tip-order', 'tip-hold']);
   });

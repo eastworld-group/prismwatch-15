@@ -10,9 +10,9 @@ export const ROBOTS: readonly RobotDef[] = [
     id: 'rook', name: 'Rook',
     passive: { name: 'Bigger Bang', text: '1 more missile a volley, and blasts are 15% wider', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'splash-radius', amount: 0.15 }, { kind: 'weapon', weapon: 'seeker-missiles', add: { count: 1 } }] } },
     skill: {
-      id: 'barrage', name: 'Barrage', text: 'Missiles across the full width', cooldownTicks: 2100, params: { missiles: 24, damage: 9, salvos: 1 },
+      id: 'barrage', name: 'Barrage', text: 'Missiles across the full width', cooldownTicks: 2100, params: { missiles: 18, damage: 9, salvos: 1 },
       upgrades: [
-        { tier: 2, text: '10 more missiles', params: { missiles: 34 } },
+        { tier: 2, text: '16 more missiles', params: { missiles: 34 } },
         { tier: 3, text: 'A second salvo follows', params: { salvos: 2 } },
         { tier: 4, text: 'Ready every 25 seconds', params: {}, cooldownTicks: 1500 },
       ],
@@ -22,7 +22,7 @@ export const ROBOTS: readonly RobotDef[] = [
     id: 'juno', name: 'Juno',
     passive: { name: 'Redline', text: '+12% fire rate and +25% red damage', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'fire-rate', amount: 0.12 }, { kind: 'stat', stat: 'damage-red', amount: 0.25 }] } },
     skill: {
-      id: 'overdrive', name: 'Overdrive', text: 'Weapons fire at double speed', cooldownTicks: 2100, params: { ticks: 300, rate: 2, damage: 1, extend: 0 },
+      id: 'overdrive', name: 'Overdrive', text: 'Weapons fire at double speed', cooldownTicks: 2100, params: { ticks: 210, rate: 2, damage: 1, extend: 0 },
       upgrades: [
         { tier: 2, text: 'Lasts 7 seconds', params: { ticks: 420 } },
         { tier: 3, text: '+25% damage during it', params: { damage: 1.25 } },
@@ -46,9 +46,9 @@ export const ROBOTS: readonly RobotDef[] = [
     id: 'hive', name: 'Hive',
     passive: { name: 'Full House', text: '3 more missiles, +100% green damage and a drone every 6 kills', effect: { kind: 'all', effects: [{ kind: 'weapon', weapon: 'seeker-missiles', add: { count: 3 } }, { kind: 'stat', stat: 'damage-green', amount: 1 }, { kind: 'behaviour', hook: 'hunter', params: { every: 6, damage: 48 } }] } },
     skill: {
-      id: 'swarm', name: 'Swarm', text: 'Drones pour out and hunt everything', cooldownTicks: 2100, params: { drones: 30, damage: 20, lives: 1 },
+      id: 'swarm', name: 'Swarm', text: 'Drones pour out and hunt everything', cooldownTicks: 2100, params: { drones: 24, damage: 20, lives: 1 },
       upgrades: [
-        { tier: 2, text: '15 more drones', params: { drones: 45 } },
+        { tier: 2, text: '21 more drones', params: { drones: 45 } },
         { tier: 3, text: 'Each drone strikes twice', params: { lives: 2 } },
         { tier: 4, text: 'Ready every 25 seconds', params: {}, cooldownTicks: 1500 },
       ],
@@ -70,7 +70,7 @@ export const ROBOTS: readonly RobotDef[] = [
     id: 'nix', name: 'Nix',
     passive: { name: 'Spare Parts', text: '1 more card to choose from, and +10% damage', effect: { kind: 'all', effects: [{ kind: 'flat', flat: 'offers', amount: 1 }, { kind: 'stat', stat: 'damage', amount: 0.1 }] } },
     skill: {
-      id: 'eclipse', name: 'Eclipse', text: 'All 3 colour fusions work at once', cooldownTicks: 2100, params: { ticks: 360, damage: 1 },
+      id: 'eclipse', name: 'Eclipse', text: 'All 3 colour fusions work at once', cooldownTicks: 2100, params: { ticks: 240, damage: 1 },
       upgrades: [
         { tier: 2, text: 'Lasts 8 seconds', params: { ticks: 480 } },
         { tier: 3, text: '+30% damage during it', params: { damage: 1.3 } },

@@ -51,9 +51,11 @@ export const mergeNotice = (ctx: Ctx) => ctx.meta.save.counts.merges ? '' : 'Mer
 export function merge(ctx: Ctx, item?: ItemKey, stars = 0) {
   const plan = item && mergeView(ctx.meta, item, stars), notice = mergeNotice(ctx);
   if (item && !plan?.canMerge) return;
-  if (!notice && !plan?.warning && !(plan && isWonder(plan.output))) { doMerge(ctx, item, stars); return; }
+  if (plan && !notice && !plan.warning && !isWonder(plan.output) && plan.inputs.every(k => k === item)) { doMerge(ctx, item, stars); return; }
   const title = plan ? `Make tier ${tierName(tierOf(plan.output), plan.resultStars)} ${itemName(plan.output)}?` : 'Merge all?';
-  const use = plan?.warning ? `${plan.warning}.` : plan ? 'Three items become one.' : 'Rusty keeps his weapons and matching gear.';
+  const use = plan
+    ? `Consumes ${plan.inputs.slice(1).map(k => itemName(k)).join(' and ')}. ${plan.warning ? plan.warning + '. ' : ''}Slot levels stay.`
+    : `${ctx.meta.info.merges} merges. Each uses two extra pieces. Ready pairs for special weapons stay together. Slot levels stay.`;
   ctx.sound('tap');
   ctx.ask({ title, text: [use, notice].filter(Boolean).join(' '), yes: 'Merge', no: 'Keep items', primary: !plan?.warning }, () => doMerge(ctx, item, stars));
 }

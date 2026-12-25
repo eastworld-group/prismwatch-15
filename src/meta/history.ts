@@ -1,5 +1,5 @@
 import { SETS, SPEEDS, TICKS_PER_SECOND, type CardId, type CommandBody, type SimState, type Form, type HurtBy, type RobotId, type GunBuild, type Speed, type WeaponId } from '../contracts';
-import { CARDS, ENEMIES, FORMS, STAGES, TUNING, WEAPONS } from '../data';
+import { bossFocus, CARDS, ENEMIES, FORMS, STAGES, TUNING, WEAPONS } from '../data';
 import type { StoredRun } from './run';
 import type { Box } from './save';
 import { record } from './validate';
@@ -167,7 +167,7 @@ export class BattleLog {
   get seconds() { return Math.round(this.quarters / (4 * TICKS_PER_SECOND)); }
 
   step(s: Readonly<SimState>, speed: Speed, command?: CommandBody) {
-    if (s.phase === 'combat') this.quarters += s.boss?.attack ? 4 : 4 / speed;
+    if (s.phase === 'combat') this.quarters += bossFocus(s) ? 4 : 4 / speed;
     if (!s.draft || !command) return;
     const { offers, visitor } = s.draft;
     if (command.kind === 'ban') {

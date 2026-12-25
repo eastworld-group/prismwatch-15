@@ -5,6 +5,8 @@ import { createBattle } from '../core/battle';
 import { addEnemy, config } from '../core/fixtures';
 import { draft } from '../draft';
 import { send, step } from '../core/step';
+import { driveSkill } from './families';
+import { startBoss } from '../foes/boss';
 import { damage } from './damage';
 import { resolveDeaths } from './deaths';
 import { directHit } from './fusions';
@@ -117,7 +119,7 @@ it('Eclipse temporarily enables all fusions without granting permanent cards', (
 
 it('stores two uses from 17, preserves a running refill and recharges one use at a time', () => {
   expect(pilot('rook', 0).state.skill).toBeNull();
-  expect(pilot('rook', 1).skill!.params.missiles).toBe(24);
+  expect(pilot('rook', 1).skill!.params.missiles).toBe(18);
   expect(pilot('rook', 2).skill!.params.missiles).toBe(34);
   expect(pilot('rook', 3).skill!.params.salvos).toBe(2);
   expect(pilot('rook', 4).skill!.cooldown).toBe(1500);
@@ -146,4 +148,32 @@ it('both stored barrages send their follow-up volley', () => {
     tickSkill(run);
   }
   expect(run.state.projectiles.count).toBe(4 * run.skill!.params.missiles!);
+});
+
+it('starts restrained and unlocks the larger barrage and longer buffs', () => {
+  for (const [name, stat] of [['rook', 'missiles'], ['juno', 'ticks'], ['nix', 'ticks'], ['hive', 'drones']] as const) {
+    expect(pilot(name, 1).skill!.params[stat]).toBeLessThan(pilot(name, 2).skill!.params[stat]!);
+  }
+});
+
+it('saves Overdrive for an opening and does not waste it during the entrance', () => {
+  const run = pilot('juno', 1);
+  run.state.wave = TUNING.waves;
+  startBoss(run);
+  run.state.enemies.y[0] = 150;
+  driveSkill(run);
+  expect(run.state.skill!.uses).toBe(1);
+  run.state.boss!.stunned = 60;
+  driveSkill(run);
+  expect(run.state.skill!.uses).toBe(0);
+});
+
+it('uses crowd control earlier than Barrage on a closing pack', () => {
+  for (const id of ['isla', 'rook'] as const) {
+    const run = pilot(id, 1);
+    for (let n = 0; n < 4; n++) addEnemy(run, 200 + n * 12, 650, 1e5);
+    run.grid.rebuild();
+    driveSkill(run);
+    expect(run.state.skill!.uses).toBe(id === 'isla' ? 0 : 1);
+  }
 });

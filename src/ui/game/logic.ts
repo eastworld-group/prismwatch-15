@@ -68,7 +68,7 @@ export class BattleTouches {
       if (!finger.attack) continue;
       if (finger.attack !== boss?.attack) { this.up(id); continue; }
       // A line wants a finger that moves, a charging core one that stays.
-      if (finger.gesture !== 'hold' && !(finger.gesture === 'slide' && finger.moved)) continue;
+      if (finger.gesture !== 'hold' && !((finger.gesture === 'slide' || finger.gesture === 'order') && finger.moved)) continue;
       if (tick - finger.tick < 3) continue;
       finger.tick = tick;
       finger.moved = false;

@@ -19,7 +19,9 @@ export const POWER = {
   beam: { seconds: 1.6, radius: 24 },
   disc: { seconds: 1, radius: 40, speed: 17, turnAt: 46 },
   /** The robot's skill also lands somewhere. */
-  drop: { seconds: 2.2, radius: 130 },
+  drop: { seconds: 2.2, starter: [1.1, 1.65], radius: 130 },
+  /** How many close enemies justify spending the automatic skill. */
+  pressure: { barrage: 6, swarm: 5, overdrive: 4, eclipse: 5, bulwark: 4, 'deep-freeze': 4, moonrise: 5 },
 } as const;
 
 export const THREATS = {

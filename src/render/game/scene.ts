@@ -540,8 +540,13 @@ export class BattleScene extends Phaser.Scene {
         effects.airburst(e.x, crest(e.x), 9, 0.2);
         break;
       case 'skill':
-        this.skills.start(e.skill); robot.skill(); this.jolt(0.55);
-        effects.splash(e.x, e.y, e.radius, SKILL_TINT[e.skill]); effects.pop(atlas.shock, e.x, e.y, 0.3, e.radius / 60, 0.5, SKILL_TINT[e.skill], 1, 0.2);
+        this.skills.start(e.skill, !!state.boss || this.calm);
+        robot.skill();
+        if (!state.boss && !this.calm) {
+          this.jolt(0.55);
+          effects.splash(e.x, e.y, e.radius, SKILL_TINT[e.skill]);
+          effects.pop(atlas.shock, e.x, e.y, 0.3, e.radius / 60, 0.5, SKILL_TINT[e.skill], 1, 0.2);
+        }
         break;
       case 'power-fire': robot.shoot(e.perfect ? 3.4 : 2.6); this.gunEvents.push(e); break;
       case 'power-hit': this.power.landed(e); break;
@@ -549,7 +554,7 @@ export class BattleScene extends Phaser.Scene {
       case 'strike': this.power.struck(e); break;
       case 'family': this.flood(FAMILY_TINT[e.family], 0.8); effects.pop(atlas.shock, STAND.x, STAND.y - 55, 0.6, this.calm ? 2.4 : 9, 0.8, FAMILY_TINT[e.family], 1, 0.2); break;
       case 'core': this.cores.drop(e.x, e.y); break;
-      case 'boss-start': { const small = state.boss?.mini ?? false; bosses.start(e.boss, e.id, small); if (!small) this.banner.clear(); break; }
+      case 'boss-start': { const small = state.boss?.mini ?? false; bosses.start(e.boss, e.id, small); this.banner.clear(); break; }
       case 'boss-trait':
         bosses.traits.event(e.trait, e.on, e.x, e.y, this.calm, (state.boss?.trait.count ?? 0) > 0);
         break;
@@ -564,7 +569,7 @@ export class BattleScene extends Phaser.Scene {
         if (!this.calm) effects.jet(STAND.x, STAND.y - 55, 9, 420, 0.55, 5, AMBER, -Math.PI / 2, 2.6);
         break;
       case 'boss-warning': bosses.warning(); break;
-      case 'boss-attack': bosses.struck(e.attack, e.stopped, e.x, e.y, this.calm); if (!e.stopped) { robot.flinch(0.6); this.partner?.flinch(0.6); } break;
+      case 'boss-attack': bosses.struck(e.attack, e.stopped, e.x, e.y, this.calm, e.counter); if (!e.stopped) { robot.flinch(0.6); this.partner?.flinch(0.6); } break;
       case 'boss-second': bosses.half(); break;
       case 'boss-tap': bosses.tap(e, this.calm); break;
       case 'boss-combo': bosses.combo(e.step); break;
@@ -585,7 +590,7 @@ export class BattleScene extends Phaser.Scene {
         this.roadAge = 0;
         this.roadName = road?.name.toUpperCase() ?? '';
         this.roadTint = road?.hard ? 0xffaa62 : 0x84e5ff;
-        this.banner.show(e.wave);
+        if (!state.boss) this.banner.show(e.wave);
         break;
       }
       default:
@@ -713,7 +718,7 @@ export class BattleScene extends Phaser.Scene {
     if (combat || frame.cheer) {
       const power = robot instanceof PixelRusty ? robot.launches.power(state.power) : state.power;
       this.power.draw(power, state.threats, robot.muzzle, HEART, frame.alpha, field, quick);
-      this.boost.draw(state.boost, this.clock, dt, calm);
+      this.boost.draw(state.boost, this.clock, dt, calm, !!state.boss);
     }
     this.marvels.draw(state.marvels, frame.alpha, field, calm);
     this.arcs.draw(quick);

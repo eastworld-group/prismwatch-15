@@ -92,7 +92,16 @@ export function driveSkill(run: Battle) {
     if (e.y[i]! >= TUNING.baseLine / 2) near++;
     if (e.id[i] === boss?.id && e.y[i]! > 0) foe = i;
   }
-  if (foe < 0 && near < 6) return;
+  const pressure = near >= POWER.pressure[skill.id];
+  if (!pressure) {
+    // Keep control skills for real crowds. Damage skills punish an opening.
+    if (foe < 0 || !boss || boss.trait.shut) return;
+    if (skill.id === 'deep-freeze' || skill.id === 'moonrise') {
+      if (!near && !boss.stunned) return;
+    } else if (skill.id === 'bulwark') {
+      if (!boss.attack || boss.attack.tick < boss.attack.warnTicks / 2) return;
+    } else if (!boss.stunned && (!boss.attack || boss.attack.tick < boss.attack.warnTicks / 2)) return;
+  }
   const { i } = crowd(run, POWER.drop.radius), at = i < 0 ? foe : i;
   if (at >= 0) useSkill(run, { x: e.x[at]!, y: e.y[at]! });
 }

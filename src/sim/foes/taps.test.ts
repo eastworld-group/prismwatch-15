@@ -35,31 +35,40 @@ const tap = (run: Battle, at: { x: number; y: number }, drag?: true) => { say(ru
 const of = <K extends string>(run: Battle, kind: K) => run.events.filter(e => e.kind === kind) as Extract<Battle['events'][number], { kind: K }>[];
 
 describe('a finger on a mark', () => {
-  it('fills a tap mark with three taps, while Auto-aim goes on as before', () => {
-    const run = warn('cannon'), { boss, aim } = run.state, mark = boss!.attack!.marks[0]!;
+  it('stops the cannon with one tap and leaves Auto in charge', () => {
+    const run = warn('cannon'), { boss, aim } = run.state;
     aim.auto = true;
-    tap(run, mark);
+    tap(run, boss!.attack!.marks[0]!);
     expect(aim).toMatchObject({ auto: true, handUntil: 0 });
-    expect(aim.x).toBeGreaterThan(0);
-    aim.auto = false;
-    expect(mark.lit).toBeGreaterThanOrEqual(mark.need / 3);
-    tap(run, mark);
-    expect(boss!.attack).not.toBeNull();
-    tap(run, mark);
     expect(run.blocked).toBe(1);
     expect(boss!.stunned).toBeGreaterThan(0);
-    expect(boss!.combo).toMatchObject({ count: 3, best: 3 });
-    expect(of(run, 'boss-tap').map(e => [e.on, e.combo])).toEqual([['mark', 1], ['mark', 2], ['mark', 3]]);
+    expect(boss!.combo).toMatchObject({ count: 1, best: 1 });
+    expect(of(run, 'boss-attack')[0]!.counter).toBeUndefined();
+  });
+
+  it.each(['clamp', 'pile-driver'])('repeated taps cannot replace the gesture on %s', id => {
+    const run = warn(id), mark = run.state.boss!.attack!.marks[0]!;
+    tap(run, mark);
+    const first = mark.lit;
+    for (let i = 0; i < 12; i++) tap(run, mark);
+    expect(mark.lit).toBe(first);
+    expect(run.blocked).toBe(0);
+    const hp = run.state.enemies.hp[0]!;
+    for (let i = 0; i < 18 && !run.blocked; i++) {
+      tap(run, mark.path ? pathPoint(mark.path, Math.min(1, mark.lit / mark.need + .15)) : mark, true);
+    }
+    expect(of(run, 'boss-attack')).toMatchObject([{ stopped: true, counter: true }]);
+    expect(run.state.enemies.hp[0]).toBeLessThan(hp);
   });
 
   it('counts one of two taps in the same tick, the first one sent, and none that misses', () => {
     const trial = () => {
       seq = 0;
-      const run = warn('clamp'), { marks } = run.state.boss!.attack!;
+      const run = warn('swarm'), { marks } = run.state.boss!.attack!;
       say(run, marks[1]!.x, marks[1]!.y);
       say(run, marks[0]!.x, marks[0]!.y);
       step(run);
-      expect(marks.map(m => m.lit > 0)).toEqual([false, true]);
+      expect(marks.map(m => m.lit > 0)).toEqual([false, true, false]);
       const before = marks[1]!.lit;
       say(run, marks[1]!.x, marks[1]!.y); // Too soon.
       step(run);
@@ -91,15 +100,15 @@ describe('a finger on a mark', () => {
     // One hand, the other hand, then the head.
     expect(marks[2]!.y).toBeLessThan(marks[0]!.y);
     tap(run, marks[0]!);
-    expect(marks[0]!.lit).toBeLessThan(marks[0]!.need);
+    expect(marks[0]!.lit).toBe(marks[0]!.need);
     expect(marks[0]!.lit).toBeGreaterThan(marks[0]!.need / 2);
     tap(run, marks[2]!);
     expect(marks[2]!.lit).toBe(0);
     expect(combo.count).toBe(1);
-    tap(run, marks[1]!);
-    expect(marks[0]!.lit).toBe(marks[0]!.need);
-    tap(run, marks[2]!);
-    tap(run, marks[2]!);
+    tap(run, marks[1]!, true);
+    expect(marks[1]!.lit).toBe(marks[1]!.need);
+    tap(run, marks[2]!, true);
+    expect(of(run, 'boss-attack')[0]!.counter).toBe(true);
     expect(run.blocked).toBe(1);
   });
 
@@ -143,7 +152,7 @@ describe('a finger on a mark', () => {
     const boss = s.boss!, mark = boss.attack!.marks[0]!;
     expect(boss.mini).toBe(true);
     s.enemies.hp[0]! *= 0.1;
-    for (let n = 0; n < 3; n++) tap(run, mark);
+    for (let n = 0; n < 12 && !boss.stunned; n++) tap(run, mark, true);
     expect(boss.stunned).toBeGreaterThan(0);
     wait(run, 40);
     expect(boss).toMatchObject({ last: false, spots: [] });
@@ -195,10 +204,9 @@ describe('the row', () => {
     const stun = touch(6, 60), plain = touch(5, 60);
     expect(stun.state.boss!.stunned - plain.state.boss!.stunned).toBe(TAPS.stun);
     expect(stun.bossClock.rest).toBeGreaterThanOrEqual(stun.state.boss!.stunned);
-    // Won during an attack, it waits for the stop.
+    // The sixth input completes this stop and extends it.
     const saved = touch(6);
-    expect(saved.state.boss!.stunned).toBe(0);
-    for (let n = 0; n < 2; n++) tap(saved, saved.state.boss!.attack!.marks[0]!);
+    expect(saved.blocked).toBe(1);
     expect(saved.state.boss!.stunned).toBeGreaterThan(BOSS.stun);
     expect(touch(14).state.power.charge).toBe(1);
     const lost = (run: Battle) => run.state.enemies.maxHp[0]! - run.state.enemies.hp[0]!;
@@ -219,10 +227,10 @@ describe('the row', () => {
     const run = warn('sceptre'), boss = run.state.boss!, first = boss.attack!.marks[0]!;
     tap(run, first);
     expect(run.bossClock.traits!.lesson).toEqual({});
-    boss.trait.learned = 'popgun';
-    boss.combo.count = 0;
-    tap(run, first);
-    const [open, known] = of(run, 'boss-tap');
+    const adapted = warn('sceptre');
+    adapted.state.boss!.trait.learned = 'popgun';
+    tap(adapted, adapted.state.boss!.attack!.marks[0]!);
+    const [open] = of(run, 'boss-tap'), [known] = of(adapted, 'boss-tap');
     expect(known!.amount).toBeLessThan(0.7 * open!.amount);
   });
 });
@@ -235,7 +243,7 @@ describe('weak spots', () => {
     return { run, boss };
   };
 
-  it('show on the body one after another, at most three, and go with the stun at no cost', () => {
+  it('show one bolt for the whole stun and go at no cost', () => {
     const { run, boss } = stunned(), hp = run.state.enemies.hp[0]!, ids = new Set<number>();
     const { x, y } = run.state.enemies, r = BOSSES[0]!.radius;
     let most = 0;
@@ -256,7 +264,7 @@ describe('weak spots', () => {
     expect(run.state.enemies.hp[0]).toBe(hp);
   });
 
-  it('break with one tap for more than a mark is worth, and bring the next', () => {
+  it('break once for a strong hit without spawning a tap chain', () => {
     const { run, boss } = stunned();
     const first = boss.spots[0]!;
     tap(run, first, true);
@@ -268,7 +276,7 @@ describe('weak spots', () => {
     tap(other, other.state.boss!.attack!.marks[0]!);
     expect(event!.amount).toBeGreaterThan(of(other, 'boss-tap')[0]!.amount * 2);
     wait(run, TAPS.spots.next);
-    expect(boss.spots.length).toBeGreaterThan(0);
+    expect(boss.spots.length).toBe(0);
   });
 
   it('never let ten fingers break more than one stun has', () => {
@@ -310,10 +318,10 @@ it('comes back exactly the same from a saved run, taps and all', () => {
 
 describe('gestures', () => {
   const kinds = (i: number) => new Set(movesOf(BOSSES[i]!).flatMap(a => a.marks.map(m => m.gesture ?? 'tap')));
-  it('come one by one, and every boss from the fourth on asks for two or more', () => {
+  it('start with a hold, a tap and a trace, then later add ordered moves', () => {
     const first = GESTURES.map(g => BOSSES.findIndex((_, i) => kinds(i).has(g)) + 1);
-    expect([...kinds(0)]).toEqual(['tap']);
-    expect(first).toEqual([1, 2, 3, 6]);
+    expect([...kinds(0)]).toEqual(['hold', 'tap', 'slide']);
+    expect(first).toEqual([1, 1, 1, 6]);
     for (let i = 3; i < BOSSES.length; i++) expect(kinds(i).size, BOSSES[i]!.name).toBeGreaterThanOrEqual(2);
   });
 

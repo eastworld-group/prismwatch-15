@@ -159,6 +159,7 @@ describe('bosses', () => {
           bosses.draw(state, enemies, i * .05, .05, true);
           check(warn, 'R');
           expect(check(marks, 'W')).toBe(0xff6a4a);
+          expect(marks.mock.calls.map(([pic]) => (pic as { name?: string }).name ?? '').filter(n => n.startsWith('big:')).map(n => n.slice(4)).join('')).toBe('BOSSFIGHT');
         }
         state.boss!.attack = { id: 'cannon', tick: 110, warnTicks: 120, real: 0, rule: 'all', marks: [] };
         warn.mockClear();
@@ -250,7 +251,7 @@ describe('bosses', () => {
     enemies.draw(state.enemies, 1, 1, 0.05, 1, 1);
     const draw = (dt: number) => {
       wipe(); bosses.draw(state, enemies, 1, dt); effects.draw(dt);
-      return seen['marks']!.filter(q => q.pic.startsWith('big:'));
+      return seen['marks']!.filter(q => q.pic === 'small:S' && q.tint === 0xffe07a);
     };
     draw(0.05);
     bosses.struck('test', true, 270, 190);

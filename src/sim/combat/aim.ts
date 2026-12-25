@@ -1,6 +1,6 @@
 import { markHit } from './quirks';
 import type { AimState, Command } from '../../contracts';
-import { BOSS, ENEMIES, FALLS, TUNING } from '../../data';
+import { bossFocus, BOSS, ENEMIES, FALLS, TUNING } from '../../data';
 import type { Battle } from '../core/battle';
 import { markTargetX, tangled } from '../foes/boss';
 import { fallSpeed } from '../foes/fall';
@@ -14,7 +14,7 @@ const { gun, lock } = TUNING;
 const lowestAim = gun.y - 60;
 
 export function aimCommand(run: Battle, c: Command) {
-  const { aim, tick, boss } = run.state;
+  const { aim, tick } = run.state;
   const { tracking } = run.combat.progress;
   if (c.kind === 'speed') aim.speed = c.speed;
   if (c.kind === 'auto-aim') {
@@ -29,7 +29,7 @@ export function aimCommand(run: Battle, c: Command) {
       aim.y = tracking.hand.y;
     }
     tracking.target = 0;
-    tracking.speed = boss?.attack ? 1 : aim.speed ?? 1;
+    tracking.speed = bossFocus(run.state) ? 1 : aim.speed ?? 1;
     aim.handUntil = tick + lock.handTicks * tracking.speed;
   }
 }
@@ -153,7 +153,7 @@ export function updateAim(run: Battle) {
   const { aim, enemies: e, tick, boss } = run.state;
   // Preserve the remaining real time when speed changes, including forced x1 warnings.
   const { tracking } = run.combat.progress;
-  const speed = boss?.attack ? 1 : aim.speed ?? 1;
+  const speed = bossFocus(run.state) ? 1 : aim.speed ?? 1;
   if (tracking.speed !== speed) {
     if (aim.handUntil > tick) aim.handUntil = tick + (aim.handUntil - tick) * speed / tracking.speed;
     tracking.speed = speed;

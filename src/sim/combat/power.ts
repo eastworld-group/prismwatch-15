@@ -306,5 +306,6 @@ export function tickPower(run: Battle) {
 
 /** The place the robot's skill comes down. */
 export function dropSkill(run: Battle, x: number, y: number) {
-  blastAll(run, x, y, POWER.drop.radius, worth(run, POWER.drop.seconds));
+  const { starter, seconds, radius } = POWER.drop;
+  blastAll(run, x, y, radius, worth(run, starter[run.state.config.gunTier - 1] ?? seconds));
 }

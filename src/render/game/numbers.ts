@@ -1,6 +1,6 @@
 import { FIELD_W, type EntityId } from '../../contracts/ids';
 import type { Atlas, PicName } from './atlas';
-import { clamp, lerp, type Painter, type Pic, WHITE, WORLD } from './paint';
+import { clamp, type Painter, type Pic, WHITE, WORLD } from './paint';
 
 const SLOTS = 6;
 const LIFE = 0.5;
@@ -112,15 +112,15 @@ export class Banner {
   clear(): void { this.age = 9; }
 
   draw(dt: number): void {
-    const life = 1.5, { atlas, layer } = this;
+    const life = 0.85, { atlas, layer } = this;
     if (this.age >= life) return;
-    const t = this.age, come = Math.min(1, t / 0.16), alpha = Math.min(come, (life - t) / 0.35) * 0.92, size = lerp(1.35, 1, 1 - (1 - come) * (1 - come)) * 0.76;
+    const t = this.age, come = Math.min(1, t / 0.16), alpha = Math.min(come, (life - t) / 0.35) * 0.92, size = 0.46;
     this.age += dt;
     const digits = String(this.wave).split('').map((d) => atlas[`b${Number(d)}`]!);
-    const space = 10, width = atlas.word.w + space + digits.reduce((sum, d) => sum + d.w - 6, 0), y = 285;
+    const space = 10, width = atlas.word.w + space + digits.reduce((sum, d) => sum + d.w - 6, 0), y = 165;
     let x = 270 - (width * size) / 2;
-    const reach = 60 + 170 * Math.min(1, t / 0.3);
-    for (const side of [-1, 1]) layer.line(atlas.soft, 270, y + 40, 270 + side * reach, y + 40, 5, 2, 0xffc873, alpha * 0.9, 0);
+    const reach = 32 + 68 * Math.min(1, t / 0.3);
+    for (const side of [-1, 1]) layer.line(atlas.soft, 270, y + 21, 270 + side * reach, y + 21, 5, 2, 0xffc873, alpha * 0.9, 0);
     for (const pic of [atlas.word, ...digits]) {
       layer.sprite(pic, x + (pic.w * size) / 2, y, size, size, 0, pic === atlas.word ? 0xe6ddc8 : 0xffc873, alpha);
       x += (pic === atlas.word ? pic.w + space : pic.w - 6) * size;

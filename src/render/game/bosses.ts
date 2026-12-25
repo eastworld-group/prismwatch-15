@@ -106,6 +106,7 @@ export class Bosses {
   private radius = 90;
   private sinceStop = 9;
   private caption = 0;
+  private counter = false;
 
   get numberX(): number {
     return this.rig.x + (this.rig.x < FIELD_W / 2 ? 1 : -1) * (this.radius * 1.4 + 44);
@@ -197,6 +198,8 @@ export class Bosses {
   }
 
   warning(): void {
+    this.card = CARD;
+    this.shout.clear();
     this.posing = false;
     this.effects.pop(this.atlas.ring, this.rig.x, this.rig.y, 2.6, 1.2, 0.4, 0xff7a1e, 0.9, 0.2);
   }
@@ -233,13 +236,19 @@ export class Bosses {
   }
 
   /** Stopped or not, this is the loudest moment of a fight. */
-  struck(id: string, stopped: boolean, x: number, y: number, calm = false): void {
+  struck(id: string, stopped: boolean, x: number, y: number, calm = false, counter = false): void {
     const { effects, atlas, rig, stage } = this, at = this.warnings.centre() ?? { x, y };
     this.posing = false;
     if (stopped) {
       this.pose.strike = 0;
       this.ruin();
-      const repeat = this.sinceStop < 3;
+      this.counter = counter;
+      if (counter && !calm) {
+        // A short return stroke, from the completed mark to the hull.
+        this.arcs.add(STRIKE, at.x, at.y, x, y, 0x66ffee, 0.7);
+        effects.pop(atlas.ring, x, y, .3, 1.5, .28, 0x66ffee, .9, .05);
+      }
+      const repeat = !counter && this.sinceStop < 3;
       this.sinceStop = 0;
       if (repeat) {
         if (!calm) effects.pop(atlas.star, rig.x, rig.y + this.radius + 12, 0.65, 0.3, 0.18, AMBER, 0.75, 0, this.layers.marks);
@@ -328,7 +337,7 @@ export class Bosses {
       const share = slot < 0 ? 0 : clamp(pool.hp[slot]! / (pool.maxHp[slot]! || 1), 0, 1), cold = slot >= 0 && pool.slow[slot]! < 0.98, shield = slot < 0 ? 0 : pool.shield[slot]!;
       const attack = now.attack, stunned = now.stunned > 0;
       if (attack && attack.id !== this.attackId) { this.attack = (attackOf(now.boss, attack.id)?.name ?? words(attack.id)).toUpperCase(); const side = facing(now, slot < 0 ? position.x : pool.x[slot]!, slot < 0 ? position.y : pool.y[slot]!); this.faces = side === this.side || dt === 0 || sprite(`boss/${now.boss}`) ? 0 : 1; this.side = side; }
-      if (attack) { this.last = attack; this.posing = false; }
+      if (attack) { this.card = CARD; this.last = attack; this.posing = false; }
       this.attackId = attack?.id ?? null;
       pose.attack = this.attackId; pose.wind = attack ? clamp(attack.tick / attack.warnTicks, 0, 1) : ease(pose.wind, 0, dt, 9);
       pose.strike = Math.max(0, pose.strike - dt * 2.2); pose.stun = ease(pose.stun, stunned ? 1 : 0, dt, 8); pose.health = share;
@@ -366,7 +375,7 @@ export class Bosses {
       this.wounds(now.last ? 0 : share, time, dt);
       if (pose.stun > 0.05) this.stars(time, pose.stun);
       if (this.caption > 0 && !attack) {
-        this.text.write(this.layers.marks, 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + 26, 0.62, 0xffe07a, Math.min(1, this.caption / 0.18));
+        this.text.write(this.layers.marks, this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + 26, labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
       }
       this.lastX = x - px; this.lastY = y - py;
       this.warnings.draw(now, state.aim, rig.x, rig.y, this.radius, x, x - px, y - py, time, dt, calm);
@@ -375,6 +384,7 @@ export class Bosses {
     else if (!now) { this.boss = null; this.id = 0; }
     if (now || this.ending) this.taps.draw(this.layers.warn, now?.combo, rig.x, rig.y + this.radius + 70, dt, calm);
     this.entrance(dt, calm);
+    if (now?.attack) this.shout.clear();
     this.shout.draw(dt);
   }
 
@@ -559,18 +569,22 @@ export class Bosses {
   /** Its name on a strip of hazard tape. The fight goes on behind it. */
   private entrance(dt: number, calm: boolean): void {
     if (this.card >= CARD || !this.boss) return;
-    const { marks } = this.layers, { solid, soft } = this.atlas, t = this.card, come = clamp(t / 0.18, 0, 1), go = clamp((CARD - t) / 0.22, 0, 1), a = Math.min(come, go), y = 452, tall = 58 * a, tint = BOSS_TINT[this.boss];
+    const { marks } = this.layers, { solid, soft } = this.atlas, t = this.card, come = clamp(t / 0.18, 0, 1), go = clamp((CARD - t) / 0.22, 0, 1), a = Math.min(come, go), y = 535, tall = 60 * (calm ? 1 : a), tint = BOSS_TINT[this.boss];
     this.card += dt;
     marks.sprite(solid, 270, y, 70, (tall * 2) / 8, 0, 0x05070d, 0.86 * a);
     for (const side of [-1, 1]) {
       const edge = y + side * tall;
       marks.sprite(solid, 270, edge, 70, 9 / 8, 0, 0x14100c, a);
-      for (let i = -1; i < 20; i++) { const x = i * 30 + ((side * t * 60) % 30); marks.quad(solid, x, edge + 4.5, x + 7, edge - 4.5, x + 21, edge - 4.5, x + 14, edge + 4.5, AMBER, a, a); }
+      for (let i = -1; i < 20; i++) { const x = i * 30 + (calm ? 0 : (side * t * 60) % 30); marks.quad(solid, x, edge + 4.5, x + 7, edge - 4.5, x + 21, edge - 4.5, x + 14, edge + 4.5, AMBER, a, a); }
     }
     this.layers.foeLight.line(soft, -20, y, 560, y, 150, 150, tint, 0.35 * a, 0.35 * a);
-    const fit = Math.min(settings.largeText ? 1.4 : 1.25, 490 / this.text.width(this.name, 1)), size = fit * lerp(1.5, 1, come * (2 - come)) * (1 + t * 0.025);
-    this.text.write(marks, 'WARNING', 270, y - 34, labelScale(1), calm || Math.sin(t * 20) > -0.3 ? BRIGHT_RED : 0x7a2a22, a, true, 7);
-    this.text.write(marks, this.name, 270 + (1 - come) * 60, y + 8, size, 0xfff0d2, a);
+    // The alert clears before the first playable gesture, including on slow frames.
+    this.text.write(marks, 'WARNING', 270, y - 37, labelScale(1), BRIGHT_RED, a, true, 5);
+    const headline = 'BOSS FIGHT';
+    const size = Math.min(1.05, 410 / this.text.width(headline, 1));
+    this.text.write(marks, headline, 270, y, size, 0xffedbd, a);
+    const nameSize = Math.min(labelScale(1.04), 490 / this.text.width(this.name, 1, true));
+    this.text.write(marks, this.name, 270, y + 37, nameSize, 0xffbb61, a, true, 0.6);
   }
 
   private finale(boss: BossId, dt: number, calm: boolean): void {

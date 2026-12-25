@@ -371,7 +371,7 @@ it('sells one safely, then asks before losing a ready merge and keeps the worn c
   expect(meta.save.worn.core).toBe(core);
 });
 
-it('explains permanence on the first merge, including Merge all', () => {
+it('always confirms bulk merges after explaining permanence', () => {
   const core = 'rook-core:1';
   const { ctx, meta, ask, confirm } = menu({ stagesWon: [1], bag: { [core]: 6 } });
   itemSheet(ctx, 'core', core).draw();
@@ -380,7 +380,10 @@ it('explains permanence on the first merge, including Merge all', () => {
   expect(meta.save.bag[core]).toBe(6);
   confirm();
   merge(ctx);
-  expect(ask).toHaveBeenCalledTimes(1);
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(ask.mock.calls[1]![0].text).toContain('two extra pieces');
+  expect(meta.save.bag[core]).toBe(3);
+  confirm();
   expect(meta.save.bag['rook-core:2']).toBe(2);
   const fresh = menu({ stagesWon: [1], bag: { [core]: 3 } });
   merge(fresh.ctx);
@@ -395,7 +398,7 @@ it('offers refunds only for paid levels and asks before resetting either kind', 
   itemSheet(ctx, 'core', null).draw();
   const refund = meta.info.slots.core.refund;
   press('refund-core');
-  expect(ask.mock.calls[0]![0].text).toBe(`You get ${refund.toLocaleString('en-US')} coins. The level goes to 1.`);
+  expect(ask.mock.calls[0]![0].text).toBe(`Get all ${refund.toLocaleString('en-US')} coins back to spend elsewhere. You keep your items, tiers and stars.`);
   expect(meta.save.levels.core).toBe(11);
   confirm();
   expect(meta.save.levels.core).toBe(1);

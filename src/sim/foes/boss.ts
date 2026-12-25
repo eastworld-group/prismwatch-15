@@ -1,5 +1,5 @@
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
-import { BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
+import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
 import { endlessGrowth } from '../../data/tour';
 import type { Battle } from '../core/battle';
 import { hasNest } from '../core/roads';
@@ -8,7 +8,7 @@ import { dropBolts } from './bolts';
 import { kinds, spawnEnemy } from '../core/spawning';
 import { escorts, scarOf, signal, tickTraits, traitScale, type HitBase } from './bossTraits';
 import { triangle } from './enemies';
-import { tapClock, tickTaps } from './taps';
+import { hurtBoss, tapClock, tickTaps } from './taps';
 
 const definitions = new Map(BOSSES.map(b => [b.id, b]));
 /** The boss as it fights here. One that comes back has learned something. */
@@ -115,7 +115,8 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
   const { enemies: e, boss, tick } = s;
   if (!boss?.attack) return;
   const { hit, restTicks, id } = movesOf(def)[clock.next]!;
-  run.emit({ tick, kind: 'boss-attack', attack: id, stopped, x: e.x[i]!, y: e.y[i]! });
+  const counter = stopped && (clock.taps.counter ?? 0) >= TAPS.counterShare;
+  run.emit({ tick, kind: 'boss-attack', attack: id, stopped, ...(counter && { counter }), x: e.x[i]!, y: e.y[i]! });
   const engine = !boss.mini && def.traits?.find(t => t.kind === 'engine');
   const pace = engine ? engine.rest + (1 - engine.rest) * e.hp[i]! / e.maxHp[i]! : 1;
   clock.rest = Math.round(restTicks * (boss.second ? def.second.rest : 1) * (boss.last ? BOSS.lastRest : 1) * pace);
@@ -127,6 +128,7 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
       signal(run, i, burners.kind, false);
     }
     run.blocked++;
+    if (counter) hurtBoss(run, i, TAPS.counter);
     boss.stunned = (boss.second && id === 'pour' ? BOSS.pourStun : BOSS.stun) + clock.taps.stun;
     clock.taps.stun = 0;
     clock.rest = Math.max(boss.stunned, clock.rest + boss.attack.warnTicks - boss.attack.tick);
@@ -286,6 +288,7 @@ export function tickBoss(run: Battle, hitBase: HitBase) {
     clock.wander = boss.last;
     if (boss.last && (BOSS.leap.attacks as readonly string[]).includes(attack.id)) clock.land = run.combatRng.int(BOSS.swayTicks);
     const marks: BossAttackDef['marks'] = clock.land === undefined ? attack.marks : BOSS.leap.marks;
+    delete clock.taps.counter;
     boss.attack = {
       id: attack.id, tick: 0, warnTicks, rule: attack.rule ?? 'all',
       real: attack.real ?? (attack.rule === 'true-one' ? run.combatRng.int(marks.length) : 0),

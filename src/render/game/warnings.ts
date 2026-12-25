@@ -369,6 +369,12 @@ export class Shout {
 
   draw(dt: number): void {
     if (this.age >= this.life) return;
+    if (this.text !== 'DESTROYED' && this.text !== 'GOT AWAY') {
+      this.age += dt;
+      const a = clamp((this.life - this.age) / 0.15, 0, 1);
+      this.words.write(this.layers.warn, this.text, 270, 598, 0.48, this.tint, a);
+      return;
+    }
     const { warn } = this.layers, t = this.age, slam = clamp(t / 0.12, 0, 1), fit = Math.min(1.3, 470 / this.words.width(this.text, 1)), size = fit * lerp(Math.min(2.1, 540 / (this.words.width(this.text, 1) * fit)), 1, slam * slam) * (1 + 0.04 * Math.max(0, 1 - t / 0.3)), alpha = Math.min(slam, (this.life - t) / 0.25);
     this.age += dt;
     warn.line(this.atlas.soft, 270 - 290 * slam, this.y, 270, this.y, 76, 84, INK, 0, 0.8 * alpha); warn.line(this.atlas.soft, 270, this.y, 270 + 290 * slam, this.y, 84, 76, INK, 0.8 * alpha, 0);
@@ -416,14 +422,14 @@ export class TapFeedback {
       h.age += dt;
       if (h.bolt) this.warnings.bolt(h.x + h.side * t * 175, h.y - 270 * t + 720 * t * t, 20 - t * 10, h.side * t * 11, clamp((0.8 - t) * 4, 0, 1));
       if (t > 0.48) continue;
-      const size = 0.62 + (calm ? 0 : 0.28 * Math.max(0, 1 - t * 6)), width = this.words.width(h.label, size) / 2;
+      const size = 0.43 + (calm ? 0 : 0.08 * Math.max(0, 1 - t * 6)), width = this.words.width(h.label, size) / 2;
       this.words.write(on, h.label, clamp(h.x + h.side * (20 + t * 90), width + 4, 536 - width), Math.max(140, h.y - 42 - t * 105), size, 0xffed9a, Math.min(1, (0.48 - t) * 6));
     }
     if (combo && combo.left > 0) { this.fade = 1; this.count = combo.count; }
     else this.fade = Math.max(0, this.fade - dt * 5);
     this.bounce = Math.max(0, this.bounce - dt * 5);
     if (!this.fade || !this.count) { this.colour = WHITE; return; }
-    const kick = calm ? 0 : this.bounce, size = 0.82 + kick * 0.36 + Math.min(20, this.count) * 0.025;
+    const kick = calm ? 0 : this.bounce, size = 0.43 + kick * 0.09 + Math.min(20, this.count) * 0.004;
     const jitter = settings.shake ? kick * 4 * Math.sin(kick * 16) : 0;
     const label = String(this.count), width = this.words.width(label, size);
     const at = clamp(x + jitter, 34 + width / 2, 514 - width / 2);

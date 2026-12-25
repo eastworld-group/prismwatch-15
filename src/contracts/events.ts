@@ -38,7 +38,7 @@ export type SimEvent = { readonly tick: Tick } & (
   | { readonly kind: 'core'; readonly x: number; readonly y: number }
   | { readonly kind: 'boss-start'; readonly boss: BossId; readonly id: EntityId }
   | { readonly kind: 'boss-warning'; readonly attack: string; readonly ticks: number }
-  | { readonly kind: 'boss-attack'; readonly attack: string; readonly stopped: boolean; readonly x: number; readonly y: number }
+  | { readonly kind: 'boss-attack'; readonly counter?: boolean; readonly attack: string; readonly stopped: boolean; readonly x: number; readonly y: number }
   | { readonly kind: 'boss-second' }
   | { readonly kind: 'boss-last' }
   /** A tap hit a mark or broke a weak spot. `combo` is the length of the row now, `amount` the damage. */
