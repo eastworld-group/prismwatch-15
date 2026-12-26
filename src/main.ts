@@ -62,7 +62,7 @@ async function start(): Promise<void> {
   const picture = () => {
     const s = meta.save.settings, calm = mobile && reducedMotion.matches;
     // Only tone down the picture. Keep the player's saved settings for later.
-    setViewSettings?.({ shake: !calm && s.shake, flashes: !calm && s.flashes,
+    setViewSettings?.({ flashes: !calm && s.flashes,
       effects: calm ? 0.3 : s.effects, largeText: s.textSize === 'large' });
   };
   if (mobile) reducedMotion.addEventListener('change', picture);

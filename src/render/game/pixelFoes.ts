@@ -225,8 +225,8 @@ export function soot(on: Painter, solid: Pic, x: number, y: number, time: number
   for (let i = 0; i < 3; i++) if (Math.sin(time * 9 + i * 2.4) > -0.2) cell(-4 + i * 4, -2 + (i % 2) * 4, 1, 1, i % 2 ? 0xffb04a : 0xff7a3a, alpha);
 }
 
-/** The picture shakes by up to this much when something bursts, so a little more than the screen is drawn. */
-const SHAKEN = 16;
+/** Allow a small margin when culling enemies at the edge of the field. */
+const MARGIN = 16;
 /** It bursts along its pixel grid: every block flies on its own, tumbling down in whole pixels. */
 function shatter(r: Rig, s: PixelSprite, left: number, top: number, flip: boolean): void {
   const { bodies } = r.layers, { unit } = grid, [bx, by, w, h] = s.box as [number, number, number, number], [px, py] = s.pivot as [number, number], t = r.apart;
@@ -237,7 +237,7 @@ function shatter(r: Rig, s: PixelSprite, left: number, top: number, flip: boolea
     const i = n++, wide = Math.min(CHUNK, w - x), tall = Math.min(CHUNK, h - y), at = flip ? w - x - wide : x, ox = at + wide / 2 - (flip ? w - px : px), oy = y + tall / 2 - py, d = Math.hypot(ox, oy) || 1;
     const v = 150 + noise(i) * 230, fly = t * v, dx = (ox / d) * fly + (noise(i + 40) - 0.5) * 70 * t, dy = (oy / d) * fly * 0.8 - 90 * t + 420 * t * t;
     const fx = left + at * unit + dx, fy = top + y * unit + dy;
-    if (fx > FIELD_W + SHAKEN || fx + wide * unit < -SHAKEN || fy > FIELD_H + SHAKEN || fy + tall * unit < -extent.sky - SHAKEN) continue;
+    if (fx > FIELD_W + MARGIN || fx + wide * unit < -MARGIN || fy > FIELD_H + MARGIN || fy + tall * unit < -extent.sky - MARGIN) continue;
     stamp(bodies, piece(s.sheet, bx + x, by + y, wide, tall, flip), fine(fx), fine(fy), t < 0.12 ? 0xffe2b8 : WHITE, alpha, t < 0.12 ? FILL : TINT);
   }
 }

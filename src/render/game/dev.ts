@@ -520,7 +520,7 @@ view.onFrame = (seconds) => {
   return frame;
 };
 
-setViewSettings({ effects: num('effects', 1), flashes: !query.has('calm'), shake: !query.has('calm') });
+setViewSettings({ effects: num('effects', 1), flashes: !query.has('calm') });
 const read = document.querySelector<HTMLElement>('#read')!;
 if (!query.has('hide')) setInterval(() => { read.textContent = `${view.fps.toFixed(0)} fps, ${E.count} enemies, ${P.count} projectiles`; }, 500);
 const world = ['night', 'ice', 'toxic', 'void'][num('world', -1)];

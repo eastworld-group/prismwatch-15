@@ -82,7 +82,7 @@ describe('a boss of true pixels', () => {
   const fight = () => {
     load('boss/');
     const it = board(), effects = new Effects(atlas, it.layers.fx, it.layers.ground);
-    const stage = { jolt: vi.fn(), wash: vi.fn(), hold: vi.fn(), alarm: vi.fn() };
+    const stage = { wash: vi.fn(), hold: vi.fn(), alarm: vi.fn() };
     const boss: BossState = { boss: lopsided.id, id: 1, second: false, mini: false, attack: null, stunned: 0, ...restingBoss(), trait: restingTrait() };
     const enemies = { count: 1, capacity: 1, id: Uint32Array.of(1), kind: new Uint16Array(1), x: f(1, 270), y: f(1, 210), prevX: f(1, 270), prevY: f(1, 210), hp: f(1, 4), maxHp: f(1, 10), shield: f(1), slow: f(1, 1), timer: f(1), vx: f(1), lit: new Uint8Array(1), elite: new Uint8Array(1), link: new Uint32Array(1) } as EnemyPool;
     const state = { boss, enemies, tick: 0, aim: { x: 350, y: 100, auto: false, handUntil: 0 } } as unknown as SimState;

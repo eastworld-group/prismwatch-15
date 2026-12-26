@@ -501,9 +501,8 @@ export class TapFeedback {
     this.bounce = Math.max(0, this.bounce - dt * 5);
     if (!this.fade || !this.count) { this.colour = WHITE; return; }
     const kick = calm ? 0 : this.bounce, size = 0.43 + kick * 0.09 + Math.min(20, this.count) * 0.004;
-    const jitter = settings.shake ? kick * 4 * Math.sin(kick * 16) : 0;
     const label = String(this.count), width = this.words.width(label, size);
-    const at = clamp(x + jitter, 34 + width / 2, 514 - width / 2);
+    const at = clamp(x, 34 + width / 2, 514 - width / 2);
     this.words.write(on, 'X', at - width / 2 - 12, y + 5, size * 0.64, this.colour, this.fade);
     this.words.write(on, label, at, y, size, this.colour, this.fade);
   }

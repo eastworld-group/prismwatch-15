@@ -53,7 +53,7 @@ export interface Layers {
 export const WORLD = 0.7;
 
 /** What the player may turn down. Warnings and enemies ignore all of it. */
-export const settings = { shake: true, flashes: true, effects: 1, largeText: false };
+export const settings = { flashes: true, effects: 1, largeText: false };
 /** Sky above the field, in field units. Also CSS pixels per field unit. */
 export const extent = { sky: 0, pixels: 1 };
 

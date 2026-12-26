@@ -19,7 +19,7 @@ type Point = { readonly x: number; readonly y: number };
 export class Power {
   private readonly rays: Ray[] = [];
 
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Effects, private readonly arcs: Arcs, private readonly jolt: (force: number) => void) {}
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Effects, private readonly arcs: Arcs) {}
 
   clear(): void { this.rays.length = 0; }
 
@@ -30,7 +30,6 @@ export class Power {
     effects.pop(atlas.shock, muzzle.x, muzzle.y, 0.2, 1.3 * big, 0.35, tint, 1, 0.2);
     effects.burst(muzzle.x, muzzle.y, e.perfect ? 24 : 12, 520, 0.4, 5, tint);
     if (e.shot === 'beam') this.rays.push({ x0: muzzle.x, y0: muzzle.y, x1: e.to.x, y1: e.to.y, tint, wide: POWER.beam.radius * 2.6 * big, age: 0 });
-    this.jolt(e.perfect ? 0.5 : 0.3);
   }
 
   landed(e: Extract<SimEvent, { kind: 'power-hit' }>): void {
@@ -39,7 +38,6 @@ export class Power {
     if (e.shot === 'beam') { effects.pop(atlas.glow, e.x, e.y, 1, 2.6, 0.3, tint, 1, 0.2); return; }
     effects.splash(e.x, e.y, e.radius, tint);
     effects.pop(atlas.shock, e.x, e.y, 0.2, e.radius / 62, 0.3, tint, 0.75, 0.2);
-    this.jolt(e.perfect ? 0.5 : 0.28);
   }
 
   popped(e: Extract<SimEvent, { kind: 'threat-pop' }>): void {
@@ -49,7 +47,6 @@ export class Power {
     effects.burst(e.x, e.y, 30, 620, 0.6, 6, tint);
     if (e.radius) effects.splash(e.x, e.y, e.radius, tint);
     effects.shatter(e.x, e.y, 10, 340, 1, tint);
-    this.jolt(e.threat === 'bomb' ? 0.55 : 0.2);
   }
 
   struck(e: Extract<SimEvent, { kind: 'strike' }>): void {
@@ -64,7 +61,6 @@ export class Power {
       this.rays.push({ x0: e.x - 40, y0: -extent.sky, x1: e.x, y1: e.y, tint, wide: 26, age: 0 });
       effects.splash(e.x, e.y, e.radius, tint);
       effects.pop(atlas.flare, e.x, e.y, 1.6, 5, 0.22, WHITE, 1, 0.3); effects.pop(atlas.glow, e.x, e.y, 1.2, e.radius / 26, 0.34, tint, 1, 0.2);
-      this.jolt(0.3);
     }
   }
 

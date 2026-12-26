@@ -148,7 +148,7 @@ export function createSettings(ctx: Ctx, onReset: () => void): Screen {
             choice('Speed', settings.speed, SPEEDS.map((v) => [v, `x${v}`] as const), (speed) => set({ speed })),
             choice('Aim', settings.autoAim, [[true, 'Auto'], [false, 'By hand']], autoAim => set({ autoAim }), 'By hand, Rusty shoots where you touch.')),
           group('Sound', slider('sound', 'Sounds', 0, 100), slider('music', 'Music', 0, 100), choice('Soundtrack', settings.track, TRACK_NAMES, (track) => set({ track })), toggle('vibration', 'Vibration')),
-          group('Picture', slider('effects', 'Weapon effects', 30, 100, 'Lower makes warnings stand out'), toggle('shake', 'Screen shake'), toggle('flashes', 'Flashes')),
+          group('Picture', slider('effects', 'Weapon effects', 30, 100, 'Lower makes warnings stand out'), toggle('flashes', 'Flashes')),
           group('Comfort',
             choice('Text size', settings.textSize, [['normal', 'Normal'], ['large', 'Large']] as const, (textSize) => set({ textSize })),
             choice('Skill button', settings.leftHanded ? 'left' : 'right', [['left', 'Left'], ['right', 'Right']] as const, (side) => set({ leftHanded: side === 'left' }))),

@@ -54,7 +54,6 @@ const CARD = 1.5, BURN = 1.25, END = 3.4;
 
 /** What the boss asks of the rest of the picture. */
 export interface Stage {
-  jolt(force: number): void;
   wash(tint: number, force: number): void;
   hold(seconds: number): void;
   alarm(force: number): void;
@@ -199,7 +198,6 @@ export class Bosses {
     this.meet(boss, id, -200, small);
     if (small) return;
     this.card = 0; this.posing = true;
-    this.stage.jolt(0.5);
   }
 
   warning(): void {
@@ -227,19 +225,17 @@ export class Bosses {
     const tint = this.taps.prize(step);
     this.shout.say(['NICE', 'SUPER', 'MEGA'][step]!, clamp(this.rig.y + this.radius + 180, 450, 610), tint, 0.78);
     this.stage.wash(tint, 0.56 + step * 0.18);
-    this.stage.jolt(0.22 + step * 0.12);
   }
 
   overheat(): void {
     this.card = CARD;
     this.shout.say('OVERHEATED', 490, 0xff8956, 1.15);
     this.stage.wash(RED, 0.7);
-    this.stage.jolt(0.65);
   }
 
   half(): void {
     const { effects, atlas, rig } = this, tint = this.boss ? BOSS_TINT[this.boss] : RED;
-    this.stage.jolt(0.9); this.stage.wash(tint, 0.6); this.stage.hold(0.08);
+    this.stage.wash(tint, 0.6); this.stage.hold(0.08);
     this.roll = 1;
     effects.scrap(rig.x, rig.y, 26, 420, 2.6); effects.burst(rig.x, rig.y, 50, 760, 0.9, 7, tint);
     effects.pop(atlas.shock, rig.x, rig.y, 0.8, 5, 0.55, tint, 1, 0.2); effects.pop(atlas.glow, rig.x, rig.y, 3, 7, 0.5, 0xffe2b0, 1, 0.2);
@@ -280,7 +276,7 @@ export class Bosses {
       effects.pop(atlas.shock, to, 880, 0.6, 4.6, 0.6, 0xff6a3a, 1, 0.2); effects.pop(atlas.glow, to, 880, 2, 6, 0.5, 0xff8a4a, 1, 0.2);
       effects.jet(to, 876, 44, 900, 0.8, 7, 0xffa04a, -Math.PI / 2, 2.4); effects.scrap(to, 870, 16, 480, 1.6);
       for (let i = 0; i < 5; i++) effects.pop(atlas.smoke, to + (i - 2) * 46, 880 - (i % 2) * 20, 1, 3.6, 1.3, 0x241c22, 0.85, 0.15, this.layers.ground, i, 0, i * 0.04);
-      stage.jolt(1); stage.alarm(1); stage.hold(0.07);
+      stage.alarm(1); stage.hold(0.07);
     }
     // These do not hurt the city, so the picture has to say what they did.
     const { foes, foeLight, ground } = this.layers;
@@ -304,7 +300,7 @@ export class Bosses {
     if (hit.jamTicks) for (let i = 0; i < 5; i++) this.arcs.add(STATIC, at.x + (i - 2) * 30, at.y, 230 + i * 24, 800 + (i % 2) * 40, 0xb4e6ff, 1.2);
     if (hit.tangleTicks) for (let i = 0; i < 6; i++) this.arcs.add(STATIC, at.x + (i - 2.5) * 34, at.y, 214 + i * 28, 806 + (i % 2) * 36, 0xe6a8ff, 1.4);
     if (!hit.damage) {
-      stage.jolt(0.6); stage.wash(hit.heal ? 0xff5ab0 : hit.shield ? 0x4a98ff : hit.tangleTicks ? 0xc26cf0 : 0xff5a2a, 0.6);
+      stage.wash(hit.heal ? 0xff5ab0 : hit.shield ? 0x4a98ff : hit.tangleTicks ? 0xc26cf0 : 0xff5a2a, 0.6);
       this.shout.say(hit.heal ? 'REPAIRED' : hit.shield ? 'SHIELDED' : hit.spawn ? 'REINFORCED' : hit.tangleTicks ? 'TANGLED' : 'JAMMED', clamp(rig.y + this.radius + 118, 330, 560), 0xff8a6a, 0.9);
     }
   }
@@ -317,7 +313,7 @@ export class Bosses {
     this.rig.x = x; this.rig.y = y;
     this.warnings.clear();
     if (this.small) return;
-    this.stage.jolt(0.8); this.stage.hold(0.14); this.stage.wash(WHITE, 0.6);
+    this.stage.hold(0.14); this.stage.wash(WHITE, 0.6);
   }
 
   draw(state: Readonly<SimState>, enemies: Enemies, time: number, dt: number, calm = false): void {
@@ -361,9 +357,8 @@ export class Bosses {
       this.place(attack, px, py);
       this.faces = Math.max(0, this.faces - dt * 1.8); pose.turn = this.side * Math.cos(this.faces * Math.PI);
       this.knock = ease(this.knock, 0, dt, 5); this.roll = ease(this.roll, 0, dt, 3.4);
-      const tense = calm || !settings.shake ? 0 : (attack ? pose.wind * pose.wind : 0) + (now.last ? 1.25 : 0);
       const pixel = sprite(`boss/${now.boss}`) !== null, own = pixel ? this.clock : time;
-      let dx = Math.sin(own * 83) * tense * 2.6, dy = Math.sin(own * 1.7) * 4 - this.knock * 30 + pose.stun * 9 + Math.sin(own * 71) * tense * 1.6;
+      let dx = 0, dy = Math.sin(own * 1.7) * 4 - this.knock * 30 + pose.stun * 9;
       if (!calm && this.jerk > 0.3) { dx += this.jerkX * 4; dy -= 3; }
       this.jerk = Math.max(0, this.jerk - dt * 7);
       const lean = calm ? 0 : pose.drift * (this.move === 'dash' ? 0.2 : 0.11) + clamp(this.vy * 0.018, -0.08, 0.08);
@@ -411,14 +406,12 @@ export class Bosses {
 
   private motion(vx: number, vy: number, dt: number, calm: boolean): void {
     if (!dt) return;
-    if (!calm && settings.shake) {
+    if (!calm) {
       if (this.move === 'dash' && Math.abs(this.vx) > 1 && Math.abs(vx) < Math.abs(this.vx) * 0.55) {
         this.roll = -Math.sign(this.vx) * 0.9;
-        this.stage.jolt(0.3);
       }
       if (this.move === 'stomp' && this.vy > 0.6 && vy < this.vy * 0.4) {
         this.knock = -0.35;
-        this.stage.jolt(0.35);
       }
     }
     this.vx = vx; this.vy = vy;
@@ -462,19 +455,17 @@ export class Bosses {
         this.fromX = enemies.x[i]!; this.fromY = enemies.y[i]!;
         this.healthLeft = 'BOSS HP ' + Math.ceil(enemies.hp[i]!) + ' LEFT';
         if (pose.strike <= 0) this.arcs.add(STRIKE, this.fromX, this.fromY, 270, 884, RED, 1);
-        this.stage.jolt(0.8);
       }
     }
     this.loss += dt;
     const t = this.loss, wall = TUNING.baseLine;
     if (this.healthLeft && boss && t < 2.25) {
       const pixel = sprite(`boss/${boss.boss}`) !== null, own = pixel ? ticked(t) : t;
-      const laugh = calm || !settings.shake ? 0 : Math.sin(own * 27) * Math.sin(Math.min(1, own / 1.4) * Math.PI);
       const rise = clamp((t - 1.06) / 1.1, 0, 1);
       pose.t += dt; pose.strike = Math.max(0, 1 - own * 3); pose.lean = 0; pose.attack = null; pose.wind = 0;
-      rig.x = this.fromX + laugh * 6;
-      rig.y = lerp(this.fromY, -extent.sky - 240, rise * rise) + 38 * pose.strike + laugh * 10;
-      rig.rotation = pixel ? 0 : laugh * 0.09; rig.flash = 0;
+      rig.x = this.fromX;
+      rig.y = lerp(this.fromY, -extent.sky - 240, rise * rise) + 38 * pose.strike;
+      rig.rotation = 0; rig.flash = 0;
       rig.begin(); this.body(boss.boss, calm);
     }
     // Each bank goes dark just behind the short travelling along the wall.
@@ -604,11 +595,11 @@ export class Bosses {
     const t = this.end;
     if (t < BURN) {
       const f = t / BURN;
-      // It shakes, burns from inside, and light breaks out of it.
-      const pixel = sprite(`boss/${boss}`) !== null, own = pixel ? ticked(t) : t;
-      rig.heat = f * f * 0.9; rig.flash = 0; rig.rotation = pixel ? 0 : Math.sin(t * 40) * 0.03 * f + f * 0.08; rig.shade = WHITE;
+      // It burns from inside, and light breaks out of it.
+      const pixel = sprite(`boss/${boss}`) !== null;
+      rig.heat = f * f * 0.9; rig.flash = 0; rig.rotation = pixel ? 0 : f * 0.08; rig.shade = WHITE;
       const x = rig.x, y = rig.y;
-      rig.x += Math.sin(own * 97) * 5 * f; rig.y += Math.sin(own * 83) * 4 * f + f * 16;
+      rig.y += f * 16;
       pose.t += t * 2; pose.beat = this.clock * 2; pose.lean = Math.round(f * 3);
       layers.under.sprite(atlas.glow, x, y, 4 + f * 5, 4 + f * 5, 0, tint, 0.5 + f * 0.5);
       rig.begin(); this.body(boss, calm);
@@ -619,18 +610,18 @@ export class Bosses {
         this.next = lerp(0.13, 0.05, f);
         const bx = x + (Math.random() - 0.5) * radius * 2.4, by = y + (Math.random() - 0.5) * radius * 1.5;
         effects.pop(atlas.glow, bx, by, 0.8, 2.6, 0.3, 0xffa04a, 1, 0.2); effects.pop(atlas.glow, bx, by, 0.5, 1.2, 0.16, WHITE, 1, 0.3); effects.pop(atlas.smoke, bx, by, 0.8, 2.6, 0.9, 0x2a2630, 0.8, 0.1, layers.ground, bx);
-        effects.burst(bx, by, 9, 420, 0.5, 5, 0xffb45a); effects.scrap(bx, by, 3, 300, 1.6); stage.jolt(0.16);
+        effects.burst(bx, by, 9, 420, 0.5, 5, 0xffb45a); effects.scrap(bx, by, 3, 300, 1.6);
       }
       return;
     }
     if (!this.bang && this.small) {
-      this.bang = true; rig.heat = 0; stage.jolt(0.55);
+      this.bang = true; rig.heat = 0;
       effects.pop(atlas.shock, rig.x, rig.y, 0.4, 3.2, 0.5, tint, 1, 0.15); effects.pop(atlas.glow, rig.x, rig.y, 1.6, 4.4, 0.5, 0xffe2b0, 1, 0.2); effects.burst(rig.x, rig.y, 46, 640, 1, 6, tint); effects.scrap(rig.x, rig.y, 18, 420, 2);
       for (let i = 0; i < 6; i++) effects.pop(atlas.smoke, rig.x + Math.cos(i * 1.05) * radius * 0.7, rig.y + Math.sin(i * 1.05) * radius * 0.7, 0.8, 2.6, 1.2, 0x2a2430, 0.8, 0.1, layers.ground, i);
     }
     if (!this.bang) {
       this.bang = true; rig.heat = 0; rig.rotation = 0;
-      stage.wash(0xffc890, 0.8); stage.jolt(1); stage.hold(0.12);
+      stage.wash(0xffc890, 0.8); stage.hold(0.12);
       const { x, y } = rig, { fx, ground } = layers;
       for (const [to, life, colour, wait] of [[11, 1.1, WHITE, 0], [8, 1.3, tint, 0.09], [6, 1.5, 0xffb45a, 0.2]] as const) effects.pop(atlas.shock, x, y, 0.6, to, life, colour, 1, 0.12, fx, 0, 0, wait);
       effects.pop(atlas.ring, x, y, 0.5, 8, 1, WHITE, 1, 0.1); effects.pop(atlas.glow, x, y, 4, 11, 1.1, tint, 0.9, 0.12); effects.pop(atlas.glow, x, y, 3, 6, 0.6, 0xfff0d6, 0.9, 0.25); effects.pop(atlas.flare, x, y, 6, 14, 0.5, WHITE, 1, 0.2);

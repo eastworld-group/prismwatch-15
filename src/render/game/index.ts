@@ -22,8 +22,7 @@ const BARE: Outfit = {
 };
 
 /** What the player may turn down. It works at once, also in the middle of a battle. `effects` fades weapon light from 0.3 to 1, never enemies or warnings. */
-export function setViewSettings(next: { readonly shake?: boolean; readonly flashes?: boolean; readonly effects?: number; readonly largeText?: boolean }): void {
-  if (next.shake !== undefined) settings.shake = next.shake;
+export function setViewSettings(next: { readonly flashes?: boolean; readonly effects?: number; readonly largeText?: boolean }): void {
   if (next.flashes !== undefined) settings.flashes = next.flashes;
   if (next.largeText !== undefined) settings.largeText = next.largeText;
   if (next.effects !== undefined) settings.effects = clamp(next.effects, 0.3, 1);

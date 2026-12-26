@@ -258,7 +258,6 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     worn = meta.save.worn;
     root.dataset['text'] = meta.save.settings.textSize;
     root.dataset['flashes'] = meta.save.settings.flashes ? 'on' : 'off';
-    root.dataset['shake'] = meta.save.settings.shake ? 'on' : 'off';
     if (!results.el.hidden) { results.refresh(); burst(results.el); snapParts(meta, results.el, before); return; }
     const active = document.activeElement, key = active instanceof HTMLElement && frame.contains(active) ? active.dataset['key'] : undefined, top = toTop ? 0 : body.scrollTop;
     toTop = false;

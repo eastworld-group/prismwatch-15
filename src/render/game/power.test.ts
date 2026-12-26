@@ -37,7 +37,7 @@ describe('battle bits', () => {
 
   it('keeps the courier until supply arrives, mirrors it and holds the first pose in reduced motion', () => {
     const effects = new Effects(atlas, on, on);
-    const power = new Power(atlas, layers, effects, new Arcs(atlas, layers), vi.fn());
+    const power = new Power(atlas, layers, effects, new Arcs(atlas, layers));
     function show(time: number, calm = false): Pic {
       effects.beginFrame(1, 0, calm);
       power.draw(state, [courier], origin, origin, 1, time, 0);

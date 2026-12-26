@@ -146,11 +146,11 @@ export class Arcs {
 
   /** A boss's blow on the city: thick, red, and over everything but the warnings. */
   private strike(s: Arc, f: number): void {
-    const { foeLight, shots } = this.layers, { soft, glow } = this.atlas, w = s.width * (f < 0.12 ? f / 0.12 : (1 - f) / 0.88), shake = Math.sin(s.age * 90) * 3 * w;
-    shots.line(soft, s.x0, s.y0, s.x1 + shake, s.y1, 120 * w, 170 * w, 0x2a0408, 0.6 * (1 - f), 0.6 * (1 - f));
-    foeLight.line(soft, s.x0, s.y0, s.x1 + shake, s.y1, 110 * w, 160 * w, s.tint, 0.9, 0.9);
-    foeLight.line(soft, s.x0, s.y0, s.x1 + shake, s.y1, 48 * w, 74 * w, 0xffb070, 1, 1);
-    foeLight.line(soft, s.x0, s.y0, s.x1 + shake, s.y1, 20 * w, 30 * w, WHITE, 1, 1);
+    const { foeLight, shots } = this.layers, { soft, glow } = this.atlas, w = s.width * (f < 0.12 ? f / 0.12 : (1 - f) / 0.88);
+    shots.line(soft, s.x0, s.y0, s.x1, s.y1, 120 * w, 170 * w, 0x2a0408, 0.6 * (1 - f), 0.6 * (1 - f));
+    foeLight.line(soft, s.x0, s.y0, s.x1, s.y1, 110 * w, 160 * w, s.tint, 0.9, 0.9);
+    foeLight.line(soft, s.x0, s.y0, s.x1, s.y1, 48 * w, 74 * w, 0xffb070, 1, 1);
+    foeLight.line(soft, s.x0, s.y0, s.x1, s.y1, 20 * w, 30 * w, WHITE, 1, 1);
     foeLight.sprite(glow, s.x1, s.y1, 5 * w, 3 * w, 0, s.tint, 1); foeLight.sprite(glow, s.x0, s.y0, 2 * w, 2 * w, 0, 0xffc08a, 1);
   }
 }

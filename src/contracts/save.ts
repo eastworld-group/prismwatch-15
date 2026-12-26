@@ -14,6 +14,7 @@ export interface Settings {
   readonly music: number;
   readonly track: Track;
   readonly vibration: boolean;
+  /** Legacy save field. Combat never moves the camera. */
   readonly shake: boolean;
   readonly flashes: boolean;
   /** Strength of weapon effects, 0.3 to 1, so boss warnings stay readable. */
@@ -105,5 +106,5 @@ export interface SaveV6 {
 export type Save = SaveV6;
 
 export const DEFAULT_SETTINGS: Settings = {
-  speed: 1, sound: 0.8, music: 0.6, track: 'march', vibration: true, shake: true, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
+  speed: 1, sound: 0.8, music: 0.6, track: 'march', vibration: true, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
 };

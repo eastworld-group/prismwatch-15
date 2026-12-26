@@ -142,7 +142,6 @@ export class BattleScene extends Phaser.Scene {
   private waiting: SimEvent[] = [];
   private readonly gunEvents: GunEvent[] = [];
   private eliteDied = false;
-  private shake = 0;
   private alarm = 0;
   private wall = 0;
   private wash = 0;
@@ -193,14 +192,14 @@ export class BattleScene extends Phaser.Scene {
     this.aim = new Aim(atlas, layers);
     this.scars = new Scars(atlas, layers);
     this.arcs = new Arcs(atlas, layers);
-    this.power = new Power(atlas, layers, this.effects, this.arcs, (force) => this.jolt(force));
+    this.power = new Power(atlas, layers, this.effects, this.arcs);
     this.ground = new Ground(atlas, layers);
     this.marvels = new Marvels(atlas, layers);
     this.barrier = new Barrier(atlas, layers, this.effects);
     this.skills = new Skills(atlas, layers, this.effects, (tint, force) => this.flood(tint, force));
     this.cores = new Cores(atlas, layers, this.effects, () => { this.flood(AMBER, 0.35); });
     const stage: Stage = {
-      jolt: (force) => this.jolt(force), wash: (tint, force) => this.flood(tint, force), alarm: (force) => { this.alarm = Math.max(this.alarm, force); this.wall = 1; },
+      wash: (tint, force) => this.flood(tint, force), alarm: (force) => { this.alarm = Math.max(this.alarm, force); this.wall = 1; },
       hold: (seconds) => { if (!this.calm) { this.hold = Math.max(this.hold, seconds); this.sinceHold = 0; } },
     };
     this.bosses = new Bosses(atlas, layers, this.effects, this.arcs, words, stage);
@@ -269,6 +268,8 @@ export class BattleScene extends Phaser.Scene {
     setGrid(zoom);
     extent.pixels = (Number.parseFloat(this.scale.canvas.style.width) || this.scale.width / (window.devicePixelRatio || 1)) / FIELD_W;
     extent.sky = clamp(this.scale.height / zoom - FIELD_H, 0, SKY_MAX);
+    // Only viewport changes may move the camera. Combat stays anchored at every speed.
+    this.cameras.main.setScroll(0, fine(-extent.sky));
     this.settle();
   }
 
@@ -350,7 +351,7 @@ export class BattleScene extends Phaser.Scene {
     this.strength = 1;
     this.roadAge = 9;
     this.firedAt = -1;
-    this.hold = this.shake = this.alarm = this.wash = this.wall = this.streak = 0;
+    this.hold = this.alarm = this.wash = this.wall = this.streak = 0;
     this.sinceHold = 9;
     this.lastTick = -1;
     this.met = 0;
@@ -477,11 +478,6 @@ export class BattleScene extends Phaser.Scene {
     this.lastTick = state.tick;
   }
 
-  private jolt(force: number): void {
-    if (this.still.matches || !settings.shake) return;
-    this.shake = Math.min(1, this.shake + force * (this.pace > 3 ? 0.4 : this.pace > 1.5 ? 0.7 : 1));
-  }
-
   /** Colours the whole screen for a moment. A weaker wave never cuts a stronger one short. */
   private flood(tint: number, force: number): void {
     if (force < this.wash) return;
@@ -509,7 +505,6 @@ export class BattleScene extends Phaser.Scene {
       case 'splash':
         if (this.ground.atField(e.x, e.y)) { effects.slam(e.x, e.y, e.radius); break; }
         effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
-        if (e.radius > 90) this.jolt(0.12);
         break;
       case 'tracer':
         if (e.relay) {
@@ -551,7 +546,7 @@ export class BattleScene extends Phaser.Scene {
         v.dead = true;
         if (v.falls && !v.elite) { effects.airburst(v.x, v.y, v.size, 1 - clamp(v.y / TUNING.baseLine, 0, 1)); break; }
         this.enemies.die(v, effects);
-        if (v.elite) { this.eliteDied = true; this.jolt(0.55); }
+        if (v.elite) { this.eliteDied = true; }
         break;
       }
       case 'fire':
@@ -570,21 +565,19 @@ export class BattleScene extends Phaser.Scene {
         this.alarm = Math.min(1, Math.max(this.alarm, 0.45 + force * 0.55));
         this.wall = 1;
         robot.flinch(force); this.partner?.flinch(force);
-        this.jolt(0.3 + force * 0.5);
         if (!e.enemy) { effects.sting(e.x, TUNING.baseLine); break; }
         effects.impact(e.x, TUNING.baseLine + 8, force);
         this.scars.hit(e.x, force);
         break;
       }
       case 'barrier':
-        if (e.broke) { this.barrier.burst(); this.flood(BLUE, 0.6); this.jolt(0.6); } else { this.barrier.struck(e.x); this.jolt(0.1); }
+        if (e.broke) { this.barrier.burst(); this.flood(BLUE, 0.6); } else { this.barrier.struck(e.x); }
         effects.airburst(e.x, crest(e.x), 9, 0.2);
         break;
       case 'skill':
         this.skills.start(e.skill, !!state.boss || this.calm);
         robot.skill();
         if (!state.boss && !this.calm) {
-          this.jolt(0.55);
           effects.splash(e.x, e.y, e.radius, SKILL_TINT[e.skill]);
           effects.pop(atlas.shock, e.x, e.y, 0.3, e.radius / 60, 0.5, SKILL_TINT[e.skill], 1, 0.2);
         }
@@ -662,7 +655,6 @@ export class BattleScene extends Phaser.Scene {
             this.arcs.add(RAIL, muzzle.x, muzzle.y, x, y, tint);
             this.arcs.add(RAIL, x, y, e.to.x, e.to.y, tint);
           } else this.arcs.add(RAIL, muzzle.x, muzzle.y, e.to.x, e.to.y, tint);
-          this.jolt(0.16);
         } else {
           const own = e.from.x === TUNING.gun.x && e.from.y === TUNING.gun.y, from = own ? muzzle : this.turrets.muzzleAt(e.from.x, e.from.y) ?? e.from;
           this.arcs.lightning(e.tick, from.x, from.y, e.to.x, e.to.y, LIGHT[e.colour] ?? WHITE, own || from !== e.from);
@@ -798,11 +790,6 @@ export class BattleScene extends Phaser.Scene {
       if (!calm) { layers.screen.sprite(atlas.solid, FIELD_W / 2, mid, (FIELD_W + 60) / 8, (tall + 60) / 8, 0, this.washTint, this.wash * this.wash * 0.25); rim(this.washTint, this.wash * 0.7); }
       this.wash = Math.max(0, this.wash - dt * 2.5);
     }
-    // A fixed tap target must also stay fixed in screen space.
-    this.shake = warning?.tap?.open ? 0 : Math.max(0, this.shake - dt * 2.6);
-    const reach = this.shake * this.shake * 13, t = this.clock;
-    // Whole pixels of the screen, or every sprite would shimmer.
-    this.cameras.main.setScroll(fine(reach * Math.sin(t * 71)), fine(reach * Math.sin(t * 89 + 2) - extent.sky));
   }
 
   /** The sky darkens over a run: another colour after wave 5 and again after wave 10, with fires behind the roofs. */

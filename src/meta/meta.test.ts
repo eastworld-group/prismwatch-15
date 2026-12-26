@@ -330,9 +330,16 @@ describe('storage', () => {
   const speed = { kind: 'settings', settings: { speed: 4 } } as const;
   const asSave = (o: object) => o as Save;
 
+  it('keeps the camera steady on fresh and upgraded saves at ×4', () => {
+    const box = memory(), m = createMeta(box);
+    expect(m.save.settings.shake).toBe(false);
+    m.act({ kind: 'settings', settings: { speed: 4, shake: true, flashes: true } });
+    expect(createMeta(box).save.settings).toMatchObject({ speed: 4, shake: false, flashes: true });
+  });
+
   it('migrates settings once from the higher legacy revision and never touches the old copies', () => {
     const box = memory();
-    const legacy = asSave({ version: 1, revision: 9, runs: 87, scrap: 80, settings: { autoFocus: true, speed: 2, shake: false } });
+    const legacy = asSave({ version: 1, revision: 9, runs: 87, scrap: 80, settings: { autoFocus: true, speed: 2, shake: true } });
     const original = pack(legacy);
     box.data.set('prismwatch.save.a', original);
     box.data.set('prismwatch.save.b', pack(asSave({ ...legacy, revision: 8, settings: {} })));

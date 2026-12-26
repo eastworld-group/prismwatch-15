@@ -36,7 +36,7 @@ export function cleanSettings(v: unknown): Settings {
   return {
     speed: SPEEDS.find(x => x === s.speed) ?? d.speed,
     sound: range(s.sound, d.sound), music: range(s.music, d.music), track: TRACKS.find(x => x === s.track) ?? d.track,
-    vibration: bool(s.vibration, d.vibration), shake: bool(s.shake, d.shake), flashes: bool(s.flashes, d.flashes),
+    vibration: bool(s.vibration, d.vibration), shake: false, flashes: bool(s.flashes, d.flashes),
     effects: range(s.effects, d.effects, 0.3), textSize: s.textSize === 'large' ? 'large' : 'normal',
     leftHanded: bool(s.leftHanded, d.leftHanded), autoAim: bool(s.autoAim, d.autoAim),
   };

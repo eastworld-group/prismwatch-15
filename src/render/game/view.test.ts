@@ -299,7 +299,7 @@ describe('bosses', () => {
     }
   });
 
-  it.each(['dash', 'stomp'] as const)('brakes once at the end of a %s and respects reduced motion', move => {
+  it.each(['dash', 'stomp'] as const)('keeps the screen still after a %s with either motion preference', move => {
     const index = bossDefs.findIndex(d => d.id === 'rivetmaw'), def = bossDefs[index]!;
     bossDefs[index] = { ...def, move };
     try {
@@ -313,7 +313,7 @@ describe('bosses', () => {
         axis[0]! += 10;
         bosses.draw(state, enemies, 1.05, 0.05, calm);
         bosses.draw(state, enemies, 1.1, 0.05, calm);
-        expect(stage.jolt).toHaveBeenCalledTimes(calm ? 0 : 1);
+        expect(stage.jolt).not.toHaveBeenCalled();
       }
     } finally { bossDefs[index] = def; }
   });

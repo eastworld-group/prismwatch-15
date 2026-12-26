@@ -159,7 +159,7 @@ export class Beams {
     if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
-    const w = size * WORLD * lerp(6, 17, ramp) * (this.calm ? 1 : 1 + Math.sin(time * 11) * 0.1), hot = lerp(0.62, 1, ramp);
+    const w = size * WORLD * lerp(6, 17, ramp), hot = lerp(0.62, 1, ramp);
     fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, RED, hot, hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, 1, 1);
