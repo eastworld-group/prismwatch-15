@@ -42,7 +42,7 @@ if (scene === 'ladder' && !query.has('items')) query.set('items', 'r1');
 const PLAY = ['play', 'fall', 'landing', 'burst', 'volley', 'beam', 'elite', 'crowd', 'stress', 'fusion'];
 const count = Math.max(2, Math.min(12, Math.round(num('count', 9)) || 9));
 if (scene === 'swarm' && !query.has('items')) query.set('items', 'h' + (count >= 12 ? 7 : count >= 9 ? 6 : Math.min(5, count - 1)));
-const outfit = previewOutfit(query), arms = outfit.items.gun, live = scene === 'play' && (!!outfit.partner || !!arms);
+const outfit = previewOutfit(query), arms = outfit.items.gun, live = scene === 'play' && (!!outfit.partner || !!arms || query.has('solo'));
 /** Use the real build steps, including both halves of a special weapon. */
 const steps = live && arms && outfit.build !== null ? [SET_DEFS.find(s => s.id === arms.set)!.builds[outfit.build].steps[arms.tier - 1]!.effect, ...powersOf({ set: arms.set, slot: 'gun', build: outfit.build }, arms.tier).map(p => p.effect)] : [];
 const WEAPON = (query.get('w') ?? 'scorch-jet') as WeaponId, main = (query.get('main') ?? previewMain(outfit)) as WeaponId;
@@ -55,6 +55,9 @@ const config: RunConfig = { ...(live && { revision25: true, revision24: true, re
 const kindOf = (id: EnemyId) => ENEMIES.findIndex((e) => e.id === id), shotOf = (id: ProjectileKind) => PROJECTILE_KINDS.indexOf(id);
 
 const sim: Sim = live ? createSim(config) : createFakeSim(config), state = sim.state as SimState;
+// scene=play&solo=cryo-beam:4: one picked weapon at one level beside the plain gun, in the real battle.
+const [soloId, soloRank] = (query.get('solo') ?? '').split(':');
+if (soloId) (state.weapons as SimState['weapons'][number][]).push({ weapon: soloId as WeaponId, rank: Number(soloRank ?? 1), cooldown: 0, ramp: 0, targets: [], end: null });
 const clock = new FixedClock();
 clock.speed = num('speed', 1) as Speed;
 const { gun } = TUNING;

@@ -6,7 +6,7 @@ import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
-import { FAMILIES, familySteps, PAIRS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
+import { FAMILIES, familySteps, PAIRS, PLAN_FAMILY, ROADS, TUNING, WEAPONS } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
 import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, pairHint, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
@@ -127,6 +127,8 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
   const copies = def ? copiesOf(def, state, worth) : worth, extra = spareDamage(worth - copies, matchesPlan(state.plan, def));
   const weapon = def && weaponOf(def), owner = weapon && !fresh ? weapon : null;
   const level = rank ? state.weapons.find((w) => w.weapon === weapon)?.rank : 0;
+  // No further card for this weapon comes after its last form, so the card says so.
+  const last = !!level && level + copies >= WEAPONS.find((w) => w.id === weapon)!.ranks.length;
   const market = state.market === 'open';
   const modern = state.config.revision23 && (!state.draft?.visitor || market);
   const pair = modern && def && PAIRS.includes(def);
@@ -148,7 +150,7 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
       h('span', 'pw-card-heading',
         h('span', 'pw-card-top',
           h('span', 'pw-target', owner ? pic(weaponIcon(owner)) : null, fresh ? 'New weapon' : def?.visitor ? view.name : def ? targetOf(def, modern) : '',
-            level ? h('span', 'pw-level', `, level ${level + copies}`) : null), marks),
+            level ? h('span', 'pw-level', `, level ${level + copies}`, last ? ' ' : null, last ? h('b', 'pw-max', 'Max') : null) : null), marks),
         h('strong', 'pw-word', perk?.name ?? picture?.after.name ?? (fresh || pair || market || !def ? view.name : def.id === 'scavenger' ? 'More energy' : def.word))),
       h('span', 'pw-text', copies > 1 && !rank ? h('b', '', `×${copies} `) : null, ...numbers(text), hint && extra ? h('b', 'pw-extra', ` · ${extra}`) : null),
       comparisonLine,

@@ -49255,7 +49255,7 @@
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "5851f7f6203ad570"
+"stamp": "96ff298a2bcec00a"
 },
 "rusty/mythic-rook!": {
 "box": [
@@ -49298,7 +49298,7 @@
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "f740fb1ae687e491"
+"stamp": "d172ba333f1936e3"
 },
 "rusty/mythic-rook@menu": {
 "box": [
@@ -49341,7 +49341,7 @@
 "sheet": "menu"
 },
 "sheet": "menu",
-"stamp": "e84a451f73c2adff"
+"stamp": "aee69541e26bddb2"
 },
 "rusty/mythic-rook^": {
 "box": [
@@ -49370,7 +49370,7 @@
 "throws": false
 },
 "sheet": "rusty",
-"stamp": "2ce7c966a0b9af07"
+"stamp": "bc4ae505f1e72234"
 },
 "rusty/mythic-rook^!": {
 "box": [
@@ -49413,7 +49413,7 @@
 "sheet": "rusty"
 },
 "sheet": "rusty",
-"stamp": "ddc9e58b01263d45"
+"stamp": "f0b871d2e9b61625"
 },
 "rusty/nix": {
 "box": [
@@ -53370,10 +53370,10 @@
 "sheet/boss-4": "45334e560a32ccc9676d6306ec1b5072f532e07f",
 "sheet/boss-5": "fecad901582a4c83baf4907cf3897397f56be517",
 "sheet/boss-6": "a7d985dd7b07221bc5fb689cbf07e108b7eeee0d",
-"sheet/menu": "60c052bb3ff0fc624809e10b34a13800b29a1c9f",
+"sheet/menu": "aae1ab2c2f6d4b6947ea088a16c378c6bf6b603c",
 "sheet/menu-items": "78bb67db551d1ded8875a6339563fdbed6cd699d",
 "sheet/menu-things": "d90f80ca99c5f836281ef12f26be28a60a8bbed6",
-"sheet/rusty": "110b3b1de33fd1a9d37b259ddb5665bf1a04bbb0",
+"sheet/rusty": "ff962fa47bf7b6023db3cfa61591d514d5ea386f",
 "small/coin": {
 "box": [
 180,

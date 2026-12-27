@@ -258,6 +258,7 @@
 
 .pw-card.pw-btn:focus-visible { --shine: #fff; --bw: 6px; }
 .pw-level { white-space: nowrap; margin-left: -.35em; }
+.pw-max { margin-left: .4em; padding: 0 .35em; border-radius: 3px; background: #f5c451; color: #14202a; font-weight: 700; }
 
 /* Four or five cards: the same lines, closer together. */
 .many .pw-card { grid-template-columns: 5.6em minmax(0, 1fr); }
@@ -438,7 +439,9 @@
   }
   .pw-tool::after { inset-block: 0; }
   .pw-skill.pressed { transform: none; box-shadow: 0 0 0 2px var(--lamp); }
-  .pw-picker.drafting .pw-act { min-height: 48px; }
+  /* The words grow with the width of the phone, and the drawn frame needs its 6 px above and below them. */
+  .pw-picker.drafting .pw-act { min-height: max(48px, 2.3em + 18px); }
+  .drafting .pw-act-text { line-height: 1.05; }
   .pw-menu .pw-foot .pw-btn { overflow-wrap: anywhere; }
   .pw-menu .pw-scroll { scroll-padding-block: .5em; }
 

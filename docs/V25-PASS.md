@@ -48,3 +48,9 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 ## Tools
 - `npx tsx tools/bots/stageCurve.ts careers saves.json 1-8`, then `... curve saves.json 1-50 2`.
 - One career takes about two minutes of one core.
+
+## Small update after the release
+- "Thousand Suns": calmer ivory and gold coat (`hero/mythic4`).
+- A weapon card that brings the last form carries a gold "Max" mark.
+- Reroll, Ban and Skip have room for their words on wide phones.
+- `dev-render.html?scene=play&solo=<weapon>:<level>` shows one picked weapon at one level in the real battle. All 13 weapons change their picture and gain at every level.
