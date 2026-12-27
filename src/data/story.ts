@@ -1,7 +1,7 @@
 import type { StageId } from '../contracts/ids';
 
 /** One picture with two short lines. `stage` decides the place behind him. */
-export interface StoryCard { readonly stage: StageId; readonly title: string; readonly lines: readonly [string, string]; /** Rusty is not in the picture. */ readonly alone?: true; /** No spark on the wire, or a single one. */ readonly wire?: 'quiet' | 'once' }
+export interface StoryCard { readonly stage: StageId; readonly title: string; readonly lines: readonly [string, string] }
 
 /** One for each chapter, in order. The First Machine sent a last order up the wire, and Rusty follows it to its end. */
 export const STORY: readonly StoryCard[] = [
@@ -17,12 +17,22 @@ export const STORY: readonly StoryCard[] = [
   { stage: 46, title: 'The Black Hole', lines: ['One minute left.', 'Rusty winds up and takes aim.'] },
 ];
 
-/** After Old Noon falls for the first time. */
-export const ENDING: readonly StoryCard[] = [
-  { stage: 50, title: '11:59', lines: ['Old Noon stops, one minute early.', 'For the first time, the wire is quiet.'], wire: 'quiet' },
-  { stage: 1, title: 'Home', lines: ['Rusty walks all the way back.', 'The lamp is still on.'], wire: 'quiet' },
-  { stage: 1, title: 'Tick', lines: ['Late that night, the wire ticks. Just once.', 'Rusty smiles under his mask.'], alone: true, wire: 'once' },
-];
+/** The film after Old Noon falls for the first time. The credits follow. `ms`: how long a scene stays by itself. */
+export const ENDING = [
+  { scene: 'noon', title: '11:59', lines: ['Old Noon stops, one minute early.', 'For the first time, the wire is quiet.'], ms: 7500 },
+  { scene: 'journey', title: 'The long way home', lines: ['Past the planets. Past the moon.', 'All the way down.'], ms: 16_000 },
+  { scene: 'home', title: 'Home', lines: ['The city is still here.', 'So is the lamp.'], ms: 7500 },
+  { scene: 'tick', title: 'Tick', lines: ['Late that night, the wire ticks. Just once.', 'Rusty smiles under his mask.'], ms: 8000 },
+] as const;
+
+/** What rolls after the curtain call of the bosses. */
+export const CREDITS = [
+  ['A game by', 'Eastworld Group'],
+  ['Starring', 'Rusty, and seven small helpers'],
+  ['Built with', 'Phaser'],
+  ['Pictures and sound', 'All original'],
+  ['Tested at', '×4, always'],
+] as const;
 
 export const storyId = (chapter: number) => `story-${chapter + 1}`;
 export const ENDING_ID = 'story-end';

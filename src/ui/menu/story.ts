@@ -20,18 +20,16 @@ export function createStory(sound: () => void, outfit: () => Outfit, changed: ()
   function draw(): void {
     const card = cards[at]!, last = at === cards.length - 1;
     heading.textContent = card.title;
-    const wire = h('span', `pm-story-wire ${card.wire ?? ''}`);
+    const wire = h('span', 'pm-story-wire');
     wire.setAttribute('aria-hidden', 'true');
-    el.classList.toggle('alone', !!card.alone);
     el.replaceChildren(sky(stageLook(card.stage), 1, card.stage), wire,
-      ...(card.alone ? [] : [h('div', 'pm-story-hero', living(outfit()))]),
-      h('div', 'pm-story-words', h('p', 'pm-eyebrow', chapter ? `Chapter ${chapter}` : 'The end'), heading, ...card.lines.map(line => h('p', 'pm-story-line', line))),
+      h('div', 'pm-story-hero', living(outfit())),
+      h('div', 'pm-story-words', h('p', 'pm-eyebrow', `Chapter ${chapter}`), heading, ...card.lines.map(line => h('p', 'pm-story-line', line))),
       h('div', `pm-story-foot ${last ? '' : 'two'}`, last ? null : keyed(button('pw-plate pw-side', () => { sound(); end(); }, 'Skip'), 'skip'),
-        keyed(button('pw-plate pw-main', next, last && chapter ? 'Go' : last ? 'Finish' : 'Next'), 'continue')));
+        keyed(button('pw-plate pw-main', next, last ? 'Go' : 'Next'), 'continue')));
   }
   return {
     el, hide, next,
-    /** `number`: the chapter, or 0 for the ending. */
     show(list: readonly StoryCard[], number: number, after: () => void) {
       cards = list; at = 0; chapter = number; done = after;
       draw();

@@ -31,8 +31,9 @@ import { createRobots } from './robots';
 import { createResults } from './results';
 import { createSettings } from './settings';
 import { createSheet } from './sheet';
+import { createEnding } from './ending';
 import { createStory } from './story';
-import { ENDING, ENDING_ID, STAGES, STORY, storyId, storyOf } from '../../data';
+import { ENDING_ID, STAGES, STORY, storyId, storyOf } from '../../data';
 import { createStages } from './stage';
 import { createWall } from './wall';
 
@@ -152,7 +153,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       const cards = [STORY[chapter]!];
       const after = () => { settle(); focusKey(`story-${chapter}`); };
       story.show(cards, chapter + 1, chapter === STORY.length - 1 && meta.save.stagesWon.includes(STAGES.at(-1)!.id)
-        ? () => { story.show(ENDING, 0, after); settle(STORY_PAUSE); } : after);
+        ? () => { ending.show(after); settle(STORY_PAUSE); } : after);
       settle(STORY_PAUSE);
     },
     burst(...keys) { bursts.push(...keys); },
@@ -168,8 +169,9 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   };
   const results = createResults(ctx, () => go('home'), start);
 
+  const ending = createEnding(() => sound('tap'), () => meta, () => settle(STORY_PAUSE));
   const story = createStory(() => sound('tap'), () => meta.info.outfit, () => settle(STORY_PAUSE));
-  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ask.el));
+  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ending.el, ask.el));
   root.hidden = true;
   parent.append(root);
   watchSafeArea(root);
@@ -177,6 +179,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   /** A tap on nothing in particular, or Escape: one step on or back. */
   function step(key: boolean): void {
     if (!ask.el.hidden) { if (key) closeAsk(false); }
+    else if (!ending.el.hidden) { if (key || ending.el.dataset['scene'] !== 'credits') ending.next(); }
     else if (!story.el.hidden) story.next();
     else if (!moment.el.hidden) moment.next();
     else if (!opening.el.hidden) opening.next();
@@ -202,13 +205,14 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   function settle(pause = 0): void {
     const base = results.el.hidden ? frame : results.el;
     frame.hidden = base !== frame;
-    const layers = [ask.el, story.el, moment.el, opening.el, choice.el, base], top = layers.find((l) => !l.hidden)!;
+    const layers = [ask.el, ending.el, story.el, moment.el, opening.el, choice.el, base], top = layers.find((l) => !l.hidden)!;
     for (const l of layers) l.inert = l !== top;
     const covered = sheet.id !== null;
     frame.classList.toggle('sheeted', covered);
     head.inert = pages.inert = body.inert = foot.inert = nav.inert = covered;
     presses.rearm(pause);
     if (top === ask.el) ask.heading.focus({ preventScroll: true });
+    else if (top === ending.el) ending.focus();
     else if (top === story.el) story.focus();
     else if (top === moment.el) moment.focus();
     else if (top === opening.el) opening.focus();
@@ -293,7 +297,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     sheet.draw();
     // Wear and merge can open a growth moment after closing the sheet.
     if (meta.info.sets.some(row => row.pieces === 6) && !meta.save.seen.includes('first-full-set')) queueMicrotask(() => {
-      if (!root.hidden && results.el.hidden && story.el.hidden && moment.el.hidden && opening.el.hidden && choice.el.hidden && ask.el.hidden) firstSet(ctx);
+      if (!root.hidden && results.el.hidden && ending.el.hidden && story.el.hidden && moment.el.hidden && opening.el.hidden && choice.el.hidden && ask.el.hidden) firstSet(ctx);
     });
     if (key) focusKey(key);
     burst(frame);
@@ -334,6 +338,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     results.stop();
     moment.hide();
     story.hide();
+    ending.hide();
     opening.hide();
     choice.hide();
     sheet.show(null);
@@ -353,7 +358,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       // The last boss, for the first time: the story ends before the coins are counted.
       if (result.won && !result.config.endless && !result.config.ascension && result.config.stage === STAGES.at(-1)!.id && !meta.save.seen.includes(ENDING_ID)) {
         meta.act({ kind: 'seen', id: ENDING_ID });
-        story.show(ENDING, 0, report);
+        ending.show(report);
         settle(STORY_PAUSE);
       } else report();
     },

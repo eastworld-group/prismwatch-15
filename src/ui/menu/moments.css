@@ -331,6 +331,34 @@
 .pm-story-line { font-size: 1.3em; line-height: 1.35; text-wrap: balance; animation: pm-story-in .5s .15s backwards; } .pm-story-line + .pm-story-line { animation-delay: .7s; }
 @keyframes pm-story-in { from { opacity: 0; transform: translateY(.4em); } }
 .pm-story-foot { display: grid; gap: .5em; } .pm-story-foot.two { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .pm-story-foot .pw-btn { min-height: 3.2em; font-size: 1.2em; }
-.pm-story.alone .pm-sky { filter: brightness(.42) saturate(.7); }
 .pm-story-again { justify-self: center; }
 @media (prefers-reduced-motion: reduce) { .pm-story-line, .pm-story-wire::after { animation: none; } .pm-story-wire::after { left: 62%; } }
+
+/* ---------- The ending: a short film, then the credits ---------- */
+.pm-ending > :is(.pm-end-worlds, .pm-end-night, .pm-end-flash, .pm-end-lamp, .pm-end-boss, .pm-credits-window) { position: absolute; }
+.pm-end-worlds, .pm-end-night, .pm-end-flash, .pm-end-lamp { inset: 0; }
+.pm-end-night .pm-sky { filter: brightness(.38) saturate(.7); }
+.pm-end-boss { left: 50%; top: 9%; width: min(88%, 44cqh); aspect-ratio: 201 / 175; translate: -50% 0; animation: pm-end-fall 3.4s 2.6s cubic-bezier(.5, 0, .9, .6) both; }
+.pm-end-boss > .pm-sprite { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; font-size: inherit; }
+.pm-end-boss .whole { animation: pm-end-off .01s 2.2s both; } .pm-end-boss .beaten { animation: pm-end-on .01s 2.2s both; }
+@keyframes pm-end-off { to { visibility: hidden; } } @keyframes pm-end-on { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes pm-end-fall { 0% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(75cqh) rotate(16deg); opacity: 0; } }
+.pm-end-flash { opacity: 0; background: radial-gradient(circle at 50% 28%, #fff1cf, rgb(255 200 115 / .5) 26%, transparent 62%); animation: pm-end-flash 1.8s 2s ease-out; } @keyframes pm-end-flash { 14% { opacity: .75; } }
+[data-flashes=off] .pm-end-flash { display: none; }
+.pm-end-world { position: absolute; inset: 0; opacity: 0; animation: pm-end-pass .7s calc(var(--i) * 1.5s) ease-in-out both; } @keyframes pm-end-pass { to { opacity: 1; } }
+.pm-end-place { position: absolute; left: 0; right: 0; top: calc(var(--st, 0px) + 1.6em); text-align: center; font-size: 1.5em; color: #ffe1a6; text-shadow: 0 2px 6px #07161a; animation: pm-end-name 1.5s calc(var(--i) * 1.5s) ease-in-out both; } @keyframes pm-end-name { 0%, 100% { opacity: 0; } 30%, 75% { opacity: 1; } } .pm-end-world:last-child .pm-end-place { animation-name: pm-end-pass; }
+.pm-end-friend { position: absolute; left: 12%; bottom: 40%; width: 4.6em; } .pm-story .pm-end-friend .pm-living { height: 5em; }
+.pm-end-lamp { background: radial-gradient(60% 40% at 50% 55%, rgb(255 196 110 / .62), transparent 72%); animation: pm-end-glow 2.6s .6s ease-out both; } @keyframes pm-end-glow { from { opacity: 0; } }
+.pm-ending[data-scene=tick] .pm-story-line:last-child { animation-delay: 3.8s; }
+.pm-credits-window { inset: 0 0 6em; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 14%, #000 88%, transparent); mask: linear-gradient(transparent, #000 14%, #000 88%, transparent); outline: none; }
+.pm-credits-roll { display: grid; justify-items: center; gap: .7em; padding: 0 1.2em; text-align: center; animation: pm-credits-up 95s linear both; } @keyframes pm-credits-up { from { transform: translateY(78cqh); } to { transform: translateY(calc(-100% + 62cqh)); } }
+.pm-credits-window.held { overflow-y: auto; touch-action: pan-y; } .pm-credits-window.held .pm-credits-roll { animation: none; padding-block: 30cqh; }
+.pm-ui .pm-end-logo { font-size: min(3.2em, 13cqw); line-height: 1; color: var(--lamp); } .pm-ui .pm-end-part { margin-top: 2.4em; font-size: 1.6em; color: var(--lamp); } .pm-ui .pm-end-thanks { margin-top: 3em; font-size: 2em; line-height: 1.1; color: var(--lamp); }
+.pm-end-cast { display: grid; gap: .4em; width: 100%; max-width: 24em; margin-top: 1.5em; } .pm-end-cast li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); align-items: center; gap: 1em; text-align: left; font-size: 1.05em; } .pm-end-cast li.right { grid-template-columns: minmax(0, 1fr) 7.5em; text-align: right; } .pm-end-cast li.right > .pw-pic { order: 1; }
+.pm-end-cast .pm-sprite { display: grid; place-items: center; width: 7.5em; height: 6em; font-size: 1em; }
+.pm-credit { display: grid; gap: .1em; line-height: 1.3; } .pm-credit strong { font-size: 1.25em; }
+.pm-ending.rolling h2 { position: absolute; clip-path: inset(50%); }
+@media (prefers-reduced-motion: reduce) {
+  .pm-ending *, .pm-ending *::after { animation: none !important; } .pm-end-boss .whole, .pm-end-flash { display: none; } .pm-end-world:last-child { opacity: 1; }
+  .pm-credits-window { overflow-y: auto; touch-action: pan-y; }
+}

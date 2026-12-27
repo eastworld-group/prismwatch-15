@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { at, listen, own, ready, settled, shot } from './help';
 
 test('a chapter tells its story once, before its first battle, and again on the map', async ({ page }, info) => {
-  const errors = listen(page), story = page.locator('.pm-story');
+  const errors = listen(page), story = page.locator('.pm-story:not(.pm-ending)');
   await page.goto('./');
   await ready(page);
   await settled(page);
@@ -26,7 +26,7 @@ test('a chapter tells its story once, before its first battle, and again on the 
   expect(errors).toEqual([]);
 });
 
-test('the first win on the last stage shows the ending before the report', async ({ page }) => {
+test('the first win on the last stage shows the film and the credits before the report', async ({ page }) => {
   await page.goto('./?test&seed=11');
   await ready(page);
   await own(page, { stagesWon: Array.from({ length: 49 }, (_, i) => i + 1) as never });
@@ -35,8 +35,8 @@ test('the first win on the last stage shows the ending before the report', async
     const result = { won: true, wavesCleared: 15, ticks: 5000, level: 9, kills: 60, hp: 85, maxHp: 85, bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {}, fusions: [], cards: [], elites: 0, bosses: [], blocked: 0, coins: 0, config };
     window.menu.showResult(result, window.meta.finish(result)!);
   });
-  for (const line of ['one minute early', 'The lamp is still on', 'Just once']) {
-    await expect(page.locator('.pm-story')).toContainText(line);
+  for (const line of ['one minute early', 'All the way down', 'So is the lamp', 'Just once', 'Thank you for playing']) {
+    await expect(page.locator('.pm-ending')).toContainText(line);
     await settled(page);
     await at(page, 'continue').tap();
   }

@@ -8,7 +8,7 @@
 - `REPLAY_VERSION` is 11: a paused battle from before ends. Items and progress stay.
 
 ## Story
-Ten chapter cards and a three-card ending (`src/data/story.ts`, `src/ui/menu/story.ts`). A chapter shows once, before its first battle, and can be read again on the stage map. The ending comes after the first win on stage 50, before the report. What was seen lives in `save.seen`. The campaign ends at stage 50. Ascension and Endless follow it.
+Ten chapter cards (`src/data/story.ts`, `src/ui/menu/story.ts`) and an ending film with credits (`src/ui/menu/ending.ts`): Old Noon falls, Rusty goes home through all ten worlds, the wire ticks once, and all 50 bosses take a bow. A chapter shows once, before its first battle, and can be read again on the stage map. The ending comes after the first win on stage 50, before the report. What was seen lives in `save.seen`. The campaign ends at stage 50. Ascension and Endless follow it.
 
 ## Fixes
 - iPhone: "undefined is not a function" in `src/audio/synth.ts` stopped a battle. Notes are read by index now, and a sound that fails is skipped. The original fault was not reproduced.
