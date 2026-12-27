@@ -64,6 +64,15 @@ export function dialog(className: string, id: string, title: string): { el: HTML
   return { el, heading };
 }
 
+/**
+ * On the iPhone's Home Screen the page can end above the bottom of the screen, short by exactly the status bar it draws under.
+ * That strip already keeps the page clear of the home bar, so leaving room for the bar again would only double the gap.
+ */
+export function stripBelow(standalone: boolean, top: number, screenHeight: number, pageHeight: number): number {
+  const strip = screenHeight - pageHeight;
+  return standalone && top > 0 && Math.abs(strip - top) <= 2 ? strip : 0;
+}
+
 /** How far the phone's notch and home bar reach into the game box, which may not touch the screen's edges. */
 export function watchSafeArea(root: HTMLElement): () => void {
   const probe = h('div', 'pw-probe');
@@ -74,7 +83,8 @@ export function watchSafeArea(root: HTMLElement): () => void {
     root.style.setProperty('--st', inset('top', box.top));
     root.style.setProperty('--sl', inset('left', box.left));
     root.style.setProperty('--sr', inset('right', window.innerWidth - box.right));
-    root.style.setProperty('--sb', inset('bottom', window.innerHeight - box.bottom));
+    const strip = stripBelow((navigator as { standalone?: boolean }).standalone === true && innerHeight > innerWidth, parseFloat(pad.paddingTop) || 0, screen.height, window.innerHeight);
+    root.style.setProperty('--sb', inset('bottom', window.innerHeight - box.bottom + strip));
   };
   const sizes = new ResizeObserver(measure);
   sizes.observe(root);

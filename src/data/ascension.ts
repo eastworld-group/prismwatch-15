@@ -31,7 +31,7 @@ export function ascensionRules(level: number) {
  * Machines and last bosses have the health of `stage`. `hp`: share of it on Ascension 1. `step`: more for each further level.
  * `world`: some worlds have harder machines, so they get less. Measured with players who finished the campaign. */
 export const SUMMIT = {
-  stage: 50, hp: 1.2, step: 1.16,
+  stage: 50, hp: 1.27, step: 1.15,
   world: { 5: 1.1, 10: 0.85, 20: 1.05 } as Readonly<Partial<Record<number, number>>>,
 } as const;
 
