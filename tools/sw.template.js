@@ -31,7 +31,23 @@ self.addEventListener('install', (event) => {
   // If any file fails, the install fails and the old build stays in charge.
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })));
+    // Carry over only unchanged, content-named media from this game. A hotfix
+    // shouldn't require hundreds of image requests to succeed on a mobile link.
+    const prior = (await caches.keys()).reverse().find(key => key.startsWith(PREFIX) && key !== CACHE && key !== ART);
+    const previous = prior && await caches.open(prior);
+    const needed = new Set(FILES);
+    if (previous) {
+      const media = FILES.filter(url => url.startsWith(BASE + 'assets/') && /-[\w-]{8,}\.(png|webp|jpg|ogg|mp3)$/.test(url));
+      for (let i = 0; i < media.length; i += 8) {
+        await Promise.all(media.slice(i, i + 8).map(async url => {
+          const hit = await previous.match(url);
+          if (!hit?.ok || !/^(image|audio)\//.test(hit.headers.get('content-type') || '')) return;
+          await cache.put(url, hit);
+          needed.delete(url);
+        }));
+      }
+    }
+    await cache.addAll([...needed].map((url) => new Request(url, { cache: 'reload' })));
     // While a new build is spreading, the server can still hand out the last build's page. Its script would be missing here.
     const page = await (await cache.match(BASE)).arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', page))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -66,6 +82,17 @@ self.addEventListener('fetch', (event) => {
       // A full phone must not keep the picture from being shown.
       event.waitUntil(keep(art, url.pathname, fresh.clone()).catch(() => undefined));
       return fresh;
+    })());
+    return;
+  }
+  // The direct update link must also work when bookmarked and launched offline.
+  if (request.mode === 'navigate' && url.pathname === BASE + 'steady.html') {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(request, { cache: 'no-store' });
+        if (fresh.ok && fresh.headers.get('content-type')?.includes('text/html')) return fresh;
+      } catch { /* Use the verified offline page. */ }
+      return (await caches.open(CACHE)).match(BASE);
     })());
     return;
   }

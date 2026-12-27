@@ -67,7 +67,7 @@ it('tells the worker of a first visit what the page has shown, and reloads nothi
 describe('the worker', () => {
   const PNG = [0x89, 0x50, 0x4e, 0x47, 1, 2], JPG = [0xff, 0xd8, 0xff, 1], HTML = [...'<!doctype html>'].map((c) => c.charCodeAt(0));
   const site = 'https://x.test', answer = (bytes: number[], status = 200) => new Response(Uint8Array.from(bytes), { status });
-  function worker(net: Record<string, () => Response>) {
+  function worker(net: Record<string, () => Response>, files: string[] = []) {
     const stores = new Map<string, Map<string, Response>>(), asked: string[] = [], on: Record<string, (event: unknown) => void> = {};
     const path = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, site).pathname;
     const fetching = async (r: string | { url: string }, init?: RequestInit) => { asked.push(path(r) + (init?.cache ? ` ${init.cache}` : '')); const a = net[path(r)]; if (!a) throw new TypeError('offline'); return a(); };
@@ -77,7 +77,7 @@ describe('the worker', () => {
         keys: async () => [...store.keys()].map((k) => ({ url: site + k })), addAll: async (all: { url: string }[]) => { for (const r of all) store.set(path(r), await fetching(r)); } };
     };
     const self = { location: { origin: site }, addEventListener: (kind: string, act: (event: unknown) => void) => { on[kind] = act; }, skipWaiting: vi.fn() };
-    const values: Record<string, unknown> = { BASE: '/g/', VERSION: 'v', FILES: ['/g/'], LATER: ['/g/one.jpg', '/g/boss.png'], FIRST: '/g/one.jpg', PAGE: createHash('sha256').update(Uint8Array.from(HTML)).digest('hex') };
+    const values: Record<string, unknown> = { BASE: '/g/', VERSION: 'v', FILES: ['/g/', ...files], LATER: ['/g/one.jpg', '/g/boss.png'], FIRST: '/g/one.jpg', PAGE: createHash('sha256').update(Uint8Array.from(HTML)).digest('hex') };
     const code = readFileSync('tools/sw.template.js', 'utf8').replace(/__([A-Z]+)__/g, (_, name: string) => JSON.stringify(values[name]));
     new Function('self', 'caches', 'fetch', 'Request', code)(self, { open, keys: async () => [...stores.keys()], delete: async (k: string) => stores.delete(k) }, fetching, class { constructor(readonly url: string) {} });
     const send = async (kind: string, more: object = {}) => {
@@ -89,6 +89,33 @@ describe('the worker', () => {
     return { stores, asked, send, get, self, open };
   }
   const art = (w: ReturnType<typeof worker>) => [...w.stores.get('pw:/g/:art')?.keys() ?? []];
+
+  it('updates a cached install without redownloading unchanged art or reusing old scripts', async () => {
+    const image = '/g/assets/city-12345678.webp', js = '/g/assets/game-12345678.js';
+    const w = worker({ '/g/': () => answer(HTML), [js]: () => answer([2]) }, [image, js]);
+    const old = await w.open('pw:/g/:old');
+    await old.put(image, new Response(Uint8Array.of(1), { headers: { 'content-type': 'image/webp' } }));
+    await old.put(js, answer([1]));
+    await w.send('install');
+    expect(w.asked).not.toContain(image);
+    expect(await w.get(image)).toEqual([1]);
+    expect(await w.get(js)).toEqual([2]);
+  });
+
+  it('loads the direct update link from the network with an offline fallback', async () => {
+    const root = '/g/steady.html';
+    const net: Record<string, () => Response> = {
+      '/g/': () => answer(HTML), [root]: () => new Response('current', { headers: { 'content-type': 'text/html' } }),
+    };
+    const w = worker(net);
+    await w.send('install');
+    const open = async () => (await w.send('fetch', { request: { url: site + root, method: 'GET', mode: 'navigate' } }))!.text();
+    expect(await open()).toBe('current');
+    net[root] = () => answer([], 503);
+    expect(await open()).toBe('<!doctype html>');
+    delete net[root];
+    expect(await open()).toBe('<!doctype html>');
+  });
 
   it('cleans its own previous builds without deleting another game on the same host', async () => {
     const w = worker({});

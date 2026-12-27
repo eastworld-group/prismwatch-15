@@ -25,6 +25,9 @@ export function offline(): Plugin {
       const later = drawn(LATER), [first] = drawn(FIRST);
       const files = [...Object.keys(bundle).filter((name) => name !== 'index.html' && !name.endsWith('.map') && !later.includes(name)), ...PUBLIC];
       const page = readFileSync(join(out, 'index.html')), template = readFileSync('tools/sw.template.js', 'utf8');
+      // Older workers always serve their cached HTML at / and /index.html, even with a query.
+      // Keep this same-scope entry point outside their manifest so it loads the current game.
+      writeFileSync(join(out, 'steady.html'), page);
       hash.update(page).update(template);
       for (const name of files) hash.update(name).update(readFileSync(join(out, name)));
       const values: Record<string, unknown> = {

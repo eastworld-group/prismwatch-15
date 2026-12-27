@@ -763,7 +763,7 @@ export class BattleScene extends Phaser.Scene {
       this.boost.draw(state.boost, this.clock, dt, calm, !!state.boss);
     }
     this.marvels.draw(state.marvels, frame.alpha, field, calm);
-    this.arcs.draw(quick, effects.quiet);
+    this.arcs.draw(quick, effects.quiet, frame.speed === 4);
     this.barrier.draw(state.barrier, state.skill?.id === 'bulwark' && state.skill.active > 0, this.clock, dt);
     this.cores.draw(this.clock, dt);
     if (!this.bosses.ending) this.aftermath(state.phase, dt);

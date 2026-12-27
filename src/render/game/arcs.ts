@@ -67,7 +67,7 @@ export class Arcs {
     s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
-  draw(dt: number, quiet = false): void {
+  draw(dt: number, quiet = false, fast = false): void {
     const busy = this.live > 26;
     this.live = 0;
     for (const s of this.slots) {
@@ -76,7 +76,13 @@ export class Arcs {
       const f = s.age / s.life;
       const id = s.kind === RAIL ? 'rail-driver' : 'arc-coil', rank = this.forms.ranks[id];
       if (s.kind === TRACER) this.tracer(s, f);
-      else if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
+      // At ×4 several bonus rays can land in one frame. Keep the line of
+      // fire, without repeatedly lighting up the whole height of the screen.
+      else if (s.kind === RAIL && !rank && (fast || this.calm)) {
+        const a = (1 - f) ** 3, w = s.width;
+        this.layers.fx.line(this.atlas.soft, s.x0, s.y0, s.x1, s.y1, 20 * w, 20 * w, s.tint, 0.48 * a, 0.48 * a);
+        this.layers.fx.line(this.atlas.soft, s.x0, s.y0, s.x1, s.y1, 5 * w, 5 * w, WHITE, 0.66 * a, 0.66 * a);
+      } else if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
         this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (s.kind === RAIL ? 1 - f : 1), s.kind === LIGHTNING, s.tint);
       } else if (s.kind === RAIL) this.rail(s, f);
       else if (s.kind === STRIKE) this.strike(s, f);

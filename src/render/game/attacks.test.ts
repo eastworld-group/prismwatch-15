@@ -7,7 +7,7 @@ import { WEAPONS } from '../../data/weapons';
 import { FORM_NAMES } from '../../data/words';
 import { formsFor } from './forms';
 import { TUNING } from '../../data/tuning';
-import { Arcs, TRACER } from './arcs';
+import { Arcs, RAIL, TRACER } from './arcs';
 import { SETS } from '../../contracts/ids';
 import type { Atlas } from './atlas';
 import { Beams } from './beams';
@@ -152,6 +152,22 @@ describe('weapon sizes', () => {
     effects.draw(0.08);
     const rim = sprites('fx', 'ring')[0]!;
     expect(rim[4]).toBeLessThan(rim[3] * 0.3);
+  });
+
+  it('keeps rapid bonus rails narrow and fixed at ×4, with no muzzle flash', () => {
+    const { layers, board, wipe } = setup(), arcs = new Arcs(atlas, board);
+    for (let i = 0; i < 4; i++) arcs.add(RAIL, 270, 850, 130 + 60 * i, 50, GREEN);
+    for (let frame = 0; frame < 3; frame++) {
+      wipe();
+      arcs.draw(0.04, false, true);
+      expect(layers.fx.sprite).not.toHaveBeenCalled();
+      expect(layers.fx.line).toHaveBeenCalledTimes(8);
+      for (const line of layers.fx.line.mock.calls) {
+        expect(line[5]).toBeLessThanOrEqual(14);
+        expect(line[5]).toBe(line[6]);
+        expect(line[4]).toBe(50);
+      }
+    }
   });
 
   it('narrows each lightning jump and starts a fresh bolt at full width', () => {
