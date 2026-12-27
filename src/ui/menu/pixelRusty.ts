@@ -13,8 +13,6 @@ import { h } from '../game/dom';
 const FLOOR = 0.95, FILL = 0.93;
 /** Room around him for jumps and the scarf, in sprite pixels of the battle. */
 const OVER = 16, BESIDE = 8;
-/** How long he cheers. After that he stands proudly. */
-const CHEER = 3.1;
 
 interface Doll {
   readonly el: HTMLElement; readonly canvas: HTMLCanvasElement; readonly name: string; readonly shimmers: boolean;
@@ -28,7 +26,9 @@ const all = new WeakMap<Element, Doll>();
 export function greet(robot: HTMLElement): boolean {
   const d = robot.firstElementChild && all.get(robot.firstElementChild);
   if (!d || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (d.time - d.tap < .9) return true;
   d.tap = d.time;
+  paint(d, d.time, false);
   return true;
 }
 
@@ -71,11 +71,11 @@ function paint(d: Doll, time: number, calm: boolean): void {
   const { look, canvas, el } = d, c = canvas.getContext('2d');
   if (!look || !c) return;
   move.time = time; move.calm = calm;
-  move.cheer = el.classList.contains('cheer') && time < CHEER ? 1 : 0; move.slump = el.classList.contains('slump') ? calm ? 1 : Math.min(1, time * 1.6) : 0;
+  move.cheer = el.classList.contains('cheer') ? 1 : 0; move.slump = el.classList.contains('slump') ? calm ? 1 : Math.min(1, time * 1.6) : 0;
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.imageSmoothingEnabled = false;
   shown = d; pen = c;
-  const home = d.home && !calm ? idle(look, d.size, time, d.tap) : undefined;
+  const home = !move.cheer && !move.slump && !calm ? idle(look, d.size, time, d.tap) : undefined;
   if (!d.home) trail(look, move, d.size, dot);
   for (const p of pieces(look, move, d.size, d.parts, home?.pose)) {
     const suit = p.sheet === look.sheet && d.suits.get(look);
@@ -89,7 +89,7 @@ function paint(d: Doll, time: number, calm: boolean): void {
   if (!calm && !home?.shine && !move.slump) d.lights.get(look)?.(d.parts[d.parts.length - 1]!, time, dot);
   if (home?.shine && look.lens) {
     const x = look.lens[0]! - look.pivot[0]! + home.pose.lean + 3 * d.size;
-    const y = look.lens[1]! - look.pivot[1]! + home.pose.head;
+    const y = look.lens[1]! - look.pivot[1]! + home.pose.head - home.pose.hop;
     const r = home.shine * d.size;
     dot(x - r, y, 2 * r + 1, 1, 0xbdfaff);
     dot(x, y - r, 1, 2 * r + 1, 0xffffff);

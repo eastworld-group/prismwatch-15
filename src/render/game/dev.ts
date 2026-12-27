@@ -1,3 +1,4 @@
+// ?scene=play&gun=isla-2&tier=9 or ?scene=ladder&gun=rook-1 (also accepts items=r8&build=1)
 // The private test page behind dev-render.html. Not part of the game.
 // ?scene=NAME &speed=1|2|4 &hide=1 &freeze=SECONDS (holds the picture there) &items=r3 &partner=rook:2 &look=night|dusk|ice|furnace|void &effects=0.3
 // &aim=DEGREES from straight up &main=popgun|lance-laser|rail-driver|seeker-missiles
@@ -26,22 +27,30 @@ import { FixedClock } from '../clock';
 import { bossDefs } from './bosses';
 import { SHAPES } from './drawEnemies';
 import { createGameView, setViewSettings } from './index';
-import { previewLoadout, previewMain, previewOutfit } from './preview';
+import { ITEM_TIERS } from '../../contracts/ids';
+import { finishSample, previewLoadout, previewMain, previewOutfit } from './preview';
 import { weaponNumber } from './shots';
 
 const query = new URLSearchParams(location.search), scene = query.get('scene') ?? 'play', num = (key: string, or: number) => Number(query.get(key) ?? or);
-/** Partner play uses the live sim for the full arsenal. Other previews use the fake sim or hand-staged scenes. */
+const pick = query.get('gun')?.split('-'), family = SET_DEFS.find(s => s.id === pick?.[0]);
+if (family) {
+  const tier = ITEM_TIERS.find(t => t === num('tier', 0) || TIER_NAMES[t - 1] === query.get('tier')) ?? 1;
+  query.set('items', family.id[0]! + tier + '00000');
+  query.set('build', /^[012]$/.test(pick![1]!) ? pick![1]! : '0');
+}
+if (scene === 'ladder' && !query.has('items')) query.set('items', 'r1');
 const PLAY = ['play', 'fall', 'landing', 'burst', 'volley', 'beam', 'elite', 'crowd', 'stress', 'fusion'];
 const count = Math.max(2, Math.min(12, Math.round(num('count', 9)) || 9));
 if (scene === 'swarm' && !query.has('items')) query.set('items', 'h' + (count >= 12 ? 7 : count >= 9 ? 6 : Math.min(5, count - 1)));
-const outfit = previewOutfit(query), arms = outfit.items.gun, live = scene === 'play' && (!!outfit.partner || (arms?.tier ?? 0) >= 8);
-/** From tier 8 on a preview fights like the real weapon, with its power: items=r8&build=1. */
+const outfit = previewOutfit(query), arms = outfit.items.gun, live = scene === 'play' && (!!outfit.partner || !!arms);
+/** Use the real build steps, including both halves of a special weapon. */
 const steps = live && arms && outfit.build !== null ? [SET_DEFS.find(s => s.id === arms.set)!.builds[outfit.build].steps[arms.tier - 1]!.effect, ...powersOf({ set: arms.set, slot: 'gun', build: outfit.build }, arms.tier).map(p => p.effect)] : [];
 const WEAPON = (query.get('w') ?? 'scorch-jet') as WeaponId, main = (query.get('main') ?? previewMain(outfit)) as WeaponId;
 const loadout: WeaponId[] = scene === 'fall' || scene === 'landing' || scene === 'burst' ? [] : scene === 'beam' ? ['lance-laser', 'cryo-beam'] : scene === 'weapon' ? [WEAPON] : scene === 'stress' || scene === 'crowd' ? ['lance-laser', 'seeker-missiles', 'cryo-beam'] : [main];
 const ready = previewLoadout(outfit, loadout);
 const turrets = (query.get('turrets') ?? '').split(',').filter(Boolean).map((text, pad) => { const [id, level] = text.split(':'); return { turret: id as TurretId, level: Number(level ?? 1), pad }; });
-const config: RunConfig = { seed: num('seed', 7), stage: 1, robot: outfit.items.gun?.set ?? 'rusty', ready, loadout, turrets, effects: query.has('width') ? [{ kind: 'weapon', weapon: 'buzz-blade', add: { width: num('width', 48) } }] : steps, endless: false, gunTier: outfit.items.gun?.tier ?? 0, ascension: 0 };
+const config: RunConfig = { ...(live && { revision25: true, revision24: true, revision23: true, revision21: true,
+  revision20: true, mobileRevision: true, revision18: true, revision17: true }), gunBuild: outfit.build ?? undefined, seed: num('seed', 7), stage: 1, robot: outfit.items.gun?.set ?? 'rusty', ready, loadout, turrets, effects: query.has('width') ? [{ kind: 'weapon', weapon: 'buzz-blade', add: { width: num('width', 48) } }] : steps, endless: false, gunTier: outfit.items.gun?.tier ?? 0, ascension: 0 };
 
 const kindOf = (id: EnemyId) => ENEMIES.findIndex((e) => e.id === id), shotOf = (id: ProjectileKind) => PROJECTILE_KINDS.indexOf(id);
 
@@ -478,51 +487,73 @@ function direct(): void {
   else bossTick(t);
 }
 
-const view = createGameView(stage);
-const extra = (kind: string) => {
-  const tick = state.tick;
-  if (kind === 'elite') {
-    const e = Array.from(E.elite.subarray(0, E.count)).indexOf(1);
-    if (e < 0) return;
-    events.push({ tick, kind: 'hit', target: E.id[e]!, x: E.x[e]!, y: E.y[e]!, amount: 84, colour: 'red', focused: true, armoured: false });
-    events.push({ tick, kind: 'death', id: E.id[e]!, enemy: 'hulk', x: E.x[e]!, y: E.y[e]!, light: 12, elite: true });
-    drop(E, e);
-  } else if (kind === 'fusion') events.push({ tick, kind: 'fusion', colour: 'magenta' });
-  else if (kind === 'wave') events.push({ tick, kind: 'wave-start', wave: 5 });
-  else if (kind === 'splash') events.push({ tick, kind: 'splash', x: 270, y: 300, radius: 72, colour: 'red' });
-};
-const still = scene === 'sizes' || scene === 'kinds' || scene === 'foes' || scene === 'won' || scene === 'lost', freeze = num('freeze', Infinity);
-let queued = false, spent = 0, open = false;
-view.onFrame = (seconds) => {
-  events.length = events.length && queued ? events.length : 0;
-  queued = false;
-  if (!open) return { state, alpha: 1, events: [], speed: clock.speed, paused: true };
-  if (!paused && !still) clock.advance(seconds, () => {
-    if (scene === 'stress') { state.tick++; for (let i = 0; i < E.count; i++) { E.prevX[i] = E.x[i]!; E.prevY[i] = E.y[i]!; E.y[i]! += 0.25; if (E.y[i]! > 820) E.y[i] = E.prevY[i] = -20; } flood(events, 400, 600); for (const w of state.weapons) { w.targets = [E.id[3]!, E.id[9]!]; w.ramp = (state.tick % 180) / 180; if (w === state.weapons[0]) w.end = { x: gun.x, y: 200 }; } }
-    else if (!PLAY.includes(scene)) direct();
-    else {
-      if (!live && turrets.length) wallTick();
-      if (!live && main === 'buzz-blade') saws();
-      sim.step(); sim.drainEvents(events);
-      // Nobody picks cards here.
-      if (state.phase === 'draft') sim.send({ kind: 'skip', tick: state.tick, seq: 0 });
-      if (scene === 'crowd') flood(events, 170, 70);
-      if (scene === 'beam') E.slow[1] = 0.55;
-      if (scene === 'burst') for (const [k, at] of [30, 60, 90, 105].entries()) if (state.tick === at) { const e = E.id.indexOf(500_000 + k); emit({ tick: at, kind: 'death', id: E.id[e]!, enemy: 'warhead', x: E.x[e]!, y: E.y[e]!, light: 1, elite: false }); drop(E, e); }
-    }
-    return true;
-  });
-  if (still && !paused) state.tick++;
-  pill?.update(state.boost);
-  if (!paused) spent += Math.min(seconds, 0.05);
-  const frame = { state, alpha: clock.alpha, events, speed: clock.speed, paused };
-  if (!paused && spent >= freeze) { paused = true; requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset['frozen'] = 'true'; })); }
-  return frame;
-};
+function ladder() {
+  const set = SET_DEFS.find(s => s.id === arms?.set) ?? SET_DEFS[0]!, build = outfit.build ?? 0;
+  stage.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;background:#263b48';
+  for (const tier of ITEM_TIERS) {
+    const tile = document.createElement('div'), label = document.createElement('strong');
+    tile.style.cssText = 'position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at center,#142939,#091621);overflow:hidden';
+    label.textContent = TIER_NAMES[tier - 1]!;
+    label.style.cssText = 'position:absolute;bottom:3%;font-size:clamp(13px,4vw,20px);color:#ffe8b9';
+    const sample = finishSample(set.id, build, tier);
+    sample.style.cssText = 'position:absolute;inset:0 0 12%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;opacity:' + num('effects', 1);
+    for (const c of sample.querySelectorAll('canvas')) c.style.cssText = 'grid-area:1/1;width:100%;height:100%;min-height:0;object-fit:contain';
+    tile.append(sample, label);
+    stage.append(tile);
+  }
+  document.title = set.builds[build].gun + ' · All tiers';
+  document.documentElement.dataset['ready'] = document.documentElement.dataset['frozen'] = 'true';
+}
+if (scene === 'ladder') ladder();
+else play();
 
-setViewSettings({ effects: num('effects', 1), flashes: !query.has('calm') });
-const read = document.querySelector<HTMLElement>('#read')!;
-if (!query.has('hide')) setInterval(() => { read.textContent = `${view.fps.toFixed(0)} fps, ${E.count} enemies, ${P.count} projectiles`; }, 500);
-const world = ['night', 'ice', 'toxic', 'void'][num('world', -1)];
-view.prepare(outfit, world ?? query.get('look') ?? 'night', num('stage', 1)).then(() => { view.reset(); open = true; clock.reset(); document.documentElement.dataset['ready'] = 'true'; }, (e: unknown) => { read.textContent = String(e); });
-Object.assign(window, { dev: { view, state, sim, clock, fire: (k: string) => { extra(k); queued = true; }, pause: (on: boolean) => { paused = on; }, phase: (p: SimState['phase']) => { state.phase = p; } } });
+function play() {
+  const view = createGameView(stage);
+  const extra = (kind: string) => {
+    const tick = state.tick;
+    if (kind === 'elite') {
+      const e = Array.from(E.elite.subarray(0, E.count)).indexOf(1);
+      if (e < 0) return;
+      events.push({ tick, kind: 'hit', target: E.id[e]!, x: E.x[e]!, y: E.y[e]!, amount: 84, colour: 'red', focused: true, armoured: false });
+      events.push({ tick, kind: 'death', id: E.id[e]!, enemy: 'hulk', x: E.x[e]!, y: E.y[e]!, light: 12, elite: true });
+      drop(E, e);
+    } else if (kind === 'fusion') events.push({ tick, kind: 'fusion', colour: 'magenta' });
+    else if (kind === 'wave') events.push({ tick, kind: 'wave-start', wave: 5 });
+    else if (kind === 'splash') events.push({ tick, kind: 'splash', x: 270, y: 300, radius: 72, colour: 'red' });
+  };
+  const still = scene === 'sizes' || scene === 'kinds' || scene === 'foes' || scene === 'won' || scene === 'lost', freeze = num('freeze', Infinity);
+  let queued = false, spent = 0, open = false;
+  view.onFrame = (seconds) => {
+    events.length = events.length && queued ? events.length : 0;
+    queued = false;
+    if (!open) return { state, alpha: 1, events: [], speed: clock.speed, paused: true };
+    if (!paused && !still) clock.advance(seconds, () => {
+      if (scene === 'stress') { state.tick++; for (let i = 0; i < E.count; i++) { E.prevX[i] = E.x[i]!; E.prevY[i] = E.y[i]!; E.y[i]! += 0.25; if (E.y[i]! > 820) E.y[i] = E.prevY[i] = -20; } flood(events, 400, 600); for (const w of state.weapons) { w.targets = [E.id[3]!, E.id[9]!]; w.ramp = (state.tick % 180) / 180; if (w === state.weapons[0]) w.end = { x: gun.x, y: 200 }; } }
+      else if (!PLAY.includes(scene)) direct();
+      else {
+        if (!live && turrets.length) wallTick();
+        if (!live && main === 'buzz-blade') saws();
+        sim.step(); sim.drainEvents(events);
+        // Nobody picks cards here.
+        if (state.phase === 'draft') sim.send({ kind: 'skip', tick: state.tick, seq: 0 });
+        if (scene === 'crowd') flood(events, 170, 70);
+        if (scene === 'beam') E.slow[1] = 0.55;
+        if (scene === 'burst') for (const [k, at] of [30, 60, 90, 105].entries()) if (state.tick === at) { const e = E.id.indexOf(500_000 + k); emit({ tick: at, kind: 'death', id: E.id[e]!, enemy: 'warhead', x: E.x[e]!, y: E.y[e]!, light: 1, elite: false }); drop(E, e); }
+      }
+      return true;
+    });
+    if (still && !paused) state.tick++;
+    pill?.update(state.boost);
+    if (!paused) spent += Math.min(seconds, 0.05);
+    const frame = { state, alpha: clock.alpha, events, speed: clock.speed, paused };
+    if (!paused && spent >= freeze) { paused = true; requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset['frozen'] = 'true'; })); }
+    return frame;
+  };
+
+  setViewSettings({ effects: num('effects', 1), flashes: !query.has('calm') });
+  const read = document.querySelector<HTMLElement>('#read')!;
+  if (!query.has('hide')) setInterval(() => { read.textContent = `${view.fps.toFixed(0)} fps, ${E.count} enemies, ${P.count} projectiles`; }, 500);
+  const world = ['night', 'ice', 'toxic', 'void'][num('world', -1)];
+  view.prepare(outfit, world ?? query.get('look') ?? 'night', num('stage', 1)).then(() => { view.reset(); open = true; clock.reset(); document.documentElement.dataset['ready'] = 'true'; }, (e: unknown) => { read.textContent = String(e); });
+  Object.assign(window, { dev: { view, state, sim, clock, fire: (k: string) => { extra(k); queued = true; }, pause: (on: boolean) => { paused = on; }, phase: (p: SimState['phase']) => { state.phase = p; } } });
+}

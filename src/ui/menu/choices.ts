@@ -1,6 +1,7 @@
 import type { GunId } from '../../contracts';
 import { FIRST_GUNS } from '../../data';
 import { button, dialog, h } from '../game/dom';
+import { equipped } from './moment';
 import { gunArt } from './art';
 import { keyed, type Ctx } from './parts';
 
@@ -19,9 +20,12 @@ export function createChoices(ctx: Ctx, closed: () => void) {
   function show() {
     let selected: GunId | null = null;
     const take = keyed(button('pw-plate pw-main', () => {
+      const { save, info } = ctx.meta;
       if (!selected || !ctx.act({ kind: 'first-gun', gun: selected }, 'unlock', true)) return;
       hide();
       closed();
+      const item = ctx.meta.save.worn.gun;
+      if (item) equipped(ctx, save, info, item);
     }, 'Choose a weapon'), 'take');
     take.disabled = true;
     const cards = FIRST_GUNS.map(id => {

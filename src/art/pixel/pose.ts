@@ -1,5 +1,6 @@
-import { frameOf, knotOf, SCARF, windOf } from './scarf';
+import { frameOf, knotOf, SCARF, trimOf, windOf } from './scarf';
 import { gripOf } from './looks';
+import { SPRITES } from './manifest';
 import type { PixelSprite } from './types';
 
 /** One upright piece of a sprite: where it lies on its sheet, and where its top left goes, counted from the pivot. */
@@ -16,6 +17,13 @@ export interface Move {
   boots?: PixelSprite;
   beamAge?: number;
   released?: number;
+  /** Screen seconds in a sustained volley, wind-up or landing. */
+  burstAge?: number;
+  winding?: number;
+  arrival?: number;
+  turning?: boolean;
+  skill?: boolean;
+  cleared?: boolean;
   drift?: number;
   charging?: boolean;
   /** Seconds. */
@@ -58,106 +66,164 @@ export interface Pose {
 
 /** Poses a second. */
 export const POSES = 12;
-/** He stands in twelve poses, three frames each: two breaths, while his weight goes from one leg to the other. */
-const HOLD = 3, BREATH = [0, 0, 1, 2, 2, 1], SWAY = [2, 2, 1, 0, -1, -2, -2, -2, -1, 0, 1, 2], HIPS = [1, 1, 1, 0, 0, -1, -1, -1, -1, 0, 0, 1];
-/** Now and then he tugs his weapon into place: from pose 18 of every 36. */
-const TUG = [-1, -2, -2, 1];
-// Pairs of forward lean and knee bend, in held frames. The first frame of a beam is its ignition.
-const LASER = [2, 4, 5, 1, 3, 0, 1, 3, 2, 4, 4, 2];
-const FIRE = [2, 2, 4, 1, 5, 0, 3, 2, 1, 3, 3, 3];
-const ICE = [0, 4, 1, 4, 2, 3, 3, 2, 3, 3, 2, 4];
-const THROW = [4, -2, 5, 2, 3, 4, -2, 1, -1, 0];
-const HAMMER = [3, -2, 5, 3, 4, 5, 1, 3, -2, 0, 0, 1];
-const SOUND = [-3, 4, 1, -2, -2, 3, 1, -1, 0, 1];
-const ZAP = [-2, 3, 1, -1, -3, 4, 2, -1, 0, 0];
-const HEAVY = [-5, 5, -4, 4, -2, 2, 1, -1, 2, -2, 1, 0, 0, 1];
-const SHOT = [-4, 4, -2, 2, 1, -1, 0, 0];
+const tick = (seconds: number) => Math.floor(seconds * POSES + 1e-6);
+// The weight takes longer to move than a breath.
+const BREATH = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0];
+const WEIGHT = [0, 1, 1, 2, 2, 2, 1, 1, 0, -1, -1, -1, -2, -2, -1, -1, 0];
+const TUG = [0, 1, -1, -2, -2, -1, 0];
 
-/** A great shot: twelve steps a second of height, then a crouch. */
-const FLIGHT = [5, 9, 10, 8, 4], LANDING = 0.17;
-/** Joy: frames of height for one jump, the last ones on the ground. */
-const JUMP = [5, 10, 13, 13, 10, 5, 0, 0];
+// Forward lean and knee bend, in held frames.
+const KICKS: Record<Action, number[]> = {
+  shot:      [-4, 3, -2, 1, 1, -1, 0, 0],
+  launcher:  [-5, 4, -4, 5, -3, 4, -1, 2, 1, 0, 2, -1, 1, 0, 0, 1],
+  throw:     [3, -2, 5, 1, 5, 4, 3, 3, 0, 1, -1, 0, 0, 0],
+  hammer:    [5, 5, 5, 5, 4, 5, 4, 4, 2, 2, 0, 0, -1, -1, 0, 0],
+  lightning: [-3, 2, -1, 1, 2, -2, 1, -1, 0, 0],
+  sound:     [-4, 4, -3, 3, 0, 1, 2, -1, 1, 0, 0, 1],
+  laser:     [-3, 4, 1, 3, 3, 1, 1, -1, 0, 0],
+  ice:       [-1, 4, 0, 4, 2, 3, 2, 1, 1, -1, 0, 0],
+  flame:     [-2, 3, 2, 2, 4, 2, 3, 1, 1, 0, 0, 0],
+};
+// Two frames per step. Repeated shots never restart the wave.
+const VOLLEY = [1, 4, 2, 3, 3, 2, 4, 2, 4, 3, 3, 4, 2, 4, 1, 3];
+const LASER = [2, 4, 3, 3, 4, 2, 4, 1, 3, 2, 2, 3];
+const FLAME = [2, 3, 3, 2, 4, 2, 5, 1, 5, 2, 4, 3, 3, 4, 2, 4];
+const ICE = [1, 4, 2, 4, 3, 3, 3, 2, 2, 2, 1, 3];
+const RELEASE = [2, 2, 1, -1, 0, -1, 0, 0];
 
+const FLIGHT = [5, 9, 11, 9, 5], BOOST = [6, 12, 15, 15, 12, 7, 3];
+const ARRIVAL = [19, 15, 10, 6, 3, 1], LAND = [4, 4, 2, 0, -1, 0];
+const JUMP = [4, 9, 13, 13, 10, 5, 0, 0, 0, 4, 8, 10, 8, 4, 0, 0];
 const POSE: Pose = { down: 0, head: 0, lean: 0, hip: 0, hop: 0, landed: 9, gust: 0 };
 
 /** His pose in this moment. `size` 2 is the finer drawing of the menus. Without `out` the answer is the same object every time. */
 export function posture(sprite: PixelSprite, move: Move, size = 1, out: Pose = POSE): Pose {
-  const faces = sprite.faces ?? -1, frame = Math.floor(move.time * POSES + 1e-6), { since, force } = move;
+  const faces = sprite.faces ?? -1, frame = tick(move.time), { since, force, action = 'shot' } = move;
   let down = 0, lean = 0, hip = 0, hop = 0, landed = 9, gust = 0;
-  if (move.slump > 0.05) {
-    // Down onto his knees in a few steps.
-    const s = move.slump;
-    down = s > 0.85 ? 9 : s > 0.6 ? 7 : s > 0.3 ? 4 : 1;
-    lean = faces * (s > 0.85 ? 3 : s > 0.3 ? 2 : 1);
-    hip = faces * (s > 0.6 ? 1 : 0);
-  } else if (move.calm) {
+  if (move.calm) {
     // Not a pixel of his own.
-  } else if (move.cheer > 0.5) {
-    const at = frame % (JUMP.length * 2), beat = at % JUMP.length;
-    hop = JUMP[beat]!;
-    down = hop > 9 ? -2 : hop > 0 ? 0 : 3;
-    lean = (at < JUMP.length ? 2 : -2) * (hop > 0 ? 1 : 0);
-    if (hop === 0) landed = (beat - 6) / POSES;
-  } else {
-    const pose = Math.floor(frame / HOLD), at = pose % 12, tug = (pose % 36) - 18;
-    down = BREATH[at % 6]!; lean = SWAY[at]!; hip = HIPS[at]!;
-    if (tug >= 0 && tug < 4) down = TUG[tug]!;
-    if (move.alert) {
-      down = Math.sign(down); lean = Math.sign(lean); hip = 0;
+  } else if (move.slump > 0.05) {
+    const s = move.slump;
+    down = s < .28 ? 1 : s < .5 ? 3 : s < .7 ? 6 : s < .86 ? 9 : 8 + Number(frame % 42 >= 23);
+    lean = faces * (s < .28 ? -2 : s < .5 ? 0 : s < .7 ? 2 : s < .86 ? 4 : 3);
+    hip = s < .5 ? 0 : -faces;
+  } else if (move.cheer > .5 || move.cleared) {
+    const at = move.cleared ? JUMP.length : frame;
+    hop = JUMP[at] ?? 0;
+    if (at < JUMP.length) {
+      down = hop > 8 ? -2 : hop ? 0 : at === 8 ? 2 : 3;
+      lean = hop ? faces * (at < 8 ? 2 : -2) : 0;
+      if (!hop) landed = (at - (at < 9 ? 6 : 14)) / POSES;
+      gust = at > 0 ? 4 : 0;
+    } else {
+      down = at === JUMP.length && !move.cleared ? 0 : -2 + Number(frame % 36 > 21);
+      lean = -faces * 2; hip = faces;
     }
+  } else {
+    const beat = Math.floor(frame / 3), weight = WEIGHT[beat % WEIGHT.length]!;
+    const tug = TUG[beat % 39 - 18];
+    down = BREATH[beat % BREATH.length]!;
+    lean = faces * weight;
+    hip = faces * Math.sign(weight);
+    if (move.alert) {
+      down = Number(down === 2); lean = faces * Number(weight >= 0); hip = 0;
+    } else if (tug !== undefined) {
+      down = tug; lean = faces * (tug < 0 ? -2 : 1); gust = tug < -1 ? 2 : 0;
+    }
+
+    const step = tick(since), sequence = KICKS[action], release = tick(move.released ?? 9);
     let active = true;
-    const { action, beamAge = move.time, released = 9 } = move;
-    const step = Math.floor(since * POSES + 1e-6);
-    const swing = action === 'throw' || action === 'hammer';
-    const sequence = action === 'launcher' ? HEAVY : action === 'lightning' ? ZAP : action === 'sound' ? SOUND :
-      action === 'hammer' ? HAMMER : swing ? THROW : SHOT;
-    if ((move.charging && since >= 2 / POSES) || (move.ready && !move.beam)) {
-      down = 2; lean = faces * (swing ? -2 : 2); gust = 1;
-    } else if (move.beam) {
-      const brace = action === 'flame' ? FIRE : action === 'ice' ? ICE : LASER;
-      const age = Math.floor(beamAge * POSES + 1e-6);
-      const index = 2 * (Math.floor((age - 1) / (brace === ICE ? 3 : 2)) % 6);
-      lean = faces * (age === 0 ? (move.up ? -2 : -4) : brace[index]!);
-      down = age === 0 ? 5 : brace[index + 1]!;
-      gust = age === 0 ? 7 : 2 + down;
-    } else if (released < 3 / POSES && since >= released) {
-      lean = released < 1 / POSES ? faces * 2 : 0;
-      down = released < 1 / POSES ? 1 : released < 2 / POSES ? -2 : 0;
-      gust = 1;
-    } else if (move.rapid && since < 0.32) {
-      const drift = Math.round(move.drift ?? 1), kick = frame % 2, side = frame % 4 < 2 ? 1 : -1;
-      lean = faces * (swing ? (kick ? 4 : -1) : side - drift - kick);
-      down = drift + (kick ? (side > 0 ? 3 : 2) : -1);
-      gust = 2 + kick * 4;
+    if (move.beam || move.rapid) {
+      const age = tick(move.beam ? move.beamAge ?? move.time : move.burstAge ?? move.time);
+      const wave = !move.beam ? VOLLEY : action === 'flame' ? FLAME : action === 'ice' ? ICE : LASER;
+      const index = (Math.floor(Math.max(0, age - 1) / (wave === ICE ? 3 : 2)) * 2) % wave.length;
+      const ignition = move.beam && !age;
+      lean = faces * (ignition ? (move.up ? -2 : -4) : wave[index]!);
+      down = ignition ? 5 : wave[index + 1]!;
+      gust = age ? 4 : 1;
+    } else if (move.ready || (move.charging && step >= 2)) {
+      const pull = tick(move.winding ?? .2) > 0, swing = action === 'throw' || action === 'hammer';
+      const heavy = action === 'launcher' || swing || move.charging;
+      lean = faces * (swing ? -1 : 1) * (pull ? heavy ? 3 : 2 : 1);
+      down = pull ? heavy ? 3 : 1 : 2;
+      gust = pull ? 1 : 0;
+    } else if (release < RELEASE.length / 2 && since >= (move.released ?? 9)) {
+      lean = faces * RELEASE[2 * release]!; down = RELEASE[2 * release + 1]!;
+      gust = release ? 1 : 4;
     } else if (force > 0 && step * 2 < sequence.length) {
-      const power = sequence === HEAVY ? (force >= 1.2 ? 5 : 4) : Math.min(5, 2 + Math.floor(force * 1.6));
-      const recoil = (sequence === HEAVY || sequence === SHOT) && step < 2;
-      const back = step ? Math.ceil(power / 2) : power;
-      lean = faces * (recoil ? -(move.up ? Math.floor(back / 2) : back) : sequence[step * 2]!);
-      down = recoil ? (move.up ? back : Math.ceil(back * 0.65)) : sequence[step * 2 + 1]!;
-      gust = step === 0 || (sequence === ZAP && step === 2) ? power + 3 : Math.max(0, 5 - step * 2);
+      lean = faces * sequence[step * 2]!; down = sequence[step * 2 + 1]!;
+      if (action === 'shot' && step < 2) {
+        const kick = Math.min(5, 2 + Math.floor(force * 1.6)), back = step ? Math.ceil(kick / 2) : kick;
+        lean = -faces * (move.up ? Math.floor(back / 2) : back);
+        down = move.up ? back : Math.ceil(back * .65);
+      } else if (action === 'launcher' && step < 3 && move.up) {
+        lean = Math.trunc(lean / 2); down = step === 2 ? 4 : 5;
+      }
+      gust = step === 0 ? 1 : step <= 3 ? 5 : 1;
     } else if (move.drift) {
-      down = Math.round(move.drift); lean = -faces * down;
+      down = Math.round(move.drift); lean = faces * down;
     } else active = false;
     if (active) hip = Math.sign(lean) * Math.ceil(Math.abs(lean) / 2);
-    const flight = Math.floor(move.leap * POSES + 1e-6), over = FLIGHT.length / POSES;
-    if (flight < FLIGHT.length) { hop = FLIGHT[flight]!; down = flight < 3 ? -1 : 0; gust = 5; }
-    else if (move.leap < over + 1) {
-      landed = move.leap - over;
-      if (landed < LANDING) { down = 4; lean = hip = 0; }
+
+    const airborne = move.leap < 1.2, path = airborne ? move.skill ? BOOST : FLIGHT : ARRIVAL;
+    const flight = tick(airborne ? move.leap : move.arrival ?? 9);
+    if (flight < path.length) {
+      hop = path[flight]!;
+      if (!active || airborne) {
+        down = flight < 3 ? -1 : 0;
+        lean = faces * (airborne ? move.skill ? 2 : -2 : 1); hip = 0;
+      }
+      gust = flight || !airborne ? 5 : 1;
+    } else if (flight < path.length + LAND.length) {
+      const at = flight - path.length;
+      landed = at / POSES;
+      if (!active || (airborne && since >= move.leap)) {
+        down = LAND[at]!; lean = at < 2 ? faces : 0; hip = 0;
+      }
+      if (!at) gust = 4;
     }
-    if (move.hurt > 0.12) {
-      // Thrown back, too far forward again, and caught.
-      const hit = move.hurt > 0.5 ? 4 : move.hurt > 0.28 ? -2 : 1;
-      lean = -faces * hit; hip = hit > 3 ? -faces * 2 : 0; down = hit > 3 ? 1 : 2; gust = 3;
+    if (move.hurt > .08 && step !== 0) {
+      const hard = move.hurt > .48;
+      lean = faces * (hard ? -4 : move.hurt > .25 ? -2 : move.hurt > .13 ? 1 : 0);
+      hip = hard ? -faces * 2 : 0; down = hard ? 1 : move.hurt > .25 ? 4 : 2;
+      gust = hard ? 1 : 3;
     }
+    if (move.turning) { lean = hip = 0; down = 3; gust = 1; }
   }
-  // He is drawn coiled for the swing, with his weapon low behind him: that picture holds as it is.
-  if (sprite.wind && (!move.ready && !move.charging || (sprite.muzzle?.[1] ?? 0) >= (sprite.belt ?? 0))) down = lean = hip = 0;
-  // In the lowered hammer drawing the head already rests on the floor.
-  if (move.action === 'hammer' && gripOf(sprite) && !hop) down = Math.min(0, down);
-  out.down = down * size; out.head = out.down; out.lean = lean * size || 0; out.hip = hip * size; out.hop = hop * size; out.landed = landed; out.gust = gust * size;
+  // A low wind-up already has both hands on the floor.
+  if (sprite.wind && (sprite.muzzle?.[1] ?? 0) >= (sprite.belt ?? 0)) down = lean = hip = 0;
+  out.down = down * size || 0; out.head = out.down; out.lean = lean * size || 0; out.hip = hip * size || 0;
+  out.hop = hop * size; out.landed = landed; out.gust = gust * size;
   return out;
+}
+
+// The finer atlas has no grip marks. Cut beside the saw, hammer or prism.
+const fineGrips = new Map<PixelSprite, number>();
+for (const [name, width] of Object.entries({
+  'plain-bram-saw': 42, bram: 48, 'legendary-bram': 51, 'mythic-bram': 51,
+  'plain-bram-hammer': 48, 'bram-hammer': 63, 'legendary-bram-hammer': 63,
+  'plain-isla-prism': 28, isla: 28, 'legendary-isla': 29, 'mythic-isla': 29,
+})) {
+  const s = SPRITES[`rusty/${name}@menu`];
+  if (s) fineGrips.set(s, width);
+}
+export function gripWidth(sprite: PixelSprite): number {
+  return gripOf(sprite) || fineGrips.get(sprite) || 0;
+}
+
+// A few toes extend under the tip. Leave those rows with the planted foot.
+function toeRows(sprite: PixelSprite, width: number, size: number): number {
+  if (size === 1) {
+    if (width === 14) return sprite.box[3] === 77 ? 9 : sprite.box[3] === 76 ? 6 : 5;
+    return width === 22 ? 4 : 0;
+  }
+  if (width === 28) return sprite.box[3] === 133 ? 14 : 5;
+  return width === 29 ? 8 : width === 42 ? 10 : 0;
+}
+
+function slideOf(sprite: PixelSprite, dy: number, rows: number): number {
+  const handle = (sprite.muzzle?.[1] ?? 0) - (sprite.belt ?? 0);
+  return Math.max(0, Math.min(handle, dy - rows));
 }
 
 /** Where his boots begin. They stay on the ground, and what he sinks is taken out of his shins right above them. */
@@ -173,30 +239,40 @@ function add(out: Piece[], sheet: string, x: number, y: number, w: number, h: nu
 }
 
 /** Only the legs bend. Rows just above the boots are covered or repeated as he crouches or rises. */
-function legs(out: Piece[], sprite: PixelSprite, pose: Pose, size: number, belt: number, left: number, planted: PixelSprite): void {
+function legs(out: Piece[], sprite: PixelSprite, pose: Pose, size: number, belt: number, left: number, planted: PixelSprite, py: number): void {
   const [bx, by, w, h] = sprite.box as [number, number, number, number], boots = bootsOf(sprite, size);
-  const dx = left - sprite.pivot[0]!, dy = -sprite.pivot[1]! - pose.hop;
+  const dx = left - sprite.pivot[0]!, dy = -py - pose.hop;
   const foot = boots + Math.min(0, pose.down), end = boots - Math.max(0, pose.down);
   if (planted === sprite) {
     add(out, sprite.sheet, bx + left, by + foot, w - left, h - foot, dx, dy + foot);
   } else {
     const [x, y, width, height] = planted.box as [number, number, number, number];
-    add(out, planted.sheet, x, y + height - 9, width, 9, -planted.pivot[0]!, dy + boots);
-    add(out, sprite.sheet, bx, by + foot, w, boots - foot, dx, dy + foot);
+    const trim = gripOf(planted);
+    add(out, planted.sheet, x + trim, y + height - 9, width - trim, 9, trim - planted.pivot[0]!, dy + boots);
+    add(out, sprite.sheet, bx + left, by + foot, w - left, boots - foot, dx, dy + foot);
   }
+  if (end <= belt) return;
+  // Take a deep crouch at both the thigh and ankle, even on narrow legs.
+  const tuck = Math.max(0, pose.down - 3 * size), knee = belt + Math.floor((end - belt) / 3);
   const slope = Math.abs(pose.hip) / (end - belt), sign = Math.sign(pose.hip);
   for (let start = belt; start < end;) {
     const x = sign * Math.round(slope * (end - start));
     let next = start + 1;
-    while (next < end && sign * Math.round(slope * (end - next)) === x) next++;
-    add(out, sprite.sheet, bx + left, by + start, w - left, next - start, dx + x, dy + start + pose.down);
+    while (next < end && (!tuck || next !== knee) && sign * Math.round(slope * (end - next)) === x) next++;
+    const row = start < knee ? start : start + tuck;
+    add(out, sprite.sheet, bx + left, by + row, w - left, next - start, dx + x, dy + start + pose.down);
     start = next;
   }
 }
 
+// Some drawings have an extra row below the pivot. Align the soles before cutting.
+function pivotY(sprite: PixelSprite, move: Move): number {
+  return move.boots ? sprite.box[3]! : sprite.pivot[1]!;
+}
+
 /** The pieces of Rusty for this moment, back to front, facing the way he is drawn. They are written into `out`, which is used again. */
 export function pieces(sprite: PixelSprite, move: Move, size = 1, out: Piece[] = [], home?: Pose): Piece[] {
-  const pose = home ?? posture(sprite, move, size), { down, lean, hop } = pose, px = sprite.pivot[0]!, py = sprite.pivot[1]!, tall = sprite.box[3]!, belt = sprite.belt ?? 0, { scarf } = sprite;
+  const pose = home ?? posture(sprite, move, size), { down, lean, hop } = pose, px = sprite.pivot[0]!, py = pivotY(sprite, move), tall = sprite.box[3]!, belt = sprite.belt ?? 0, { scarf } = sprite;
   count = 0;
   if (scarf) {
     const knot = knotOf(sprite, size), tick = move.calm ? 2 : Math.floor(move.time * POSES + 1e-6);
@@ -206,16 +282,24 @@ export function pieces(sprite: PixelSprite, move: Move, size = 1, out: Piece[] =
   }
   if (belt > 0) {
     const [bx, by, w] = sprite.box as [number, number, number];
-    const held = gripOf(sprite);
+    const held = gripWidth(sprite);
     // The shorter barrels can end just below the belt. Keep a few rows around the tip.
     const tip = sprite.muzzle?.[1] ?? 0;
-    const seam = held || tip < belt || size > 1 ? belt : Math.min(bootsOf(sprite, size) - 9, tip + 4);
+    const seam = held || tip < belt ? belt : Math.min(bootsOf(sprite, size) - 9 * size, tip + 4 * size);
     const boots = move.boots;
-    legs(out, sprite, pose, size, seam, held, boots && !held && size === 1 && !gripOf(boots) && !sprite.wind &&
-      sprite.sheet === boots.sheet && tip < bootsOf(sprite, size) ? boots : sprite);
-    // Some saws and hammers reach right down beside his boots.
-    if (held) add(out, sprite.sheet, bx, by + belt, held, tall - belt, lean - px, belt - py + down - hop);
-    add(out, sprite.sheet, bx, by, w, seam, lean - px, down - py - hop);
+    const planted = boots && size === 1 && sprite.sheet === boots.sheet && !(sprite.wind && tip >= belt) &&
+      (held || tip < bootsOf(sprite, size)) ? boots : sprite;
+    legs(out, sprite, pose, size, seam, held, planted, py);
+    const trim = gripWidth(planted), toes = toeRows(planted, trim, size);
+    if (toes) add(out, planted.sheet, planted.box[0]!, planted.box[1]! + planted.box[3]! - toes, trim, toes,
+      -planted.pivot[0]!, tall - toes - py - hop);
+    if (held) {
+      // As he kneels, let the hand slide down the handle once the head touches the floor.
+      const rows = toeRows(sprite, held, size), slide = slideOf(sprite, down - hop, rows);
+      add(out, sprite.sheet, bx, by + belt + slide, held, tall - belt - rows - slide, lean - px, belt - py + down - hop);
+    }
+    const trimTail = trimOf(sprite), left = Math.max(0, trimTail);
+    add(out, sprite.sheet, bx + left, by, w - Math.abs(trimTail), seam, lean - px + left, down - py - hop);
   } else add(out, sprite.sheet, sprite.box[0]!, sprite.box[1]!, sprite.box[2]!, tall, -px, -py - hop);
   if (out.length > count) {
     let pool = spares.get(out);
@@ -231,7 +315,8 @@ export function mouth(sprite: PixelSprite, move: Move, out: { x: number; y: numb
   // A few older marks lie just beyond the cropped edge of the firing picture.
   const x = Math.max(0, Math.min(sprite.box[2]! - 1, at[0]!)), y = Math.max(0, Math.min(sprite.box[3]! - 1, at[1]!));
   out.x = x + 0.5 - sprite.pivot[0]! + pose.lean;
-  out.y = y + 0.5 - sprite.pivot[1]! + pose.down - pose.hop;
+  const held = gripWidth(sprite), dy = pose.down - pose.hop;
+  out.y = y + 0.5 - pivotY(sprite, move) + dy - (x < held ? slideOf(sprite, dy, toeRows(sprite, held, 1)) : 0);
   return out;
 }
 
@@ -252,7 +337,7 @@ export function trail(sprite: PixelSprite, move: Move, size: number, dot: Dot): 
   const pose = posture(sprite, move, size), frame = Math.floor(move.time * POSES + 1e-6), away = -(sprite.faces ?? -1), s = size;
   if (pose.hop > 0) {
     // From his back down past his boots, flickering between two lengths.
-    const x = away * 3 * s, y = -30 * s - pose.hop, more = (frame % 2) * 4 * s;
+    const x = away * 3 * s + pose.hip, y = -30 * s - pose.hop, more = (pose.hop > 6 * s ? 3 : 0) * s;
     dot(x - 4 * s, y, 8 * s, 22 * s + more, 0xff7a1e); dot(x - 3 * s, y, 6 * s, 28 * s + more, 0xff7a1e); dot(x - s, y, 2 * s, 33 * s + more, 0xff7a1e);
     dot(x - 2 * s, y, 4 * s, 25 * s + more, 0xffc23e); dot(x - s, y, 2 * s, 20 * s, 0xfff3b8);
   } else {
@@ -271,7 +356,7 @@ export function trail(sprite: PixelSprite, move: Move, size: number, dot: Dot): 
 export function lenses(sprite: PixelSprite, move: Move, size: number, dot: Dot): void {
   const { lens } = sprite;
   if (!lens) return;
-  const pose = posture(sprite, move, size), row = lens[1]!, x = lens[0]! - sprite.pivot[0]! + pose.lean, y = row - sprite.pivot[1]! + pose.head - pose.hop;
+  const pose = posture(sprite, move, size), row = lens[1]!, x = lens[0]! - sprite.pivot[0]! + pose.lean, y = row - pivotY(sprite, move) + pose.head - pose.hop;
   for (let i = 0; i < 2; i++) {
     const at = x + (i ? 1 : -5) * size;
     dot(at, y - size, 4 * size, 3 * size, 0x4fe9ff); dot(at + size, y, 2 * size, size, 0xffffff);

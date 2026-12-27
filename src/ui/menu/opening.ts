@@ -1,3 +1,6 @@
+import { FINISH } from '../../render/game/finish';
+import { comparison } from './change';
+import { starsOf } from '../../meta/mythic';
 import type { CrateId, ItemKey } from '../../contracts';
 import { CRATES, WONDER_TIER } from '../../data';
 import { buzz } from '../buzz';
@@ -10,8 +13,6 @@ import { calm, cratePic, replay, type Ctx } from './parts';
 /** From this tier on a piece stops the show for a moment. */
 const RARE = 3;
 const FIRST_MS = 520, STEP_MS = 340, RARE_MS = 950;
-/** Before a Legendary or Mythic: dark and silence, then light, name and power. The style sheet has the same times. */
-const HUSH_MS = 1100, LIGHT_MS = 2300;
 
 export interface Opening {
   readonly el: HTMLElement;
@@ -38,7 +39,7 @@ export function createOpening(ctx: Ctx, closed: () => void): Opening {
     el.dataset['tier'] = '';
     const left = queue.length - 1;
     el.replaceChildren(h('header', '', heading, h('p', 'pm-dim', left ? `${left} more after this` : `${CRATES[id].pieces} pieces inside`)),
-      h('div', 'pm-opening-stage', h('span', 'pm-rays'), cratePic(id, '', true)),
+      h('div', 'pm-opening-stage', h('span', 'pm-rays'), cratePic(id)),
       h('p', 'pm-tap', 'Tap to open'),
       h('div', 'pm-foot-row', left ? button('pw-plate pw-side', () => open(queue.length), `Open all ${queue.length}`) : null, button('pw-plate pw-main', () => open(1), 'Open')),
       button('pm-quiet', () => done(), 'Keep it for later'));
@@ -46,7 +47,7 @@ export function createOpening(ctx: Ctx, closed: () => void): Opening {
 
   /** The loot is in the save before anything moves, so closing the game here loses nothing. */
   function open(count: number): void {
-    const last = queue[0]!, pieces: ItemKey[] = [], { worn, guns } = ctx.meta.save;
+    const last = queue[0]!, pieces: ItemKey[] = [], before = ctx.meta.save, { worn, guns } = before;
     for (const id of queue.splice(0, count)) pieces.push(...(ctx.meta.openCrate(id) ?? []));
     tell?.(count);
     if (!pieces.length) { done(); return; }
@@ -93,44 +94,61 @@ export function createOpening(ctx: Ctx, closed: () => void): Opening {
       replay(el, 'glory');
       if (ctx.meta.save.settings.vibration) buzz(30);
     };
-    // They come last, each alone on the screen. A tap skips the wait, the next one goes on.
-    const wonders = pieces.flatMap((k, i) => isWonder(k) ? [i] : []);
-    const marvel = (n: number) => {
+    // Compare against the slot before opening, even if the chest auto-equipped
+    // the find. A single tap can skip the whole queue to the saved loot.
+    const previous = { ...worn };
+    const prizes = pieces.flatMap((item, i) => {
+      const slot = itemDef(item).slot, old = previous[slot];
+      const better = !old || tierOf(item) > tierOf(old);
+      if (better) previous[slot] = item;
+      return better || isWonder(item) ? [{ item, i, old: better ? old : null, better }] : [];
+    });
+    const featured = new Set(prizes.map(p => p.i));
+    const complete = () => {
       stop();
-      const i = wonders[n];
-      if (i === undefined) { foot.classList.remove('wait'); foot.inert = false; ctx.guard(); show(tiles.at(-1)!); heading.focus({ preventScroll: true }); return; }
-      const { stage, onward } = wonderStage(pieces[i]!);
-      el.append(stage);
-      const lit = () => { ctx.sound(tierOf(pieces[i]!) > WONDER_TIER ? 'chest-mythic' : 'chest-legendary'); if (ctx.meta.save.settings.vibration) buzz([40, 60, 140]); };
-      const on = () => { stage.remove(); tiles[i]!.classList.remove('wait'); marvel(n + 1); };
-      const whole = () => { stop(); stage.classList.add('still'); ctx.guard(); finish = on; onward.inert = false; onward.focus({ preventScroll: true }); };
-      if (calm()) { lit(); whole(); return; }
-      ctx.sound('chest-tremble');
-      finish = () => { lit(); whole(); };
-      later(HUSH_MS, () => { lit(); finish = whole; });
-      later(LIGHT_MS, whole);
+      el.querySelector('.pm-wonder')?.remove();
+      for (const tile of tiles) tile.classList.remove('wait');
+      foot.classList.remove('wait');
+      foot.inert = false;
+      ctx.guard();
+      show(tiles.at(-1)!);
+      heading.focus({ preventScroll: true });
     };
-    finish = () => { stop(); tiles.forEach((li, i) => { if (!isWonder(pieces[i]!)) li.classList.remove('wait'); }); marvel(0); };
-    if (calm()) { finish(); return; }
+    function prize(n: number) {
+      const p = prizes[n];
+      if (!p) { complete(); return; }
+      const { item, old, better } = p, tier = tierOf(item);
+      const reveal = better ? comparison({ item, old, oldStars: starsOf(before, old) }) : null;
+      const { stage, onward } = wonderStage(item, reveal);
+      el.append(stage);
+      ctx.sound(tier > WONDER_TIER ? 'chest-mythic' : tier === WONDER_TIER ? 'chest-legendary' : 'unlock');
+      onward.focus({ preventScroll: true });
+      later(reveal?.ms ?? FINISH[tier].ms, () => {
+        stage.remove();
+        tiles[p.i]!.classList.remove('wait');
+        prize(n + 1);
+      });
+    }
+    finish = complete;
+    if (calm() || !ctx.meta.save.settings.flashes) { prize(0); return; }
     // Many crates at once do not take many times as long.
     const rares = pieces.filter((k) => tierOf(k) >= RARE).length, step = Math.max(70, Math.min(STEP_MS, 2400 / pieces.length)), pause = Math.min(RARE_MS, (RARE_MS * 4) / Math.max(1, rares));
-    let at = FIRST_MS;
-    pieces.forEach((key, i) => { if (isWonder(key)) return; const rare = tierOf(key) >= RARE; if (rare) at += pause * 0.25; later(at, () => reveal(i)); at += rare ? pause : step; });
-    later(at + 120, () => finish?.());
+    let at = featured.size === pieces.length ? 0 : FIRST_MS;
+    pieces.forEach((key, i) => { if (featured.has(i)) return; const rare = tierOf(key) >= RARE; if (rare) at += pause * 0.25; later(at, () => reveal(i)); at += rare ? pause : step; });
+    if (at) later(at + 120, () => prize(0));
+    else prize(0);
   }
 
   /** The biggest moment of the game: the piece alone, its name and its power. A tap anywhere goes on, and so does the button, for whoever cannot see or tap. */
-  function wonderStage(key: ItemKey): { stage: HTMLElement; onward: HTMLElement } {
+  function wonderStage(key: ItemKey, reveal: ReturnType<typeof comparison> | null): { stage: HTMLElement; onward: HTMLElement } {
     const v = pieceView(key), powers = powersAt(key), sleeping = v.tier > ctx.meta.info.limits.tier;
-    const words = h('div', 'pm-wonder-words', h('p', 'pm-wonder-tier', v.tierName), h('strong', 'pm-wonder-name', v.name),
+    const words = h('div', 'pm-wonder-words', h('p', 'pm-wonder-tier', v.tierName), h('strong', 'pm-wonder-name', v.name), reveal?.caption ?? null,
         ...(powers.length ? powers.map(p => h('p', 'pm-wonder-power', p.text)) : [h('p', 'pm-wonder-power', v.bonus)]),
         sleeping ? h('p', 'pm-dim', powers.length ? 'Its strength wakes up as you win stages. Its power works now.' : 'Its strength wakes up as you win stages.') : null);
-    const onward = button('pm-tap', () => view.next(), 'Tap to go on'), stage = h('div', 'pm-wonder', h('span', 'pm-rays'), h('span', 'pm-wonder-flash'), h('div', 'pm-wonder-art', itemArt(key)), words, onward);
+    const onward = button('pm-tap', () => view.next(), 'Tap to go on'), stage = h('div', 'pm-wonder', h('span', 'pm-rays'), reveal?.pair ?? h('div', 'pm-wonder-art', itemArt(key)), words, onward);
     stage.dataset['tier'] = String(v.tier);
     words.id = 'pm-wonder-words';
     onward.setAttribute('aria-describedby', words.id);
-    // Not before everything is there. Until then a tap skips the wait.
-    onward.inert = true;
     return { stage, onward };
   }
 

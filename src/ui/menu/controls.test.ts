@@ -6,10 +6,11 @@ import { createMeta } from '../../meta';
 import { newSave, toText } from '../../meta/save';
 import { createGoals } from './goals';
 import { familyLine } from '../game/picker';
+import { createOpening } from './opening';
 import { createCrates } from './crates';
 import { itemName } from './inventory';
 import { createItems, itemSheet } from './items';
-import { merge } from './moment';
+import { createMoment, merge } from './moment';
 import type { Ctx } from './parts';
 import { weaponSheet } from './rack';
 import { createResults } from './results';
@@ -22,16 +23,20 @@ class ElementStub {
   className = '';
   classList = { add: (name: string) => { this.className += ' ' + name; }, remove() {} };
   disabled = false;
+  inert = false;
   dataset: Record<string, string> = {};
   attrs: Record<string, string> = {};
   children: (string | ElementStub)[] = [];
   style = { setProperty() {} };
   onPress?: () => void;
   append(...nodes: (string | ElementStub)[]) { this.children.push(...nodes); }
+  replaceWith = vi.fn();
   replaceChildren(...nodes: (string | ElementStub)[]) { this.children = nodes; }
   setAttribute(name: string, value: string) { this.attrs[name] = value; }
   getAttribute(name: string) { return this.attrs[name]; }
   addEventListener() {}
+  focus() {}
+  querySelector() { return null; }
   closest() { return null; }
   get textContent(): string { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(' '); }
   set textContent(text: string) { this.children = [text]; }
@@ -526,4 +531,72 @@ it('names the free starting cards and switches families without charging', () =>
     expect(meta.runConfig({ stage: 11, seed: 1, endless: false }).start)
       .toEqual(count === 10 ? ['ice-rounds'] : ['ice-rounds', 'power-freeze']);
   }
+});
+
+it('compares the worn item with its replacement, names its finish and cancels the timer on tap', () => {
+  vi.useFakeTimers();
+  try {
+    const old = 'hive-0:6', item = 'hive-0:7';
+    const { ctx } = menu({ bag: { [old]: 1, [item]: 1 }, worn: { ...newSave().worn, gun: old } });
+    const closed = vi.fn(), panel = createMoment(vi.fn(), closed);
+    vi.spyOn(ctx, 'moment').mockImplementation(panel.show);
+    itemSheet(ctx, 'gun', old).draw();
+    expect(byClass('pm-next-look')[0]!.textContent).toBe('Next: Gold trail and finishing hit');
+    itemSheet(ctx, 'gun', item).draw();
+    press('wear');
+    expect(panel.el.textContent).toContain('Gold trail and finishing hit');
+    const pair = byClass('pm-change')[0]!;
+    expect((pair.children[0] as ElementStub).dataset.tier).toBe('6');
+    expect((pair.children[2] as ElementStub).dataset.tier).toBe('7');
+    expect(byClass('pm-shot-sample')).toHaveLength(1);
+    panel.next();
+    expect(panel.el.hidden).toBe(true);
+    vi.advanceTimersByTime(3000);
+    expect(closed).toHaveBeenCalledTimes(1);
+  } finally { vi.useRealTimers(); }
+});
+
+it('auto-dismisses a low tier merge in under a second', () => {
+  vi.useFakeTimers();
+  try {
+    const old = 'rook-0:1', { ctx, confirm } = menu({ stagesWon: [1], bag: { [old]: 3 }, worn: { ...newSave().worn, gun: old } });
+    const panel = createMoment(vi.fn(), vi.fn());
+    vi.spyOn(ctx, 'moment').mockImplementation(panel.show);
+    merge(ctx, old);
+    confirm();
+    expect(panel.el.textContent).toContain('Brighter spark');
+    expect(panel.el.hidden).toBe(false);
+    vi.advanceTimersByTime(999);
+    expect(panel.el.hidden).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it('compares a better chest find against the previous slot and skips to usable loot', () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const { ctx, meta } = menu({ bag: { 'rook-0:6': 1 }, worn: { ...newSave().worn, gun: 'rook-0:6' } });
+    vi.spyOn(meta, 'openCrate').mockReturnValue(['rook-0:7']);
+    const opening = createOpening(ctx, vi.fn());
+    opening.show(['prime']);
+    opening.next();
+    expect(byClass('pm-change-caption')[0]?.textContent).toBe('Gold trail and finishing hit');
+    expect((byClass('pm-change')[0]!.children[0] as ElementStub).dataset.tier).toBe('6');
+    opening.next();
+    expect(byClass('pm-foot-row').at(-1)!.inert).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { vi.useRealTimers(); }
+});
+
+it('switches the large picture to the inspected finish without changing equipment', () => {
+  const gun = 'nix-0:3', { ctx, meta } = menu({ bag: { [gun]: 1 }, worn: { ...newSave().worn, gun } });
+  const sheet = itemSheet(ctx, 'gun', gun);
+  const current = sheet.head!().art as unknown as ElementStub;
+  sheet.draw();
+  press('tier-Legendary');
+  const next = current.replaceWith.mock.calls[0]![0] as ElementStub;
+  expect((next.children[0] as ElementStub).dataset.edge).toBe('ember');
+  expect(byClass('pm-next-look').at(-1)?.textContent).toBe('Next: Orbiting stars and a starburst');
+  expect(meta.save.worn.gun).toBe(gun);
 });

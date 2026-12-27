@@ -1,3 +1,4 @@
+import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
 import type { SimState, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
@@ -23,6 +24,9 @@ const beside = (a: Muzzle, b: Muzzle, x: number, y: number) => {
 
 export class Beams {
   private roots = 0;
+  private splits = 0;
+  private main = false;
+  private fireMain = false;
   private sparkIn = 0;
   /** How hard the gun is burning, for its light. */
   heat = 0;
@@ -41,7 +45,7 @@ export class Beams {
   calm = false;
 
   private readonly forms;
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Pick<Effects, 'burst'>) { this.forms = formsFor(atlas, layers); }
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Pick<Effects, 'burst'>, private readonly light?: WeaponLight) { this.forms = formsFor(atlas, layers); }
 
   sizeFrom(state: Readonly<SimState>): void {
     this.tier = state.config.gunTier;
@@ -55,7 +59,7 @@ export class Beams {
   clear(): void { this.heat = 0; for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
-    this.heat = this.roots = 0;
+    this.heat = this.roots = this.splits = 0;
     if (this.calm) time = 0;
     this.sparkIn -= dt;
     for (const cone of this.cones) cone.lit = false;
@@ -65,8 +69,9 @@ export class Beams {
       if ((i === partnerSlot) !== partner) continue;
       const w = weapons[i]!;
       if (w.weapon === 'shield-pylon') this.forms.pylon(w, gun.x, gun.y);
+      this.main = !!this.light?.owns(i);
       this.rank = w.rank;
-      if (w.weapon === 'scorch-jet') { this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt); continue; }
+      if (w.weapon === 'scorch-jet') { this.fireMain = this.main; this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt); continue; }
       if (w.weapon !== 'lance-laser' && w.weapon !== 'cryo-beam') continue;
       // A beam from his back or his hip stays thin, so the main gun is what you see.
       const damage = w.weapon === 'lance-laser' ? this.laser : this.frost;
@@ -90,7 +95,7 @@ export class Beams {
           this.lance(gun, gun.x + dx * scale, gun.y + dy * scale, w.ramp, time, spark, true, size);
           this.heat = Math.max(this.heat, 0.45 + w.ramp * 0.55);
         } else {
-          this.cryo(gun, e.x, e.y, time + id, spark, size);
+          this.cryo(gun, e.x, e.y, this.calm ? 0 : time + id, spark, size);
           this.heat = Math.max(this.heat, 0.35);
         }
       }
@@ -130,6 +135,10 @@ export class Beams {
     this.wedge(gun, jet, this.half, reach, 0xff4a14, 0.24 * burn);
     this.wedge(gun, jet, this.half * 0.62, reach * 0.86, 0xff8a2a, 0.15 * burn);
     this.wedge(gun, jet, this.half * 0.3, reach * 0.62, 0xffe0a0, 0.1 * burn);
+    if (this.fireMain) {
+      const d = reach * .56;
+      this.light?.trail(gun.x + Math.cos(jet) * d, gun.y + Math.sin(jet) * d, jet + Math.PI / 2, d, burn);
+    }
     this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time);
   }
 
@@ -149,42 +158,54 @@ export class Beams {
     }
     const angle = Math.atan2(dy, dx);
     for (let i = 0; i < 2; i++) {
-      const f = (time * 1.12 + i / 2) % 1;
+      const f = (time * .48 + i / 2) % 1;
       fx.sprite(glow, gun.x + dx * f, gun.y + dy * f, 1.15, 0.33, angle, tint,
         alpha * Math.min(1, f * 10, (1 - f) * 8));
     }
   }
 
+  private accent(gun: Muzzle, x: number, y: number) {
+    if (!this.main) return;
+    const dx = x - gun.x, dy = y - gun.y, d = Math.hypot(dx, dy), f = Math.min(.71, 220 / (d || 1));
+    this.light?.trail(gun.x + dx * f, gun.y + dy * f, Math.atan2(dx, -dy), d * f);
+  }
+
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
+    this.accent(gun, x, y);
     if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
-    const w = size * WORLD * lerp(6, 17, ramp), hot = lerp(0.62, 1, ramp);
+    const split = this.splits++, alpha = split === 0 ? 1 : split < 3 ? .73 : .46;
+    const w = Math.min(split ? 4 : 7, size * WORLD * lerp(3.5, 6.2, ramp)), hot = lerp(0.62, 1, ramp) * alpha;
     fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, RED, hot, hot);
-    fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, 1, 1);
+    fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, alpha, alpha);
     this.root(gun, x - gun.x, y - gun.y, time, 0xffa07a, hot);
-    fx.sprite(glow, gun.x, gun.y, 0.3 + w / 34, 0.3 + w / 34, 0, RED, 0.9);
-    if (!hits) return;
+    if (!split) fx.sprite(glow, gun.x, gun.y, 0.3 + w / 34, 0.3 + w / 34, 0, RED, 0.9);
+    if (!hits || split > 2) return;
     fx.sprite(glow, x, y, 0.35 + w / 22, 0.35 + w / 22, 0, RED, 0.9);
-    fx.sprite(flare, x, y, 0.3 + ramp * 0.5, 0.3 + ramp * 0.5, time * 5, 0xffe9d8, 1);
+    fx.sprite(flare, x, y, 0.3 + ramp * 0.5, 0.3 + ramp * 0.5, time * 1.2, 0xffe9d8, alpha);
     if (!this.calm && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, 0xff8a5c);
   }
 
   /** Two strands that wind round each other: told from the laser by shape, not only by colour. */
   private cryo(gun: Muzzle, x: number, y: number, time: number, spark: boolean, size: number): void {
+    this.accent(gun, x, y);
     if (this.rank > 1) return this.forms.beam('cryo-beam', this.rank, gun.x, gun.y, x, y, time, Math.min(1.15, size), true);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow } = this.atlas, dx = x - gun.x, dy = y - gun.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const split = this.splits++;
+    size = Math.min(split ? .78 : 1.3, size);
     this.root(gun, dx, dy, time, ICE, 0.9);
-    if (!this.calm) size *= 1 + 0.08 * Math.sin(time * 7);
+    if (!this.calm) size *= 1 + 0.08 * Math.sin(time * 2);
     const nx = -dy / d, ny = dx / d, parts = 14;
     fx.line(soft, gun.x, gun.y, x, y, 13 * WORLD * size, 17 * WORLD * size, 0x3f9fff, 0.36, 0.32);
     fx.line(soft, gun.x, gun.y, x, y, 2 * size, 2.4 * size, ICE, 0.5, 0.5);
+    if (split > 2) return;
     for (const side of SIDES) {
       let px = gun.x, py = gun.y;
       for (let i = 1; i <= parts; i++) {
-        const f = i / parts, bend = Math.sin(f * d * 0.045 - time * 15) * 5.5 * WORLD * size * side * Math.min(1, (1 - f) * 6);
+        const f = i / parts, bend = Math.sin(f * d * 0.045 - time * 1.6) * 5.5 * WORLD * size * side * Math.min(1, (1 - f) * 6);
         const qx = gun.x + dx * f + nx * bend, qy = gun.y + dy * f + ny * bend;
         fx.line(soft, px, py, qx, qy, 2.4 * size, 2.4 * size, 0x86cdf5, 0.62, 0.62);
         px = qx; py = qy;

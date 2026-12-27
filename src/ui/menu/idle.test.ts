@@ -29,3 +29,25 @@ it('a tap interrupts the glint and leaves a quiet interval after landing', () =>
   expect(idle(look, 2, 7.9, 7).pose.hop).toBe(0);
   expect(idle(look, 2, 15.4, 14).pose.gust).toBe(0);
 });
+
+it('crouches, hops, lands and lifts his chest for a short glint', () => {
+  const tap = (i: number) => idle(look, 2, 5 + i / POSES, 5);
+  expect(tap(1).pose.down).toBeGreaterThan(0);
+  expect(tap(4).pose.hop).toBeGreaterThan(16);
+  expect(tap(8).pose).toMatchObject({ hop: 0, landed: 0, down: 8 });
+  expect(tap(14).pose.down).toBeLessThan(0);
+  expect(tap(14).shine).toBeGreaterThan(0);
+  expect(tap(20).shine).toBe(0);
+  for (let i = 0; i < 25; i++) {
+    const { pose } = tap(i);
+    expect(pose.head).toBe(pose.down);
+    const boots = pieces(look, REST, 2, [], pose)[1]!;
+    expect(boots.dy + boots.h + pose.hop).toBe(0);
+  }
+});
+
+it('changes gestures between rounds without repeating a tap', () => {
+  expect(idle(look, 2, 7.25, -1).shine).toBeGreaterThan(0);
+  expect(idle(look, 2, 47.25, -1).shine).toBe(0);
+  expect(idle(look, 2, 47.25, 0).pose.hop).toBe(0);
+});

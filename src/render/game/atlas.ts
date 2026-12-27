@@ -47,7 +47,7 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 }
 
 export type PicName =
-  | 'solid' | 'soft' | 'rayFront' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
+  | 'engineCar' | 'lampCar' | 'musicNote' | 'solid' | 'soft' | 'rayFront' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
   | 'capsule' | 'saw' | 'cutter' | 'armouredRock' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
@@ -228,8 +228,52 @@ function lightShapes(): Spec<PicName>[] {
   ];
 }
 
+/** Enamel and brass, baked once per carriage including wheels and windows. */
+function carriage(c: Ctx, engine: boolean) {
+  const brass = '#e8a94b', iron = '#18141d', light = '#fff3ac';
+  function panel(x: number, y: number, w: number, h: number, r: number, fill: string) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = iron;
+    c.lineWidth = 1.6;
+    c.stroke();
+  }
+  for (const x of [-16, 0, 16]) {
+    disc(c, x, 11, 8, iron);
+    disc(c, x, 11, 5.5, brass);
+    disc(c, x, 11, 3.5, '#513037');
+  }
+  panel(-19, 10, 38, 3, 1.5, brass);
+  panel(-28, -13, 56, 22, 9, engine ? '#983b2e' : '#205666');
+  panel(-26, -19, engine ? 27 : 52, 21, 6, engine ? '#bb5934' : '#348392');
+  panel(-28, -20, engine ? 31 : 56, 5, 2.5, brass);
+  for (let i = 0; i < (engine ? 2 : 4); i++) panel(-23 + 12 * i, -13, 10, 11, 4, light);
+  panel(-28, 3, 56, 5, 2.5, brass);
+  if (engine) {
+    panel(9, -20, 10, 12, 4, iron);
+    panel(6, -22, 16, 6, 3, brass);
+    disc(c, 24, -4, 6, brass);
+    disc(c, 24, -4, 4, light);
+  } else {
+    disc(c, 0, -21, 6, iron);
+    disc(c, 0, -21, 4, brass);
+    disc(c, 0, -21, 2, light);
+  }
+}
+
 function specs(measure: (font: string, text: string) => number, city: readonly Spec<BossPic>[]): Spec<PicName>[] {
   const list: Spec<PicName>[] = [
+    { name: 'musicNote', w: 24, h: 32, draw: c => {
+      c.fillStyle = '#fff';
+      c.beginPath(); c.ellipse(-4, 10, 6, 4, -.4, 0, 2 * Math.PI); c.fill();
+      c.lineWidth = 2.6; c.lineCap = 'round'; c.strokeStyle = '#fff';
+      c.beginPath(); c.moveTo(.8, 9); c.lineTo(.8, -13);
+      c.bezierCurveTo(3, -8, 10, -11, 8, -3); c.stroke();
+    } },
+    { name: 'engineCar', w: 64, h: 56, draw: c => carriage(c, true) },
+    { name: 'lampCar', w: 64, h: 56, draw: c => carriage(c, false) },
     { name: 'solid', w: 8, h: 8, inset: 2, draw: (c) => { c.fillStyle = '#fff'; c.fillRect(-4, -4, 8, 8); } },
     // A strip that is brightest along its middle: every beam, trail and spark.
     { name: 'soft', w: 8, h: 32, inset: 2, draw: (c) => {

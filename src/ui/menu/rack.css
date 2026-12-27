@@ -107,11 +107,7 @@
   }
   .pm-choices .pw-main:enabled { animation: pm-ready-action .17s ease-out; }
 }
-@keyframes pm-ready-weapon {
-  0% { transform: translateX(-4%) rotate(-6deg); }
-  55% { transform: translateX(3%) rotate(2deg) scale(1.06); }
-  100% { transform: none; }
-}
+@keyframes pm-ready-weapon { from { opacity: .8; transform: scale(.96); } }
 @keyframes pm-ready-action { from { opacity: .68; } }
 
 /* Preview the attack path below the art without delaying the Equip button. */
@@ -137,9 +133,9 @@
 @keyframes pm-blast {
   0% { opacity: 0; }
   10% { opacity: 1; }
-  46% { left: 68%; transform: scale(1); opacity: 1; }
-  62% { left: 68%; transform: scale(2, 3); opacity: .95; }
-  100% { left: 68%; transform: scale(3, 4); opacity: 0; }
+  46% { transform: translateX(2.75em); opacity: 1; }
+  62% { transform: translateX(2.75em) scale(2, 3); opacity: .95; }
+  100% { transform: translateX(2.75em) scale(3, 4); opacity: 0; }
 }
 @keyframes pm-pierce {
   0% { transform: scaleX(0); }
@@ -149,6 +145,6 @@
 @keyframes pm-return {
   0% { opacity: 0; transform: rotate(0turn); }
   10%, 88% { opacity: 1; }
-  48% { left: 78%; transform: translateY(-.45em) rotate(1turn); }
-  100% { left: 10%; opacity: 0; transform: rotate(2turn); }
+  48% { transform: translate(2.75em,-.45em) rotate(.5turn); }
+  100% { opacity: 0; transform: rotate(1turn); }
 }

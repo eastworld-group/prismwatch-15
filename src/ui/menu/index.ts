@@ -7,6 +7,8 @@ import './living.css';
 import './items.css';
 import './rack.css';
 import './pixel.css';
+import './finish.css';
+import { watchFinishes } from './art';
 import type { Menu, MenuActions, Meta } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
 import { buzz as shake } from '../buzz';
@@ -120,7 +122,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       buzz(30);
       gain.hold();
       moment.show(m);
-      settle(MOMENT_PAUSE);
+      settle(m.change ? 0 : MOMENT_PAUSE);
     },
     ask(question, run, not) {
       ask.heading.textContent = question.title;
@@ -143,7 +145,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       if (!next && was) focusKey(opener);
     },
     openCrates(queue, opened) { opening.show(queue, opened); settle(CRATE_PAUSE); },
-    guard: () => presses.rearm(),
+    guard: () => presses.rearm(moment.el.hidden ? undefined : 0),
     weapons(preview) {
       const elsewhere = place !== 'items';
       if (elsewhere) go('items');
@@ -186,6 +188,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ending.el, intro.el, ask.el, gain.el));
   root.hidden = true;
   parent.append(root);
+  watchFinishes(root);
   watchSafeArea(root);
   root.addEventListener('pointerdown', (e) => { inSheet = e.target instanceof Node && sheet.el.contains(e.target); }, true);
   /** A tap on nothing in particular, or Escape: one step on or back. */
@@ -295,6 +298,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     const before = worn;
     worn = meta.save.worn;
     root.dataset['text'] = meta.save.settings.textSize;
+    root.style.setProperty('--weapon-light', String(meta.save.settings.effects));
     root.dataset['flashes'] = meta.save.settings.flashes ? 'on' : 'off';
     if (!results.el.hidden) { results.refresh(); burst(results.el); snapParts(meta, results.el, before); return; }
     const active = document.activeElement, key = active instanceof HTMLElement && frame.contains(active) ? active.dataset['key'] : undefined, top = toTop ? 0 : body.scrollTop;

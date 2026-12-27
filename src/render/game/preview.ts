@@ -1,3 +1,6 @@
+import { FINISH, WeaponLight } from './finish';
+import { drawMuzzle, shot } from './muzzle';
+import { SIGNATURES } from '../../data/signatures';
 import { SLOTS, type GunBuild, type ItemTier, type SetId, type WeaponId } from '../../contracts/ids';
 import type { Form, HeroRank, Outfit } from '../../contracts/view';
 import { carried, GUN_AT, gunWeapon, SET_DEFS } from '../../data/items';
@@ -91,7 +94,7 @@ function studio() {
   const beams = new Beams(a, layers, { burst() {} });
   const target = { x: TUNING.gun.x, y: TUNING.gun.y - 256 };
   const enemies = { find: () => target } as unknown as Enemies;
-  return (ctx: CanvasRenderingContext2D, id: WeaponId, rank: number, rock: boolean, width: number) => {
+  const form = (ctx: CanvasRenderingContext2D, id: WeaponId, rank: number, rock: boolean, width: number) => {
     c = ctx;
     shots.clear();
     const stats = WEAPONS.find(w => w.id === id)!.ranks[rank - 1]!.stats;
@@ -125,12 +128,59 @@ function studio() {
       shots.draw(pool, 1, 0.24, () => {});
     }
   };
+  // The same three exposures can be layered for a reveal or printed
+  // together on a comparison sheet. Paint once, no animation loop.
+  const light = new WeaponLight(a, layers);
+  function sample(ctx: CanvasRenderingContext2D, robot: SetId, gunBuild: GunBuild, gunTier: ItemTier, phase: 'flash' | 'trail' | 'hit') {
+    c = ctx;
+    const gun = { robot, gunBuild, gunTier };
+    light.clear();
+    light.begin(gun, [], 1, .6, false, false, false);
+    const tint = SIGNATURES[robot].tint, look = FINISH[gunTier];
+    if (phase === 'flash') {
+      light.aura(fx, 80, 231, 80, 218, 1);
+      light.flash(80, 218, 0, .04);
+      drawMuzzle(layers.shots, a, gun, 80, 218, 0, .04, .6, false);
+    } else if (phase === 'trail') {
+      fx.line(a.soft, 80, 198, 80, 106, 1, 4, tint, .18, look.light);
+      light.trail(80, 106, 0, 100);
+      ctx.save();
+      ctx.translate(80, 105);
+      const size = .55 + look.light * .51;
+      ctx.scale(size, size);
+      shot(fx, a, robot, gunBuild, 0, 0, 0, .6, .38 + .62 * look.light);
+      ctx.restore();
+    } else {
+      light.hit(80, 52, undefined, .4);
+      light.drawHits(0);
+    }
+  }
+  return { form, sample };
 }
 let paint: ReturnType<typeof studio> | undefined;
 
 /** Centred on the origin in field units. One attack, independent of volley size. */
 export function paintForm(c: CanvasRenderingContext2D, id: WeaponId, rank: number, rock = false, width = 0): void {
-  (paint ??= studio())(c, id, rank, rock, width);
+  (paint ??= studio()).form(c, id, rank, rock, width);
+}
+
+export function finishSample(robot: SetId, build: GunBuild, tier: ItemTier) {
+  const strip = document.createElement('span');
+  strip.className = 'pm-shot-sample';
+  strip.setAttribute('aria-hidden', 'true');
+  for (const phase of ['flash', 'trail', 'hit'] as const) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 560;
+    canvas.className = 'pm-sample-' + phase;
+    const ctx = canvas.getContext?.('2d');
+    if (ctx) {
+      ctx.scale(2, 2);
+      (paint ??= studio()).sample(ctx, robot, build, tier, phase);
+    }
+    strip.append(canvas);
+  }
+  return strip;
 }
 
 interface Sample { rank: number; rock: boolean; width: number }

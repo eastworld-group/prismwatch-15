@@ -1,3 +1,4 @@
+import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
 import type { Atlas } from './atlas';
 import { clamp, extent, type Layers, noise, WHITE, WORLD } from './paint';
@@ -10,11 +11,11 @@ const LIFE = [0.17, 0.62, 0.7, 0.5, 0.42] as const;
 export interface TracerHead { x: number; y: number; angle: number }
 const travel = (f: number) => Math.min(1, f * 3);
 
-interface Arc { primary: boolean; kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
+interface Arc { handheld: boolean; primary: boolean; kind: number; x0: number; y0: number; x1: number; y1: number; tint: number; age: number; life: number; seed: number; width: number }
 
 /** Lines that appear at once and fade: lightning, rail shots and boss blows. A fixed pool, the oldest is reused. */
 export class Arcs {
-  private readonly slots: Arc[] = Array.from({ length: SLOTS }, () => ({ primary: false, kind: 0, x0: 0, y0: 0, x1: 0, y1: 0, tint: 0, age: 1, life: 0, seed: 0, width: 1 }));
+  private readonly slots: Arc[] = Array.from({ length: SLOTS }, () => ({ handheld: false, primary: false, kind: 0, x0: 0, y0: 0, x1: 0, y1: 0, tint: 0, age: 1, life: 0, seed: 0, width: 1 }));
   private lead?: Arc;
   private readonly head: TracerHead = { x: 0, y: 0, angle: 0 };
   private next = 0;
@@ -27,7 +28,7 @@ export class Arcs {
   calm = false;
 
   private readonly forms;
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers) { this.forms = formsFor(atlas, layers); }
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly light?: WeaponLight) { this.forms = formsFor(atlas, layers); }
 
   clear(): void { this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
 
@@ -46,14 +47,14 @@ export class Arcs {
   }
 
   /** A new bolt starts at a muzzle. Each jump starts where the last one ended. */
-  lightning(tick: number, x: number, y: number, toX: number, toY: number, tint: number, muzzle: boolean): void {
+  lightning(tick: number, x: number, y: number, toX: number, toY: number, tint: number, muzzle: boolean, handheld = false): void {
     const follows = !muzzle && tick === this.lastTick && x === this.endX && y === this.endY;
     this.jump = follows ? this.jump + 1 : muzzle ? 0 : 1;
     this.endX = toX; this.endY = toY; this.lastTick = tick;
-    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle);
+    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle, handheld);
   }
 
-  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false): void {
+  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false, handheld = false): void {
     const s = this.slots[this.next]!;
     this.next = (this.next + 1) % SLOTS;
     if (s === this.lead) this.lead = undefined;
@@ -64,7 +65,7 @@ export class Arcs {
       const k = (y0 + extent.sky + 30) / Math.max(1, y0 - y1);
       x1 = x0 + (x1 - x0) * k; y1 = y0 + (y1 - y0) * k;
     }
-    s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
+    s.handheld = handheld; s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
   draw(dt: number, quiet = false, fast = false): void {
@@ -75,6 +76,10 @@ export class Arcs {
       this.live++;
       const f = s.age / s.life;
       const id = s.kind === RAIL ? 'rail-driver' : 'arc-coil', rank = this.forms.ranks[id];
+      if (s.handheld) {
+        const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+        this.light?.trail(s.x1, s.y1, Math.atan2(dx, -dy), Math.hypot(dx, dy), 1 - f);
+      }
       if (s.kind === TRACER) this.tracer(s, f);
       // At ×4 several bonus rays can land in one frame. Keep the line of
       // fire, without repeatedly lighting up the whole height of the screen.
@@ -107,12 +112,12 @@ export class Arcs {
     }
   }
 
-  /** Jagged, and jumping between two shapes. */
+  /** One branching silhouette for the whole discharge. */
   private bolt(s: Arc, f: number, busy: boolean): void {
     const { fx, foeLight } = this.layers, { soft, glow, flare } = this.atlas, on = s.kind === STATIC ? foeLight : fx;
     const dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / d, ny = dx / d;
-    const parts = clamp(Math.round(d / (busy ? 34 : 19)), 2, 16), wide = clamp(d * 0.17, 5, 26), shape = this.calm ? s.seed : (Math.floor(s.age * 28) % 2) * 50 + s.seed;
-    const alpha = (f < 0.55 ? 1 : 1 - (f - 0.55) / 0.45) * (this.calm ? 0.7 : Math.floor(s.age * 56) % 3 === 2 ? 0.55 : 1), w = s.width * (1 - f * 0.4);
+    const parts = clamp(Math.round(d / (busy ? 34 : 19)), 2, 16), wide = clamp(d * 0.17, 5, 26), shape = s.seed;
+    const alpha = (f < 0.55 ? 1 : 1 - (f - 0.55) / 0.45) * (this.calm ? 0.7 : 1), w = s.width * (1 - f * 0.4);
     let px = s.x0, py = s.y0;
     const fork = parts > 4 ? 1 + Math.floor(noise(shape) * (parts - 2)) : -1;
     for (let i = 1; i <= parts; i++) {
@@ -136,9 +141,9 @@ export class Arcs {
   private rail(s: Arc, f: number): void {
     const { fx } = this.layers, { soft, glow } = this.atlas, dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.sqrt(dx * dx + dy * dy) || 1;
     const nx = -dy / d, ny = dx / d, slash = Math.max(0, 1 - f / 0.28), fade = (1 - f) * (1 - f), w = s.width;
-    fx.line(soft, s.x0, s.y0, s.x1, s.y1, (34 + 60 * slash) * w, (34 + 80 * slash) * w, s.tint, 0.9 * fade, 0.8 * fade);
-    fx.line(soft, s.x0, s.y0, s.x1, s.y1, (8 + 22 * slash) * w, (8 + 28 * slash) * w, 0xe6ffee, Math.min(1, fade * 1.6), Math.min(1, fade * 1.3));
-    if (slash > 0) { fx.sprite(glow, s.x0, s.y0, 2.6 * slash, 2.6 * slash, 0, s.tint, slash); fx.line(soft, s.x0, s.y0, s.x1, s.y1, 15 * w, 17 * w, WHITE, slash, slash); }
+    fx.line(soft, s.x0, s.y0, s.x1, s.y1, (15 + 9 * slash) * w, (15 + 11 * slash) * w, s.tint, 0.9 * fade, 0.8 * fade);
+    fx.line(soft, s.x0, s.y0, s.x1, s.y1, (4 + 4 * slash) * w, (4 + 5 * slash) * w, 0xe6ffee, Math.min(1, fade * 1.6), Math.min(1, fade * 1.3));
+    if (slash > 0) { fx.sprite(glow, s.x0, s.y0, 2.6 * slash, 2.6 * slash, 0, s.tint, slash); fx.line(soft, s.x0, s.y0, s.x1, s.y1, 5 * w, 6 * w, WHITE, slash, slash); }
     const parts = Math.min(34, Math.round(d / 30)), grow = (3 + 15 * Math.sqrt(f)) * w;
     for (const side of SIDES) {
       let px = s.x0, py = s.y0;

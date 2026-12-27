@@ -8,7 +8,7 @@ export const SPARKS = 420, CHUNKS = 150, POPS = 220;
 interface Spark { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; tint: number }
 /** `hot` pieces burn as they fall. */
 interface Chunk { shard: string; hot: boolean; pic: Pic; layer: Painter; tint: number; fall: number; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; turn: number; spin: number }
-/** A picture that grows and fades: a flash, a ring, a puff, or the white ghost of something just destroyed. */
+/** A picture that grows and fades: a flash, a ring, or the white ghost of something just destroyed. */
 interface Pop { aspect: number; exact: boolean; pic: Pic; layer: Painter; x: number; y: number; from: number; to: number; age: number; life: number; tint: number; alpha: number; turn: number; mode: number; hold: number }
 
 /**
@@ -73,7 +73,7 @@ export class Effects {
 
   /** `hold` is the share of its life a pop stays at full strength before it fades. `wait` delays it, in seconds. */
   pop(pic: Pic, x: number, y: number, from: number, to: number, life: number, tint: number, alpha: number, hold = 0, layer: Painter = this.fx, turn = 0, mode = TINT, wait = 0, exact = false, aspect = 1): void {
-    if (this.quiet && layer === this.debris && pic === this.atlas.smoke) return;
+    if (pic === this.atlas.smoke) return;
     const p = this.pops[this.nextPop]!;
     this.nextPop = (this.nextPop + 1) % POPS;
     if (layer === this.fx || layer === this.debris) {
@@ -295,7 +295,6 @@ export class Effects {
     this.pop(atlas.flare, x, y, 1.8 * WORLD, 3.4 * WORLD, 0.16, WHITE, 1, 0.25);
     for (let i = 0; i < 5; i++) {
       const turn2 = i * 1.257 + Math.random() * 0.8, away = size * (0.55 + Math.random() * 0.6), bx = x + Math.cos(turn2) * away, by = y + Math.sin(turn2) * away, wait = 0.05 + i * 0.055;
-      this.pop(atlas.smoke, bx, by, k * 0.9, k * 2.1, 0.8, 0x2a3140, 0.6, 0.1, this.debris, turn2, 0, wait);
       this.pop(atlas.glow, bx, by, k * 0.5, k * 1.7, 0.26, i % 2 ? tint : AMBER, 1, 0.25, this.fx, 0, 0, wait);
     }
   }
@@ -304,10 +303,6 @@ export class Effects {
   firework(x: number, y: number, tint: number): void {
     this.pop(this.atlas.glow, x, y, 0.6, 2.4, 0.4, tint, 0.9, 0.1);
     this.burst(x, y, 26, 420, 1, 5, tint);
-  }
-
-  puff(x: number, y: number): void {
-    this.pop(this.atlas.smoke, x, y, 0.4, 1.7, 1.5, 0x8fa0a8, 0.5, 0.1, this.fx, Math.random() * 6);
   }
 
   /** A bolt reached the city. */
@@ -335,19 +330,14 @@ export class Effects {
     if (!full) return;
     this.pop(atlas.glow, x, y, k * 1.6, k * 3, 0.2, 0xfff2d2, 1, 0.35);
     this.pop(atlas.shock, x, y, k * 0.4, k * 2, 0.3, 0xffa050, 0.4, 0.1);
-    this.fireball(x, y, size * lerp(0.5, 0.9, height), k * 1.5, 5);
     this.pop(atlas.flare, x, y, k * 2.4, k * 4.6, 0.16, WHITE, 1, 0.3, this.fx, 0.4);
-    for (let i = 0; i < 4; i++) {
-      const a = i * 1.571 + Math.random(), d = size * lerp(0.7, 1.4, height);
-      this.pop(atlas.smoke, x + Math.cos(a) * d, y + Math.sin(a) * d, k * 1.1, k * 3, 2, 0x8d8793, 0.6, 0.05, this.debris, a, TINT, 0.05);
-    }
     this.burst(x, y, Math.round(10 + 12 * height), 190 + 190 * height, 0.5, 5 * WORLD, 0xffc46a);
     this.rain(x, y, Math.round(4 + 5 * height), 95 + 70 * height, 0.8);
   }
 
   /** It got through: fire and rubble thrown up from the roofs. `force` is 0 to 1. */
   impact(x: number, y: number, force: number): void {
-    const { atlas, fx, debris } = this, k = lerp(0.4, 1.05, force);
+    const { atlas, fx } = this, k = lerp(0.4, 1.05, force);
     if (this.quiet || this.calm) {
       this.pop(atlas.ring, x, y, this.calm ? k : k * 0.3, k, 0.46, 0xff7836, 1, 0.28, fx, 0, TINT, 0, true, 0.42);
       if (this.calm) return;
@@ -359,21 +349,9 @@ export class Effects {
     this.pop(atlas.glow, x, y - 6, k * 1.8, k * 3, 0.26, 0xfff0d0, 1, 0.4);
     this.pop(atlas.flare, x, y - 6, k * 2.4, k * 4.6, 0.2, WHITE, 1, 0.3);
     this.pop(atlas.shock, x, y, k * 0.25, k * 1.25, 0.3, 0xffa050, 0.5, 0.15);
-    this.fireball(x, y - 14 * k, 17 * k, k * 1.35, 7);
-    // The fireball climbs, then goes over into black smoke.
     for (let i = 0; i < 5; i++) this.pop(atlas.glow, x + (Math.random() - 0.5) * 34 * k, y - 8 - i * 9 * k, k * 0.7, k * 1.5, 0.36, i % 2 ? 0xff8a3a : 0xffc05a, 1, 0.25, fx, 0, TINT, i * 0.035);
-    for (let i = 0; i < 6; i++) this.pop(atlas.smoke, x + (Math.random() - 0.5) * 30 * k, y - 10 - i * 14 * k, k * 0.7, k * (1.7 + i * 0.25), 2.4, i < 2 ? 0x7d4c38 : 0x524c56, 0.95, 0.2, debris, i * 1.3, TINT, 0.08 + i * 0.07);
     this.jet(x, y - 4, Math.round(26 * k), 560 * k, 0.6, 6.5 * WORLD, 0xffa04a, -Math.PI / 2, 2.2);
     this.rain(x, y - 6, Math.round(13 * k), 330 * k, 1.15);
-  }
-
-  /** Rolling clouds of fire, from yellow to dark red. */
-  private fireball(x: number, y: number, reach: number, size: number, count: number): void {
-    for (let i = 0; i < count; i++) {
-      const a = i * 2.4 + Math.random(), d = reach * Math.sqrt(i / count), at = i * 0.02;
-      this.pop(this.atlas.smoke, x + Math.cos(a) * d, y + Math.sin(a) * d, size * 0.5, size, 0.6, i % 2 ? 0xff5a1e : 0xffa03a, 1, 0.15, this.fx, a, TINT, at);
-      this.pop(this.atlas.smoke, x + Math.cos(a) * d * 0.7, y + Math.sin(a) * d * 0.7, size * 0.4, size * 0.7, 0.34, 0xffe09a, 1, 0.2, this.fx, a + 1, TINT, at);
-    }
   }
 
   /** Burning pieces that are thrown out and then fall. */
@@ -386,7 +364,6 @@ export class Effects {
   launch(x: number, y: number, big: boolean, tint: number): void {
     this.pop(this.atlas.glow, x, y, 0.3 * WORLD, (big ? 1 : 0.5) * WORLD, 0.13, tint, 0.9, 0.2);
     if (big) { this.pop(this.atlas.flare, x, y, 0.7 * WORLD, 1.5 * WORLD, 0.12, 0xffe2b0, 1, 0.3); this.jet(x, y + 10, 7, 330 * WORLD, 0.3, 5 * WORLD, 0xff9a4a, Math.PI / 2, 1.3); }
-    if (!this.quiet) this.pop(this.atlas.smoke, x, y + 4, 0.2 * WORLD, (big ? 0.8 : 0.45) * WORLD, 0.4, 0x9fb4bb, 0.45, 0, this.debris);
   }
 
   draw(dt: number): void {
