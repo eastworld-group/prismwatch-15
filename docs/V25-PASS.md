@@ -28,7 +28,7 @@ Stage 1 is not counted: it is played without a weapon and lost by design. Stage 
 
 **Auto aim first** · "Wide eye" and "Lock echo" were worth 3% and 5% damage with auto aim. They now also add 25% and 40% damage on his targets (`TUNING.lock.wideBonus`, `echoBonus`). A stray tap interrupts Auto for 0.75 s instead of 2.5 s (`autoHandTicks`). Card texts speak of Rusty's targets, not of sights.
 
-**Rusty** · Kicks for every weapon, a turn, an arrival, a victory and a defeat, new gestures on Home. About 13 to 17% smaller on Home, always in whole pixels. A finer light around a full set. No leftovers of the old hat beside a new one. Mythic costumes are shown as painted, never dyed. "Thousand Suns" repainted with calm surfaces (`hero/mythic3`, wins over `mythic2` in `build.py`).
+**Rusty** · Kicks for every weapon, a turn, an arrival, a victory and a defeat, new gestures on Home. About 13 to 17% smaller on Home, always in whole pixels. A finer light around a full set. No leftovers of the old hat beside a new one. Mythic costumes are shown as painted, never dyed. "Thousand Suns" keeps its gold, its launcher and its mask, with fewer details on the coat (`hero/mythic4`, wins over `mythic2` in `build.py`). A plain navy version (`mythic3`) was rejected by the owner.
 
 **Effects** · `src/render/game/finish.ts`: every tier has its own flash, trail and impact, and SSS, Legendary and Mythic have a light of their own. Merging shows the old and the new look side by side and the new shot.
 
@@ -43,7 +43,6 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 
 ## Left over
 - The 29 outdated browser tests: rewrite or remove them.
-- Other Mythic costumes are as busy as "Thousand Suns" was: "Supernova" (Juno) and "Storm King" (Hive) most of all.
 - "Neutron Star", a dark costume, has one master and needs three more poses.
 
 ## Tools

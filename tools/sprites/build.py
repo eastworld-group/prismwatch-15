@@ -48,8 +48,8 @@ def heroes(base, old, folder=None):
     # The cosmic costumes of the Mythic looks. They take the place of the first ones in all four pictures.
     new_marks = base / 'hero/mythic2/marks.json' if base else None
     cosmic = json.loads(new_marks.read_text()) if new_marks and new_marks.is_file() else {}
-    # Repainted ones, calmer surfaces: they win over mythic2.
-    calm_marks = base / 'hero/mythic3/marks.json' if base else None
+    # The same costumes with a calmer coat: they win over mythic2.
+    calm_marks = base / 'hero/mythic4/marks.json' if base else None
     if calm_marks and calm_marks.is_file():
         cosmic = {**cosmic, **json.loads(calm_marks.read_text())}
     staff_marks = base / 'hero/staff/marks.json' if base else None
@@ -91,7 +91,7 @@ def heroes(base, old, folder=None):
             painted[tag] = pose, opts
 
         folder2, mark_of = None, cosmic
-        mine = [f"{f}/{look.removeprefix('mythic-')}" for f in ('mythic3', 'mythic2')] if look.startswith('mythic-') else []
+        mine = [f"{f}/{look.removeprefix('mythic-')}" for f in ('mythic4', 'mythic2')] if look.startswith('mythic-') else []
         if any(f'{name}.png' in cosmic for name in mine):
             folder2 = next(name for name in mine if f'{name}.png' in cosmic)
         elif look in STAFF:
