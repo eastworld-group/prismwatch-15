@@ -38,7 +38,7 @@ it.each(SETS)('%s grows at the muzzle, along the shot and on contact at every ti
 const gun = { robot: 'cosmo', gunTier: 9, gunBuild: 2 } as const;
 it('caps 600 shots and hits, suppressing all new accents during warnings', () => {
   for (const [count, fast, warning, paths, impacts] of [
-    [1, false, false, 5, 6], [24, false, false, 120, 60], [600, false, false, 16, 6],
+    [1, false, false, 5, 9], [24, false, false, 120, 60], [600, false, false, 16, 6],
     [600, true, false, 16, 6], [600, true, true, 0, 0],
   ] as const) {
     const { pen, light } = board();
@@ -78,7 +78,8 @@ it('accents both barrels of a swapped special, excluding unrelated colours and s
   const { light, pen } = board();
   const weapons = (['siege-rocket', 'cryo-beam', 'seeker-missiles'] as const)
     .map(weapon => ({ weapon, rank: 1, targets: [], cooldown: 0, ramp: 0, end: null }));
-  light.begin({ ...gun, robot: 'rook' }, weapons, 1, 0, false, false, false);
+  // Mythic adds two stars that fly off, so count the centres at the tier below.
+  light.begin({ ...gun, robot: 'rook', gunTier: 8 }, weapons, 1, 0, false, false, false);
   expect(weapons.map((_, i) => light.owns(i))).toEqual([true, false, true]);
   light.hit(10, 10, 'blue');
   light.hit(60, 10, 'green');

@@ -32,7 +32,7 @@ const twins = new Map(SET_DEFS.map(s => [s.id, s.weapons[s.builds[2].swap ? 0 : 
 const LIMIT = 10;
 
 /** One per battle. Trail, beam and arc passes draw from the same allowance.
- * Costs at most five strips/stamps per path and six per impact. */
+ * Costs at most five strips/stamps per path and nine per impact. */
 export class WeaponLight {
   private set: SetId = 'rook';
   private tier: ItemTier = 1;
@@ -145,7 +145,13 @@ export class WeaponLight {
       const crest = a[MOTIF[set]];
       fx.sprite(crest, x, y, r * 2.2 / crest.w, r * (set === 'cosmo' ? .9 : 2.2) / crest.h,
         this.build * .64 + phase * .55, tier === 9 ? IRIS : PEARL, alpha);
-      if (tier === 9) fx.sprite(a.star, x, y, r * 3 / a.star.w, r * 3 / a.star.h, -.3 - phase * .45, SKY, alpha);
+      if (tier < 9) continue;
+      // Crossed light, as fine as a real star, and two small ones that fly off.
+      const turn = .5 - phase * .3, out = r * (.7 + phase * .75);
+      fx.sprite(a.flare, x, y, r / 15, r / 62, turn, SKY, alpha);
+      fx.sprite(a.flare, x, y, r / 21, r / 70, turn + Math.PI / 2, PEARL, alpha);
+      for (let side = -1; side <= 1; side += 2) fx.sprite(a.star, x + Math.cos(turn + .8) * out * side, y + Math.sin(turn + .8) * out * side,
+        15 / a.star.w, 15 / a.star.h, phase, IRIS, alpha);
     }
   }
 
@@ -154,11 +160,16 @@ export class WeaponLight {
     const { tier, a, time } = this;
     if (tier < 7 || !this.paths) return;
     const cosmic = tier === 9, breath = .86 + .14 * Math.sin(time * 1.5);
-    on.sprite(a.glow, x, y, tier === 7 ? .64 : 1, tier === 7 ? .64 : 1, 0,
-      cosmic ? SKY : GOLD, strength * (tier === 7 ? .42 : .67 * breath));
+    on.sprite(a.glow, x, y, tier === 7 ? .85 : 1.1, tier === 7 ? .85 : 1.1, 0,
+      cosmic ? SKY : GOLD, strength * (tier === 7 ? .72 : .8 * breath));
+    on.sprite(a.glow, cx, cy, tier === 7 ? 1.7 : 2.4, tier === 7 ? 1.5 : 2.2, 0, cosmic ? IRIS : 0xff922e, (tier === 7 ? .34 : .8) * strength * breath);
     if (tier === 7) return;
-    on.sprite(a.glow, cx, cy, 1.8, 1.6, 0, cosmic ? IRIS : 0xff922e, .47 * strength * breath);
-    if (cosmic) on.sprite(a.ring, cx, cy, .86, .64, -.32, SKY, .27 * strength);
+    if (cosmic) {
+      // Two clouds of light that drift round each other, and a thin orbit.
+      const u = Math.cos(time * .3) * 26, v = Math.sin(time * .3) * 18;
+      on.sprite(a.glow, cx + u, cy - 14 + v, 1.5, 1.2, 0, SKY, .42 * strength);
+      on.sprite(a.ring, cx, cy, .86, .64, -.32, SKY, .5 * strength);
+    } else on.sprite(a.ring, cx, cy, .8 + .02 * breath, .8 + .02 * breath, 0, GOLD, .3 * strength);
     for (let i = 0; i < 3; i++) {
       const t = time * .48 + i * 2.0944;
       if (cosmic) {

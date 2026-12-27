@@ -336,10 +336,10 @@ export function trail(sprite: PixelSprite, move: Move, size: number, dot: Dot): 
   if (move.calm || move.slump > 0.05) return;
   const pose = posture(sprite, move, size), frame = Math.floor(move.time * POSES + 1e-6), away = -(sprite.faces ?? -1), s = size;
   if (pose.hop > 0) {
-    // From his back down past his boots, flickering between two lengths.
-    const x = away * 3 * s + pose.hip, y = -30 * s - pose.hop, more = (pose.hop > 6 * s ? 3 : 0) * s;
-    dot(x - 4 * s, y, 8 * s, 22 * s + more, 0xff7a1e); dot(x - 3 * s, y, 6 * s, 28 * s + more, 0xff7a1e); dot(x - s, y, 2 * s, 33 * s + more, 0xff7a1e);
-    dot(x - 2 * s, y, 4 * s, 25 * s + more, 0xffc23e); dot(x - s, y, 2 * s, 20 * s, 0xfff3b8);
+    // Out of the pack, down along his back. Never between his legs.
+    const x = away * 14 * s + pose.lean, y = -34 * s - pose.hop, more = (pose.hop > 6 * s ? 4 : 0) * s;
+    dot(x - 3 * s, y, 6 * s, 13 * s + more, 0xff7a1e); dot(x - 2 * s, y, 4 * s, 18 * s + more, 0xff7a1e); dot(x - s, y, 2 * s, 22 * s + more, 0xff7a1e);
+    dot(x - 2 * s, y, 4 * s, 9 * s + more, 0xffc23e); dot(x - s, y, 2 * s, 14 * s + more, 0xffc23e); dot(x - s, y, 2 * s, 8 * s, 0xfff3b8);
   } else {
     // One puff in every three breaths, blown out and away.
     const at = frame % 54;
