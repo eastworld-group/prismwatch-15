@@ -2,7 +2,7 @@
 
 **State: finished on the branch `v25-pass`, not published.** The live game is commit `6e078e8` (revision 24). The owner approves every publish.
 
-About nine in ten players use auto aim, and the owner and his friends play at ×4. Every number below was measured with auto aim at ×4. Nothing may shake: a friend got vertigo.
+About nine in ten players use auto aim, and the owner and their friends play at ×4. Every number below was measured with auto aim at ×4. Nothing may shake: a friend got vertigo.
 
 ## Results
 Eight simulated campaigns from an empty save, then 16 battles on every stage (24 on stages 6 to 10 and 36 to 50, after the last correction). One stage can be off by 12 points; chapters are firmer.
@@ -43,7 +43,7 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 
 ## Left over
 - The 29 outdated browser tests: rewrite or remove them.
-- Other Mythic costumes are as busy as "Thousand Suns" was: "Comet" (Juno) and Hive most of all.
+- Other Mythic costumes are as busy as "Thousand Suns" was: "Supernova" (Juno) and "Storm King" (Hive) most of all.
 - "Neutron Star", a dark costume, has one master and needs three more poses.
 
 ## Tools
