@@ -14,7 +14,8 @@ vi.mock('../../data', async original => {
   const gated = { ...data.CARDS.find(c => c.id === 'power')!, id: 'after-repair', needs: { cards: ['repair'] } };
   // What `exhaust` takes out of the pool was never picked, so it completes no family.
   const familyCounts = (cards: readonly string[]) => data.familyCounts(cards.slice((cards as { gone?: number }).gone ?? 0));
-  return { ...data, familyCounts, CARDS: [...data.CARDS, gated] };
+  const familySteps = (run: Parameters<typeof data.familySteps>[0]) => run.steps ?? familyCounts(run.cards);
+  return { ...data, familyCounts, familySteps, CARDS: [...data.CARDS, gated] };
 });
 
 const loadout: WeaponId[] = ['seeker-missiles', 'lance-laser', 'cryo-beam', 'siege-rocket', 'arc-coil'];

@@ -2,6 +2,8 @@ import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot
 import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, FIRST_GUNS, GUN_STAGES, OPENING, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
 import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
+import { BUILD_PAY, BUILD_STEPS, buildWonKey, madeKey, WISH_KEY } from '../data/builds';
+import { FAMILY_IDS } from '../contracts/content';
 import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
@@ -139,6 +141,21 @@ function gunMastery(save: Save, r: RunResult, life: Record<string, number>): Rew
   return { gun, previous: before.best, best, level, coins };
 }
 
+/** Every build finished in the run goes into the log. The report names the one that is new, or else the first. */
+function finishBuild(r: RunResult, life: Record<string, number>): Rewards['build'] {
+  const { steps } = r;
+  if (!steps) return;
+  const found = FAMILY_IDS.filter(f => steps[f] >= BUILD_STEPS).map(family => {
+    const made = !life[madeKey(family)], won = r.won && !life[buildWonKey(family)];
+    life[madeKey(family)] = 1;
+    if (won) life[buildWonKey(family)] = 1;
+    return { family, made, won };
+  });
+  // What he wanted to try is done.
+  if (found.some(b => b.family === FAMILY_IDS[(life[WISH_KEY] ?? 0) - 1])) life[WISH_KEY] = 0;
+  return found.find(b => b.made) ?? found.find(b => b.won) ?? found[0];
+}
+
 export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewards } {
   const s: Draft = { ...save, runs: save.runs + 1, luck: (Math.imul(save.luck ^ r.config.seed, 0x85ebca6b) + save.runs + 1) >>> 0 };
   const unlocks: Unlock[] = [], parts: { label: string; amount: number }[] = [], crates: { crate: CrateId; why: string }[] = [];
@@ -248,8 +265,10 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
 
   const counts = countRun(r), life = { ...s.counts };
   for (const [key, value] of Object.entries(counts)) life[key] = (life[key] ?? 0) + value;
-  const mastery = gunMastery(save, r, life);
+  const mastery = gunMastery(save, r, life), finished = finishBuild(r, life);
   if (mastery?.coins) add('Gun mastery', mastery.coins);
+  if (finished?.made) add('New build', BUILD_PAY.made * scale);
+  if (finished?.won) add('First win with it', BUILD_PAY.won * scale);
   s.counts = life;
   let paid = 0;
   const left: OrderState[] = [];
@@ -274,5 +293,5 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const done = payAchievements(s);
   add('Achievements', done.reduce((sum, a) => sum + a.coins, 0));
   for (const a of done) unlocks.push({ kind: 'achievement', id: a.id, title: a.name, text: a.text });
-  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, ...(mastery && { mastery }), next: nextGoal(s) } };
+  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, ...(mastery && { mastery }), ...(finished && { build: finished }), next: nextGoal(s) } };
 }

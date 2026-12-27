@@ -1,5 +1,5 @@
 import { FAMILY_IDS, SETS, SLOTS, type ItemKey, type MetaAction, type Save } from '../contracts';
-import { ASCENSION, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
+import { ASCENSION, WISH_KEY, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
@@ -116,6 +116,13 @@ export function apply(save: Save, action: MetaAction): Save | null {
       if (!hasFeature(s, 'colour') || !FAMILY_IDS.includes(action.family) || s.colour === action.family) return null;
       s.colour = action.family;
       break;
+    case 'wish': {
+      if (action.family !== null && !FAMILY_IDS.includes(action.family)) return null;
+      const wish = action.family ? FAMILY_IDS.indexOf(action.family) + 1 : 0;
+      if ((s.counts[WISH_KEY] ?? 0) === wish) return null;
+      s.counts = { ...s.counts, [WISH_KEY]: wish };
+      break;
+    }
     case 'ascension':
       if (!hasFeature(s, 'ascension') || !Number.isInteger(action.level)
         || action.level < 0 || action.level > Math.min(ASCENSION.length, s.ascensionBest + 1)) return null;

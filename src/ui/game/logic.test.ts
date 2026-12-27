@@ -118,14 +118,14 @@ describe('press guard for panels', () => {
 describe('card text', () => {
   it('marks only matching family cards, including ranks, never trades or uncoloured offers', () => {
     for (const plan of PLANS) {
-      const marked = CARDS.filter((c) => planMark(plan.id, c) === 'Your plan');
+      const marked = CARDS.filter((c) => planMark(plan.id, c) === 'Your build');
       expect(marked).toEqual(plan.family ? CARDS.filter((c) => c.family === plan.family) : []);
       const view = cardView(`plan-${plan.id}`, build({}));
       expect(view.text).toBe(plan.text);
       expect(view.price).toBe(plan.price ?? undefined);
     }
     expect(planMark(null, CARDS.find((c) => c.id === 'rank-popgun')!)).toBe('');
-    expect(planMark('force', CARDS.find((c) => c.id === 'rank-popgun')!)).toBe('Your plan');
+    expect(planMark('force', CARDS.find((c) => c.id === 'rank-popgun')!)).toBe('Your build');
   });
   it('honours the copier even at the copy limit and still caps weapon ranks', () => {
     const held = { ...build({ popgun: 3 }, { cards: ['power', 'power'] }), draft: { visitor: 'copier' as const, level: 1, worth: 2, offers: [] } };

@@ -1,9 +1,11 @@
 import type { Command } from './commands';
 import type { SimEvent } from './events';
-import type { CardEffect, StatId, Visitor } from './content';
+import type { CardEffect, FamilyId, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** One pick is one step of its family, however often the card counts. Absent from tests of the older rule. */
+  readonly revision24?: boolean;
   /** Pair evolutions, turret affinities and the clean mini-boss offer. */
   readonly revision23?: boolean;
   /** Stage 24 and density limits apply only to runs started after the update. */
@@ -47,6 +49,8 @@ export interface RunConfig {
   readonly ascension: number;
   /** After the first wave the player picks a plan, and other guests come at other waves in every run. Off in the very first runs. */
   readonly plans?: boolean;
+  /** The build the player wants to try. It is always among those offered after the first wave. */
+  readonly wish?: FamilyId;
   /** Share of its health that the boss of this stage has lost for good in earlier tries. */
   readonly bossScar?: number;
   /** Guns on the wall. Pads 0 and 1 stand left of the robot, 2 and 3 right of it. */
@@ -344,6 +348,10 @@ export interface SimState {
   aim: AimState;
   weapons: WeaponState[];
   cards: CardId[];
+  /** Steps in each family, one for every pick. Missing under the older rule, where every copy was a step. */
+  steps?: Record<FamilyId, number>;
+  /** What was picked, once for every pick. Goes with `steps`. */
+  picked?: CardId[];
   /** Stat changes from Endless trades and bundle bonuses outside the card list. */
   endlessBonuses?: Partial<Record<StatId, number>>;
   /** What this run is about, once chosen. */
@@ -393,6 +401,7 @@ export interface RunResult {
   readonly config: RunConfig;
   readonly fusions: readonly FusionColour[];
   readonly cards: readonly CardId[];
+  readonly steps?: Readonly<Record<FamilyId, number>>;
   readonly elites: number;
   readonly bosses: readonly BossId[];
   /** Share of its full health that the boss of the last wave had left: 0 when it fell, null or missing when the city never saw it, and in Endless. */

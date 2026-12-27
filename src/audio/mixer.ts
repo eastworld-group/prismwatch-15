@@ -183,7 +183,11 @@ export function mixer(ctx: BaseAudioContext, sfxLevel = 1, musicLevel = 1) {
     // One falling clatter for a whole volley, sharing the single-kill cooldown and voice cap.
     const sample = key === 'death' && count >= 3 ? 'wreckage' : key;
     let data = buffers.get(sample);
-    if (!data) buffers.set(sample, data = buffer(sound(sample)));
+    if (!data) {
+      // A sound that cannot be made is a moment of silence, never the end of a battle. The next time it is tried again.
+      try { data = buffer(sound(sample)); } catch { return; }
+      buffers.set(sample, data);
+    }
     // A held whistle starts for every warhead, and would keep the music pumping.
     const special = !loop && duck.has(key);
     const priority = alerts.has(key) ? 5 : rewards.has(key) ? 4 : protectedCues.has(key) ? 3

@@ -1,6 +1,6 @@
 import { PRESSURE } from '../../data/tour';
 import type { BossId, Command, HurtBy, RoadId, RunConfig, SimEvent, SimState, TurretId, TwistId, WeaponId } from '../../contracts';
-import { GUN_AT, STAGES, stageRules, STRETCHES, TUNING } from '../../data';
+import { familyCounts, GUN_AT, STAGES, stageRules, STRETCHES, TUNING } from '../../data';
 import { createTurret, turretStats } from '../combat/turrets';
 import { Grid } from '../combat/grid';
 import { createCombat } from '../combat/state';
@@ -102,7 +102,7 @@ export function createBattle(config: RunConfig, draft: Draft): Battle {
     hp, maxHp: hp, level: 1, light: 0,
     lightNeeded: TUNING.energyFirstLevel + TUNING.energyPerLevel,
     picksOwed: flats['start-picks'], spared: 0, rerollsLeft: TUNING.rerolls + flats.rerolls, bansLeft: TUNING.bans + flats.bans, kills: 0,
-    fusions: [], cards: [], plan: null, stops: stopsOf(config), road: null, roadsPaid: [], draft: null, enemies, projectiles, ground: fires,
+    fusions: [], cards: [], ...(config.revision24 && { steps: familyCounts([]), picked: [] }), plan: null, stops: stopsOf(config), road: null, roadsPaid: [], draft: null, enemies, projectiles, ground: fires,
     skill: skill && { id: skill.id, cooldown: 0, cooldownMax: Math.ceil(skill.cooldown / build.stats['skill-rate']), active: 0, uses: usesMax, usesMax },
     turrets, power: { kind: shotKind(config.robot), charge: 1, shots: 0, windup: 0, to: null, waited: 0, rush: 0, flights: [] }, threats: [], boost: null, barrier: null, boss: null, cores: 0,
     aim: { x: TUNING.gun.x, y: 0, auto: false, handUntil: 0 }, coins: 0,

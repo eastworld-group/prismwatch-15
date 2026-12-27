@@ -9,6 +9,7 @@ import { canUpdate, clearRun, loadRun, storeRun, type StoredRun } from './meta/r
 import { broke, recovery, watch, watchInterruptions } from './recover';
 import { startOffline } from './offline';
 import type { Box } from './meta/save';
+import { holdHeight, isAndroid, STEADY_SEEN } from './steady';
 import { turns } from './turn';
 import { buzz } from './ui/buzz';
 import { retryStart } from './ui/game/retry';
@@ -45,6 +46,11 @@ const INCOMPATIBLE = 'This run can’t be continued. Your other progress is safe
 
 async function start(): Promise<void> {
   const meta = createMeta(storage), audio = createAudio();
+  if (isAndroid()) {
+    holdHeight();
+    // Only Android browsers can shake the phone, and that made people dizzy. Off once, also for old saves. Whoever turns it on again keeps it.
+    if (!meta.save.seen.includes(STEADY_SEEN)) { meta.act({ kind: 'settings', settings: { vibration: false, steady: true } }); meta.act({ kind: 'seen', id: STEADY_SEEN }); }
+  }
   const test = params.has('test');
   const mobile = matchMedia('(pointer: coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,7 +69,7 @@ async function start(): Promise<void> {
     const s = meta.save.settings, calm = mobile && reducedMotion.matches;
     // Only tone down the picture. Keep the player's saved settings for later.
     setViewSettings?.({ flashes: !calm && s.flashes,
-      effects: calm ? 0.3 : s.effects, largeText: s.textSize === 'large' });
+      effects: calm ? 0.3 : s.effects, steady: s.steady, largeText: s.textSize === 'large' });
   };
   if (mobile) reducedMotion.addEventListener('change', picture);
   const settings = () => {
@@ -135,8 +141,10 @@ async function start(): Promise<void> {
           }
           if (force) buzz(force);
         }
-        audio.frame(frame);
-        if (!menu.visible) audio.setScene(frame.state.boss ? 'boss' : 'battle');
+        try {
+          audio.frame(frame);
+          if (!menu.visible) audio.setScene(frame.state.boss ? 'boss' : 'battle');
+        } catch (error) { console.warn('A sound was skipped.', error); }
       },
       onResult: (result) => {
         live = false;

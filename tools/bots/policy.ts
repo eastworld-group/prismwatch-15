@@ -1,5 +1,5 @@
 import type { CardId, CommandBody, SimState } from '../../src/contracts';
-import { CARDS, FAMILIES, familyCounts, TUNING, WEAPON_FAMILY, WEAPONS } from '../../src/data';
+import { CARDS, FAMILIES, familySteps, TUNING, WEAPON_FAMILY, WEAPONS } from '../../src/data';
 import type { Rng } from '../../src/sim/rng';
 
 const cards = new Map(CARDS.map(c => [c.id, c]));
@@ -12,7 +12,7 @@ const held0 = (s: Readonly<SimState>) => WEAPON_FAMILY[s.weapons[0]!.weapon];
 
 /** What a player who reads the cards would take. */
 export function sensible(s: Readonly<SimState>, offers: readonly CardId[]): CardId {
-  const weak = s.hp < s.maxHp * 0.6, worth = s.draft?.worth ?? 1, held = familyCounts(s.cards);
+  const weak = s.hp < s.maxHp * 0.6, worth = s.draft?.worth ?? 1, held = familySteps(s);
   // A family close to its power is worth more than any single card.
   function value(id: CardId) {
     const { family } = cards.get(id)!, n = family ? held[family] : 0, steps = family ? FAMILIES.find(f => f.id === family)!.steps.map(x => x.at) : [0];

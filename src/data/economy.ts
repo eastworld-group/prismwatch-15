@@ -2,7 +2,7 @@ import type { StageId, WeaponId } from '../contracts/ids';
 import type { RoadDef } from '../contracts/content';
 import type { Feature } from '../contracts/meta';
 import type { RunResult } from '../contracts/sim';
-import { familyCounts } from './families';
+import { familySteps } from './families';
 import { TIER_NAMES, WONDER_TIER } from './items';
 
 /** Cards of one colour that the second star asks for: all of them. A complete colour is not offered any more. */
@@ -11,7 +11,7 @@ export const STAR_FAMILY = 6;
 /** Their positions are the goal numbers stored in a save. */
 export const STAR_GOALS = [
   { text: 'Win', met: (r: RunResult) => r.won },
-  { text: `Win with ${STAR_FAMILY} cards from one family`, met: (r: RunResult) => r.won && Object.values(familyCounts(r.cards)).some((n) => n >= STAR_FAMILY) },
+  { text: `Win with ${STAR_FAMILY} cards from one family`, met: (r: RunResult) => r.won && Object.values(familySteps(r)).some((n) => n >= STAR_FAMILY) },
   { text: 'Win with the city at full health', met: (r: RunResult) => r.won && r.hp >= r.maxHp },
 ] as const;
 

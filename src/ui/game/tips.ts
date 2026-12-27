@@ -1,7 +1,7 @@
 import type { Save, SimState } from '../../contracts';
-import { familyCounts, TUNING } from '../../data';
+import { familySteps, TUNING } from '../../data';
 
-type Playing = Pick<SimState, 'phase' | 'cards' | 'draft'> & Partial<Pick<SimState, 'boss' | 'spared' | 'waveTick'>> & { readonly threats: readonly { readonly kind: string }[] };
+type Playing = Pick<SimState, 'phase' | 'cards' | 'draft'> & Partial<Pick<SimState, 'steps' | 'boss' | 'spared' | 'waveTick'>> & { readonly threats: readonly { readonly kind: string }[] };
 type Tip = 'tip-weak' | 'tip-pick' | 'tip-watch' | 'tip-family' | 'tip-bomb' | 'tip-burst' | 'tip-boss' | 'tip-slide' | 'tip-hold' | 'tip-order';
 
 interface TipMemory {
@@ -32,7 +32,7 @@ export function createTips(memory?: TipMemory) {
         if (!state.cards.length) return known('tip-pick') ? '' : 'Tap one for this run';
         if (!known('tip-pick')) { learned.add('tip-pick'); memory?.act({ kind: 'seen', id: 'tip-pick' }); }
         // Stays for the whole of the first choice that can follow a plan.
-        if (Object.values(familyCounts(state.cards)).some((n) => n === 1 || n === 2) && (!known('tip-family') || line === FAMILY)) { if (!known('tip-family')) say('tip-family', FAMILY, now); return FAMILY; }
+        if (Object.values(familySteps(state)).some((n) => n === 1 || n === 2) && (!known('tip-family') || line === FAMILY)) { if (!known('tip-family')) say('tip-family', FAMILY, now); return FAMILY; }
         return '';
       }
       if (line === FAMILY) line = '';

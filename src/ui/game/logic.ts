@@ -224,7 +224,7 @@ export const planOf = (id: SimState['plan'] | undefined) => PLANS.find((p) => p.
 export function matchesPlan(plan: SimState['plan'] | undefined, card: CardDef | null) {
   return !!card?.family && card.family === planOf(plan)?.family;
 }
-export const planMark = (plan: SimState['plan'], card: CardDef | null) => matchesPlan(plan, card) ? 'Your plan' : '';
+export const planMark = (plan: SimState['plan'], card: CardDef | null) => matchesPlan(plan, card) ? 'Your build' : '';
 
 type Place = Partial<Pick<SimState['config'], 'stage' | 'endless' | 'ascension'>>;
 const mending = ({ stage, endless, ascension = 0 }: Place) => stageRules(ascension, (endless ? null : STAGES.find((d) => d.id === stage)?.twists) ?? []).mend;
@@ -262,12 +262,13 @@ export function skipRepair({ config, draft }: Pick<SimState, 'config' | 'draft'>
 }
 
 /** Extra copies become damage, but still count towards the same family. */
-export function copiesOf(card: CardDef, build: Pick<Build, 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft'>>, worth: number) {
+export function copiesOf(card: CardDef, build: Pick<Build, 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft' | 'picked'>>, worth: number) {
   const e = card.effect;
   if (build.draft?.visitor === 'copier' && e.kind !== 'rank') return worth;
   const room = e.kind === 'build' ? 1 : e.kind === 'rank' ? weaponDef(e.weapon)!.ranks.length - rankOf(build, e.weapon)
     : card.maxCopies - build.cards.filter((id) => id === card.id).length;
-  return Math.max(0, Math.min(room, worth));
+  // A second pick always works once, even where the first one counted several times.
+  return Math.max(build.picked ? 1 : 0, Math.min(room, worth));
 }
 
 const spare = CARDS.find((c) => c.spare)!.effect;

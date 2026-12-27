@@ -1,10 +1,11 @@
 import { HAIL_TEXT } from '../../data/runSkills';
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
+import { buildReport, showBuilds } from './builds';
 import { GUN_MASTERY, gunRecord } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
-import { PAIRS, DRAFT, WEAPONS, familyCounts, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -154,7 +155,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const rows = rewards.unlocks.filter((u) => u.kind !== 'crate' && u.kind !== 'trophy' && !(campaignClear && u.id === 'ascension')).map((u) => h('li', 'pm-unlock wait', pic(ROW_ICONS[u.kind]), h('span', '', h('strong', '', u.title), h('span', 'pm-dim', u.text))));
 
       const damage = damageRows(result), fell = result.won || result.cashedOut ? null : beatenBy(result), lesson = result.won || endless || config.ascension ? 0 : lessonOf(meta.save.losses[stage], stage);
-      const counts = familyCounts(result.cards);
+      const counts = familySteps(result);
       const recipes = config.revision23 ? PAIRS.filter(c => c.needs!.weapons!.every(w => config.loadout.includes(w))) : [];
       const goalPair = recipes.find(c => !result.cards.includes(c.id) && c.needs!.weapons!.includes(config.loadout[0]!))
         ?? recipes.find(c => !result.cards.includes(c.id));
@@ -189,6 +190,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const scroll = h('div', 'pm-scroll',
         rewards.mastery ? gunReport(rewards.mastery) : null,
         mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
+        buildReport(ctx, endless || config.ascension ? undefined : stage, rewards.build),
         campaignClear ? h('p', 'pm-prize new', 'Ascension is open. Beat each world’s last stage for a Prime chest.') : null,
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey) : null,
@@ -207,7 +209,8 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         wave ? h('p', 'pm-dim', `Next chest: wave ${wave}`) : goalBar(nextGoal(rewards.next, stage, endless)),
         rows.length ? h('ul', 'pm-unlocks', ...rows) : null,
         found.length ? h('p', 'pm-prize new', pic(ICONS.weapons), h('span', '', h('strong', '', 'Legendary combos'), found.map(c => c.name).join(' · '))) : null,
-        goalPair ? h('p', 'pm-prize new', pic(ICONS.goals), h('span', '', h('strong', '', 'Next run · ' + goalPair.name),
+        // One idea for the next run is enough.
+        goalPair && !showBuilds(ctx) ? h('p', 'pm-prize new', pic(ICONS.goals), h('span', '', h('strong', '', 'Next run · ' + goalPair.name),
           'Raise ' + goalPair.needs!.weapons!.map(w => WEAPONS.find(d => d.id === w)!.name).join(' and ') + ' to rank ' + DRAFT.pairRank + '. ' + (goalPair.id === 'pair-hail' ? HAIL_TEXT : goalPair.text))) : null,
         damage.length ? group('What did the damage', h('ul', 'pm-damage', ...damage.slice(0, 6).map((d) => {
           const li = h('li', '', d.wall ? turretPic(d.id as TurretId, config.turrets.find((t) => t.turret === d.id)?.level) : d.id === 'power-shot' ? pic(ICONS.energy) : weaponPic(d.id as WeaponId), h('span', '', d.name), h('i'), h('strong', '', `${d.percent}%`));

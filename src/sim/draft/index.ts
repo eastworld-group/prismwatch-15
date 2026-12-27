@@ -3,7 +3,7 @@ import { BLACK_MARKET, HAIL_POWER, marketPrice, WALL_FAMILY, WALL_LINK } from '.
 import { DRAFT_VARIETY } from '../../data/draftVariety';
 import { endlessTrades, overtime, tradeCity, type TradeChange } from '../../data/overtime';
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, StatId, Visitor } from '../../contracts';
-import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
+import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, familySteps, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
 import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
 import type { Draft, Run } from '../run';
@@ -37,7 +37,7 @@ const plans = new Map(PLANS.map(p => [p.id, p]));
 const planFamily = (s: SimState): FamilyId | null => s.plan && plans.get(s.plan)!.family;
 const LAST_STEP = new Map(FAMILIES.map(f => [f.id, f.steps[f.steps.length - 1]!.at]));
 /** Completed families give up their ordinary cards, never weapon progression. */
-const complete = (s: SimState) => { const held = familyCounts(s.cards); return new Set(FAMILIES.filter(f => held[f.id] >= LAST_STEP.get(f.id)!).map(f => f.id)); };
+const complete = (s: SimState) => { const held = familySteps(s); return new Set(FAMILIES.filter(f => held[f.id] >= LAST_STEP.get(f.id)!).map(f => f.id)); };
 const growth = (c: CardDef) => c.effect.kind === 'build' || c.effect.kind === 'rank';
 const personal = (c: CardDef) => !growth(c) && !!c.needs?.weapons?.length;
 const ordinary = (c: CardDef) => !growth(c) && !personal(c) && c.effect.kind !== 'fusion';
@@ -75,7 +75,8 @@ function eligible({ state: s, build }: Run, worth: number, copying = false) {
     direct ||= weapon !== 'shield-pylon' && weapon !== 'gravity-charge';
   }
   const copies = new Map<CardId, number>();
-  for (const id of s.cards) copies.set(id, (copies.get(id) ?? 0) + 1);
+  // A card that counted three times is still one pick, so its family never runs dry.
+  for (const id of s.picked ?? s.cards) copies.set(id, (copies.get(id) ?? 0) + 1);
   const final = !s.config.endless && s.wave >= TUNING.waves - 1, done = complete(s);
 
   const pool = CARDS.filter(card => {
@@ -131,10 +132,10 @@ function eligible({ state: s, build }: Run, worth: number, copying = false) {
     const missing = c.needs!.colours!.filter(k => (colours.get(k) ?? 0) < TUNING.fusion.rank);
     if (missing.length === 1) ready.add(missing[0]!);
   }
-  const held = familyCounts(s.cards), plan = planFamily(s), wanted = plan && !done.has(plan) ? plan : null;
+  const held = familySteps(s), gain = s.steps ? 1 : worth, plan = planFamily(s), wanted = plan && !done.has(plan) ? plan : null;
   const milestones = new Set<FamilyId>();
   if (s.config.revision20) for (const { id, steps } of FAMILIES) {
-    if (held[id] && steps.some(({ at }) => held[id] < at && held[id] + worth >= at)) milestones.add(id);
+    if (held[id] && steps.some(({ at }) => held[id] < at && held[id] + gain >= at)) milestones.add(id);
   }
   const completesFusion = ({ effect }: CardDef) => effect.kind === 'rank' && ranks.get(effect.weapon) === TUNING.fusion.rank - 1
     && ready.has(weapons.get(effect.weapon)!.colour);
@@ -153,11 +154,14 @@ function eligible({ state: s, build }: Run, worth: number, copying = false) {
     }
     return completesFusion(card) ? weight * DRAFT.fusionWeight : weight;
   }
-  return { pool, weight, wanted, completesFusion };
+  // Under the step rule a family that was started always comes back, so the player can finish what he began.
+  const started = s.steps ? FAMILIES.map(f => f.id).filter(id => held[id] && !done.has(id)) : [];
+  const lead = wanted ?? started.reduce<FamilyId | null>((a, b) => a && held[a] >= held[b] ? a : b, null);
+  return { pool, weight, wanted, lead, completesFusion };
 }
 
 function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: CardId[] = []): CardId[] {
-  const { pool, weight, wanted, completesFusion } = eligible(run, worth);
+  const { pool, weight, wanted, lead, completesFusion } = eligible(run, worth);
   const entry = record(run.state);
   // Later hands overwrite earlier sightings. Unseen cards have priority zero.
   const recency = new Map<CardId, number>();
@@ -204,7 +208,7 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
     entry.shown.push(card.id);
   }
   const needPersonal = !needGrowth && !offers.some(growth) && !offers.some(personal) && available.some(personal);
-  const needPlan = wanted && !offers.some(c => c.family === wanted) && available.some(c => c.family === wanted);
+  const needPlan = lead && !offers.some(c => c.family === lead) && available.some(c => c.family === lead);
   const reserve = Number(needGrowth || needPersonal) + Number(needPlan);
   // With only one recipe slot rotate pairs and fusions together.
   if (limit - offers.length - reserve > 1) {
@@ -221,8 +225,8 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
     for (let n = offers.filter(build).length; n < DRAFT.openingBuilds && offers.length < limit - reservedFit; n++) draw(build);
   }
   // The plan never takes the one place that makes a weapon stronger.
-  const planFilled = run.state.config.revision20 && offers.some(c => c.family === wanted);
-  if (needPlan && !planFilled && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === wanted);
+  const planFilled = run.state.config.revision20 && offers.some(c => c.family === lead);
+  if (needPlan && !planFilled && offers.length < limit - Number(!offers.some(growth) && available.some(growth))) draw(c => c.family === lead);
   // Once one colour is in place, reserve the last rank while there is still
   // a later choice to take the recipe. A reroll may still ask for something fresh.
   // Finish the closest attainable pair before suggesting an unrelated weapon rank.
@@ -279,7 +283,7 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
 /** The picked card, as often as it counts. Where it does not fit again, the rest is plain damage of the same colour. */
 function pickAll(run: Run, id: CardId, worth: number) {
   const card = cards.get(id)!, family = card.family, spare = CARDS.find(c => c.spare && c.family === family)!;
-  for (let n = 0; n < worth; n++) pick(run, n && id !== 'rare-damage' && !fitsAgain(run.state, card) ? spare.id : id);
+  for (let n = 0; n < worth; n++) pick(run, n && id !== 'rare-damage' && !fitsAgain(run.state, card) ? spare.id : id, n > 0);
 }
 function fitsAgain(s: SimState, { id, effect, maxCopies }: CardDef) {
   if (effect.kind === 'build') return false;
@@ -287,14 +291,16 @@ function fitsAgain(s: SimState, { id, effect, maxCopies }: CardDef) {
   return s.cards.filter(c => c === id).length < maxCopies;
 }
 
-function pick(run: Run, id: CardId) {
+/** `extra`: another copy from the same pick. */
+function pick(run: Run, id: CardId, extra = false) {
   const { state: s, build } = run;
   const card = cards.get(id)!, { effect } = card;
   if (effect.kind === 'road') { run.takeRoad(effect.road); return; }
   if (effect.kind === 'plan') { takePlan(run, effect.plan); return; }
   s.cards.push(id);
+  if (!extra) s.picked?.push(id);
   if (card.family && card.family === planFamily(s)) applyEffect(build, { kind: 'stat', stat: 'damage', amount: PLAN_FAMILY.damage });
-  joinFamily(run, card);
+  joinFamily(run, card, extra);
   if (s.config.revision23 && id === 'pair-hail') applyEffect(build, { kind: 'weapon', weapon: 'seeker-missiles', mul: { power: HAIL_POWER } });
   switch (effect.kind) {
     case 'build':
@@ -363,6 +369,8 @@ function takePlan(run: Run, id: PlanId) {
   for (const effect of effects) applyEffect(run.build, effect);
   if (max) resize(s, max);
   s.rerollsLeft += rerolls ?? 0;
+  // Naming a build is its first step.
+  if (family && s.steps) joinFamily(run, { family });
   // Cards the run already holds count for the plan too.
   if (family) applyEffect(run.build, { kind: 'stat', stat: 'damage', amount: PLAN_FAMILY.damage * familyCounts(s.cards)[family] });
 }
@@ -371,7 +379,14 @@ function takePlan(run: Run, id: PlanId) {
 function planOffers({ state: s, build, draftRng: rng }: Run): CardId[] {
   const take = <T>(from: T[]) => from.splice(rng.int(from.length), 1)[0]!;
   const full = TUNING.offers + build.flats.offers >= DRAFT.maxOffers;
-  const held = familyCounts(s.cards), own = [...new Set([...s.weapons.map(w => WEAPON_FAMILY[w.weapon]), ...PLANS.flatMap(p => p.family && held[p.family] ? [p.family] : [])])];
+  const held = familySteps(s), own = [...new Set([...s.weapons.map(w => WEAPON_FAMILY[w.weapon]), ...PLANS.flatMap(p => p.family && held[p.family] ? [p.family] : [])])];
+  if (s.steps) {
+    // Three builds to choose from. What he wants to try comes first, else one that fits his weapon. Now and then a trade takes the third place.
+    const { wish } = s.config, one = wish ?? take(own), rest = FAMILIES.map(f => f.id).filter(id => id !== one);
+    const two = take(rest), trade = rng.int(PLAN_FAMILY.tradeEvery) === 0;
+    const third = trade ? take(PLANS.filter(p => !p.family && !(full && p.effects.some(e => e.kind === 'flat' && e.flat === 'offers')))).id : take(rest);
+    return [one, two, third].map(id => `plan-${id}`);
+  }
   const first = take(own), second = take(PLANS.flatMap(p => p.family && p.family !== first ? [p.family] : []));
   return [first, second, take(PLANS.filter(p => !p.family && !(full && p.effects.some(e => e.kind === 'flat' && e.flat === 'offers')))).id].map(id => `plan-${id}`);
 }
@@ -538,7 +553,7 @@ export const draft: Draft = {
       case 'pick':
         if (!offers.includes(command.card)) return;
         // The copier knows no limit. Everywhere else the rest of a card that fits only once becomes plain damage.
-        if (visitor === 'copier' && cards.get(command.card)!.effect.kind !== 'rank') for (let n = 0; n < worth; n++) pick(run, command.card);
+        if (visitor === 'copier' && cards.get(command.card)!.effect.kind !== 'rank') for (let n = 0; n < worth; n++) pick(run, command.card, n > 0);
         else pickAll(run, command.card, worth);
         if (!visitor) {
           const perk = overtime(s.config, command.card, s.wave);

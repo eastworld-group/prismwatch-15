@@ -1,7 +1,7 @@
 import { tradeCity, type TradeChange } from '../../data/overtime';
 import { FORM_NAMES } from '../../data/words';
 import { STATS, TICKS_PER_SECOND, type CardDef, type CardEffect, type HookId, type SimState, type StatId, type WeaponId } from '../../contracts';
-import { CARDS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
+import { FAMILIES, CARDS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
 import { applyEffect, createBuild, weaponStats } from '../../sim/build';
 import type { Build } from '../../sim/run';
 import { copiesOf, matchesPlan, planOf, shortWeapon, weaponDef } from './logic';
@@ -91,7 +91,7 @@ export function tradeText(change: TradeChange, state: Pick<SimState, 'hp' | 'max
   return `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% ${label[stat]}`;
 }
 
-type PreviewState = Pick<SimState, 'config' | 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft' | 'plan' | 'roadsPaid' | 'endlessBonuses'>>;
+type PreviewState = Pick<SimState, 'config' | 'cards' | 'weapons'> & Partial<Pick<SimState, 'draft' | 'plan' | 'roadsPaid' | 'endlessBonuses' | 'steps'>>;
 
 function addCard(build: Build, card: CardDef, plan: PreviewState['plan']) {
   applyEffect(build, card.effect);
@@ -103,6 +103,10 @@ function buildOf(state: PreviewState): Build {
   for (const effect of planOf(state.plan)?.effects ?? []) applyEffect(build, effect);
   for (const id of state.roadsPaid ?? []) { const { effect } = ROADS.find((r) => r.id === id)!.pay; if (effect) applyEffect(build, effect); }
   for (const id of state.cards) { const card = CARDS.find((c) => c.id === id); if (card) addCard(build, card, state.plan); }
+  // A finished City build raises every number on the cards too. The other powers show in battle.
+  if (state.steps) for (const f of FAMILIES) for (const { at, effect } of f.steps) if (state.steps[f.id] >= at) {
+    for (const e of effect.kind === 'all' ? effect.effects : [effect]) if (e.kind === 'stat') applyEffect(build, e);
+  }
   if (state.endlessBonuses) for (const stat of STATS) {
     const amount = state.endlessBonuses[stat];
     if (amount) applyEffect(build, { kind: 'stat', stat, amount });

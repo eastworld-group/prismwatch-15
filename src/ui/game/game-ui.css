@@ -222,6 +222,10 @@
 .pw-unlock { position: absolute; z-index: 1; pointer-events: none; left: 50%; bottom: 22%; max-width: 60%; transform: translateX(-50%); display: flex; gap: .42em; align-items: center; padding: .22em .55em; background: #071419ed; border-bottom: 2px solid var(--f); animation: pw-unlock .15s ease-out backwards; }
 .pw-unlock .pw-pic { flex: none; font-size: 1.25em; }
 .pw-unlock strong { font-size: .95em; color: var(--f); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pw-unlock.build { bottom: auto; top: 30%; max-width: 86%; padding: .6em .9em; gap: .7em; border: 2px solid var(--f); animation: pw-build .28s cubic-bezier(.2, 1.4, .5, 1) backwards; }
+.pw-unlock.build .pw-pic { font-size: 2.6em; } .pw-unlock.build > span { display: grid; gap: .1em; }
+.pw-unlock.build b { font-size: .8em; color: #fff6e2; } .pw-unlock.build strong { font-size: 1.6em; line-height: 1.05; } .pw-unlock.build span span { font-size: .92em; line-height: 1.25; }
+@keyframes pw-build { from { opacity: 0; transform: translateX(-50%) scale(.8); } }
 @keyframes pw-unlock { from { opacity: 0; } }
 .pw-field.in-fight .pw-tip { bottom: 22%; font-size: .92em; padding: .2em .4em; pointer-events: none; animation: none; }
 .pw-picks[data-action] { color: #ffe6a9; font-size: 1.08em; font-weight: 800; }

@@ -489,7 +489,7 @@ it('marks the missing parts of a Legendary recipe with a letter, and says the wh
 
 it('shows all seven skill branches and lets players inspect Legendary without spending', () => {
   const cards = ['burn-rounds', 'burn-rounds', 'burn-rounds', 'burn-rounds', 'ice-rounds'] as const;
-  skillTree(cards);
+  skillTree({ cards: [...cards] });
   const nodes = byClass('pw-node'), info = byClass('pw-tree-info')[0]!;
   expect(nodes).toHaveLength(14);
   expect(byClass('lit')).toHaveLength(1);

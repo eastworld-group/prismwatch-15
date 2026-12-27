@@ -167,7 +167,7 @@ const all: readonly CardDef[] = [
 
   mod('siege-rocket', 'sidewind', 'Sidewind', '+1 rocket per volley, −10% rocket damage', { count: 1 }, 'epic', { damage: 0.9 }),
   mod('siege-rocket', 'furnace-rain', 'Furnace rain', 'Rockets scatter 5 more small missiles', { minis: 5, miniDamage: 4 }),
-  mod('siege-rocket', 'vacuum-shell', 'Vacuum shell', 'Rockets pull foes up to 100 closer', { pull: 100 }),
+  mod('siege-rocket', 'vacuum-shell', 'Vacuum shell', 'Rockets pull foes in and blast 30 wider', { pull: 60, splash: 30 }),
   mod('siege-rocket', 'delayed-fuse', 'Delayed fuse', 'Rocket blasts leave 2 more timed mines', { mines: 2, mineDamage: 12 }),
 
   mod('cryo-beam', 'cold-wake', 'Cold wake', 'Cryo spreads cold in a radius of 75', { splash: 75 }),

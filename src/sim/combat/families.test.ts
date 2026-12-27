@@ -49,7 +49,7 @@ it('unlocks a power at exactly three and six cards', () => {
   take(run, 'swarm', 1);
   expect(run.build.hooks.get('wingmen')!.params.count).toBe(3);
   take(run, 'swarm', 5);
-  expect(run.build.hooks.get('wingmen')!.params).toMatchObject({ count: 6, every: 90 });
+  expect(run.build.hooks.get('wingmen')!.params).toMatchObject({ count: 8, every: 72 });
   expect(run.events.flatMap(e => e.kind === 'family' ? [[e.family, e.step]] : [])).toEqual([['swarm', 0], ['swarm', 1]]);
 });
 

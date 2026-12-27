@@ -1,11 +1,11 @@
-import type { CardId } from '../../contracts';
-import { FAMILIES, familyCounts } from '../../data';
+import type { SimState } from '../../contracts';
+import { FAMILIES, familySteps } from '../../data';
 import { button, h, pic, type PressButton } from './dom';
 import { familySign } from './pictures';
 
 /** The two automatic milestones are the same for every gun. No spend or respec. */
-export function skillTree(cards?: readonly CardId[]) {
-  const counts = familyCounts(cards ?? []);
+export function skillTree(run?: Pick<SimState, 'cards' | 'steps'>) {
+  const counts = familySteps(run ?? { cards: [] });
   const tree = h('div', 'pw-tree',
     h('div', 'pw-branches', h('span', '', 'Cards'), h('span', '', '3 · Skill'), h('b', '', '6 · Legendary')));
   const nodes: PressButton[] = [];
@@ -16,13 +16,13 @@ export function skillTree(cards?: readonly CardId[]) {
     const n = Math.min(counts[f.id], f.steps[1].at);
     if (n > most) { most = n; initial = nodes.length + Number(n >= f.steps[0].at); }
     const label = h('span', 'pw-tree-root', pic(familySign(f.id)), h('span', '', f.name),
-      cards ? h('b', '', String(n)) : null);
+      run ? h('b', '', String(n)) : null);
     const branch = h('div', 'pw-branches', label);
     branch.dataset.family = f.id;
     branch.style.setProperty('--tone', f.colour);
     for (const step of f.steps) {
       const legendary = step === f.steps[1], active = n >= step.at;
-      const status = !cards ? step.at + ' ' + f.name + ' cards' : active ? 'Active' : (step.at - n) + ' more ' + f.name;
+      const status = !run ? step.at + ' ' + f.name + ' cards' : active ? 'Active' : (step.at - n) + ' more ' + f.name;
       const title = (legendary ? 'Legendary · ' : '') + step.name;
       const mark = h('span', 'pw-tree-mark', active ? '✓' : legendary ? '★' : String(step.at));
       const node = button('pw-node' + (active ? ' lit' : ''), () => {

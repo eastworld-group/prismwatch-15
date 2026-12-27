@@ -6,7 +6,7 @@ import { rankBenefit } from '../../data/words';
 import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
-import { FAMILIES, familyCounts, PAIRS, ROADS, TUNING } from '../../data';
+import { FAMILIES, familySteps, PAIRS, PLAN_FAMILY, ROADS, TUNING } from '../../data';
 import { button, h, memo, pic, setClass, setText, type PressButton } from './dom';
 import { ICONS, PORTRAITS, weaponIcon } from './icons';
 import { RARITIES, cardView, copiesOf, familyProgress, forkPreview, matchesPlan, pairHint, planFits, planMark, planOf, roadLength, roadPrize, skipRepair, spareDamage } from './logic';
@@ -37,7 +37,7 @@ const guests = {
   copier: { name: 'The copier', talk: 'Which card shall I copy?' },
   smith: { name: 'The smith', talk: 'Pick a weapon to forge.' },
   wreck: { name: 'The wreck', talk: 'Smoke curls from a live switch.' },
-  planner: { name: 'Pick a plan', talk: 'One plan for the whole run.' },
+  planner: { name: 'Pick your build', talk: 'This is dot 1 of 6. More of its cards will come.' },
   crossroads: { name: 'Pick a road', talk: '' },
 };
 
@@ -59,12 +59,12 @@ function unlockLine(name: string, detail: string, sign: HTMLElement | null = nul
   return line;
 }
 
-export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'> & Partial<Pick<SimState, 'config'>>): HTMLElement | null {
+export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'> & Partial<Pick<SimState, 'config' | 'steps'>>): HTMLElement | null {
   const family = FAMILIES.find((f) => f.id === def.family);
   if (!family) return null;
-  const count = familyCounts(state.cards)[family.id], step = family.steps.find((s) => s.at > count);
+  const count = familySteps(state)[family.id], step = family.steps.find((s) => s.at > count);
   if (!step) return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', `${family.name} is complete`));
-  const { after, added } = familyProgress(count, state.draft?.worth ?? 1);
+  const { after, added } = familyProgress(count, state.steps ? 1 : state.draft?.worth ?? 1);
   const left = step.at - after;
   const wall = state.config?.revision23 && state.config.turrets.some(t => WALL_FAMILY[t.turret] === family.id);
   const detail = (s: string) => wall ? s + ' · Wall +' + Math.round(100 * (WALL_LINK.strength[after === 6 ? 1 : 0] - 1)) + '%' : s;
@@ -72,7 +72,7 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
     const full = h('b', 'pw-full', family.name, h('span', '', ' full'));
     full.setAttribute('aria-label', `${family.name} complete`);
     const boosts = state.config?.mobileRevision && state.config.gunTier >= PATTERN.tracer &&
-      !Object.values(familyCounts(state.cards)).some(n => n >= 6);
+      !Object.values(familySteps(state)).some(n => n >= 6);
     const gift = h('span', '', full, h('span', 'pw-legend-tag', 'Legendary'));
     return unlockLine(step.name + (boosts ? ' + Quick cycle' : ''), detail(step.text), gift);
   }
@@ -101,8 +101,9 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
     const benefit = trade ? tradeText(trade.gain, state) : view.text;
     const price = trade ? tradeText(trade.cost, state) : view.price;
     const el = button('pw-card pw-plate pw-plan-choice', onPress, art(def),
-      h('span', 'pw-card-body', h('strong', 'pw-word', view.name), fits ? h('b', 'pw-fits', fits) : null,
+      h('span', 'pw-card-body', h('strong', 'pw-word', view.name), plan?.family && plan.family === state.config.wish ? h('b', 'pw-fits', 'You wanted to try this') : fits ? h('b', 'pw-fits', fits) : null,
         h('span', 'pw-text', ...numbers(benefit)),
+        plan?.family ? h('b', 'pw-extra', `+${Math.round(PLAN_FAMILY.damage * 100)}% damage per ${FAMILIES.find(f => f.id === plan.family)!.name} card`) : null,
         price ? h('span', 'pw-price', ...numbers(price)) : null));
     el.dataset['card'] = el.dataset['key'] = id;
     if (plan?.family) el.dataset['family'] = plan.family;
@@ -197,7 +198,7 @@ export function createPicker(actions: UiActions): Picker {
   const strip = h('ul', 'pw-plan');
   strip.setAttribute('aria-label', 'Your families');
   const drawPlan = (state: Readonly<SimState>) => {
-    const counts = familyCounts(state.cards), started = FAMILIES.filter((f) => counts[f.id]).sort((a, b) => counts[b.id] - counts[a.id]);
+    const counts = familySteps(state), started = FAMILIES.filter((f) => counts[f.id]).sort((a, b) => counts[b.id] - counts[a.id]);
     strip.hidden = !!visitor || !started.length;
     strip.replaceChildren(...started.map((f) => {
       const item = h('li', counts[f.id] >= 3 ? 'full' : '', pic(familySign(f.id)), familyDots(counts[f.id]));
@@ -219,7 +220,7 @@ export function createPicker(actions: UiActions): Picker {
       const kind = banning ? 'ban' : 'pick';
       choose(card, () => actions.send({ kind, card: id }));
     });
-    if (hint && card.dataset['family'] === hint && familyCounts(state.cards)[hint] < 6) {
+    if (hint && card.dataset['family'] === hint && familySteps(state)[hint] < 6) {
       card.classList.add('pw-flagged');
       card.append(h('span', 'pw-hear', 'Marked on your last defeat'));
     }
@@ -274,7 +275,7 @@ export function createPicker(actions: UiActions): Picker {
       tradeTitle = market ? 'Black market' : trading ? `Wave ${state.wave} trade` : '';
       stretch = market ? `Clean kill · Epic for −20% max HP (${state.maxHp} → ${state.maxHp - cost})` : trading ? 'For the rest of this run' : roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
       const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
-      badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? `Counts ×${worth}` : '';
+      badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? state.steps ? `Power ×${worth}` : `Counts ×${worth}` : '';
       if (!guest && state.config.endless && bountyWave(state.wave + 1)) {
         badge.textContent = (worth > 1 ? `×${worth} · ` : '') + `Boss pays ${1 + ENDLESS_PAY.bountyWaves}×`;
       }

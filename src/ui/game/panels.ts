@@ -1,6 +1,6 @@
 import type { SimState, UiActions } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
-import { familyCounts, TUNING } from '../../data';
+import { familySteps, TUNING } from '../../data';
 import { button, dialog, h, pic } from './dom';
 import { FUSION_ICONS, shapeSvg, weaponIcon } from './icons';
 import { FUSIONS, takenCards, weaponDef } from './logic';
@@ -64,7 +64,7 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
         if (def) row.dataset['colour'] = def.colour;
         return row;
       }));
-      const counts = familyCounts(state.cards);
+      const counts = familySteps(state);
       const fusions = FUSIONS.filter((f) => state.fusions.includes(f.colour));
       const fusionList = h('ul', 'pw-list', ...fusions.map((f) => h('li', '', pic(FUSION_ICONS[f.colour]), h('span', '', h('strong', '', f.name), h('span', 'pw-row-text', f.text)), h('em', '', 'Active'))));
       const taken = takenCards(state.cards);
@@ -74,11 +74,11 @@ export function createPauseMenu(actions: UiActions, rearm: () => void): PauseMen
         return chip;
       }));
       build.replaceChildren(
-        group('Skill tree · Tap to inspect', skillTree(state.cards)),
+        group('Skill tree · Tap to inspect', skillTree(state)),
         ...(state.config.mobileRevision && state.config.gunTier >= PATTERN.tracer
           ? [group('Quick cycle', none(Object.values(counts).some(n => n >= 6)
             ? 'Active · Special shots recharge in 3s instead of 4s.'
-            : 'Take 6 cards from one family to speed up special shots.'))] : []),
+            : 'Pick 6 cards from one family to speed up special shots.'))] : []),
         group('Weapons', weapons),
         ...(fusions.length ? [group('Fusions', fusionList)] : []),
         group('Cards', taken.length ? cards : none('No cards yet')));

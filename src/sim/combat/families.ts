@@ -1,5 +1,5 @@
 import { WALL_FAMILY, WALL_LINK } from '../../data/runSkills';
-import { FAMILIES, familyCounts, POWER, TUNING } from '../../data';
+import { FAMILIES, familySteps, POWER, TUNING } from '../../data';
 import { PATTERN } from '../../data/signatures';
 import type { CardDef, FamilyId } from '../../contracts';
 import type { Battle } from '../core/battle';
@@ -15,10 +15,12 @@ import { useSkill } from './skills';
 import { freeze } from './statuses';
 import { seekers, target } from './targeting';
 
-/** Counts the card just picked. The third and the sixth of a family change the whole run. */
-export function joinFamily(run: Run, card: CardDef) {
+/** Counts the card just picked. The third and the sixth of a family change the whole run. `extra`: the same pick again, which is power but no step. */
+export function joinFamily(run: Run, card: Pick<CardDef, 'family'>, extra = false) {
   if (!card.family) return;
-  const count = familyCounts(run.state.cards)[card.family], step = FAMILIES.find(f => f.id === card.family)!.steps.findIndex(s => s.at === count);
+  const { steps } = run.state;
+  if (steps) { if (extra) return; steps[card.family]++; }
+  const count = familySteps(run.state)[card.family], step = FAMILIES.find(f => f.id === card.family)!.steps.findIndex(s => s.at === count);
   if (step < 0) return;
   const { config } = run.state;
   if (config.revision23) for (const t of run.state.turrets) {

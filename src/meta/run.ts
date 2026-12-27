@@ -1,8 +1,8 @@
-import { ITEM_TIERS, type Command, type Outfit, type RunConfig } from '../contracts';
+import { FAMILY_IDS, ITEM_TIERS, type Command, type Outfit, type RunConfig } from '../contracts';
 import type { Box } from './save';
 
 // Raise this whenever the simulation or its data changes a replay's outcome.
-export const REPLAY_VERSION = 10;
+export const REPLAY_VERSION = 11;
 const KEY = 'prismwatch.run';
 
 export interface StoredRun {
@@ -72,6 +72,8 @@ function decode(text: string): StoredRun | null {
         !Number.isSafeInteger(config.seed) || !Number.isSafeInteger(config.stage) ||
         typeof config.robot !== 'string' || typeof config.endless !== 'boolean' ||
         (config.armourAegis !== undefined && config.armourAegis !== 8 && config.armourAegis !== 9) ||
+        (config.revision24 !== undefined && typeof config.revision24 !== 'boolean') ||
+        (config.wish !== undefined && !FAMILY_IDS.includes(config.wish)) ||
         (config.revision23 !== undefined && typeof config.revision23 !== 'boolean') ||
         (config.revision21 !== undefined && typeof config.revision21 !== 'boolean') ||
         (config.revision20 !== undefined && typeof config.revision20 !== 'boolean') ||

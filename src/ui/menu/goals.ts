@@ -1,4 +1,5 @@
-import { ECONOMY } from '../../data';
+import { buildLog, ECONOMY } from '../../data';
+import { buildList, showBuilds } from './builds';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { PATROL } from './icons';
@@ -35,6 +36,7 @@ export function createGoals(ctx: Ctx): Screen {
       return {
         body: [
           introLine(intro), patrol(),
+          showBuilds(ctx) ? group(`Builds, won with ${buildLog(meta.save).filter(b => b.won).length} of 7`, buildList(ctx)) : null,
           orders.length ? group('Missions', h('ul', 'pm-orders', ...orders)) : null,
           group(`Achievements, ${done.length} of ${info.achievements.length}`, h('ul', 'pm-orders', ...(all ? [...left, ...done] : left.slice(0, CLOSE)).map(goal)), more),
         ],

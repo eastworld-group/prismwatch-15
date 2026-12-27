@@ -1,7 +1,7 @@
 import { PATTERN } from '../data/signatures';
 import { awakeEffect, oddSocks, trait } from '../data/quirks';
 import { SLOTS, type CardEffect, type ItemTier, type Outfit, type RunConfig, type Save, type SlotDef, type StageId, type WeaponId } from '../contracts';
-import { carried, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, OPENING, retryAssist, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, WONDER_TIER, powersOf } from '../data';
+import { carried, wishOf, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, OPENING, retryAssist, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, WONDER_TIER, powersOf } from '../data';
 import { tierBuff } from '../data/mythic';
 import { starsOf } from './mythic';
 import { awake, openTier } from './awake';
@@ -148,7 +148,7 @@ export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' 
   const shield = plate === PATTERN.legendary || plate === PATTERN.returnAt ? { armourAegis: plate } as const : {};
   const owned = tierOf(s.worn.gun);
   const finish = owned && owned >= PATTERN.tracer && owned > config.gunTier ? { barrelTier: owned } : {};
-  return { ...options, ...shield, ...finish, revision23: true, weakPoints: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, revision21: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, ...shield, ...finish, revision24: true, revision23: true, weakPoints: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, revision21: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, ...(wishOf(s) && { wish: wishOf(s)! }), bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {

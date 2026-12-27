@@ -1,10 +1,14 @@
 import type { FamilyId, SimState } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
-import { FAMILIES, familyCounts } from '../../data';
+import { BUILD_GIFT, BUILD_STEPS, FAMILIES, familySteps } from '../../data';
 import { h, pic } from './dom';
 import { familySign } from './pictures';
 
 const SHOW_MS = 1100;
+/** A finished build changes every shot, so it says how and stays long enough to be read at x4. */
+const BUILD_MS = 2600;
+
+const sentence = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 /** A small non-interactive notification when the third or sixth card of a family has been taken. */
 export function createUnlock() {
@@ -12,15 +16,15 @@ export function createUnlock() {
   el.setAttribute('role', 'status');
   el.hidden = true;
   let known: Record<FamilyId, number> | null = null, seen = -1, until = 0;
-  const waiting: { family: FamilyId; name: string; text: string }[] = [];
+  const waiting: { family: FamilyId; name: string; text: string; build: boolean }[] = [];
   return {
     el,
     /** True while it is on the screen. */
-    update({ cards, boss, config }: Pick<SimState, 'cards'> & Partial<Pick<SimState, 'boss' | 'config'>>, now: number, covered: boolean): boolean {
+    update({ cards, steps, boss, config }: Pick<SimState, 'cards'> & Partial<Pick<SimState, 'steps' | 'boss' | 'config'>>, now: number, covered: boolean): boolean {
       if (cards.length !== seen) {
-        const counts = familyCounts(cards);
+        const counts = { ...familySteps({ cards, steps }) };
         // A run that is picked up again has nothing new to say.
-        if (known && cards.length > seen) for (const f of FAMILIES) for (const s of f.steps) if (counts[f.id] >= s.at && known[f.id] < s.at) waiting.push({ family: f.id, name: s.name, text: s.text });
+        if (known && cards.length > seen) for (const f of FAMILIES) for (const s of f.steps) if (counts[f.id] >= s.at && known[f.id] < s.at) waiting.push({ family: f.id, name: s.name, text: s.text, build: !!steps && s.at === BUILD_STEPS });
         if (known && config?.mobileRevision && config.gunTier >= PATTERN.tracer &&
             !Object.values(known).some(n => n >= 6) && Object.values(counts).some(n => n >= 6)) {
           const last = waiting.at(-1);
@@ -41,10 +45,13 @@ export function createUnlock() {
       el.hidden = !next;
       if (!next) return false;
       el.dataset['family'] = next.family;
-      const group = [next, ...waiting.splice(0)];
+      const group = [next, ...waiting.splice(0)], build = group.find(g => g.build);
+      el.classList.toggle('build', !!build);
+      if (build) el.dataset['family'] = build.family;
       el.setAttribute('aria-label', group.map(g => g.name + '. ' + g.text).join(' '));
-      el.replaceChildren(pic(familySign(next.family)), h('strong', '', next.name + (group.length > 1 ? ' +' + (group.length - 1) : '')));
-      until = now + SHOW_MS;
+      if (build) el.replaceChildren(pic(familySign(build.family)), h('span', '', h('b', '', 'Build complete'), h('strong', '', build.name), h('span', '', sentence(BUILD_GIFT[build.family]))));
+      else el.replaceChildren(pic(familySign(next.family)), h('strong', '', next.name + (group.length > 1 ? ' +' + (group.length - 1) : '')));
+      until = now + (build ? BUILD_MS : SHOW_MS);
       return true;
     },
     reset() { el.hidden = true; known = null; seen = -1; until = 0; waiting.length = 0; },

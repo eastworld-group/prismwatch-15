@@ -154,7 +154,7 @@ describe('content', () => {
       expect(marks.map(m => m.level)).toEqual([5, 15, 25, 40, 55]);
       for (const { effect } of marks) {
         if (effect.kind !== 'behaviour') continue;
-        const card = [...CARDS.map(c => c.effect), ...FAMILIES.flatMap(f => f.steps.map(s => s.effect))].find(e => e.kind === 'behaviour' && e.hook === effect.hook);
+        const card = [...CARDS.map(c => c.effect), ...FAMILIES.flatMap(f => f.steps.map(s => s.effect))].flatMap(e => e.kind === 'all' ? e.effects : [e]).find(e => e.kind === 'behaviour' && e.hook === effect.hook);
         expect(card?.kind === 'behaviour' && Object.keys(card.params).sort()).toEqual(Object.keys(effect.params).sort());
       }
     }

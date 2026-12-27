@@ -6,7 +6,7 @@
  * Every row is JSON. Cards mode caches the matching no-pick control per loadout.
  */
 import type { CardDef, CardId, FamilyId, RunConfig, SimEvent, SimState, WeaponId } from '../../src/contracts';
-import { CARDS, CROWD_ONLY, DRAFT, FAMILIES, familyCounts, gunWeapon, PLAN_FAMILY, purpose, SET_DEFS, STARTERS, TUNING, WEAPONS } from '../../src/data';
+import { CARDS, CROWD_ONLY, DRAFT, FAMILIES, familySteps, gunWeapon, PLAN_FAMILY, purpose, SET_DEFS, STARTERS, TUNING, WEAPONS } from '../../src/data';
 import { tierOf } from '../../src/meta/items';
 import { runConfig } from '../../src/meta';
 import { createSimWith } from '../../src/sim';
@@ -33,7 +33,7 @@ const only = selection('only'), seeds = selection('seeds');
 const selected = (shot: Sample) => !seeds || seeds.includes(String(shot.seed));
 
 function audit(s: Readonly<SimState>, offers: readonly CardId[]) {
-  const list = offers.map(get), held = familyCounts(s.cards);
+  const list = offers.map(get), held = familySteps(s);
   const live = list.filter(c => s.wave < final || !CROWD_ONLY.has(c.id));
   const wanted = FAMILIES.find(f => f.id === s.plan && held[f.id] < f.steps[1]!.at);
   const missing = s.config.loadout.filter(w => {
@@ -205,7 +205,7 @@ if (mode === 'families') {
 // A one-decision greedy search. Use the measured marginal gains, including a
 // milestone or a recipe this rank opens, without seeing the next random draw.
 function strongest(s: Readonly<SimState>, offers: readonly string[], gains: ReadonlyMap<string, number>) {
-  const held = familyCounts(s.cards), worth = s.draft!.worth;
+  const held = familySteps(s), worth = s.draft!.worth;
   const value = (id: string) => {
     const card = get(id), e = card.effect;
     let fit = Math.min(worth, card.maxCopies - s.cards.filter(x => x === id).length), unlock = 0;

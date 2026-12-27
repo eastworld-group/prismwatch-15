@@ -159,6 +159,8 @@ export class BattleScene extends Phaser.Scene {
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** No full-screen flashes. */
   private get calm(): boolean { return this.still.matches || !settings.flashes; }
+  /** Nothing jolts. Flashes may stay. */
+  private get steady(): boolean { return this.calm || settings.steady; }
 
   constructor(private readonly first: Costume, private readonly ratio: number, private readonly hooks: BattleHooks) {
     super('battle');
@@ -412,7 +414,7 @@ export class BattleScene extends Phaser.Scene {
     for (const e of this.gunEvents) this.emitShot(e);
     this.gunEvents.length = 0;
     this.paint(frame, dt, beam);
-    if (this.eliteDied && this.pace < 1.5 && this.sinceHold > HIT_STOP_GAP && !this.calm) { this.hold = HIT_STOP; this.sinceHold = 0; }
+    if (this.eliteDied && this.pace < 1.5 && this.sinceHold > HIT_STOP_GAP && !this.steady) { this.hold = HIT_STOP; this.sinceHold = 0; }
     this.eliteDied = false;
   }
 
@@ -564,7 +566,7 @@ export class BattleScene extends Phaser.Scene {
         const force = clamp(e.amount / Math.max(1, state.maxHp) * 6, 0.15, 1);
         this.alarm = Math.min(1, Math.max(this.alarm, 0.45 + force * 0.55));
         this.wall = 1;
-        robot.flinch(force); this.partner?.flinch(force);
+        if (!this.steady) { robot.flinch(force); this.partner?.flinch(force); }
         if (!e.enemy) { effects.sting(e.x, TUNING.baseLine); break; }
         effects.impact(e.x, TUNING.baseLine + 8, force);
         this.scars.hit(e.x, force);
@@ -603,7 +605,7 @@ export class BattleScene extends Phaser.Scene {
         if (!this.calm) effects.jet(STAND.x, STAND.y - 55, 9, 420, 0.55, 5, AMBER, -Math.PI / 2, 2.6);
         break;
       case 'boss-warning': bosses.warning(); break;
-      case 'boss-attack': bosses.struck(e.attack, e.stopped, e.x, e.y, this.calm, e.counter); if (!e.stopped) { robot.flinch(0.6); this.partner?.flinch(0.6); } break;
+      case 'boss-attack': bosses.struck(e.attack, e.stopped, e.x, e.y, this.steady, e.counter); if (!e.stopped && !this.steady) { robot.flinch(0.6); this.partner?.flinch(0.6); } break;
       case 'boss-second': bosses.half(); break;
       case 'boss-tap': bosses.tap(e, this.calm); break;
       case 'boss-combo': bosses.combo(e.step); break;
@@ -737,7 +739,7 @@ export class BattleScene extends Phaser.Scene {
     if (warning) this.numbers.clear();
     else this.numbers.draw(dt, frame.speed, effects.quiet || this.strength < 0.5);
     // The boss is drawn from the last place its picture had, then its escort in front of it.
-    this.bosses.draw(state, this.enemies, field, dt, calm);
+    this.bosses.draw(state, this.enemies, field, dt, this.steady);
     // Gear and cards change these numbers only between waves.
     const numbers = state.cards.length * 8 + state.weapons.reduce((n, w) => n + w.rank, 0);
     if (numbers !== this.counted) {

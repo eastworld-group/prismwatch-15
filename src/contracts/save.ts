@@ -14,6 +14,8 @@ export interface Settings {
   readonly music: number;
   readonly track: Track;
   readonly vibration: boolean;
+  /** No jolts: Rusty does not flinch, bosses do not lurch and nothing freezes for a beat. On by default on Android. */
+  readonly steady: boolean;
   /** Legacy save field. Combat never moves the camera. */
   readonly shake: boolean;
   readonly flashes: boolean;
@@ -106,5 +108,5 @@ export interface SaveV6 {
 export type Save = SaveV6;
 
 export const DEFAULT_SETTINGS: Settings = {
-  speed: 1, sound: 0.8, music: 0.6, track: 'march', vibration: true, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
+  speed: 1, sound: 0.8, music: 0.6, track: 'march', vibration: true, steady: false, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
 };

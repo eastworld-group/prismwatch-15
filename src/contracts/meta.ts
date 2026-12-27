@@ -41,6 +41,8 @@ export type MetaAction =
   | { readonly kind: 'claim-patrol'; readonly now: number }
   | { readonly kind: 'ascension'; readonly level: number }
   | { readonly kind: 'settings'; readonly settings: Partial<Settings> }
+  /** The build to try next, or null to leave it to chance. */
+  | { readonly kind: 'wish'; readonly family: FamilyId | null }
   | { readonly kind: 'seen'; readonly id: string }
   | { readonly kind: 'reset' };
 
@@ -72,6 +74,8 @@ export interface Rewards {
     readonly level: number;
     readonly coins: number;
   };
+  /** The build finished in this run. `made` and `won`: for the first time ever. Its coins are included in parts. */
+  readonly build?: { readonly family: FamilyId; readonly made: boolean; readonly won: boolean };
   /** When the boss of the stage was met and still stands: how much health it had left, the least before this run or null, and the share it starts the next try without. */
   readonly boss: { readonly left: number; readonly before: number | null; readonly scar: number } | null;
   /** The three goals of the stage just played, or empty for Endless. `fresh`: earned for the first time in this run. */

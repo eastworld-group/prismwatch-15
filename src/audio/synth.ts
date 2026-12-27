@@ -123,7 +123,9 @@ const makeWave = () => Float32Array.from({length: 16384}, (_, i) => {
 function mix(out: Float32Array, notes: Note[]) {
   const wave = table ??= makeWave();
   let seed = 407;
-  for (const [hz, ms, level, end = hz, air = 0, delay = 0, attack = 2] of notes) {
+  // Read by index. Safari on the iPhone once threw "undefined is not a function" here while taking a note apart in a loop this busy.
+  for (let k = 0; k < notes.length; k++) {
+    const note = notes[k]!, hz = note[0], ms = note[1], level = note[2], end = note[3] ?? hz, air = note[4] ?? 0, delay = note[5] ?? 0, attack = note[6] ?? 2;
     const start = Math.round(delay * 24);
     const n = Math.min(out.length - start, Math.round(ms * 24));
     let phase = 0, noise = 0;
