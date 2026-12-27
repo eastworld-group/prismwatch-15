@@ -12,7 +12,7 @@ import { symbol } from './sprite';
 import { itemArt, living } from './art';
 import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
-import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
+import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText, spent } from './inventory';
 import { appearanceButton } from './wardrobe';
 import { merge, wearBest, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
@@ -418,7 +418,7 @@ function recipe(ctx: Ctx, key: ItemKey, stars: number, plan: NonNullable<ReturnT
   });
   const count = `${Math.min(plan.have, plan.need)} of ${plan.need}`, full = plan.have >= plan.need;
   const need = `${slotDef(made.slot).name} · Tier ${tierName(tierOf(key))}`;
-  const price = full ? 'Consumes ' + plan.inputs.slice(1).map(itemName).join(' + ') + ' · No coins'
+  const price = full ? 'Uses up ' + spent(plan.inputs.slice(1)) + ' · No coins'
     : `Need ${plan.need - plan.have} more · ${plan.resultStars ? 'Plain Mythic only' : 'Any set'}`;
   const preview = h('div', 'pm-recipe', ...sockets, pic(ICONS.right), itemArt(plan.output, false, plan.resultStars),
     h('span', 'pm-merge-count', h('strong', '', count), full ? null : h('span', 'pm-dim', need)));

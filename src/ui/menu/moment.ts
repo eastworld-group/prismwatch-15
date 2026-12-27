@@ -6,7 +6,7 @@ import { full } from '../../data/quirks';
 import { FORMS, MERGE } from '../../data';
 import { button, dialog, h } from '../game/dom';
 import { itemArt, living } from './art';
-import { bagGains, gearPreview, isWonder, itemDef, itemName, mergeView, newlyEquipped, pieceView, powerChange, powerLine, sleepText, specialRecipe, tierName, tierOf } from './inventory';
+import { bagGains, gearPreview, isWonder, itemDef, itemName, mergeView, newlyEquipped, pieceView, powerChange, powerLine, sleepText, specialRecipe, spent, tierName, tierOf } from './inventory';
 import { keyed, type Ctx } from './parts';
 
 export interface Moment {
@@ -80,7 +80,7 @@ export function merge(ctx: Ctx, item?: ItemKey, stars = 0) {
   if (!change) return;
   const count = ctx.meta.info.merges;
   const use = plan
-    ? `Consumes ${plan.inputs.slice(1).map(itemName).join(' and ')}. ${plan.warning ? plan.warning + '.' : ''}`
+    ? `Uses up ${spent(plan.inputs.slice(1))}. ${plan.warning ? plan.warning + '.' : ''}`
     : `${count} ${count === 1 ? 'merge' : 'merges'} · Each uses two extra pieces (${count * (MERGE - 1)} total). Ready pairs for special weapons stay together.`;
   const loss = change.lost.map(line => 'Lose ' + line.split(' · ')[0] + '.');
   const text = [use.trim(), ...loss, `${powerChange(change.delta)}. Slot levels stay.`, 'Merging is permanent.'].join(' ');
@@ -172,7 +172,8 @@ export function createMoment(sound: () => void, closed: () => void) {
       const foot = h('div', 'pm-moment-foot', keyed(button('pw-plate pw-main', next, m.button), 'continue'));
       el.replaceChildren(stage, h('div', 'pm-moment-words', h('p', 'pm-eyebrow', m.eyebrow), heading, reveal?.caption ?? null, h('p', 'pm-moment-text', m.text)), foot);
       el.hidden = false;
-      if (reveal) timer = setTimeout(() => { hide(); closed(); }, reveal.ms);
+      // A Legendary or Mythic piece is rare: it stays until he has read it.
+      if (reveal && !isWonder(m.change!.item)) timer = setTimeout(() => { hide(); closed(); }, reveal.ms);
     },
     focus() { heading.focus({ preventScroll: true }); },
   };

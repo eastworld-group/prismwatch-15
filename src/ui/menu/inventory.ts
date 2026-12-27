@@ -245,3 +245,9 @@ export function betterFind({ info, save }: Known, items: readonly ItemKey[]) {
       (item === better || !worn || (slot === 'gun' && tierOf(item) > tierOf(worn)));
   });
 }
+
+/** The pieces a merge uses up, in words: "2 more Old Faithful", or their names if they differ. */
+export function spent(items: readonly ItemKey[]): string {
+  const names = items.map(itemName), same = names.every(n => n === names[0]);
+  return same && names.length > 1 ? `${names.length} more ${names[0]}` : names.join(' and ');
+}

@@ -25,7 +25,7 @@ export const TUNING = {
   /** Revision 25, not in Endless: light machines on top of every wave, as a share of the machines in it. They are quick to fall and pay no energy, so the cards come as before. `light`: the dearest kind that may come as one. */
   crowd: { from: 0.4, step: 0.06, hp: 0.35, light: 3 },
   /** Revision 25, campaign only: health of the crowds and of the last boss on each stage, after the weapons were made equal again. */
-  grade: { 2: 0.94, 3: 0.7, 4: 0.87, 5: 0.84, 6: 0.77, 7: 0.9, 8: 0.87, 10: 0.77, 11: 1.28, 14: 1.11, 15: 1.18, 16: 0.94, 17: 1.18, 18: 1.06, 19: 1.06, 20: 0.84, 21: 1.21, 22: 1.21, 23: 1.3, 24: 1.42, 25: 0.96, 26: 0.89, 29: 1.08, 31: 0.9, 32: 1.42, 33: 1.22, 34: 1.22, 35: 0.87, 36: 1.15, 37: 1.05, 38: 1.32, 39: 1.15, 41: 0.9, 42: 0.78, 43: 1.09, 44: 1.52, 46: 1.74, 47: 1.44, 48: 1.38, 49: 1.61, 50: 1.62 } as Readonly<Partial<Record<number, number>>>,
+  grade: { 2: 0.91, 3: 0.68, 4: 0.78, 5: 0.7, 6: 0.72, 7: 0.91, 8: 0.96, 9: 1.14, 10: 0.82, 11: 1.14, 12: 0.93, 13: 0.89, 14: 1.07, 15: 1.09, 16: 0.82, 17: 1.14, 18: 0.96, 19: 0.99, 20: 0.87, 21: 1.52, 22: 1.4, 23: 1.56, 24: 1.7, 25: 1.02, 26: 0.83, 27: 1.09, 28: 1.03, 29: 1.25, 30: 1.12, 31: 0.99, 32: 1.6, 33: 1.41, 34: 1.46, 35: 0.98, 36: 0.92, 37: 0.94, 38: 1.05, 39: 1.07, 40: 0.83, 41: 0.73, 42: 0.81, 43: 1.14, 44: 1.73, 45: 0.97, 46: 1.49, 47: 1.47, 48: 1.27, 49: 1.64, 50: 1.61 } as Readonly<Partial<Record<number, number>>>,
   bossRelief: { 21: 0.80, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
   bossHp: [5, 10, 18, 23, 26, 22, 24, 23, 20, 32, 16, 18, 17, 20, 29, 32, 22, 21, 32, 36, 16, 16, 12, 18, 18, 18, 16, 15, 18, 17,
     16, 16, 17, 16, 17, 17, 16, 18, 18, 19, 17, 17, 18, 18, 18, 18, 18, 17, 20, 20],

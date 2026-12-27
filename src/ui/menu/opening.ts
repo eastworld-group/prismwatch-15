@@ -123,7 +123,8 @@ export function createOpening(ctx: Ctx, closed: () => void): Opening {
       el.append(stage);
       ctx.sound(tier > WONDER_TIER ? 'chest-mythic' : tier === WONDER_TIER ? 'chest-legendary' : 'unlock');
       onward.focus({ preventScroll: true });
-      later(reveal?.ms ?? FINISH[tier].ms, () => {
+      // Rare finds stay twice as long, so there is time to read them. A tap goes on at once.
+      later((reveal?.ms ?? FINISH[tier].ms) * (tier >= WONDER_TIER ? 2 : 1), () => {
         stage.remove();
         tiles[p.i]!.classList.remove('wait');
         prize(n + 1);

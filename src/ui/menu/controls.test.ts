@@ -545,7 +545,7 @@ it('compares the worn item with its replacement, names its finish and cancels th
     itemSheet(ctx, 'gun', item).draw();
     press('wear');
     expect(panel.el.textContent).toContain('Gold trail and finishing hit');
-    const pair = byClass('pm-change')[0]!;
+    const pair = byClass('pm-lift')[0]!;
     expect((pair.children[0] as ElementStub).dataset.tier).toBe('6');
     expect((pair.children[2] as ElementStub).dataset.tier).toBe('7');
     expect(byClass('pm-shot-sample')).toHaveLength(1);
@@ -581,8 +581,8 @@ it('compares a better chest find against the previous slot and skips to usable l
     const opening = createOpening(ctx, vi.fn());
     opening.show(['prime']);
     opening.next();
-    expect(byClass('pm-change-caption')[0]?.textContent).toBe('Gold trail and finishing hit');
-    expect((byClass('pm-change')[0]!.children[0] as ElementStub).dataset.tier).toBe('6');
+    expect(byClass('pm-lift-caption')[0]?.textContent).toBe('Gold trail and finishing hit');
+    expect((byClass('pm-lift')[0]!.children[0] as ElementStub).dataset.tier).toBe('6');
     opening.next();
     expect(byClass('pm-foot-row').at(-1)!.inert).toBe(false);
     expect(vi.getTimerCount()).toBe(0);

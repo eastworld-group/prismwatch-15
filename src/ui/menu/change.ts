@@ -19,9 +19,9 @@ export interface Change {
 export function comparison({ old, item, stars, oldStars, result, inputs }: Change) {
   const tier = tierOf(item), look = FINISH[tier], { set, build } = itemDef(item);
   const before = inputs ?? (old ? itemArt(old, false, oldStars) : h('span', 'pm-socket', 'Empty'));
-  const pair = h('div', 'pm-change', before, h('span', 'pm-change-arrow', '→'), result ?? itemArt(item, false, stars),
+  const pair = h('div', 'pm-lift', before, h('span', 'pm-lift-arrow', '→'), result ?? itemArt(item, false, stars),
     build === null ? null : finishSample(set, build, tier));
   pair.style.setProperty('--duration', look.ms + 'ms');
-  const caption = h('strong', 'pm-change-caption', build === null ? look.frame : look.shot);
+  const caption = h('strong', 'pm-lift-caption', build === null ? look.frame : look.shot);
   return { pair, caption, ms: look.ms };
 }
