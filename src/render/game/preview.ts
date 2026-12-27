@@ -138,7 +138,6 @@ function studio() {
     light.begin(gun, [], 1, .6, false, false, false);
     const tint = SIGNATURES[robot].tint, look = FINISH[gunTier];
     if (phase === 'flash') {
-      light.aura(fx, 80, 231, 80, 218, 1);
       light.flash(80, 218, 0, .04);
       drawMuzzle(layers.shots, a, gun, 80, 218, 0, .04, .6, false);
     } else if (phase === 'trail') {

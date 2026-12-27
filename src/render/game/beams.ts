@@ -167,7 +167,7 @@ export class Beams {
   private accent(gun: Muzzle, x: number, y: number) {
     if (!this.main) return;
     const dx = x - gun.x, dy = y - gun.y, d = Math.hypot(dx, dy), f = Math.min(.71, 220 / (d || 1));
-    this.light?.trail(gun.x + dx * f, gun.y + dy * f, Math.atan2(dx, -dy), d * f);
+    this.light?.trail(gun.x + dx * f, gun.y + dy * f, Math.atan2(dx, -dy), d * f, 1, Math.min(70, d * (1 - f)));
   }
 
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {

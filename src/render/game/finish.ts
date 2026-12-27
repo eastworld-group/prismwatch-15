@@ -87,20 +87,25 @@ export class WeaponLight {
     if (tier >= 4) fx.sprite(a.shock, x, y, k * .31, k * .23, turn, tier >= 5 ? GOLD : tint, light);
   }
 
-  /** Local taper on the last stretch, never a second full-length laser. */
-  trail(x: number, y: number, turn: number, length: number, opacity = 1) {
+  /** Local taper on the last stretch, never a second full-length laser. `nose`: on a beam the light runs out to a point again. */
+  trail(x: number, y: number, turn: number, length: number, opacity = 1, nose = 0) {
     if (!this.paths || length < 2) return;
     this.paths--;
     const { tier, set, a, layers: { trails, fx } } = this, look = FINISH[tier];
     const dx = Math.sin(turn), dy = -Math.cos(turn), d = Math.min(length, 38 + look.width * 3);
     const tx = x - dx * d, ty = y - dy * d, w = look.width;
     const tint = tier < 3 ? PEARL : SIGNATURES[set].tint, light = look.light * opacity * (this.quiet ? .58 : .9);
-    trails.line(a.soft, tx, ty, x, y, 0, w, tint, 0, light);
+    const streak = (on: Painter, side: number, end: number, hue: number) => {
+      const ox = -dy * side, oy = dx * side;
+      on.line(a.soft, tx + ox, ty + oy, x + ox, y + oy, 0, end, hue, 0, light);
+      if (nose) on.line(a.soft, x + ox, y + oy, x + ox * .3 + dx * nose, y + oy * .3 + dy * nose, end, 0, hue, light, 0);
+    };
+    streak(trails, 0, w, tint);
     if (tier < 5) return;
     const side = w * .36, edge = this.quiet && tier === 9 ? SKY : tier >= 7 ? GOLD : ACCENT[set];
-    fx.line(a.soft, tx - dy * side, ty + dx * side, x - dy * side, y + dx * side, 0, tier >= 7 ? 6 : 4, edge, 0, light);
+    streak(fx, side, tier >= 7 ? 6 : 4, edge);
     if (tier < 6 || this.quiet) return;
-    fx.line(a.soft, tx + dy * side, ty - dx * side, x + dy * side, y - dx * side, 0, 4, tier >= 9 ? SKY : edge, 0, light);
+    streak(fx, -side, 4, tier >= 9 ? SKY : edge);
     if (tier < 8) return;
     const crest = a[MOTIF[set]], size = w * 1.45;
     fx.sprite(crest, x - dx * d * .36, y - dy * d * .36, size / crest.w,
