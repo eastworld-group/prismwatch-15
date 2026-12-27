@@ -34,7 +34,7 @@ import { createSheet } from './sheet';
 import { createEnding } from './ending';
 import { createIntro } from './intro';
 import { createStory } from './story';
-import { ENDING_ID, INTRO_ID, STAGES, STORY, storyId, storyOf } from '../../data';
+import { CHAPTER_ENDS, CHAPTERS, doneId, ENDING_ID, INTRO_ID, STAGES, STORY, storyId, storyOf } from '../../data';
 import { createStages } from './stage';
 import { createWall } from './wall';
 
@@ -153,7 +153,9 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     story(chapter) {
       const after = () => { settle(); focusKey(`story-${chapter}`); };
       const tell = () => { settle(); story.show(STORY[chapter]!, chapter + 1, chapter === STORY.length - 1 && meta.save.stagesWon.includes(STAGES.at(-1)!.id)
-        ? () => { ending.show(after); settle(STORY_PAUSE); } : after); settle(STORY_PAUSE); };
+        ? () => { ending.show(after); settle(STORY_PAUSE); }
+        : CHAPTER_ENDS[chapter] && meta.save.stagesWon.includes(CHAPTERS[chapter]!.last) ? () => { story.show(STORY[chapter]!, chapter + 1, after, CHAPTER_ENDS[chapter]); settle(STORY_PAUSE); }
+        : after); settle(STORY_PAUSE); };
       // The first chapter begins where the game begins.
       if (chapter) tell(); else { intro.show('Next', tell); settle(STORY_PAUSE); }
     },
@@ -376,7 +378,15 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
         meta.act({ kind: 'seen', id: ENDING_ID });
         ending.show(report);
         settle(STORY_PAUSE);
-      } else report();
+      } else {
+        // The last boss of a chapter, for the first time: he falls, and the map shows how far it has come.
+        const { stage, endless, ascension } = result.config, chapter = storyOf(stage), finale = CHAPTER_ENDS[chapter];
+        if (result.won && !endless && !ascension && finale && stage === CHAPTERS[chapter]!.last && !meta.save.seen.includes(doneId(chapter))) {
+          meta.act({ kind: 'seen', id: doneId(chapter) });
+          story.show(STORY[chapter]!, chapter + 1, report, finale);
+          settle(STORY_PAUSE);
+        } else report();
+      }
     },
     hide() { clear(); root.hidden = true; cover(false); },
   };

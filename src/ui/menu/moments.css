@@ -384,6 +384,21 @@
 .pm-chat-text { font: 700 1.16em/1.45 ui-monospace, Menlo, Consolas, monospace; } .pm-unread { opacity: 0; }
 .pm-chat-more { position: absolute; right: .7em; bottom: .25em; font-size: .9em; color: #f0dfb4; animation: pm-chat-blink 1s steps(2) infinite; } .wire .pm-chat-more { color: #2a2018; } @keyframes pm-chat-blink { 50% { transform: translateY(3px); } 100% { opacity: .2; } }
 
+/* The end of a chapter: the boss falls, then the way so far. */
+.pm-ui .pm-chat-figure.falls { animation: pm-chat-fall 1.7s .15s cubic-bezier(.5, 0, .9, .6) both; } @keyframes pm-chat-fall { 0% { transform: none; opacity: 1; } 78% { opacity: 1; } 100% { transform: translateY(34cqh) rotate(14deg); opacity: 0; } }
+.pm-chat::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: radial-gradient(circle at 74% 56%, #fff1cf, rgb(255 200 115 / .45) 24%, transparent 58%); } .pm-chat.flash::before { animation: pm-end-flash 1.3s ease-out; } [data-flashes=off] .pm-chat::before { display: none; }
+.pm-way-sky { animation: pm-end-pass 1.6s .9s ease-in-out both; }
+.pm-chat.mapping > .pm-sky::after { background: rgb(7 22 26 / .62); }
+.pm-way { position: relative; flex: 1; min-height: 0; width: 100%; margin-top: calc(var(--st, 0px) + 4.6em); }
+.pm-way::before { content: ""; position: absolute; left: 50%; top: 2%; bottom: 2%; width: 3px; margin-left: -1px; background: linear-gradient(#5b4a2a, #c79a4d); }
+.pm-way li { position: absolute; display: grid; place-items: center; width: 0; height: 0; } .pm-way li::before { content: ""; position: absolute; top: 0; width: 13cqw; height: 2px; background: #8c7040; } .pm-way li.left::before { left: 0; } .pm-way li.right::before { right: 0; }
+.pm-ui .pm-way li > .pm-sprite { position: absolute; width: 46px; height: 46px; translate: -50% -50%; left: 0; top: 0; font-size: 1em; }
+.pm-way li strong { position: absolute; width: calc(34cqw - 36px); font-size: 1em; line-height: 1.05; text-shadow: 0 1px 3px #07161a, 0 0 6px #07161a; } .pm-way li.left strong { right: 28px; text-align: right; } .pm-way li.right strong { left: 28px; }
+.pm-way li.free > .pw-pic:not(.pm-sprite) { position: absolute; left: 8px; top: 6px; font-size: 1em; --f: #8ff0a4; color: #8ff0a4; } .pm-way li.far { opacity: .42; filter: grayscale(1); } .pm-way li.far strong { color: var(--dim); }
+.pm-way li.next { filter: grayscale(1) brightness(.6); transition: filter .5s 1.5s steps(4); } .pm-way.there li.next { filter: none; } .pm-way li.next strong { color: var(--lamp); }
+.pm-way-rusty { position: absolute; left: 50%; width: 27cqw; translate: -50% 32%; transition: bottom 1.6s linear; } .pm-way-rusty.right { margin-left: 6cqw; } .pm-way-rusty:not(.right) { margin-left: -5cqw; } .pm-story .pm-way-rusty .pm-living { width: 100%; height: auto; }
+.pm-way-count { text-align: center; font: 700 1.1em/1.4 ui-monospace, Menlo, Consolas, monospace; color: #f3e6c8; }
+
 /* ---------- The first half minute ---------- */
 .pm-intro { justify-content: flex-end; }
 .pm-intro > :is(.pm-intro-dark, .pm-intro-red, .pm-intro-swarm) { position: absolute; inset: 0; }
@@ -401,4 +416,4 @@
 .pm-intro-words { position: relative; display: grid; gap: .5em; min-height: 5.5em; align-content: center; text-align: center; outline: none; } .pm-intro-text { min-height: 2.9em; outline: none; font: 700 1.24em/1.45 ui-monospace, Menlo, Consolas, monospace; color: #f3e6c8; text-shadow: 0 2px 4px #07161a; }
 .pm-ui .pm-intro-words h2 { font-size: min(14cqw, 3.6em); line-height: 1; outline: none; color: var(--lamp); text-shadow: 0 4px 0 #07161a; } .pm-intro-words h2 span, .pm-wordmark.lit span { display: inline-block; animation: pm-letter .3s calc(.25s + var(--i) * .09s) steps(3) both; } @keyframes pm-letter { from { color: #2a3c42; text-shadow: none; } 60% { color: #fff6e2; text-shadow: 0 0 .6em var(--lamp); } }
 .pm-intro-sub { color: var(--bone); } .pm-intro-skip { justify-self: end; min-height: 3.2em; padding: .4em 1em; }
-@media (prefers-reduced-motion: reduce) { .pm-chat *, .pm-chat *::after, .pm-intro *, .pm-intro *::after, .pm-wordmark span { animation: none !important; transition: none !important; } [data-scene=sky] .pm-intro-foe { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pm-chat *, .pm-chat *::after, .pm-intro *, .pm-intro *::after, .pm-wordmark span { animation: none !important; transition: none !important; } [data-scene=sky] .pm-intro-foe { opacity: 1; } .pm-ui .pm-chat-figure.falls { display: none; } }

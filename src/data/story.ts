@@ -71,6 +71,57 @@ export const STORY: readonly StoryCard[] = [
     ['teller', 'Mostly.'] ] },
 ];
 
+/** How a chapter ends: its last boss, and what is said while he falls. He falls after his own last words, or at once if he has none. */
+export interface ChapterEnd { readonly boss: BossId; readonly beats: readonly Beat[]; /** He gives up and stays where he is. */ readonly yields?: true }
+/** One for each chapter but the last, which has a film of its own. */
+export const CHAPTER_ENDS: readonly ChapterEnd[] = [
+  { boss: 'hail-cabinet', beats: [
+    ['teller', 'The Hail Cabinet rattles once, and goes quiet.'],
+    ['rook', 'You beat it. With the popgun.'],
+    ['rusty', '...'],
+    ['teller', 'Inside it he finds a wire. It is still warm.'] ] },
+  { boss: 'hollow-crown', beats: [
+    ['hollow-crown', 'The order... came from above...'],
+    ['hive', 'Above? There is only the High City above us, kid.'],
+    ['rusty', '!'] ] },
+  { boss: 'dead-channel', beats: [
+    ['dead-channel', 'This... is... the last... broad--'],
+    ['nix', 'Rude. It hung up on us.'],
+    ['teller', 'The wire does not end here. It goes up.'] ] },
+  { boss: 'iron-regent', beats: [
+    ['iron-regent', 'Nobody climbs past me.'],
+    ['isla', 'Somebody just did.'],
+    ['teller', 'Rusty looks down. The city is very small.'] ] },
+  { boss: 'white-engine', beats: [
+    ['teller', 'The White Engine falls for a long time. Nobody hears it land.'],
+    ['juno', 'Trains come from somewhere, Rusty.'],
+    ['rusty', '...'] ] },
+  { boss: 'first-machine', beats: [
+    ['first-machine', 'Too late. They have... heard me.'],
+    ['bram', 'Who is "they"?'],
+    ['wire', 'WE ARE COMING. STOP.'],
+    ['rusty', '!'] ] },
+  { boss: 'miss-cutoff', beats: [
+    ['miss-cutoff', 'Please hold the line, dear. Please... hold...'],
+    ['hive', 'She only passed the calls on.'],
+    ['teller', 'The call came from much further out.'] ] },
+  { boss: 'roaring-forty', beats: [
+    ['roaring-forty', 'You cannot stop it. We tried.'],
+    ['cosmo', 'Stop what?'],
+    ['teller', 'He looks into the dark, and his fire goes out.'] ] },
+  { boss: 'the-visitors', yields: true, beats: [
+    ['the-visitors', 'We vote to surrender. All in favour?'],
+    ['rook', 'First clever thing I have heard out here.'],
+    ['the-visitors', 'Then hurry, little one. It is almost noon.'],
+    ['rusty', '!'] ] },
+];
+/** The box before which the boss falls: right after his last words. -1 for one who gave up. */
+export const fallsAt = ({ boss, beats, yields }: ChapterEnd): number => {
+  if (yields) return -1;
+  const words = beats.map(([who], i) => who === boss ? i : -1).filter(i => i >= 0);
+  return words.length ? words.at(-1)! + 1 : 0;
+};
+
 /** The film after Old Noon falls for the first time. The credits follow. `ms`: how long a scene stays by itself. */
 export const ENDING = [
   { scene: 'noon', title: '11:59', lines: ['Old Noon stops, one minute early.', 'For the first time, the wire is quiet.'], ms: 7500 },
@@ -89,6 +140,7 @@ export const CREDITS = [
 ] as const;
 
 export const storyId = (chapter: number) => `story-${chapter + 1}`;
+export const doneId = (chapter: number) => `story-done-${chapter + 1}`;
 export const ENDING_ID = 'story-end';
 export const INTRO_ID = 'story-intro';
 /** The chapter a stage lies in, counted from 0. */
