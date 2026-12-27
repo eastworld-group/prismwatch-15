@@ -14,7 +14,7 @@
 .pm-robot { position: absolute; left: 50%; bottom: 1.5em; height: min(100% - 3.4em, 30em, 88cqw); aspect-ratio: 200 / 240; translate: -50% 0; transform-origin: 50% 100%; }
 .hop { animation: pm-jump .55s ease-out; } @keyframes pm-jump { 0% { filter: brightness(3); transform: scale(1.05, .94); } 35% { filter: brightness(1.7); transform: translateY(-1.5em) scale(.97, 1.05); } 72% { filter: none; transform: scale(1.06, .93); } 100% { transform: none; } }
 
-.pm-floats { position: absolute; left: 50%; top: .6em; translate: -50% 0; white-space: nowrap; } .pm-floats i { display: block; font-style: normal; font-size: 1.5em; color: var(--lamp); animation: pm-rise 1.1s ease-out forwards; }
+.pm-floats { position: absolute; left: 50%; top: 4.6em; translate: -50% 0; white-space: nowrap; } .pm-floats i { display: block; font-style: normal; font-size: 1.5em; color: var(--lamp); animation: pm-rise 1.1s ease-out forwards; }
 
 
 .pm-level-words { display: grid; gap: .1em; line-height: 1.2; font-family: system-ui, sans-serif; font-weight: 400; } .pm-level-words strong { font-size: 1.2em; }

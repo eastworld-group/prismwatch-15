@@ -23,7 +23,7 @@ const regular = ENEMIES.filter(def => def.points > 0), early = regular.filter(de
 /** How much tougher enemies get from this wave to the next. */
 export const waveGrowth = (stage: number, wave: number) => wave < TUNING.hpGrowth.lateFrom ? TUNING.hpGrowth.early : TUNING.hpGrowth.late[Math.floor((stage - 1) / TUNING.hpGrowth.stages)]!;
 
-interface Group { kind: number; size: number; points: number; elite: boolean }
+interface Group { kind: number; size: number; points: number; elite: boolean; extra?: true }
 type Entry = Group & { tick: number; x: number };
 /** Gives every group its moment, counted from the start of the wave, and its place. */
 function arrange(shape: WaveShape, groups: readonly Group[], rng: Rng): Entry[] {
@@ -72,7 +72,7 @@ function arrange(shape: WaveShape, groups: readonly Group[], rng: Rng): Entry[] 
 }
 
 type Crowd = Pick<Battle['rules'], 'horde' | 'hordeHp' | 'elites'>;
-function appendWave(plan: Spawn[], rng: Rng, wave: Wave, start: number, growth: number, crowd?: Crowd) {
+function appendWave(plan: Spawn[], rng: Rng, wave: Wave, start: number, growth: number, crowd?: Crowd, extra = 0) {
   const groups: Group[] = [];
   for (const [kind, enemy] of ENEMIES.entries()) {
     let remaining = Math.ceil((wave.enemies[enemy.id] ?? 0) * (crowd?.horde ?? 1));
@@ -81,6 +81,11 @@ function appendWave(plan: Spawn[], rng: Rng, wave: Wave, start: number, growth: 
       groups.push({ kind, size, points: enemy.points, elite: false });
       remaining -= size;
     }
+  }
+  if (extra) {
+    const light = [...new Set(groups.map(g => g.kind))].filter(k => ENEMIES[k]!.points <= TUNING.crowd.light && ENEMIES[k]!.id !== 'warhead' && k !== meteor);
+    if (!light.length) light.push(kinds.get('dart')!);
+    for (let n = Math.round(groups.length * extra), i = 0; i < n; i++) groups.push({ kind: light[i % light.length]!, size: 1, points: 0, elite: false, extra: true });
   }
   // Where elites lead every wave, it is the toughest machine of that wave.
   const leader = !wave.elite && !wave.boss && crowd?.elites ? groups.reduce((a, b) => b.points > a.points ? b : a).kind : -1;
@@ -91,9 +96,9 @@ function appendWave(plan: Spawn[], rng: Rng, wave: Wave, start: number, growth: 
     [groups[i], groups[other]] = [groups[other]!, groups[i]!];
   }
   // The sort keeps the order of those that come together.
-  arrange(wave.shape ?? 'steady', groups, rng).sort((a, b) => a.tick - b.tick).forEach(({ kind, size, points, elite, tick, x }) => {
+  arrange(wave.shape ?? 'steady', groups, rng).sort((a, b) => a.tick - b.tick).forEach(({ kind, size, points, elite, extra, tick, x }) => {
     const spacing = 2 * ENEMIES[kind]!.radius;
-    const hp = points * TUNING.hpPerPoint * growth * (wave.elite ? TUNING.eliteWaveHp : 1) * (crowd?.hordeHp ?? 1);
+    const hp = (extra ? ENEMIES[kind]!.points * TUNING.crowd.hp : points) * TUNING.hpPerPoint * growth * (wave.elite ? TUNING.eliteWaveHp : 1) * (crowd?.hordeHp ?? 1);
     for (let k = 0; k < size; k++) plan.push({ tick: start + tick, kind, points, elite, x: x + k * spacing, hp });
   });
 }
@@ -115,8 +120,9 @@ export function scheduleWave(run: Battle) {
   let scale = s.config.mobileRevision && !s.config.ascension ? TUNING.mobileWave[s.config.stage] ?? 1 : 1;
   if (s.config.revision20 && !s.config.ascension) scale *= TUNING.pathWave[s.config.stage] ?? 1;
   if (s.config.revision24 && !s.config.ascension) scale *= TUNING.middleWave[s.config.stage] ?? 1;
+  if (s.config.revision25 && !s.config.ascension) scale *= TUNING.grade[s.config.stage] ?? 1;
   if (s.config.revision21 && !s.config.ascension && s.config.stage === TUNING.mirrorCirrus.stage) scale *= TUNING.mirrorCirrus.crowd;
-  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules);
+  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules, s.config.revision25 ? TUNING.crowd.from + TUNING.crowd.step * (s.wave - 1) : 0);
 }
 
 // Plan just one endless wave at its actual start tick. Overtime has no fixed length.

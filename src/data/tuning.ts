@@ -22,6 +22,10 @@ export const TUNING = {
   /** Revision 24, campaign only: health jumped tenfold from stage 10 to 12, and stages 11 to 20 took 47 runs of simulated players. Less health for the crowds and for the last bosses there. */
   middleWave: { 11: 0.6, 12: 0.5, 13: 0.55, 14: 0.65, 15: 0.6, 16: 0.55, 17: 0.65, 18: 0.6, 19: 0.65, 20: 0.7, 21: 0.75, 22: 0.8, 23: 0.8, 24: 0.85, 25: 0.85, 26: 0.8, 27: 0.8, 28: 0.7, 29: 0.75, 30: 0.8 } as Readonly<Partial<Record<number, number>>>,
   middleBoss: { 11: 0.55, 12: 0.45, 13: 0.5, 14: 0.6, 15: 0.55, 16: 0.5, 17: 0.6, 18: 0.5, 19: 0.6, 20: 0.65, 21: 0.75, 22: 0.8, 23: 0.8, 24: 0.85, 25: 0.8, 26: 0.75, 27: 0.75, 28: 0.65, 29: 0.7, 30: 0.75 } as Readonly<Partial<Record<number, number>>>,
+  /** Revision 25, not in Endless: light machines on top of every wave, as a share of the machines in it. They are quick to fall and pay no energy, so the cards come as before. `light`: the dearest kind that may come as one. */
+  crowd: { from: 0.4, step: 0.06, hp: 0.35, light: 3 },
+  /** Revision 25, campaign only: health of the crowds and of the last boss on each stage, after the weapons were made equal again. */
+  grade: { 44: 1.4, 45: 1.4, 46: 1.6, 47: 1.6, 48: 1.6, 49: 1.6, 50: 1.8 } as Readonly<Partial<Record<number, number>>>,
   bossRelief: { 21: 0.80, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
   bossHp: [5, 10, 18, 23, 26, 22, 24, 23, 20, 32, 16, 18, 17, 20, 29, 32, 22, 21, 32, 36, 16, 16, 12, 18, 18, 18, 16, 15, 18, 17,
     16, 16, 17, 16, 17, 17, 16, 18, 18, 19, 17, 17, 18, 18, 18, 18, 18, 17, 20, 20],

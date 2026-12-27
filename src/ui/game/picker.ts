@@ -228,12 +228,12 @@ export function createPicker(actions: UiActions): Picker {
   }));
 
   let visitor: Visitor | null = null;
-  let held = false, stretch = '', tip = '', tradeTitle = '';
+  let held = false, saved = '', stretch = '', tip = '', tradeTitle = '';
   const setSub = setText(sub), setTitle = setText(title), markHeld = setClass(el, 'held');
   const words = () => {
     const guest = visitor && guests[visitor];
     setTitle(tradeTitle || (guest ? guest.name : banning ? 'Ban a card' : 'Pick a card'));
-    setSub(held ? 'Lift your thumb first' : banning ? 'Gone for this run' : stretch || guest?.talk || tip);
+    setSub(held ? 'Lift your thumb first' : banning ? 'Gone for this run' : stretch || guest?.talk || tip || saved);
     badge.hidden = banning || !badge.textContent;
     markHeld(held || (tip !== '' && !banning));
   };
@@ -276,6 +276,7 @@ export function createPicker(actions: UiActions): Picker {
       stretch = market ? `Clean kill · Epic for −20% max HP (${state.maxHp} → ${state.maxHp - cost})` : trading ? 'For the rest of this run' : roads ? forkPreview(state) || `Next ${roadLength(state.wave)} waves` : '';
       const extra = !guest && !state.config.endless && state.wave === TUNING.waves - 1 ? Math.max(0, state.picksOwed - worth) : 0;
       badge.textContent = extra ? `×${worth} · +${Math.round(extra * TUNING.spareCard * 100)}% damage` : worth > 1 ? state.steps ? `Power ×${worth}` : `Counts ×${worth}` : '';
+      saved = !guest && state.steps && worth > 1 ? `You saved ${worth} cards. Your pick is ${worth}× as strong` : '';
       if (!guest && state.config.endless && bountyWave(state.wave + 1)) {
         badge.textContent = (worth > 1 ? `×${worth} · ` : '') + `Boss pays ${1 + ENDLESS_PAY.bountyWaves}×`;
       }

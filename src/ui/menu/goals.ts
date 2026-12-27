@@ -36,8 +36,8 @@ export function createGoals(ctx: Ctx): Screen {
       return {
         body: [
           introLine(intro), patrol(),
-          showBuilds(ctx) ? group(`Builds, won with ${buildLog(meta.save).filter(b => b.won).length} of 7`, buildList(ctx)) : null,
           orders.length ? group('Missions', h('ul', 'pm-orders', ...orders)) : null,
+          showBuilds(ctx) ? group(`Builds, won with ${buildLog(meta.save).filter(b => b.won).length} of 7`, buildList(ctx)) : null,
           group(`Achievements, ${done.length} of ${info.achievements.length}`, h('ul', 'pm-orders', ...(all ? [...left, ...done] : left.slice(0, CLOSE)).map(goal)), more),
         ],
       };

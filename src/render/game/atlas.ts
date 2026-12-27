@@ -48,7 +48,7 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 
 export type PicName =
   | 'solid' | 'soft' | 'rayFront' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
-  | 'capsule' | 'saw' | 'cutter' | 'armouredRock' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk'
+  | 'capsule' | 'saw' | 'cutter' | 'armouredRock' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
 export type Atlas = Readonly<Record<PicName, Pic>>;
@@ -317,6 +317,7 @@ function specs(measure: (font: string, text: string) => number, city: readonly S
   };
   for (let d = 0; d < 10; d++) { glyph(`n${d}`, String(d), 28, 2.6); glyph(`b${d}`, String(d), 62, 4); }
   glyph('nk', 'k', 28, 2.6);
+  glyph('nm', 'm', 28, 2.6);
   glyph('word', 'Wave', 62, 4);
   return list;
 }

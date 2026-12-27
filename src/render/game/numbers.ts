@@ -81,10 +81,10 @@ export class DamageNumbers {
 
   private write(amount: number, x: number, y: number, size: number, tint: number, alpha: number): void {
     let n = Math.max(1, Math.round(amount));
-    const short = n >= 10000;
-    if (short) n = Math.round(n / 1000);
+    const unit = n >= 1e6 ? this.atlas.nm : n >= 10000 ? this.atlas.nk : null;
+    if (unit) n = Math.round(n / (n >= 1e6 ? 1e6 : 1000));
     const tight = 4.4;
-    let width = short ? this.atlas.nk.w : tight;
+    let width = unit ? unit.w : tight;
     for (let k = n; k > 0; k = Math.floor(k / 10)) width += this.digits[k % 10]!.w - tight;
     const w = width * size / 2, h = this.atlas.nk.h * size / 2;
     x = clamp(x, w + 3, FIELD_W - w - 3);
@@ -96,7 +96,7 @@ export class DamageNumbers {
     const box = this.boxes[this.shown++]!;
     box.x = x; box.y = y; box.w = w; box.h = h;
     let at = x + (width * size) / 2;
-    if (short) { at -= (this.atlas.nk.w / 2) * size; this.layer.sprite(this.atlas.nk, at, y, size, size, 0, tint, alpha); at -= (this.atlas.nk.w / 2 - tight) * size; }
+    if (unit) { at -= (unit.w / 2) * size; this.layer.sprite(unit, at, y, size, size, 0, tint, alpha); at -= (unit.w / 2 - tight) * size; }
     for (let k = n; k > 0; k = Math.floor(k / 10)) {
       const pic = this.digits[k % 10]!;
       at -= (pic.w / 2) * size;

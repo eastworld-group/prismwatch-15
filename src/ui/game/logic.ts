@@ -258,7 +258,7 @@ export const nextWorth = (owed: number) => Math.min(TUNING.cardsPerPick, Math.ma
 
 export function skipRepair({ config, draft }: Pick<SimState, 'config' | 'draft'>): number {
   const repair = TUNING.skipRepair * (draft?.worth ?? 1) * mending(config);
-  return Math.round(repair * 10) / 10;
+  return repair < 1 ? Math.round(repair * 10) / 10 : Math.round(repair);
 }
 
 /** Extra copies become damage, but still count towards the same family. */

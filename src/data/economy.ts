@@ -64,8 +64,8 @@ export function lessonOf(losses = 0, stage = 1): number {
 /** What a try breaks off the last boss stays off: this share of the damage of every try, up to a limit, until the stage is won. */
 export const SCAR = { keeps: 0.35, most: 0.6 } as const;
 
-/** From this run on, once a path is chosen, a run has a plan and changing guests. */
-export const PLANS_FROM = 3;
+/** Runs played before he picks a build. The first run has none, for he has no weapon yet. */
+export const PLANS_FROM = 1;
 
 export const starPay = (stage: StageId): number => Math.round(ECONOMY.star * (1 + ECONOMY.perStage * (stage - 1)));
 
@@ -115,7 +115,7 @@ export interface OrderDef {
   readonly stage?: StageId;
 }
 export const ORDERS: readonly OrderDef[] = [
-  { id: 'kills-150', text: 'Destroy 150 machines', count: 'kills', need: 150, coins: 25 },
+  { id: 'kills-150', text: 'Destroy 250 machines', count: 'kills', need: 250, coins: 25 },
   { id: 'waves-20', text: 'Survive 20 waves', count: 'waves', need: 20, coins: 25 },
   { id: 'elites-3', text: 'Destroy 3 elites', count: 'elites', need: 3, coins: 30 },
   { id: 'missile-damage', text: 'Deal 6,000 damage with Seeker Missiles', count: 'damage:seeker-missiles', need: 6000, coins: 30, weapon: 'seeker-missiles' },
@@ -125,7 +125,7 @@ export const ORDERS: readonly OrderDef[] = [
   { id: 'laser-damage', text: 'Deal 6,000 damage with Lance Laser', count: 'damage:lance-laser', need: 6000, coins: 30, weapon: 'lance-laser' },
   { id: 'win-1', text: 'Win a run', count: 'wins', need: 1, coins: 30 },
   { id: 'rocket-damage', text: 'Deal 5,000 damage with Siege Rocket', count: 'damage:siege-rocket', need: 5000, coins: 30, weapon: 'siege-rocket' },
-  { id: 'kills-run', text: 'Destroy 200 machines in one run', count: 'kills', need: 200, coins: 35, oneRun: true },
+  { id: 'kills-run', text: 'Destroy 500 machines in one run', count: 'kills', need: 500, coins: 35, oneRun: true },
   { id: 'cryo-damage', text: 'Deal 3,000 damage with Cryo Beam', count: 'damage:cryo-beam', need: 3000, coins: 30, weapon: 'cryo-beam' },
   { id: 'healthy', text: 'Win with the city above 80 health', count: 'healthy', need: 1, coins: 40 },
   { id: 'blade-damage', text: 'Deal 6,000 damage with Buzz Blade', count: 'damage:buzz-blade', need: 6000, coins: 30, weapon: 'buzz-blade' },
@@ -134,7 +134,7 @@ export const ORDERS: readonly OrderDef[] = [
   { id: 'fusion-run', text: 'Make 2 fusions in one run', count: 'fusions', need: 2, coins: 40, oneRun: true, stage: 1 },
   { id: 'arc-damage', text: 'Deal 6,000 damage with Arc Coil', count: 'damage:arc-coil', need: 6000, coins: 35, weapon: 'arc-coil' },
   { id: 'block-run', text: 'Stop 4 boss attacks in one run', count: 'blocked', need: 4, coins: 45, oneRun: true, stage: 2 },
-  { id: 'kills-600', text: 'Destroy 600 machines', count: 'kills', need: 600, coins: 50, stage: 2 },
+  { id: 'kills-600', text: 'Destroy 1,000 machines', count: 'kills', need: 1000, coins: 50, stage: 2 },
   { id: 'gravity-damage', text: 'Deal 3,000 damage with Gravity Staff', count: 'damage:gravity-charge', need: 3000, coins: 35, weapon: 'gravity-charge' },
   { id: 'win-3', text: 'Win 3 runs', count: 'wins', need: 3, coins: 60, stage: 2 },
   { id: 'scorch-damage', text: 'Deal 6,000 damage with Scorch Jet', count: 'damage:scorch-jet', need: 6000, coins: 35, weapon: 'scorch-jet' },

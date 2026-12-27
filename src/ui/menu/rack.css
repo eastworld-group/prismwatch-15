@@ -33,7 +33,7 @@
 }
 .pm-first-card[aria-pressed=true]::after { content: "✓"; position: absolute; right: .7em; top: .45em; font-size: 1.3em; color: var(--lamp); }
 .pm-choices .pw-main { min-height: max(48px, 3em); font-size: 1.25em; }
-.pm-choices .pw-main:disabled { color: var(--dim); --edge: #47616a; }
+.pm-choices .pw-main:disabled { filter: none; color: #c4e4ef; --edge: #47616a; --face: #14282f; }
 @container (max-height: 610px) { .pm-choices { gap: .35em; padding-block: calc(var(--st) + .6em) calc(var(--sb) + .4em); } }
 
 /* Each pair sits directly above its recipe. */

@@ -32,6 +32,24 @@ it('spends each wave budget, packs swarmers, and applies elite wave HP to all ki
   }
 });
 
+it('adds a growing crowd of weak light machines that pays no energy', () => {
+  const run = createBattle({ ...config, revision25: true }, stub), old = createBattle(config, stub);
+  let last = 0;
+  for (const wave of [1, 7, 14]) {
+    for (const r of [run, old]) { r.state.wave = wave; r.plan.length = 0; scheduleWave(r); }
+    const extra = run.plan.filter(s => !s.points), pay = (plan: typeof run.plan) => plan.reduce((sum, s) => sum + s.points, 0);
+    expect(run.plan.length - extra.length).toBe(old.plan.length);
+    expect(pay(run.plan)).toBe(pay(old.plan));
+    expect(extra.length / old.plan.length).toBeGreaterThan(last);
+    last = extra.length / old.plan.length;
+    for (const s of extra) {
+      const def = ENEMIES[s.kind]!, same = run.plan.find(x => x.points && !x.elite && x.kind === s.kind);
+      expect(def.points).toBeLessThanOrEqual(TUNING.crowd.light);
+      if (same) expect(s.hp).toBeCloseTo(same.hp * TUNING.crowd.hp);
+    }
+  }
+});
+
 it('holds spawns at the cap, including across waves, then admits the oldest first', () => {
   const run = createBattle(config, stub);
   for (let i = 0; i < TUNING.maxEnemies; i++) addEnemy(run, 200, -20);

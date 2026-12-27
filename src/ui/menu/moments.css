@@ -384,6 +384,7 @@
 .pm-chat-text { font: 700 1.16em/1.45 ui-monospace, Menlo, Consolas, monospace; } .pm-unread { opacity: 0; }
 .pm-chat-more { position: absolute; right: .7em; bottom: .25em; font-size: .9em; color: #f0dfb4; animation: pm-chat-blink 1s steps(2) infinite; } .wire .pm-chat-more { color: #2a2018; } @keyframes pm-chat-blink { 50% { transform: translateY(3px); } 100% { opacity: .2; } }
 
+.pm-kill-line strong { color: var(--lamp); }
 /* The end of a chapter: the boss falls, then the way so far. */
 .pm-ui .pm-chat-figure.falls { animation: pm-chat-fall 1.7s .15s cubic-bezier(.5, 0, .9, .6) both; } @keyframes pm-chat-fall { 0% { transform: none; opacity: 1; } 78% { opacity: 1; } 100% { transform: translateY(34cqh) rotate(14deg); opacity: 0; } }
 .pm-chat::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: radial-gradient(circle at 74% 56%, #fff1cf, rgb(255 200 115 / .45) 24%, transparent 58%); } .pm-chat.flash::before { animation: pm-end-flash 1.3s ease-out; } [data-flashes=off] .pm-chat::before { display: none; }

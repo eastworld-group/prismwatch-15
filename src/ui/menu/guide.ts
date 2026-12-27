@@ -1,7 +1,7 @@
 import { HAIL_TEXT } from '../../data/runSkills';
 import { ENDLESS_PAY, LATE } from '../../data/tour';
 import { starsOf } from '../../meta/mythic';
-import { DRAFT, PAIRS, WEAPONS, CARDS, CHAPTERS as JOURNEY, MERGE, SPECIAL_FROM, TIER_NAMES, PLANS_FROM, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
+import { DRAFT, PAIRS, WEAPONS, CARDS, CHAPTERS as JOURNEY, MERGE, SPECIAL_FROM, TIER_NAMES, PLAN_FAMILY, SCAR, STAGES, STRETCHES, TUNING, TURRET_MAX } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS, shapeSvg } from '../game/icons';
 import { symbol } from './sprite';
@@ -33,7 +33,7 @@ export function createGuide(ctx: Ctx): Guide {
         fact(pic(ICONS.reroll), 'After each wave', 'Pick a card, a guest reward or a road. Cards last for one run.'),
         fact(pic(ICONS.energy), 'Black market', 'Defeat a mini-boss without losing city health while it fights. Once per campaign run, you can trade 20% of maximum city health for an Epic before your next card pick. Skip to keep your health.'),
         fact(pic(ICONS.mechanic), 'Guests change every run', 'The bar at the top shows who comes and when.'),
-        fact(pic(ICONS.planner), 'Pick your build', `After ${PLANS_FROM} runs and your first weapon, pick a build after wave 1. You see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
+        fact(pic(ICONS.planner), 'Pick your build', `Once you have a real weapon, pick a build after wave 1. You see more of its cards and gain +${Math.round(100 * PLAN_FAMILY.damage)}% damage per card. Or take a trade for the whole run.`),
         fact(pic(ICONS.boss), 'Counter the boss', 'Tap a weak point once. Rusty tracks it until the ring fills. Break the marked parts to cancel the attack and stun the boss. A manual counter reloads SSS and better weapons. Auto helps, and warnings stay at 1×.'),
         fact(pic(ICONS.boss), 'The boss remembers', `Until you win a stage, ${Math.round(SCAR.keeps * 100)}% of the damage you deal to its boss stays broken. The stripes show what’s gone, up to ${Math.round(SCAR.most * 100)}% of full health. The mark shows your previous best.`),
         fact(pic(ICONS.crossroads), 'Pick a road', `After waves ${STRETCHES.map((s) => s.from - 1).join(', ')}, take the calm road or face a harder fight for a bigger prize.`)),

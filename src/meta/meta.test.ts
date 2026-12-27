@@ -239,7 +239,7 @@ it('refuses a victory from before another tab reset even after syncing', () => {
 describe('a career', () => {
   it('accounts for every coin, rotating missions and one-time crates, with separate Endless records', () => {
     const s = clean(rich())!, original = pack(s);
-    const win = result(s, 15, { won: true, coins: 81, elites: 3, kills: 180, bosses: ['rivetmaw'] });
+    const win = result(s, 15, { won: true, coins: 81, elites: 3, kills: 260, bosses: ['rivetmaw'] });
     const out = finishRun(s, win);
     expect(pack(s)).toBe(original);
     expect(out.rewards.items).toHaveLength(Math.floor(15 / LOOT.wavesPerPiece) + Math.min(win.elites, LOOT.fromElites) + 2);

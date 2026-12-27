@@ -47,7 +47,7 @@ const GROUP_ICONS: Record<Group, string> = { rusty: ICONS.ascension, home: ICONS
 /** A tap meant for the battle must not land on a result, nor one meant for a button on what it opens. */
 const RESULT_PAUSE = 450, MOMENT_PAUSE = 350, STORY_PAUSE = 400, CRATE_PAUSE = 250;
 /** Changes that get the large sign. A merge has a picture of its own. */
-const SIGNED: readonly string[] = ['wear', 'wear-best', 'level-slot', 'level-all', 'level-turret', 'refund', 'partner', 'place', 'build-hero', 'buy-turret'];
+const SIGNED: readonly string[] = ['first-gun', 'wear', 'wear-best', 'level-slot', 'level-all', 'level-turret', 'refund', 'partner', 'place', 'build-hero', 'buy-turret'];
 /** How often the open patrol screen looks for new coins. */
 const PATROL_LOOK = 5000;
 

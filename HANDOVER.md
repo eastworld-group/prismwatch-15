@@ -1,3 +1,5 @@
+> Current work: `docs/V25-PASS.md`.
+
 # Prismwatch: handover for ChatGPT / Codex
 
 You are taking over as lead developer. Read this file first, then `AGENTS.md`, `docs/research/V16.md` and `docs/design/pixel/BRIEF.md`. Where an older page disagrees with this file, this file wins. `docs/STATUS.md`, `docs/GDD.md` and `docs/ITEMS.md` are partly out of date.
