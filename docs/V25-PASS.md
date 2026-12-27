@@ -1,6 +1,6 @@
 # Revision 25 · The strict pass
 
-**State: finished on the branch `v25-pass`, not published.** The live game is commit `6e078e8` (revision 24). The owner approves every publish.
+**State: live since 2026-12-28, commit `0d9a03f`.** The owner approves every publish.
 
 About nine in ten players use auto aim, and the owner and their friends play at ×4. Every number below was measured with auto aim at ×4. Nothing may shake: a friend got vertigo.
 

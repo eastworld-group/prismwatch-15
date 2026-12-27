@@ -1,6 +1,6 @@
 # Status
 
-> **Read `docs/V25-PASS.md` first.** It has the current state, the audit and the open tasks. The live game is revision 24 (`docs/V24-BUILDS.md`). The text below is from version 11.
+> **Read `docs/V25-PASS.md` first.** It has the current state, the audit and the open tasks. The live game is revision 25. The text below is from version 11.
 
 **The eleventh version: weapons start small and grow in front of the player, and bosses can be touched.** Rules: `docs/ITEMS.md` and `docs/GDD.md`.
 
