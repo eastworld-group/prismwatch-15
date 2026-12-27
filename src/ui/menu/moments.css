@@ -316,3 +316,21 @@
   .pm-moment[data-size=merge] .pm-eyebrow { font-size: 1em; }
   .pm-moment:is([data-size=merge], [data-size=growth]) .pm-moment-text { font-size: 1em; }
 }
+
+/* ---------- Story: one picture, two lines ---------- */
+.pm-story { justify-content: flex-end; gap: 1em; overflow: hidden; background: #07161a; }
+.pm-story > :not(.pm-sky, .pm-story-wire) { position: relative; }
+.pm-story .pm-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgb(7 22 26 / .88) 66%, #07161a 88%); }
+.pm-story-hero { display: grid; place-items: end center; } .pm-story-hero .pm-living { height: min(17em, 36cqh); }
+/* The telegraph wire he follows. A spark runs up it now and then. */
+.pm-story-wire { position: absolute; left: 0; right: 0; top: 17%; height: 2px; background: #1a1210; transform: rotate(-9deg) scaleX(1.1); box-shadow: 0 1px 0 rgb(255 200 115 / .35); }
+.pm-story-wire::after { content: ""; position: absolute; top: -3px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: #fff1cf; box-shadow: 0 0 14px 5px var(--lamp); animation: pm-wire 3.2s ease-in infinite; }
+.pm-story-wire.quiet::after { display: none; } .pm-story-wire.once::after { animation: pm-wire 3.2s 1.2s ease-in 1 both; }
+@keyframes pm-wire { 0%, 20% { left: 0; opacity: 0; } 26% { opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.pm-story-words { display: grid; gap: .35em; text-align: center; } .pm-ui .pm-story-words h2 { font-size: min(11cqw, 2.9em); line-height: 1; outline: none; color: var(--lamp); }
+.pm-story-line { font-size: 1.3em; line-height: 1.35; text-wrap: balance; animation: pm-story-in .5s .15s backwards; } .pm-story-line + .pm-story-line { animation-delay: .7s; }
+@keyframes pm-story-in { from { opacity: 0; transform: translateY(.4em); } }
+.pm-story-foot { display: grid; gap: .5em; } .pm-story-foot.two { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } .pm-story-foot .pw-btn { min-height: 3.2em; font-size: 1.2em; }
+.pm-story.alone .pm-sky { filter: brightness(.42) saturate(.7); }
+.pm-story-again { justify-self: center; }
+@media (prefers-reduced-motion: reduce) { .pm-story-line, .pm-story-wire::after { animation: none; } .pm-story-wire::after { left: 62%; } }

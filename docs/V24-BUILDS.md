@@ -7,6 +7,9 @@
 - Six dots finish the build and change every shot (`src/data/families.ts`). Seven builds are collected on the run report and under Rewards, Goals. Each pays once when first finished and once for the first win (`src/data/builds.ts`). The log lives in `save.counts`, so `SAVE_VERSION` is unchanged.
 - `REPLAY_VERSION` is 11: a paused battle from before ends. Items and progress stay.
 
+## Story
+Ten chapter cards and a three-card ending (`src/data/story.ts`, `src/ui/menu/story.ts`). A chapter shows once, before its first battle, and can be read again on the stage map. The ending comes after the first win on stage 50, before the report. What was seen lives in `save.seen`. The campaign ends at stage 50. Ascension and Endless follow it.
+
 ## Fixes
 - iPhone: "undefined is not a function" in `src/audio/synth.ts` stopped a battle. Notes are read by index now, and a sound that fails is skipped. The original fault was not reproduced.
 - Android: the height no longer follows the address bar (`src/steady.ts`). Vibration is off once and "Steady picture" on. Both are in Settings.

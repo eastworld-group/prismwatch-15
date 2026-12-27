@@ -204,6 +204,7 @@ export function createStages(ctx: Ctx): Stages {
           h('div', 'pm-chapter', stepper('Chapter before', ICONS.left, chapter > 0, () => turn(-1), 'chapter-down'),
             h('span', '', medal(part.first), h('strong', '', `Chapter ${chapter + 1}: ${part.name}`), save.ascension ? null : h('span', 'pm-dim', progress)),
             stepper('Next chapter', ICONS.right, chapter < CHAPTERS.length - 1, () => turn(1), 'chapter-up')),
+          here.some(s => s.open) ? keyed(button('pm-quiet pm-story-again', () => { ctx.sound('tap'); ctx.story(chapter); }, 'Read the story'), `story-${chapter}`) : null,
           ...here.map((s) => {
             const left = info.milestones(s.id).filter((m) => !m.done).length, boss = stageBoss(s.id);
             const set = huntOf(s.id), gun = info.guns.find(g => g.gun === s.gun);

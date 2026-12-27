@@ -31,6 +31,8 @@ import { createRobots } from './robots';
 import { createResults } from './results';
 import { createSettings } from './settings';
 import { createSheet } from './sheet';
+import { createStory } from './story';
+import { ENDING, ENDING_ID, STAGES, STORY, storyId, storyOf } from '../../data';
 import { createStages } from './stage';
 import { createWall } from './wall';
 
@@ -40,7 +42,7 @@ const TAB_NAMES: Record<Tab, string> = { items: 'Items', robots: 'Crew', wall: '
 const GROUP_NAMES: Record<Group, string> = { rusty: 'Rusty', home: 'Home', rewards: 'Rewards' };
 const GROUP_ICONS: Record<Group, string> = { rusty: ICONS.ascension, home: ICONS.robots, rewards: CRATE_ART.salvage };
 /** A tap meant for the battle must not land on a result, nor one meant for a button on what it opens. */
-const RESULT_PAUSE = 450, MOMENT_PAUSE = 350, CRATE_PAUSE = 250;
+const RESULT_PAUSE = 450, MOMENT_PAUSE = 350, STORY_PAUSE = 400, CRATE_PAUSE = 250;
 /** How often the open patrol screen looks for new coins. */
 const PATROL_LOOK = 5000;
 
@@ -146,6 +148,13 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       if (!sheet.id) opener = focused();
       sheet.show(null); choice.show(); settle(CRATE_PAUSE);
     },
+    story(chapter) {
+      const cards = [STORY[chapter]!];
+      const after = () => { settle(); focusKey(`story-${chapter}`); };
+      story.show(cards, chapter + 1, chapter === STORY.length - 1 && meta.save.stagesWon.includes(STAGES.at(-1)!.id)
+        ? () => { story.show(ENDING, 0, after); settle(STORY_PAUSE); } : after);
+      settle(STORY_PAUSE);
+    },
     burst(...keys) { bursts.push(...keys); },
     toTop() { toTop = true; },
   };
@@ -159,7 +168,8 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   };
   const results = createResults(ctx, () => go('home'), start);
 
-  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, ask.el));
+  const story = createStory(() => sound('tap'), () => meta.info.outfit, () => settle(STORY_PAUSE));
+  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ask.el));
   root.hidden = true;
   parent.append(root);
   watchSafeArea(root);
@@ -167,6 +177,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   /** A tap on nothing in particular, or Escape: one step on or back. */
   function step(key: boolean): void {
     if (!ask.el.hidden) { if (key) closeAsk(false); }
+    else if (!story.el.hidden) story.next();
     else if (!moment.el.hidden) moment.next();
     else if (!opening.el.hidden) opening.next();
     else if (!choice.el.hidden) { if (key) choice.back(); }
@@ -191,13 +202,14 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   function settle(pause = 0): void {
     const base = results.el.hidden ? frame : results.el;
     frame.hidden = base !== frame;
-    const layers = [ask.el, moment.el, opening.el, choice.el, base], top = layers.find((l) => !l.hidden)!;
+    const layers = [ask.el, story.el, moment.el, opening.el, choice.el, base], top = layers.find((l) => !l.hidden)!;
     for (const l of layers) l.inert = l !== top;
     const covered = sheet.id !== null;
     frame.classList.toggle('sheeted', covered);
     head.inert = pages.inert = body.inert = foot.inert = nav.inert = covered;
     presses.rearm(pause);
     if (top === ask.el) ask.heading.focus({ preventScroll: true });
+    else if (top === story.el) story.focus();
     else if (top === moment.el) moment.focus();
     else if (top === opening.el) opening.focus();
     else if (top === choice.el) choice.focus();
@@ -208,6 +220,14 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   function start(stage: number, endless: boolean): void {
     stages.choose(stage, endless);
     sound('tap');
+    // A new chapter opens with its picture, once. Ascension and Endless have seen it all.
+    const chapter = storyOf(stage), id = storyId(chapter);
+    if (!endless && !meta.save.ascension && !meta.save.seen.includes(id)) {
+      meta.act({ kind: 'seen', id });
+      story.show([STORY[chapter]!], chapter + 1, () => { settle(); actions.play(stage, endless); });
+      settle(STORY_PAUSE);
+      return;
+    }
     // The game hides the menu once the battle is ready, so a robot that fails to load leaves the player here.
     actions.play(stage, endless);
   }
@@ -273,7 +293,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     sheet.draw();
     // Wear and merge can open a growth moment after closing the sheet.
     if (meta.info.sets.some(row => row.pieces === 6) && !meta.save.seen.includes('first-full-set')) queueMicrotask(() => {
-      if (!root.hidden && results.el.hidden && moment.el.hidden && opening.el.hidden && choice.el.hidden && ask.el.hidden) firstSet(ctx);
+      if (!root.hidden && results.el.hidden && story.el.hidden && moment.el.hidden && opening.el.hidden && choice.el.hidden && ask.el.hidden) firstSet(ctx);
     });
     if (key) focusKey(key);
     burst(frame);
@@ -313,6 +333,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   function clear(): void {
     results.stop();
     moment.hide();
+    story.hide();
     opening.hide();
     choice.hide();
     sheet.show(null);
@@ -328,9 +349,13 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       clear();
       const next = rewards.unlocks.find((u) => u.kind === 'stage');
       stages.choose(nextWorld(meta.save) ?? (next ? Number(next.id) : result.config.stage), result.config.endless);
-      results.show(result, rewards);
-      draw();
-      settle(RESULT_PAUSE);
+      const report = () => { results.show(result, rewards); draw(); settle(RESULT_PAUSE); };
+      // The last boss, for the first time: the story ends before the coins are counted.
+      if (result.won && !result.config.endless && !result.config.ascension && result.config.stage === STAGES.at(-1)!.id && !meta.save.seen.includes(ENDING_ID)) {
+        meta.act({ kind: 'seen', id: ENDING_ID });
+        story.show(ENDING, 0, report);
+        settle(STORY_PAUSE);
+      } else report();
     },
     hide() { clear(); root.hidden = true; cover(false); },
   };

@@ -13,6 +13,8 @@ export interface Ctx {
   sound(name: UiSound): void;
   /** Asks the rules, makes the sound, and draws the screen again. `quiet` leaves the page as it is, for sliders. */
   act(action: MetaAction, sound?: UiSound, quiet?: boolean): boolean;
+  /** Shows the story of a chapter again, counted from 0. The last one brings the ending along once it was earned. */
+  story(chapter: number): void;
   refresh(): void;
   go(tab: Tab | 'settings'): void;
   /** Opens the guide at a chapter. */
