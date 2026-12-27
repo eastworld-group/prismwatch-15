@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { gripOf } from './looks';
+import { trimOf } from './scarf';
 import { SPRITES } from './manifest';
-import { mouth, pieces, posture, POSES, REST, trail, type Action, type Move } from './pose';
+import { gripWidth, mouth, pieces, posture, POSES, REST, trail, type Action, type Move } from './pose';
 
 const rook = SPRITES['rusty/rook']!, looks = Object.entries(SPRITES).filter(([name]) => name.startsWith('rusty/'));
 const now = (change: Partial<Move>): Move => ({ ...REST, calm: false, ...change });
@@ -25,7 +25,8 @@ describe('how Rusty moves', () => {
   it('moves the entire upper body together, with closed legs and planted boots in every drawing', () => {
     for (const [name, s] of looks) {
       const size = name.endsWith('@menu') ? 2 : 1;
-      const [x, y, w, h] = s.box as [number, number, number, number], held = gripOf(s);
+      const [x, y, w, h] = s.box as [number, number, number, number], held = gripWidth(s);
+      const trim = trimOf(s), left = Math.max(0, trim);
       for (const move of all) {
         const parts = pieces(s, move, size), pose = posture(s, move, size);
         // Check every frame, but only build a detailed assertion when something fails.
@@ -33,12 +34,13 @@ describe('how Rusty moves', () => {
         const top = body.filter(p => p.y < y + s.belt!);
         const boots = body.find(p => p.x === x + held && p.y + p.h === y + h);
         const whole = parts.every(p => [p.x, p.y, p.w, p.h, p.dx, p.dy].every(Number.isInteger));
-        const solid = top.length === 1 && top[0]!.y === y && top[0]!.w === w && top[0]!.h >= s.belt! &&
-          top[0]!.dx === pose.lean - s.pivot[0]! && top[0]!.dy === pose.down - pose.hop - s.pivot[1]!;
+        const solid = top.length === 1 && top[0]!.y === y && top[0]!.x === x + left && top[0]!.w === w - Math.abs(trim) && top[0]!.h >= s.belt! &&
+          top[0]!.dx === pose.lean - s.pivot[0]! + left && top[0]!.dy === pose.down - pose.hop - s.pivot[1]!;
         const planted = boots && boots.h >= 9 * size && boots.dx === held - s.pivot[0]! &&
           boots.dy + boots.h === h - s.pivot[1]! - pose.hop;
-        const leg = body.filter(p => p.x + p.w === x + w).sort((a, b) => a.dy - b.dy);
-        const closed = leg.every((p, i) => !i || leg[i - 1]!.dy + leg[i - 1]!.h >= p.dy);
+        const leg = body.filter(p => p === top[0] || p.x + p.w === x + w).sort((a, b) => a.dy - b.dy);
+        const weapon = !held || body.some(p => p.x === x && p.w === held && p.dx === top[0]!.dx && p.dy === top[0]!.dy + top[0]!.h);
+        const closed = weapon && leg.every((p, i) => !i || leg[i - 1]!.dy + leg[i - 1]!.h === p.dy);
         if (!whole || !solid || !planted || !closed) throw new Error(JSON.stringify({ name, move, whole, solid, planted, closed, body }));
       }
     }
@@ -85,7 +87,7 @@ describe('how Rusty moves', () => {
     expect(new Set(sequences).size).toBe(actions.length);
   });
 
-  it('alternates rapid volleys, digs into beams and settles while watching enemies', () => {
+  it('holds rapid volleys, digs into beams and settles while watching enemies', () => {
     for (const up of [true, false]) for (const kind of [{ rapid: true, since: 0 }, { beam: true }]) {
       const poses = Array.from({ length: 120 }, (_, i) => at(now({ up, ...kind, time: i / POSES })));
       expect(new Set(poses.map(p => JSON.stringify(p))).size).toBeGreaterThanOrEqual(4);
@@ -113,10 +115,34 @@ describe('how Rusty moves', () => {
 
   it('stays still for players who asked for less movement', () => {
     const quiet = JSON.stringify(pieces(rook, { ...REST }));
-    for (const move of all) if (!move.slump) expect(JSON.stringify(pieces(rook, { ...move, calm: true }))).toBe(quiet);
+    for (const move of all) expect(JSON.stringify(pieces(rook, { ...move, calm: true }))).toBe(quiet);
     let dots = 0;
     for (const move of all) trail(rook, { ...move, calm: true }, 1, () => dots++);
     expect(dots).toBe(0);
+  });
+
+  it('takes the weight before a throw, carries it forward, and holds a hammer down', () => {
+    const swing = (action: Action, step: number) => at(now({ action, force: 1.6, since: step / POSES }));
+    const pull = at(now({ action: 'throw', ready: true, winding: .15 }));
+    expect(pull.lean).toBeGreaterThan(0);
+    expect(swing('throw', 0).lean).toBeLessThan(0);
+    expect(swing('throw', 2).lean).toBeLessThan(swing('throw', 0).lean);
+    expect(swing('hammer', 0)).toMatchObject({ lean: -5, down: 5 });
+    expect(swing('hammer', 2).down).toBe(5);
+    expect(swing('launcher', 3).down).toBeGreaterThan(swing('shot', 3).down);
+    expect(swing('launcher', 5).down).toBeLessThan(0);
+  });
+
+  it('lands within a second, bends his knees, and can shoot on the way down', () => {
+    const descent = Array.from({ length: POSES }, (_, i) => at(now({ arrival: i / POSES })));
+    expect(descent[0]!.hop).toBeGreaterThan(10);
+    expect(descent[6]).toMatchObject({ hop: 0, down: 4, landed: 0 });
+    expect(descent.at(-1)).toMatchObject({ hop: 0, down: 0 });
+    expect(at(now({ arrival: .2, since: 0, force: 2 }))).toMatchObject({ lean: 5, hop: 10 });
+    expect(at(now({ skill: true, leap: .25 })).hop).toBeGreaterThan(at(now({ leap: .25 })).hop);
+    const loss = [0.1, .35, .55, .72].map(slump => at(now({ slump })).down);
+    expect(loss).toEqual([1, 3, 6, 9]);
+    expect(at(now({ slump: 1, time: 2 })).down).toBe(at(now({ slump: 1 })).down + 1);
   });
 
   it('writes into the same pieces again', () => {

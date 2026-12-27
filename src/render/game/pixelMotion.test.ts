@@ -1,3 +1,8 @@
+import type Phaser from 'phaser';
+import { POSES, posture, type Move, type Piece } from '../../art/pixel/pose';
+import { gripOf } from '../../art/pixel/looks';
+import { STAND } from './robot';
+import { PixelRusty } from './pixelRusty';
 import { describe, expect, it, vi } from 'vitest';
 import { SPRITES } from '../../art/pixel/manifest';
 import type { PixelSprite } from '../../art/pixel/types';
@@ -7,7 +12,7 @@ import type { Atlas } from './atlas';
 import { Enemies } from './enemies';
 import type { Layers, Painter, Pic } from './paint';
 import { BEAT, type BossMood, bossPicture, fallerOf, looksOf, machineOf, machinePicture, paintPixelBoss, slanted, ticked } from './pixelFoes';
-import { grid, setSheet } from './pixels';
+import { grid, setSheet, snap } from './pixels';
 import { type Pose, Rig } from './rig';
 
 const atlas = new Proxy({}, { get: (_, name) => ({ name, uv: { u0: 0, v0: 0, u1: 1, v1: 1 }, w: 10, h: 10 }) }) as Atlas;
@@ -216,5 +221,135 @@ describe('the picture of a small machine', () => {
   it('turns a dart that is thrown up on its head', () => {
     const dart = machineOf('dart', '', false)!, down = slanted(dart, 0.1), up = slanted(dart, Math.PI - 0.1);
     expect([up.uv.v0, up.uv.v1]).toEqual([down.uv.v1, down.uv.v0]);
+  });
+});
+
+vi.mock('./quads', () => ({ QuadLayer: class {
+  clear() {}
+  sprite() {}
+} }));
+
+async function actor(name: string, calm = false) {
+  setSheet('rusty', 1024, 2048);
+  setSheet('scarf', 1216, 648);
+  const scene = { textures: { exists: () => true } } as unknown as Phaser.Scene;
+  const rusty = (await PixelRusty.load(scene, 'rusty/' + name, atlas, 'atlas', () => calm))!;
+  const drawn = rusty as unknown as { sample: Move; heldLook: PixelSprite; parts: Piece[] };
+  return { rusty, drawn };
+}
+
+describe('Rusty on the screen clock', () => {
+  it.each(['popgun', 'siege-rocket', 'lance-laser', 'cryo-beam', 'scorch-jet'] as const)(
+    'holds a flowing brace at ×4 with %s', async weapon => {
+      const { rusty, drawn } = await actor('rook');
+      const beam = weapon !== 'popgun' && weapon !== 'siege-rocket';
+      const w = { weapon, rank: 1, cooldown: 0, end: null, targets: [], ramp: 0 };
+      const reversals: number[] = [];
+      let previous = 0, direction = 0;
+      const leans = new Set<number>();
+      for (let i = 0; i < 360; i++) {
+        w.cooldown = beam ? 0 : 24 - i * 4 % 24;
+        rusty.prepare(w, 4, false);
+        if (!beam && w.cooldown === 24) { rusty.main(); rusty.shoot(1.6); }
+        rusty.draw(i / 60, 1 / 60, -.7, Number(beam), 'combat', true);
+        expect(drawn.heldLook).toBe(SPRITES['rusty/rook!']);
+        const p = posture(drawn.heldLook, drawn.sample);
+        if (i >= 12) {
+          expect(p.lean).toBeLessThan(0);
+          leans.add(p.lean);
+        }
+        expect(p.hop).toBe(0);
+        const delta = Math.sign(p.lean - previous);
+        if (delta && direction && delta !== direction) reversals.push(i);
+        if (delta) direction = delta;
+        previous = p.lean;
+      }
+      expect(leans.size).toBeGreaterThanOrEqual(3);
+      expect(reversals.length).toBeGreaterThan(4);
+      for (const frame of reversals) expect(reversals.filter(i => i >= frame && i < frame + 60).length).toBeLessThanOrEqual(6);
+      rusty.prepare(undefined, 4, false);
+      let rebound = false;
+      for (let i = 360; i < 420; i++) {
+        rusty.draw(i / 60, 1 / 60, -.7, 0, 'combat', true);
+        if (posture(drawn.heldLook, drawn.sample).down < 0) rebound = true;
+      }
+      expect(rebound).toBe(true);
+      expect(drawn.heldLook).toBe(SPRITES['rusty/rook']);
+      expect(drawn.sample.rapid || drawn.sample.beam).toBe(false);
+    });
+
+  it('lifts the hammer overhead, slams on the firing frame and holds the head against the ground', async () => {
+    const { rusty, drawn } = await actor('bram-hammer');
+    const w = { weapon: 'buzz-blade' as const, rank: 1, cooldown: 0, end: null, targets: [], ramp: 0 };
+    for (let frame = -20; frame <= 15; frame++) {
+      w.cooldown = frame < 0 ? -4 * frame : 240 - 4 * frame;
+      rusty.prepare(w, 4, false);
+      if (!frame) { rusty.main(); rusty.shoot(1.6); }
+      rusty.draw((20 + frame) / 60, 1 / 60, -.7, 0, 'combat');
+      if (frame === -1) expect(drawn.heldLook).toBe(SPRITES['rusty/bram-hammer^!']);
+      if (frame < 0) continue;
+      const strike = SPRITES['rusty/bram-hammer!']!;
+      expect(drawn.heldLook).toBe(strike);
+      const head = drawn.parts.find(p => p.x === strike.box[0] && p.w === strike.grip)!;
+      expect(head.dy + head.h).toBe(0);
+    }
+  });
+
+  it('interrupts a held pose on the release frame and uses the actual barrel on both sides', async () => {
+    for (const name of ['rook', 'nix', 'bram-hammer', 'd', 'isla']) {
+      const { rusty, drawn } = await actor(name);
+      for (const side of [-1, 1]) {
+        rusty.clear();
+        rusty.prepare(undefined, 4, true);
+        rusty.draw(0, 1 / 60, -.7, 0, 'combat');
+        rusty.prepare(undefined, 4, false);
+        rusty.main(); rusty.shoot(1.6);
+        rusty.draw(1 / 60, 1 / 60, side * .7, 0, 'combat');
+        const s = drawn.heldLook;
+        expect(s).toBe(SPRITES['rusty/' + name + (name === 'nix' ? '^!' : '!')]);
+        expect(drawn.sample.since).toBe(0);
+        expect(rusty.facing * s.faces!).toBe(side);
+        const x = s.box[0]! + s.muzzle![0]!, y = s.box[1]! + s.muzzle![1]!;
+        const barrel = drawn.parts.find(p => p.sheet === s.sheet && x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h)!;
+        expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + rusty.facing * (barrel.dx + x - barrel.x + .5) * grid.unit);
+        expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) + (barrel.dy + y - barrel.y + .5) * grid.unit);
+        const foot = SPRITES['rusty/' + name]!, trim = gripOf(foot);
+        const boot = drawn.parts.find(p => p.x === foot.box[0]! + trim && p.y + p.h === foot.box[1]! + foot.box[3]!)!;
+        expect(boot.dx).toBe(trim - foot.pivot[0]!);
+        expect(boot.dy + boot.h).toBe(-posture(s, drawn.sample).hop || 0);
+      }
+    }
+  });
+
+  it('plants both feet between sides, then turns, and starts the victory clock at the win', async () => {
+    const { rusty, drawn } = await actor('rook');
+    rusty.draw(9, .1, -.7, 0, 'combat');
+    rusty.draw(9.1, .1, .7, 0, 'combat');
+    expect(rusty.facing).toBe(1);
+    expect(posture(drawn.heldLook, drawn.sample)).toMatchObject({ lean: 0, hip: 0, down: 3 });
+    rusty.draw(9.2, .1, .7, 0, 'combat');
+    expect(rusty.facing).toBe(-1);
+    rusty.draw(9.2, 0, .7, 0, 'draft');
+    expect(posture(drawn.heldLook, drawn.sample).down).toBeLessThan(0);
+    rusty.draw(99, .01, .7, 0, 'won');
+    expect(posture(drawn.heldLook, drawn.sample).hop).toBeGreaterThan(0);
+    for (let i = 1; i <= 60; i++) {
+      rusty.draw(99 + i / POSES, 1 / POSES, .7, 0, 'won');
+      if (i > 18) expect(posture(drawn.heldLook, drawn.sample).hop).toBe(0);
+    }
+  });
+
+  it('keeps every cut and the muzzle still in calm combat', async () => {
+    const { rusty, drawn } = await actor('rook', true);
+    rusty.clear();
+    rusty.draw(0, 0, -.7, 0, 'combat');
+    const still = JSON.stringify([drawn.parts, rusty.muzzle]);
+    for (let i = 1; i < 100; i++) {
+      if (i % 6 === 0) { rusty.main(); rusty.shoot(); }
+      if (i === 27) rusty.skill();
+      if (i === 45) rusty.flinch(1);
+      rusty.draw(i / 60, 1 / 60, -.7, Number(i > 50), 'combat', true);
+      expect(JSON.stringify([drawn.parts, rusty.muzzle])).toBe(still);
+    }
   });
 });
