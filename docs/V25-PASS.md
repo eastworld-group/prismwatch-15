@@ -54,3 +54,9 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 - A weapon card that brings the last form carries a gold "Max" mark.
 - Reroll, Ban and Skip have room for their words on wide phones.
 - `dev-render.html?scene=play&solo=<weapon>:<level>` shows one picked weapon at one level in the real battle. All 13 weapons change their picture and gain at every level.
+- **Shots grow in the battle** (`revision26`, `VOLLEY` in `src/data/boosts.ts`): the extra shots of a good weapon unlock with its level in the battle, 10, 40, 70 and 100%. The whole volley deals the same damage at every step, so only the look and the feel change. Before, a Mythic weapon was already full at level 1 and a level card changed nothing one could see. Swarm at stage 45: 13 missiles in the air at level 1 instead of 59, 73 at level 4 as before; with the full set 23 instead of 85, then 87.
+- One card offers the next level of the main weapon from waves 2, 5 and 9 on, unless a recent hand had it.
+- Balance, same battles before and after: 767 battles over all 13 weapons, 40% won and 40%; 400 campaign battles, 62% and 61%.
+- Level cards show a painted picture for every weapon and level (`<weapon>-<level>.png`, from `cards/levels`), in the style of the 146 finished cards. Those stay as they are. The pictures drawn by code are gone.
+- A laser is one beam that gets thicker with every level (`LASER_WIDTH` in `forms.ts`), not two or three lines. Beams that split off to other targets stay thin. Names: Laser, Thick Laser, Heavy Laser, Mega Laser. Damage is unchanged.
+- `tools/cards/pixels.py` leaves finished cards alone. Two of them were corrected by hand after their masters; `--again` would undo that.

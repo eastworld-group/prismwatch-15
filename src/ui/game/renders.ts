@@ -23,8 +23,9 @@ export function pairFaces(card: CardDef | null): string[] {
 }
 
 /** Keep the SVG until the picture loads. Pause chips use it for cards without pixel art. */
-export function art(def: CardDef | null, chip = false): HTMLElement {
-  const file = def && files.get(renderName(def)), flat = pic(cardPicture(def));
+/** `form`: the weapon at one level, `lance-laser-4`. Without such a picture the card of the weapon stands in. */
+export function art(def: CardDef | null, chip = false, form = ''): HTMLElement {
+  const file = def && (files.get(form) ?? files.get(renderName(def))), flat = pic(cardPicture(def));
   if (!chip && !file) {
     const faces = pairFaces(def);
     if (faces.length === 2) return h('span', 'pw-art pw-duet', ...faces.map(src => {

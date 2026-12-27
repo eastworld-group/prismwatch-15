@@ -5,6 +5,8 @@ import type { Rng } from './rng';
 /** A behaviour a build has. `each`: the numbers of every copy, for those that run on clocks of their own. */
 export interface Hook { copies: number; params: Readonly<Record<string, number>>; each: readonly Readonly<Record<string, number>>[] }
 export interface Build {
+  /** Extra shots and beams that the gear brought into the run. They unlock with the level of the weapon. */
+  gear?: Map<WeaponId, { readonly count: number; readonly beams: number }>;
   /** Multipliers. 1 means unchanged. */
   /** Completing a family shortens the signature cooldown once per battle. */
   quickCycle?: boolean;

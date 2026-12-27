@@ -23,6 +23,7 @@ def convert(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--masters', type=Path, required=True)
+    parser.add_argument('--again', action='store_true', help='also redo finished cards; two of them were corrected by hand')
     args = parser.parse_args()
     folder = args.masters
     if (folder / 'cards').is_dir():
@@ -33,6 +34,8 @@ def main():
     names = sorted(p.stem for p in (GAME / 'renders').glob('*.webp'))
     missing, invalid = [], []
     for name in names:
+        if not args.again and (OUT / f'{name}.png').is_file():
+            continue
         path = folder / f'{name}.png'
         if not path.is_file():
             missing.append(name)
@@ -41,7 +44,15 @@ def main():
             convert(path)
         except (OSError, ValueError) as error:
             invalid.append(f'{name}: {error}')
-    print(f'Wrote {len(names) - len(missing) - len(invalid)} cards. Missing: {", ".join(missing) or "none"}')
+    # One picture for each weapon level after the first: `lance-laser-4`. The game falls back to the card of the weapon.
+    levels = [p for p in sorted((folder / 'levels').glob('*-[234].png'))]
+    for path in levels:
+        try:
+            convert(path)
+        except (OSError, ValueError) as error:
+            invalid.append(f'{path.stem}: {error}')
+    print(f'Weapon levels: {len(levels)} of 42')
+    print(f'Missing cards: {", ".join(missing) or "none"}')
     if invalid:
         raise SystemExit('\n'.join(invalid))
 

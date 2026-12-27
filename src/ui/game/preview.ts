@@ -81,6 +81,9 @@ const NUMBERS: readonly [key: string, label: string, show: (v: number) => string
   ['slow', 'Slow', percent], ['slowTicks', 'Slow time', seconds], ['freezeTicks', 'Freeze time', seconds], ['burnDps', 'Burn/s', whole], ['turn', '', whole],
 ];
 
+/** What a weapon fires, where it has a better word than shots. */
+const SHOTS: Partial<Record<WeaponId, string>> = { 'seeker-missiles': 'Missiles', 'buzz-blade': 'Blades', 'arc-coil': 'Bolts', 'siege-rocket': 'Rockets', 'scorch-jet': 'Flames', 'ray-gun': 'Rings', 'sonic-horn': 'Waves', 'gravity-charge': 'Fields' };
+
 export function tradeText(change: TradeChange, state: Pick<SimState, 'hp' | 'maxHp'>): string {
   const { stat, percent } = change;
   if (stat === 'city') {
@@ -128,12 +131,6 @@ function numbersOf(build: Build, weapon: WeaponId, rank: number): Map<string, nu
   }));
 }
 
-/** "1 more missile" counts what the plain weapon gets. With a bonus that doubles it, two come. */
-export function moreText(text: string, changes: readonly Change[]): string {
-  const change = changes.find((c) => c.label === 'Shots' || c.label === 'Beams'), more = change ? Number(change.to) - Number(change.from) : 0;
-  return more > 1 && Number.isInteger(more) ? text.replace(/\b1 more (missile|blade|rocket)?/, (_, what?: string) => `${more} more ${what ? `${what}s` : ''}`) : text;
-}
-
 /** The numbers that move when this card is taken, before and after, at most two. */
 export function changesOf(card: CardDef, state: PreviewState, worth = state.draft?.worth ?? 1): Change[] {
   const e = card.effect, copies = copiesOf(card, state, worth);
@@ -150,14 +147,18 @@ export function changesOf(card: CardDef, state: PreviewState, worth = state.draf
   const build = buildOf(state), before = numbersOf(build, weapon, rank);
   for (let i = 0; i < copies; i++) addCard(build, card, state.plan);
   const after = numbersOf(build, weapon, e.kind === 'rank' ? rank + copies : rank);
-  // One shot more, each a little weaker: a falling number looks like a loss, so show what they do together.
-  const volley = (n: ReadonlyMap<string, number>) => (n.get('damage') ?? 0) * (n.get('count') ?? 1);
-  const together = (after.get('count') ?? 1) > (before.get('count') ?? 1) && (after.get('damage') ?? 0) < (before.get('damage') ?? 0);
-  return NUMBERS.flatMap(([key, label, show]): Change[] => {
-    if (together && key === 'damage') return [{ label: 'All shots', from: show(volley(before)), to: show(volley(after)) }];
+  // More shots, each a little weaker: a falling number looks like a loss, so show what they do together.
+  const many = (['count', 'beams'] as const).find((k) => (after.get(k) ?? 1) > (before.get(k) ?? 1)), hurt = after.has('damage') ? 'damage' : 'dps';
+  const together = many && (after.get(hurt) ?? 0) < (before.get(hurt) ?? 0);
+  const volley = (n: ReadonlyMap<string, number>) => (n.get(hurt) ?? 0) * (n.get(many!) ?? 1);
+  // A level of a weapon is about its attack, so what can be seen comes first.
+  const first = many && e.kind === 'rank' ? [{ label: SHOTS[weapon] ?? (many === 'beams' ? 'Beams' : 'Shots'), from: whole(before.get(many) ?? 1), to: whole(after.get(many)!) }] : [];
+  return [...first, ...NUMBERS.flatMap(([key, label, show]): Change[] => {
+    if (first.length && key === many) return [];
+    if (together && key === hurt) return [{ label: hurt === 'dps' ? 'All beams' : 'All shots', from: show(volley(before)), to: show(volley(after)) }];
     const to = after.get(key), from = before.get(key) ?? 0;
     return !label || to === undefined || show(to) === show(from) ? [] : [{ label, from: show(from), to: show(to) }];
-  }).slice(0, 2);
+  })].slice(0, 2);
 }
 
 /** Use the actual destination, including the smith and the cap at four. */

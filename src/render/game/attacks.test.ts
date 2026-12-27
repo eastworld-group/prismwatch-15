@@ -293,6 +293,7 @@ describe('rank forms', () => {
   it.each(WEAPONS)('has four distinct drawings for $id', ({ id }) => {
     const { board, layers, draw, wipe, sprites } = setup(), forms = formsFor(atlas, board);
     const drawings = new Set<string>();
+    let thick = 0;
     for (let rank = 1; rank <= 4; rank++) {
       forms.clear(); forms.sizeFrom({ weapons: [{ weapon: id, rank }] }); forms.begin(0, true, false); wipe();
       if (id in kinds) draw({ ...pool(kinds[id as keyof typeof kinds]), size: Float64Array.of(52) });
@@ -300,6 +301,14 @@ describe('rank forms', () => {
       else if (id === 'scorch-jet') forms.jet(rank, 0, 0, 0, 0.45, 320, 1, 0);
       else forms.beam(id, rank, 0, 360, 0, 0, 0.22, 1, true);
       const calls = Object.values(layers).flatMap(p => Object.values(p).flatMap(f => f.mock.calls.map(c => name(c[0]))));
+      // One laser, never several lines. Its white core gets thicker instead.
+      if (id === 'lance-laser') {
+        const cores = layers.fx.line.mock.calls.filter(c => c[7] === 0xffffff);
+        expect(cores).toHaveLength(1);
+        calls.push(String(cores[0]![5]));
+        expect(cores[0]![5]).toBeGreaterThan(thick * 1.3);
+        thick = cores[0]![5];
+      }
       drawings.add(calls.join());
       const title = FORM_NAMES[id][rank - 1]!;
       if (!(id in kinds) && /^(Double|Triple|Twin Rail|Twin Frost)/.test(title)) {

@@ -3,7 +3,7 @@ import { BLACK_MARKET, HAIL_POWER, marketPrice, WALL_FAMILY, WALL_LINK } from '.
 import { DRAFT_VARIETY } from '../../data/draftVariety';
 import { endlessTrades, overtime, tradeCity, type TradeChange } from '../../data/overtime';
 import type { CardDef, CardEffect, CardId, Colour, DealEffect, FamilyId, PlanId, SimState, StatId, Visitor } from '../../contracts';
-import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, familySteps, PAIRS, stageRules, STAGES, TUNING, kindOf, WEAPONS } from '../../data';
+import { FAMILIES, PLAN_FAMILY, PLANS, WEAPON_FAMILY, CARDS, CROWD_ONLY, purpose, DRAFT, ENEMIES, familyCounts, familySteps, PAIRS, stageRules, STAGES, TUNING, kindOf, VOLLEY, WEAPONS } from '../../data';
 import { joinFamily } from '../combat/families';
 import { BEST, applyEffect, createBuild, weaponStats } from '../build';
 import type { Draft, Run } from '../run';
@@ -232,7 +232,12 @@ function deal(run: Run, worth: number, avoid: readonly CardId[] = [], keep: Card
   // Finish the closest attainable pair before suggesting an unrelated weapon rank.
   // Count the whole bundle. Keep plans, rerolls and bans in control of the player.
   const s = run.state;
-  if (s.config.revision23 && needGrowth && offers.length < limit && !avoid.length && !keep.length && s.wave < TUNING.waves - 1) {
+  // The main weapon grows through the whole battle. A hand after a reroll or a ban is free again.
+  if (s.config.revision26 && needGrowth && !entry.first && offers.length < limit && !avoid.length && !keep.length) {
+    const main = s.weapons[0]!, due = VOLLEY.due[main.rank - 1];
+    if (due && s.wave >= due) draw(c => c.effect.kind === 'rank' && c.effect.weapon === main.weapon && !lastSeen(c));
+  }
+  if (s.config.revision23 && needGrowth && !offers.some(growth) && offers.length < limit && !avoid.length && !keep.length && s.wave < TUNING.waves - 1) {
     const rank = (id: string) => s.weapons.find(w => w.weapon === id)?.rank ?? 0;
     const main = s.weapons[0]!.weapon;
     const next = PAIRS.filter(c => !entry.banned.has(c.id) && !s.cards.includes(c.id))

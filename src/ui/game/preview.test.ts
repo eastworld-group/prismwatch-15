@@ -4,7 +4,7 @@ import { CARDS, ROADS } from '../../data';
 import { createSim } from '../../sim';
 import { planFits, roadPrize, skipRepair } from './logic';
 import { FORM_NAMES, rankBenefit } from '../../data/words';
-import { GOALS, rankPicture, changesOf, goalOf, moreText, targetOf, weaponOf } from './preview';
+import { GOALS, rankPicture, changesOf, goalOf, targetOf, weaponOf } from './preview';
 
 const config: RunConfig = { seed: 3, stage: 1, robot: 'rook', gunTier: 6, loadout: ['seeker-missiles', 'siege-rocket', 'arc-coil'], effects: [], turrets: [], endless: false, ascension: 0 };
 const card = (id: string) => CARDS.find((c) => c.id === id)!;
@@ -28,15 +28,15 @@ describe('what a card says about itself', () => {
   });
   it('previews the final rank and never runs beyond the last one', () => {
     const rank = card('rank-seeker-missiles');
-    expect(changesOf(rank, state(), 2)[0]?.to).toBe('4');
+    expect(changesOf(rank, state(), 2)).toEqual([{ label: 'Missiles', from: '4', to: '6' }, { label: 'Damage', from: '2.8', to: '4' }]);
     expect(changesOf(rank, state([], [['seeker-missiles', 3]]), 3)[0]?.to).toBe('4.8');
     expect(changesOf(rank, state([], [['seeker-missiles', 4]]), 3)).toEqual([]);
   });
   it('counts matching ranks twice at the smith and includes trade bonuses in both totals', () => {
     const rank = card('rank-seeker-missiles');
     const smith = { ...state(), draft: { visitor: 'smith' as const, level: 1, worth: 2, offers: [rank.id] } };
-    expect(changesOf(rank, { ...smith, plan: 'swarm' })[0]).toEqual({ label: 'Damage', from: '2.8', to: '5.6' });
-    expect(changesOf(rank, { ...smith, plan: 'glass' })[0]).toEqual({ label: 'Damage', from: '5', to: '7.2' });
+    expect(changesOf(rank, { ...smith, plan: 'swarm' })[1]).toEqual({ label: 'Damage', from: '2.8', to: '5.6' });
+    expect(changesOf(rank, { ...smith, plan: 'glass' })[1]).toEqual({ label: 'Damage', from: '5', to: '7.2' });
   });
   it('uses the draft multiplier for shots, stat totals and skip repairs', () => {
     const triple = { ...state(), draft: { visitor: null, level: 1, worth: 3, offers: [] } };
@@ -45,16 +45,16 @@ describe('what a card says about itself', () => {
     expect(skipRepair(triple)).toBe(3 * skipRepair(state()));
   });
   it('shows real numbers, before and after, with everything taken so far', () => {
-    expect(changesOf(card('rank-seeker-missiles'), state())).toEqual([{ label: 'Damage', from: '2.8', to: '3.5' }, { label: 'Shots', from: '4', to: '5' }]);
+    expect(changesOf(card('rank-seeker-missiles'), state())).toEqual([{ label: 'Missiles', from: '4', to: '5' }, { label: 'Damage', from: '2.8', to: '3.5' }]);
     expect(changesOf(card('sharp-lock'), state(['sharp-lock']))).toEqual([{ label: 'Total', from: '+25%', to: '+50%' }]);
-    const plain = changesOf(card('rank-seeker-missiles'), state([], [['seeker-missiles', 2]]))[0]!;
-    const strong = changesOf(card('rank-seeker-missiles'), state(['power', 'power'], [['seeker-missiles', 2]]))[0]!;
+    const plain = changesOf(card('rank-seeker-missiles'), state([], [['seeker-missiles', 2]]))[1]!;
+    const strong = changesOf(card('rank-seeker-missiles'), state(['power', 'power'], [['seeker-missiles', 2]]))[1]!;
     expect(plain.label).toBe('Damage');
     expect(Number(strong.to)).toBeCloseTo(Number(plain.to) * 2.2, 0);
   });
   it('counts what behaviours add to their weapon', () => {
     expect(changesOf(card('extra-missiles'), state())).toEqual([{ label: 'Shots', from: '4', to: '6' }]);
-    expect(changesOf(card('rank-seeker-missiles'), state(['extra-missiles']))).toEqual([{ label: 'Damage', from: '2.8', to: '3.5' }, { label: 'Shots', from: '6', to: '7' }]);
+    expect(changesOf(card('rank-seeker-missiles'), state(['extra-missiles']))).toEqual([{ label: 'Missiles', from: '6', to: '7' }, { label: 'Damage', from: '2.8', to: '3.5' }]);
     expect(changesOf(card('laser-split'), state([], [['lance-laser', 2]]))[0]).toEqual({ label: 'Beams', from: '1', to: '2' });
   });
   it('never shows one shot more as a loss', () => {
@@ -85,15 +85,15 @@ describe('what a card says about itself', () => {
       for (const r of rows) expect(r.from, c.id).not.toBe(r.to);
     }
   });
-  it('says how many missiles really come when a bonus doubles them', () => {
-    const swarm = { ...config, effects: [{ kind: 'weapon', weapon: 'seeker-missiles', mul: { count: 2 } }] } as RunConfig;
-    const changes = changesOf(card('rank-seeker-missiles'), { ...state(), config: swarm });
-    expect(moreText('1 more missile, all heavier', changes)).toBe('2 more missiles, all heavier');
-    expect(moreText('Throws 1 more blade', [{ label: 'Shots', from: '1', to: '2' }])).toBe('Throws 1 more blade');
-    expect(moreText('Reaches 1 more target', [])).toBe('Reaches 1 more target');
+  it('leads with the shots that a level unlocks, and counts the whole volley', () => {
+    const swarm = { ...config, revision26: true, effects: [{ kind: 'weapon', weapon: 'seeker-missiles', add: { count: 12 } }] } as RunConfig;
+    const rows = [1, 2, 3].map(rank => changesOf(card('rank-seeker-missiles'), { ...state([], [['seeker-missiles', rank]]), config: swarm }));
+    expect(rows.map(r => r[0]!.label)).toEqual(['Missiles', 'Missiles', 'Missiles']);
+    for (const [first] of rows) expect(Number(first!.to)).toBeGreaterThanOrEqual(Number(first!.from) + 3);
+    for (const row of rows) for (const c of row) expect(Number(c.to), c.label).toBeGreaterThan(Number(c.from));
   });
   it('counts the bonus of a finished road', () => {
-    const [before] = changesOf(card('rank-seeker-missiles'), state()), [after] = changesOf(card('rank-seeker-missiles'), { ...state(), roadsPaid: ['nest'] });
+    const [, before] = changesOf(card('rank-seeker-missiles'), state()), [, after] = changesOf(card('rank-seeker-missiles'), { ...state(), roadsPaid: ['nest'] });
     expect(Number(after!.from)).toBeCloseTo(Number(before!.from) * 1.4, 0);
   });
   it('prints what a road pays on this stage', () => {

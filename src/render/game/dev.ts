@@ -49,7 +49,7 @@ const WEAPON = (query.get('w') ?? 'scorch-jet') as WeaponId, main = (query.get('
 const loadout: WeaponId[] = scene === 'fall' || scene === 'landing' || scene === 'burst' ? [] : scene === 'beam' ? ['lance-laser', 'cryo-beam'] : scene === 'weapon' ? [WEAPON] : scene === 'stress' || scene === 'crowd' ? ['lance-laser', 'seeker-missiles', 'cryo-beam'] : [main];
 const ready = previewLoadout(outfit, loadout);
 const turrets = (query.get('turrets') ?? '').split(',').filter(Boolean).map((text, pad) => { const [id, level] = text.split(':'); return { turret: id as TurretId, level: Number(level ?? 1), pad }; });
-const config: RunConfig = { ...(live && { revision25: true, revision24: true, revision23: true, revision21: true,
+const config: RunConfig = { ...(live && { revision26: true, revision25: true, revision24: true, revision23: true, revision21: true,
   revision20: true, mobileRevision: true, revision18: true, revision17: true }), gunBuild: outfit.build ?? undefined, seed: num('seed', 7), stage: 1, robot: outfit.items.gun?.set ?? 'rusty', ready, loadout, turrets, effects: query.has('width') ? [{ kind: 'weapon', weapon: 'buzz-blade', add: { width: num('width', 48) } }] : steps, endless: false, gunTier: outfit.items.gun?.tier ?? 0, ascension: 0 };
 
 const kindOf = (id: EnemyId) => ENEMIES.findIndex((e) => e.id === id), shotOf = (id: ProjectileKind) => PROJECTILE_KINDS.indexOf(id);
@@ -58,6 +58,8 @@ const sim: Sim = live ? createSim(config) : createFakeSim(config), state = sim.s
 // scene=play&solo=cryo-beam:4: one picked weapon at one level beside the plain gun, in the real battle.
 const [soloId, soloRank] = (query.get('solo') ?? '').split(':');
 if (soloId) (state.weapons as SimState['weapons'][number][]).push({ weapon: soloId as WeaponId, rank: Number(soloRank ?? 1), cooldown: 0, ramp: 0, targets: [], end: null });
+// scene=play&gun=hive-0&tier=9&level=3: the main weapon at this level of the run.
+if (live && query.has('level')) state.weapons[0]!.rank = num('level', 1);
 const clock = new FixedClock();
 clock.speed = num('speed', 1) as Speed;
 const { gun } = TUNING;

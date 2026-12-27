@@ -68,7 +68,7 @@ export const FORM_NAMES = {
   popgun: ['Single Barrel', 'Double Barrel', 'Rapid Barrel', 'Mega Barrel'],
   'seeker-missiles': ['Missile', 'Twin Missiles', 'Swarm', 'Missile Storm'],
   'buzz-blade': ['Blade', 'Ring Blade', 'Wing Blade', 'Star Blade'],
-  'lance-laser': ['Laser', 'Double Laser', 'Triple Laser', 'Mega Laser'],
+  'lance-laser': ['Laser', 'Thick Laser', 'Heavy Laser', 'Mega Laser'],
   'siege-rocket': ['Rocket', 'Fire Rocket', 'Rocket Pack', 'Volt Bomb'],
   'cryo-beam': ['Frost Beam', 'Twin Frost', 'Ice Spears', 'Blizzard'],
   'scorch-jet': ['Flame', 'Twin Flame', 'Fire Fan', 'Inferno'],

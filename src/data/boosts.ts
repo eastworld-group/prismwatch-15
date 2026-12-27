@@ -14,6 +14,16 @@ export const SWARM = {
   queen: { damage: 3, radius: 62, share: 0.6, speed: 0.85 },
 } as const;
 
+/**
+ * How much of the extra shots of the gear a weapon fires at each level in the run. Every level card adds shots that can be seen,
+ * however strong the gear is. Fewer shots hit harder, so a volley always does the same damage.
+ */
+export const VOLLEY = {
+  share: [0.1, 0.4, 0.7, 1],
+  /** From these waves on one card offers level 2, 3 and 4 of the main weapon, unless a hand just before had it. */
+  due: [2, 5, 9],
+} as const;
+
 /** Shots that jump from machine to machine, and back off the sides of the field when there is nobody left. */
 export const RICOCHET = {
   speed: 15, range: 330, ticks: 200,

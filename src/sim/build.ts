@@ -1,5 +1,5 @@
 import { FLATS, STATS, type CardEffect, type FlatId, type HookId, type RobotDef, type RunConfig, type StatId, type WeaponId } from '../contracts';
-import { COMBAT, GUN_AT, ROBOTS, WEAPONS } from '../data';
+import { COMBAT, GUN_AT, ROBOTS, VOLLEY, WEAPONS } from '../data';
 import type { Build, Hook } from './run';
 
 const weaponDefs = new Map(WEAPONS.map((w) => [w.id, w]));
@@ -68,6 +68,7 @@ export function createBuild(config: RunConfig): Build {
   applyEffect(build, robotOf(config).passive.effect);
   for (const effect of config.effects) applyEffect(build, effect);
   build.base = { ...stats };
+  if (config.revision26) build.gear = new Map(Array.from(build.weapons, ([id, { add }]) => [id, { count: add.count ?? 0, beams: add.beams ?? 0 }]));
   return build;
 }
 
@@ -94,6 +95,14 @@ export function weaponStats(build: Build, weapon: WeaponId, rank: number): Reado
     if (key.bomb && mods?.add.roll) Object.assign(next, COMBAT.starRock, { bomb: 0 });
     if (mods) {
       for (const [k, v] of Object.entries(mods.add)) next[k] = join(k, next[k], v);
+      const gear = build.gear?.get(weapon);
+      if (gear) for (const k of ['count', 'beams'] as const) {
+        // Half a shot waits for the next level.
+        const cut = gear[k] - Math.round(gear[k] * VOLLEY.share[rank - 1]! - 0.01), all = next[k] ?? 0;
+        if (gear[k] <= 0 || cut <= 0 || all - cut < 1) continue;
+        next[k] = all - cut;
+        for (const hurt of ['damage', 'dps']) if (next[hurt]) next[hurt] *= all / (all - cut);
+      }
       for (const [k, v] of Object.entries(mods.mul)) if (next[k] !== undefined) next[k] *= v;
     }
     // Extra rockets share a single casing and each contributes its damage.

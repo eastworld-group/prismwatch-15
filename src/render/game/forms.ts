@@ -24,6 +24,8 @@ const kinds = PROJECTILE_KINDS.map(k => sources[k]);
 const sides = [-1, 1] as const;
 const violet = 0xad71ff;
 
+const LASER_WIDTH = [8, 14, 23, 34] as const;
+
 export class Forms {
   readonly ranks: Partial<Record<WeaponId, number>> = {};
   private readonly slots: WeaponId[] = [];
@@ -140,7 +142,7 @@ export class Forms {
     const colour = tint || (frost ? 0x369bff : rail || bolt ? GREEN : 0xff3425);
     const { fx } = this.l, { soft, glow, flare, ring } = this.a;
     const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
-    const mega = r === 4, count = mega ? 1 : r, segments = bolt ? (this.light < 0.8 ? 4 : 7) : count === 1 ? 1 : 3;
+    const mega = r === 4, lance = id === 'lance-laser', count = mega || lance ? 1 : r, segments = bolt ? (this.light < 0.8 ? 4 : 7) : count === 1 ? 1 : 3;
     // Charge only the difference from the original pass, including its endpoint sprites.
     const replaced = frost ? 32 : bolt ? 5 : rail ? (d >= 75 ? 8 : 2) : hit ? 9 : 7;
     const cost = Math.max(0, 2 * segments * count + (mega ? 5 : frost ? count : 1) + (hit ? 3 : 0) - replaced);
@@ -168,7 +170,9 @@ export class Forms {
       return;
     }
     this.beamRoom -= cost;
-    const width = (mega ? (accent ? 17 : 12) : 6 + r * 1.35) * scale, phase = this.calm ? 0.45 : time % 1;
+    // A laser never turns into several lines: the main one gets thicker, those that split off stay thin.
+    const laser = load < 0.5 ? LASER_WIDTH[r - 1]! : 3 + r * 2.2;
+    const width = (lance ? laser : mega ? (accent ? 17 : 12) : 6 + r * 1.35) * scale, phase = this.calm ? 0.45 : time % 1;
     for (let i = 0; i < count; i++) {
       const lane = (i - (count - 1) / 2) * Math.min(d * 0.13, bolt ? 27 : frost ? 22 : 10);
       let px = x, py = y;

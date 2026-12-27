@@ -4,6 +4,8 @@ import type { CardEffect, FamilyId, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** The extra shots of the gear unlock with the level of the weapon in the run. */
+  readonly revision26?: boolean;
   /** Every wave brings a growing crowd of light machines. */
   readonly revision25?: boolean;
   /** One pick is one step of its family, however often the card counts. Absent from tests of the older rule. */

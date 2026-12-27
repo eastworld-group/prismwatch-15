@@ -110,30 +110,32 @@ const steps = <T>(values: PerTier<T>, text: (v: T, tier: number) => string, effe
 /** The special weapons do what both of their parents do at that tier. */
 const joined = (a: PerTier<Step>, b: PerTier<Step>): PerTier<Step> => a.map((s, i) => ({ text: `${s.text}. ${b[i]!.text}`, effect: both(s.effect, b[i]!.effect) })) as unknown as PerTier<Step>;
 const many = (n: number, one: string, more = `${one}s`) => n === 1 ? `1 ${one}` : `${n} ${more}`;
+/** What the weapon fires at its last level in a run. See VOLLEY. */
+const upTo = (n: number, one: string) => n === 1 ? `1 ${one}` : `Up to ${n} ${one}s`;
 
-const SWARM = steps([2, 3, 4, 5, 7, 9, 12, 14, 16], (n, t) => `${n} missiles${t >= 7 ? ', and 2 giants at the end' : t >= 5 ? ', and a giant at the end' : ''}`,
+const SWARM = steps([2, 3, 4, 5, 7, 9, 12, 14, 16], (n, t) => `Up to ${n} missiles${t >= 7 ? ', and 2 giants at the end' : t >= 5 ? ', and a giant at the end' : ''}`,
   (n, t) => gun('seeker-missiles', {}, { count: n - 3, queens: t >= 7 ? 2 : t >= 5 ? 1 : 0 }));
-const LIGHTNING = steps([[1, 2], [1, 3], [1, 4], [1, 6], [2, 6], [2, 8], [3, 10], [3, 12], [4, 12]] as PerTier<Pair>, ([bolts, n]) => `${many(bolts, 'bolt')}, ${bolts > 1 ? 'each jumps' : 'jumps'} ${n} times`,
+const LIGHTNING = steps([[1, 2], [1, 3], [1, 4], [1, 6], [2, 6], [2, 8], [3, 10], [3, 12], [4, 12]] as PerTier<Pair>, ([bolts, n]) => `${upTo(bolts, 'bolt')}, ${bolts > 1 ? 'each jumps' : 'jumps'} ${n} times`,
   ([bolts, n]) => gun('arc-coil', {}, { count: bolts - 1, jumps: n - 2 }));
-const ROCKET = steps([[1, 0.75], [1, 0.95], [1, 1.15], [1, 1.4], [2, 1.4], [2, 1.65], [3, 1.8], [3, 2], [4, 2]] as PerTier<Pair>, ([n, w], t) => `${many(n, ['small rocket', 'rocket', 'big rocket'][t - 1] ?? 'heavy rocket')}, blast ${Math.round(72 * w)} wide`,
+const ROCKET = steps([[1, 0.75], [1, 0.95], [1, 1.15], [1, 1.4], [2, 1.4], [2, 1.65], [3, 1.8], [3, 2], [4, 2]] as PerTier<Pair>, ([n, w], t) => `${upTo(n, ['small rocket', 'rocket', 'big rocket'][t - 1] ?? 'heavy rocket')}, blast ${Math.round(72 * w)} wide`,
   ([n, w]) => gun('siege-rocket', { splash: w }, { count: n - 1 }));
-const BOULDER = steps([[1, 44], [1, 56], [1, 70], [1, 90], [2, 90], [2, 108], [3, 120], [3, 132], [4, 132]] as PerTier<Pair>, ([n, w], t) => `${many(n, ['pebble', 'stone', 'rock', 'huge rock', 'huge rock'][t - 1] ?? 'giant rock')}, ${w} wide`,
+const BOULDER = steps([[1, 44], [1, 56], [1, 70], [1, 90], [2, 90], [2, 108], [3, 120], [3, 132], [4, 132]] as PerTier<Pair>, ([n, w], t) => `${upTo(n, ['pebble', 'stone', 'rock', 'huge rock', 'huge rock'][t - 1] ?? 'giant rock')}, ${w} wide`,
   ([n, w]) => gun('siege-rocket', {}, { roll: w, shove: 40 + w / 3, count: n - 1 }));
-const LASER = steps([[1, 0], [1, 1], [1, 2], [1, 4], [2, 4], [2, 6], [3, 8], [3, 10], [4, 10]] as PerTier<Pair>, ([n, p]) => `${many(n, 'beam')}${p ? `, through ${many(p, 'more machine')}` : ''}`,
+const LASER = steps([[1, 0], [1, 1], [1, 2], [1, 4], [2, 4], [2, 6], [3, 8], [3, 10], [4, 10]] as PerTier<Pair>, ([n, p]) => `${upTo(n, 'beam')}${p ? `, through ${many(p, 'more machine')}` : ''}`,
   ([n, p]) => gun('lance-laser', { rampTicks: 0.5 }, { pierce: p, beams: n - 1 }));
-const FIRE = steps([[1, 70], [1, 150], [1, 230], [1, 330], [2, 330], [2, 400], [3, 460], [3, 520], [4, 520]] as PerTier<Pair>, ([n, far]) => `${many(n, 'flame')}, ${330 + far} long`,
+const FIRE = steps([[1, 70], [1, 150], [1, 230], [1, 330], [2, 330], [2, 400], [3, 460], [3, 520], [4, 520]] as PerTier<Pair>, ([n, far]) => `${upTo(n, 'flame')}, ${330 + far} long`,
   ([n, far]) => gun('scorch-jet', {}, { far, beams: n - 1 }));
-const BLADE = steps([[1, 0.8], [1, 1.1], [2, 1], [2, 1.2], [3, 1.2], [4, 1.2], [5, 1.35], [6, 1.4], [7, 1.5]] as PerTier<Pair>, ([n, w]) => `${many(n, 'blade')}, ${Math.round(46 * w)} wide`,
+const BLADE = steps([[1, 0.8], [1, 1.1], [2, 1], [2, 1.2], [3, 1.2], [4, 1.2], [5, 1.35], [6, 1.4], [7, 1.5]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'blade')}, ${Math.round(46 * w)} wide`,
   ([n, w]) => gun('buzz-blade', { width: w }, { count: n - 1 }));
-const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${many(n, 'gravity field')}, ${Math.round(79 * w)} wide`,
+const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'gravity field')}, ${Math.round(79 * w)} wide`,
   ([n, w]) => gun('gravity-charge', { cooldown: 0.5, pull: w, splash: w }, { count: n - 1 }));
-const PRISM = steps([2, 3, 4, 5, 6, 7, 9, 10, 12], n => `${n} beams`, n => gun('lance-laser', { dps: 0.55 }, { beams: n - 1 }));
-const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${many(n, 'cold beam')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
-const SAW = steps([[1, 1.1], [1, 1.35], [1, 1.6], [1, 1.9], [1, 2.2], [2, 2], [2, 2.4], [2, 2.7], [3, 2.7]] as PerTier<Pair>, ([n, w]) => `${many(n, 'saw')}, ${Math.round(46 * w)} wide`,
+const PRISM = steps([2, 3, 4, 5, 6, 7, 9, 10, 12], n => `Up to ${n} beams`, n => gun('lance-laser', { dps: 0.55 }, { beams: n - 1 }));
+const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${upTo(n, 'cold beam')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
+const SAW = steps([[1, 1.1], [1, 1.35], [1, 1.6], [1, 1.9], [1, 2.2], [2, 2], [2, 2.4], [2, 2.7], [3, 2.7]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'saw')}, ${Math.round(46 * w)} wide`,
   ([n, w]) => gun('buzz-blade', { damage: 1.3, width: w, cooldown: 1.2 }, { count: n - 1 }));
 const FORTRESS = steps([[0.3, 20], [0.5, 35], [0.75, 50], [1, 80], [1.3, 110], [1.6, 150], [2, 200], [2.5, 260], [3.1, 330]] as PerTier<Pair>, ([p, hp]) => `Wall guns are ${Math.round(p * 100)}% stronger, +${hp} city health`,
   ([p, hp]) => both(stat('turret-power', p), flat('base-hp', hp)));
-const VOLCANO = steps([[1, 44], [1, 56], [1, 70], [1, 90], [2, 90], [2, 108], [3, 120], [3, 132], [4, 132]] as PerTier<Pair>, ([n, w]) => `${many(n, 'burning rock')}, ${w} wide, with a huge blast`,
+const VOLCANO = steps([[1, 44], [1, 56], [1, 70], [1, 90], [2, 90], [2, 108], [3, 120], [3, 132], [4, 132]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'burning rock')}, ${w} wide, with a huge blast`,
   ([n, w]) => gun('siege-rocket', { splash: 1.4 }, { roll: w, shove: 40 + w / 3, count: n - 1, burnDps: 14, burnTicks: 40 }));
 /** What the Ray Gun of Cosmo adds to the growth of its rings. */
 const GROWTH: PerTier<number> = [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9];
@@ -142,9 +144,9 @@ function wideAtTop(weapon: WeaponId, w: number, growth = 1) {
   const { width, grow, speed } = WEAPONS.find(d => d.id === weapon)!.ranks[0]!.stats;
   return Math.round(2 * w * (width! + grow! * growth * TUNING.gun.y / speed!));
 }
-const RINGS = steps([[1, 0.8], [1, 1], [2, 1], [2, 1.2], [3, 1.25], [4, 1.3], [5, 1.45], [6, 1.55], [7, 1.7]] as PerTier<Pair>, ([n, w], t) => `${many(n, 'ring')}, ${wideAtTop('ray-gun', w, GROWTH[t - 1])} wide at the top`,
+const RINGS = steps([[1, 0.8], [1, 1], [2, 1], [2, 1.2], [3, 1.25], [4, 1.3], [5, 1.45], [6, 1.55], [7, 1.7]] as PerTier<Pair>, ([n, w], t) => `${upTo(n, 'ring')}, ${wideAtTop('ray-gun', w, GROWTH[t - 1])} wide at the top`,
   ([n, w]) => gun('ray-gun', { width: w, grow: w }, { count: n - 1 }));
-const WAVES = steps([[1, 0.75], [1, 1], [1, 1.25], [2, 1.25], [2, 1.5], [3, 1.5], [4, 1.6], [5, 1.7], [6, 1.8]] as PerTier<Pair>, ([n, w]) => `${many(n, 'sound wave')}, ${wideAtTop('sonic-horn', w)} wide at the top`,
+const WAVES = steps([[1, 0.75], [1, 1], [1, 1.25], [2, 1.25], [2, 1.5], [3, 1.5], [4, 1.6], [5, 1.7], [6, 1.8]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'sound wave')}, ${wideAtTop('sonic-horn', w)} wide at the top`,
   ([n, w]) => gun('sonic-horn', { width: w, grow: w }, { count: n - 1 }));
 const BIG_BANG = joined(RINGS, WAVES);
 const COMET = joined(LASER, FIRE), DOOMCALLER = joined(BLADE, GRAVITY), STORMCALLER = joined(SWARM, LIGHTNING), AURORA = joined(PRISM, FROST), STRONGHOLD = joined(SAW, FORTRESS);

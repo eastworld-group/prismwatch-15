@@ -3,7 +3,6 @@ import { bountyWave, ENDLESS_PAY } from '../../data/tour';
 import { endlessTrades, overtime } from '../../data/overtime';
 import { takeRetry } from './retry';
 import { rankBenefit } from '../../data/words';
-import { paintComparison } from '../../render/game/preview';
 import type { CardDef, SimState, UiActions, Visitor } from '../../contracts';
 import { PATTERN } from '../../data/signatures';
 import { FAMILIES, familySteps, PAIRS, PLAN_FAMILY, ROADS, TUNING, WEAPONS } from '../../data';
@@ -80,16 +79,6 @@ export function familyLine(def: CardDef, state: Pick<SimState, 'cards' | 'draft'
   return h('span', 'pw-fam', pic(familySign(family.id)), h('span', '', wall ? family.name + ' + wall' : family.name), familyDots(count, added), h('span', 'pw-fam-left', `${left} more: ${step.name}`));
 }
 
-function comparison({ id, before, after }: NonNullable<ReturnType<typeof rankPicture>>, colour: string | undefined): HTMLElement {
-  const canvas = h('canvas'), el = h('span', 'pw-art pw-pixel-card', canvas);
-  canvas.width = 256; canvas.height = 400;
-  canvas.style.cssText = 'position:absolute;width:100%;height:100%;object-fit:cover';
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', before.name + ' → ' + after.name);
-  paintComparison(canvas.getContext('2d')!, id, before, after, colour ? parseInt(colour.slice(1), 16) : undefined);
-  return el;
-}
-
 function cardButton(id: string, state: Readonly<SimState>, onPress: () => void): PressButton {
   const worth = state.draft?.worth ?? 1;
   const view = cardView(id, state, worth), { def } = view, rarity = RARITIES[view.rarity], fresh = def?.effect.kind === 'build', rank = def?.effect.kind === 'rank';
@@ -145,7 +134,7 @@ function cardButton(id: string, state: Readonly<SimState>, onPress: () => void):
     ...changes.map((c) => h('span', '', `${c.label} `, h('s', '', c.from), hint ? ' to ' : ' ', h('b', '', c.to), ' ')),
     extra && !hint ? h('b', 'pw-extra', extra) : null) : null;
   const el = button('pw-card pw-plate', onPress,
-    picture ? comparison(picture, FAMILIES.find(f => f.id === def!.family)?.colour) : art(def), mark ? h('span', 'pw-plan-mark', mark) : null,
+    art(def, false, picture ? `${picture.after.rock ? 'boulder' : picture.id}-${picture.after.rank}` : ''), mark ? h('span', 'pw-plan-mark', mark) : null,
     h('span', 'pw-card-body',
       h('span', 'pw-card-heading',
         h('span', 'pw-card-top',
