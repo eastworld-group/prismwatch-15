@@ -10,14 +10,14 @@ vi.mock('./index', () => ({
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 
 async function preview(query: string) {
-  const added: { hidden: boolean; setAttribute: ReturnType<typeof vi.fn> }[] = [];
-  const stage = { append: (el: typeof added[number]) => added.push(el) };
+  const added: { hidden: boolean; append: ReturnType<typeof vi.fn>; setAttribute: ReturnType<typeof vi.fn> }[] = [];
+  const stage = { style: {}, append: (el: typeof added[number]) => added.push(el) };
   const page = {} as { dev: { view: { onFrame: (seconds: number) => RenderFrame } } };
   vi.stubGlobal('location', { search: '?hide=1&scene=' + query });
   vi.stubGlobal('window', page);
   vi.stubGlobal('document', {
     querySelector: () => stage, documentElement: { dataset: {} },
-    createElement: () => ({ append: vi.fn(), setAttribute: vi.fn(), style: {} }),
+    createElement: () => ({ querySelectorAll: () => [], append: vi.fn(), setAttribute: vi.fn(), style: {} }),
   });
   await import('./dev');
   const advance = (ticks: number) => {
@@ -66,4 +66,26 @@ it('shows all nine tiers of boulders, blades, saws and rockets from gear', async
   expect(p.count).toBe(36);
   const widths = (p as typeof p & { previewWidth: Float32Array }).previewWidth;
   expect([0, 6, 9, 24, 27, 33].map(i => Math.round(widths[i]!))).toEqual([44, 120, 37, 110, 54, 130]);
+});
+
+it('uses real build steps and the requested finish for low and high tier play previews', async () => {
+  const { advance } = await preview('play&gun=rook-1&tier=2');
+  const { config } = advance(1).state;
+  expect(config).toMatchObject({ robot: 'rook', gunBuild: 1, gunTier: 2, revision25: true });
+  expect(config.loadout[0]).toBe('siege-rocket');
+  expect(config.effects.length).toBeGreaterThan(0);
+});
+
+it('previews both weapons in a Mythic special', async () => {
+  const { advance } = await preview('play&gun=isla-2&tier=Mythic');
+  expect(advance(120).state.config).toMatchObject({
+    robot: 'isla', gunBuild: 2, gunTier: 9, loadout: ['lance-laser', 'cryo-beam'],
+  });
+});
+
+it('lays out all nine finishes in order on one comparison page', async () => {
+  const { added } = await preview('ladder&gun=bram-1');
+  expect(added.map(tile => tile.append.mock.calls[0]![1].textContent))
+    .toEqual(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Legendary', 'Mythic']);
+  for (const tile of added) expect(tile.append.mock.calls[0]![0].append).toHaveBeenCalledTimes(3);
 });

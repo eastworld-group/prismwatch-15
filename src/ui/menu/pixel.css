@@ -43,21 +43,13 @@
   border-image: url(../../art/pixel/frames/panel.png) 10 fill / calc(10 * var(--px)) stretch; image-rendering: pixelated;
 }
 
-/* Chests rattle by swapping two pictures, never by turning. */
 .pm-crate-pic.pm-sprite, .pm-crate-pic .pm-sprite { place-content: end center; }
-.pm-chest-two { position: relative; display: inline-block; width: 1em; height: 1em; }
-.pm-chest-two > .pm-sprite { position: absolute; inset: 0; font-size: 1em; }
-.pm-chest-two > :last-child { visibility: hidden; }
 .pm-ui [data-state=shut] .pm-crate-pic, .pm-ui .pm-crate.have .pm-crate-pic { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-state=shut] .pm-chest-two > :first-child { animation: pm-still 1.5s .5s step-end infinite; }
-  [data-state=shut] .pm-chest-two > :last-child { animation: pm-shake 1.5s .5s step-end infinite; }
-  .pm-crate-pic.pm-sprite.open > canvas { animation: pm-chest-lit .5s steps(5); }
+  .pm-crate-pic.pm-sprite.open > canvas { animation: pm-chest-lit .5s ease-out; }
   .pm-sprite-fly > canvas { animation: pm-bob 1.6s steps(1) infinite; }
 }
-@keyframes pm-still { 0%, 52%, 64%, 76%, 100% { visibility: visible; } 44%, 58%, 70% { visibility: hidden; } }
-@keyframes pm-shake { 0%, 52%, 64%, 76%, 100% { visibility: hidden; } 44%, 58%, 70% { visibility: visible; } }
-@keyframes pm-chest-lit { from { filter: brightness(3.5); } }
+@keyframes pm-chest-lit { from { opacity: .6; } }
 @keyframes pm-bob { 0%, 100% { transform: none; } 25%, 75% { transform: translateY(calc(-2 * var(--px))); } 50% { transform: translateY(calc(-4 * var(--px))); } }
 .pm-living.pm-sprite-fly { display: grid; place-items: center; }
 /* As wide as its place: the size of a sign is far too small for him. */

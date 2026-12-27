@@ -1,3 +1,4 @@
+import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
 import type { Point } from '../../contracts/art';
 import type { EntityId, WeaponId } from '../../contracts/ids';
@@ -117,7 +118,7 @@ export class Shots {
   private readonly py = new Float32Array(POINTS + 1);
 
   private readonly forms;
-  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects?: Effects) {
+  constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects?: Effects, private readonly light?: WeaponLight) {
     this.forms = formsFor(atlas, layers);
     this.bodies = PROJECTILE_KINDS.map((k) => k === 'bounce' ? atlas.slug : k === 'queen' ? atlas.missile : k === 'wave' ? atlas.shock : atlas[k]);
   }
@@ -229,10 +230,18 @@ export class Shots {
       const look = LOOK[v.kind]!, last = (v.head + POINTS - 1) % POINTS, dx = x - v.tx[last]!, dy = y - v.ty[last]!;
       if (dx * dx + dy * dy >= look.gap * look.gap * WORLD * WORLD) this.remember(v, x, y);
 
-      this.trail(v, 1, v.kind === BOLT ? step : friendlyStep, light);
       const body = this.bodies[v.kind]!, width = previewWidth?.[i] || (v.kind === BLADE || v.kind === BOULDER ? pool.size?.[i] || undefined : undefined);
+      if (this.light?.owns(source?.[i] ?? (v.own ? 0 : -1)) && !v.partner && !v.waits && v.kind !== BOLT &&
+          (!front(v.kind) || pool.size?.[i])) {
+        const back = Math.min(v.n, POINTS), j = (v.head + POINTS - back) % POINTS;
+        const ux = x - v.tx[j]!, uy = y - v.ty[j]!;
+        // Come out from under the back edge of wide blades and boulders.
+        const d = Math.hypot(ux, uy), inset = Math.min(d * .62, (width ?? 0) * .44), f = inset / (d || 1);
+        this.light.trail(x - ux * f, y - uy * f, Math.atan2(ux, -uy), d - inset, light);
+      }
+      this.trail(v, 1, v.kind === BOLT ? step : friendlyStep, light);
       if (this.forms.shot(pool, i, x, y, v.turn, v.age, width || pool.size?.[i] || (v.kind === BLADE ? this.blade : v.kind === BOULDER ? this.roll : 0), fresh)) continue;
-      const flick = this.calm ? 1 : 0.88 + 0.12 * Math.sin(v.age * 49 + id);
+      const flick = this.calm ? 1 : 0.88 + 0.12 * Math.sin(v.age * 4 + id);
       if (swarm(v.kind) || v.kind === ROCKET) {
         const heavy = v.kind === ROCKET, big = v.kind === QUEEN;
         // Wall guns have their own blasts and never inherit the handheld rocket's size.
@@ -249,7 +258,7 @@ export class Shots {
         const tx = x - Math.sin(v.turn) * 34, ty = y + Math.cos(v.turn) * 34;
         layers.trails.line(atlas.soft, tx, ty, x, y, 3, 16, 0xff8d2c, 0, 1);
         layers.trails.line(atlas.soft, tx, ty, x, y, 1, 7, look.hot, 0, 1);
-        layers.shots.sprite(body, x, y, 0.95, 0.95, v.age * 29 + id, WHITE, 1);
+        layers.shots.sprite(body, x, y, 0.95, 0.95, (this.calm ? 0 : v.age * 4) + id, WHITE, 1);
         layers.fx.sprite(atlas.glow, x, y, 0.45, 0.45, 0, AMBER, 0.78);
       } else if (v.kind === RING || v.kind === WAVE) {
         const size = previewWidth?.[i] || (pool.size?.[i] ?? 0);
@@ -262,7 +271,7 @@ export class Shots {
         layers.foes.sprite(body, x, y, beat * WORLD, beat * WORLD, v.turn, WHITE, 1);
       } else if (v.kind === BLADE) {
         // Its path is straight, so its trail is one streak: long when it is fast, gone where it turns round.
-        const across = width || this.blade, k = across / 48, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = (this.calm ? 0 : v.age * 26) + id;
+        const across = width || this.blade, k = across / 48, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = (this.calm ? 0 : v.age * 5) + id;
         layers.trails.line(atlas.soft, tx, ty, x, y, 26 * k, 62 * k, look.tint, 0, 0.8); layers.trails.line(atlas.soft, tx, ty, x, y, 14 * k, 30 * k, look.hot, 0, 0.6);
         layers.trails.sprite(atlas.glow, x, y, 0.95 * k, 0.95 * k, 0, look.tint, 0.7);
         layers.shots.sprite(bladePic(atlas, across), x, y, k, k, spin, WHITE, 1);
@@ -302,7 +311,7 @@ export class Shots {
       this.layers.fx.sprite(this.atlas.rayFront, x, y, scale, scale, 0, WHITE, 1);
       return;
     }
-    const { atlas, layers } = this, look = LOOK[RING]!, beat = this.calm ? 1 : 1 + 0.05 * Math.sin(v.age * 22 + v.id);
+    const { atlas, layers } = this, look = LOOK[RING]!, beat = this.calm ? 1 : 1 + 0.05 * Math.sin(v.age * 3 + v.id);
     const { parts, lines } = ringLook(size, this.rings, this.waves), line = 2.6 + size * 0.018, soft = line * 4.6 * beat;
     layers.trails.sprite(atlas.glow, x, y, size / 34, size / 34, 0, look.tint, 0.16 * light);
     arc(layers.trails, atlas.solid, x, y, size - soft, size, 0, Math.PI * 2, parts, look.tint, 0.2 * light);
@@ -316,7 +325,7 @@ export class Shots {
   private wave(v: ShotView, x: number, y: number, size: number, light: number): void {
     const { solid } = this.atlas, look = LOOK[WAVE]!, dx = Math.sin(v.turn), dy = -Math.cos(v.turn), n = this.quiet ? 6 : 9;
     for (let line = this.quiet ? 1 : 3; line >= 0; line--) {
-      const reach = size * (1 - line * 0.09), back = line * 13, half = (line ? 2.6 - line * 0.5 : 4.2) + (this.calm ? 0 : Math.sin(v.age * 30 - line * 1.4));
+      const reach = size * (1 - line * 0.09), back = line * 13, half = (line ? 2.6 - line * 0.5 : 4.2) + (this.calm ? 0 : Math.sin(v.age * 4 - line * 1.4));
       const on = line ? this.layers.trails : this.layers.fx, alpha = line ? (0.8 - line * 0.18) * light : 0.95;
       const baked = this.quiet && !line, strip = baked ? this.atlas.waveFront : solid;
       let px = 0, py = 0, ph = 0;

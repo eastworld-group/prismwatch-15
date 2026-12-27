@@ -1,3 +1,4 @@
+import { FINISH } from '../../render/game/finish';
 import { FINISHERS, LEGENDARY, OPENERS, PATTERN, SIGNATURES, STARBURST } from '../../data/signatures';
 import { ITEM_TIERS, SLOTS, type GunBuild, type SetId, type ItemKey, type ItemSlot, type ItemTier } from '../../contracts';
 import { handMerge } from '../../meta/items';
@@ -13,7 +14,7 @@ import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
 import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText } from './inventory';
 import { appearanceButton } from './wardrobe';
-import { merge, wearItem } from './moment';
+import { merge, wearBest, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
 
 function fitBadge(hint: string) {
@@ -116,7 +117,7 @@ function bestButton(ctx: Ctx): HTMLElement {
     else if (pick.kind === 'upgrade') { ctx.sound('tap'); ctx.sheet(itemSheet(ctx, 'gun', pick.item)); ctx.guard(); }
     else {
       ctx.burst(...SLOTS.filter(s => ctx.meta.info.slots[s].better).map(s => `slot-${s}`));
-      ctx.act({ kind: 'wear-best' }, 'unlock');
+      wearBest(ctx);
       ctx.guard();
     }
   }, pick.title, change ? h('small', '', powerChange(change.delta),
@@ -181,7 +182,7 @@ export function createItems(ctx: Ctx): Screen {
         : info.form.needs ? 'Grows at weapon tier ' + tierName(info.form.needs) : null;
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
         subtitle ? h('p', 'pm-dim', subtitle) : null);
-      const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit)), ...SLOTS.map(place));
+      const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit, '', gun?.tier)), ...SLOTS.map(place));
       const kit = SLOTS.map(slot => save.skins?.[slot] ?? save.worn[slot]).join('/');
       if (previous && previous !== kit) display.classList.add('pm-equipped');
       previous = kit;
@@ -279,7 +280,7 @@ function mythicGoal(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
   return h('div', 'pm-mythic-path', toggle, detail);
 }
 
-function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
+function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect: (item: ItemKey) => void) {
   const { limits } = ctx.meta.info;
   const opens = (tier: ItemTier) => `Opens after stage ${limits.opens[tier - 1]}`;
   const line = (label: string, tier: ItemTier) => h('p', 'pm-tier-step', h('strong', '', label), h('span', '', tierText(v, tier)));
@@ -300,6 +301,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     buttons.forEach((el, i) => el.setAttribute('aria-pressed', String(ITEM_TIERS[i] === selected)));
     const tier = selected ?? v.works;
     const fallback = v.build === 2 && tier < SPECIAL_FROM ? itemDef(`${v.set}-0:${tier}`) : null;
+    inspect(selected ? itemKey((fallback ?? itemDef(key)).kind, selected) : key);
     const q = (fallback ?? itemDef(key)).quirk, focus = fallback?.focus ?? v.focus;
     const next = ITEM_TIERS.at(v.works);
     facts.replaceChildren(line('Now', v.works));
@@ -307,15 +309,17 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
     else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
+    const future = ITEM_TIERS.at(selected ?? v.tier);
+    if (future) facts.append(h('div', 'pm-next-look', 'Next: ' + (v.slot === 'gun' ? FINISH[future].shot : FINISH[future].frame)));
     if (v.build !== null && v.tier >= PATTERN.tracer && tier < PATTERN.tracer && !selected) {
       facts.append(h('p', 'pm-tier-shot', h('strong', '', tierName(v.works) + ' active'),
         h('span', '', 'Gold tracers unlock after stage ' + limits.opens[PATTERN.tracer - 1] + '.')));
     }
     if (v.build !== null && tier >= PATTERN.tracer) {
       const label = selected ? 'Preview' : ctx.meta.save.worn.gun === key ? 'Active' : 'If equipped';
-      const finish = selected ? tier : Math.max(tier, v.tier);
+      const finish = selected ?? v.tier;
       facts.append(h('p', 'pm-tier-shot', h('strong', '', label + ' · ' + tierName(tier)),
-        h('span', '', ['Gold ring', 'Twin fins', 'Echo wings', 'Orbit ring', 'Prism stars'][finish - PATTERN.tracer]! + ' on main shots')));
+        h('span', '', FINISH[finish].shot)));
       const path = shotPath(v.set, v.build);
       const index = tier - PATTERN.tracer, [move, detail] = path[index]!, upcoming = path[index + 1];
       const icon = tier === PATTERN.tracer || tier >= PATTERN.legendary
@@ -454,7 +458,16 @@ function sellButtons(ctx: Ctx, item: ItemKey, stars: number) {
 
 export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: HTMLElement, stars = starsOf(ctx.meta.save, key)): Sheet {
   const { meta } = ctx, def = slotDef(slot), v = key && pieceView(key, meta.save.worn.gun, meta.info.limits, stars);
-  const tiers = v && key && ladder(ctx, key, v), hint = key && fitHint(meta.info, key);
+  let inspected = key, picture: HTMLElement | undefined;
+  const artwork = () => inspected ? itemArt(inspected, false, inspected === key ? stars : 0) : pic(emptyIcon(slot));
+  // Inspecting the finish never changes which piece the actions apply to.
+  const tiers = v && key && ladder(ctx, key, v, item => {
+    inspected = item;
+    if (!picture) return;
+    const next = artwork();
+    picture.replaceWith(next);
+    picture = next;
+  }), hint = key && fitHint(meta.info, key);
   const goal = key && v ? mythicGoal(ctx, key, v) : null;
   const list = v?.perks.length ? perks(v) : null;
   let expanded = false;
@@ -462,7 +475,7 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
     id: `item-${slot}`,
     title: v ? v.name : def.name,
     head: () => ({
-      art: key ? itemArt(key, false, stars) : pic(emptyIcon(slot)),
+      art: (picture = artwork()),
       line: h('p', 'pm-dim', v ? `${setDef(v.set).name} · Tier ${v.tierName} · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
     }),
     draw() {

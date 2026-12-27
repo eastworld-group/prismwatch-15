@@ -1,0 +1,175 @@
+import type { GunBuild, ItemTier, RunConfig, SetId, WeaponState } from '../../contracts';
+import { WEAPONS } from '../../data/weapons';
+import { SET_DEFS } from '../../data/items';
+import { SIGNATURES } from '../../data/signatures';
+import type { Atlas } from './atlas';
+import type { Layers, Painter } from './paint';
+
+// Measured in field units, screen milliseconds and opacity. Shared with the
+// inspection sheet, item frames, reveal and comparison studio.
+export const FINISH = {
+  1: { width: 4,  radius: 11, light: .35, edge: 'iron',   ms: 620,  shot: 'Soft spark',                     frame: 'Iron rim' },
+  2: { width: 6,  radius: 14, light: .44, edge: 'steel',  ms: 720,  shot: 'Brighter spark',                 frame: 'Polished rim' },
+  3: { width: 8,  radius: 17, light: .54, edge: 'colour', ms: 810,  shot: 'Coloured trail',                 frame: 'Coloured rim' },
+  4: { width: 10, radius: 20, light: .63, edge: 'bright', ms: 890,  shot: 'Bright trail and impact ring',   frame: 'Bright inner rim' },
+  5: { width: 12, radius: 23, light: .7,  edge: 'twin',   ms: 960,  shot: 'Gold muzzle and twin colours',   frame: 'Double rim' },
+  6: { width: 14, radius: 26, light: .76, edge: 'glint',  ms: 1150, shot: 'Twin fins and trail glints',     frame: 'Slow silver glint' },
+  7: { width: 17, radius: 31, light: .84, edge: 'gold',   ms: 1650, shot: 'Gold trail and finishing hit',   frame: 'Sweeping gold light' },
+  8: { width: 20, radius: 37, light: .91, edge: 'ember',  ms: 2100, shot: 'Embers and a family crest',      frame: 'Glowing amber edge' },
+  9: { width: 23, radius: 44, light: 1,   edge: 'cosmic', ms: 2600, shot: 'Orbiting stars and a starburst', frame: 'Starlit cosmic edge' },
+} as const;
+
+const GOLD = 0xffc34b, PEARL = 0xfff6df, SKY = 0x80edff, IRIS = 0xbb80ff;
+const MOTIF = {
+  rook: 'shock', juno: 'flare', nix: 'swirl', hive: 'cell', isla: 'frost', bram: 'corona', cosmo: 'ring',
+} as const;
+const ACCENT = {
+  rook: 0xffdf84, juno: 0xffae5f, nix: 0x81cdff, hive: 0xd6ff75, isla: 0xcfb4ff, bram: 0xff8848, cosmo: 0x7effcf,
+};
+const colours = { red: 1, green: 2, blue: 4, yellow: 3, cyan: 6, magenta: 5 };
+const mask = new Map(WEAPONS.map(w => [w.id, colours[w.colour]]));
+const twins = new Map(SET_DEFS.map(s => [s.id, s.weapons[s.builds[2].swap ? 0 : 1]]));
+const LIMIT = 10;
+
+/** One per battle. Trail, beam and arc passes draw from the same allowance.
+ * Costs at most five strips/stamps per path and six per impact. */
+export class WeaponLight {
+  private set: SetId = 'rook';
+  private tier: ItemTier = 1;
+  private build: GunBuild = 0;
+  private twin = -1;
+  private colours = 0;
+  private quiet = false;
+  private time = 0;
+  private calm = false;
+  private paths = 0;
+  private hits = 0;
+  private readonly pulses = Array.from({ length: LIMIT }, () => ({ age: 1, x: 0, y: 0 }));
+
+  constructor(private readonly a: Atlas, private readonly layers: Layers) {}
+
+  clear() { for (const p of this.pulses) p.age = 1; }
+
+  begin(config: Pick<RunConfig, 'robot' | 'gunBuild' | 'gunTier' | 'barrelTier'>, weapons: readonly WeaponState[],
+    count: number, time: number, calm: boolean, fast: boolean, warning: boolean) {
+    const tier = config.barrelTier ?? config.gunTier;
+    this.paths = this.hits = 0;
+    if (!tier || config.robot === 'rusty' || warning) { this.clear(); return; }
+    this.set = config.robot;
+    this.build = config.gunBuild ?? 0;
+    this.tier = tier;
+    this.twin = -1;
+    this.colours = weapons[0] ? mask.get(weapons[0].weapon) ?? 0 : 0;
+    if (this.build === 2) {
+      const other = twins.get(this.set);
+      for (let i = 1; i < weapons.length; i++) if (weapons[i]!.weapon === other) {
+        this.twin = i;
+        this.colours |= mask.get(other) ?? 0;
+        break;
+      }
+    }
+    this.time = calm ? 0 : time;
+    this.calm = calm;
+    this.quiet = fast || count > 32;
+    this.paths = this.quiet ? 8 : 24;
+    this.hits = this.quiet ? 2 : 5;
+  }
+
+  owns(slot: number) { return this.paths > 0 && (slot === 0 || (slot >= 0 && slot === this.twin)); }
+
+  flash(x: number, y: number, turn: number, age: number) {
+    if (!this.paths || age >= .23) return;
+    const { tier, set, a, layers: { fx } } = this, look = FINISH[tier];
+    const k = look.radius / 32, light = look.light * Math.min(1, (.23 - age) / .15);
+    const tint = tier < 3 ? PEARL : SIGNATURES[set].tint;
+    fx.sprite(a.glow, x, y, k, k, turn, tint, light);
+    if (tier >= 3) fx.sprite(a.flare, x, y, k, k * .56, turn, tint, light);
+    if (tier >= 4) fx.sprite(a.shock, x, y, k * .31, k * .23, turn, tier >= 5 ? GOLD : tint, light);
+  }
+
+  /** Local taper on the last stretch, never a second full-length laser. */
+  trail(x: number, y: number, turn: number, length: number, opacity = 1) {
+    if (!this.paths || length < 2) return;
+    this.paths--;
+    const { tier, set, a, layers: { trails, fx } } = this, look = FINISH[tier];
+    const dx = Math.sin(turn), dy = -Math.cos(turn), d = Math.min(length, 38 + look.width * 3);
+    const tx = x - dx * d, ty = y - dy * d, w = look.width;
+    const tint = tier < 3 ? PEARL : SIGNATURES[set].tint, light = look.light * opacity * (this.quiet ? .58 : .9);
+    trails.line(a.soft, tx, ty, x, y, 0, w, tint, 0, light);
+    if (tier < 5) return;
+    const side = w * .36, edge = this.quiet && tier === 9 ? SKY : tier >= 7 ? GOLD : ACCENT[set];
+    fx.line(a.soft, tx - dy * side, ty + dx * side, x - dy * side, y + dx * side, 0, tier >= 7 ? 6 : 4, edge, 0, light);
+    if (tier < 6 || this.quiet) return;
+    fx.line(a.soft, tx + dy * side, ty - dx * side, x + dy * side, y - dx * side, 0, 4, tier >= 9 ? SKY : edge, 0, light);
+    if (tier < 8) return;
+    const crest = a[MOTIF[set]], size = w * 1.45;
+    fx.sprite(crest, x - dx * d * .36, y - dy * d * .36, size / crest.w,
+      size / crest.h * (set === 'cosmo' ? .43 : 1), turn + this.build * .46 + this.time * .55, ACCENT[set], light);
+    if (tier === 9) fx.sprite(a.star, tx + dx * d * .35 + dy * 10, ty + dy * d * .35 - dx * 10,
+      19 / a.star.w, 19 / a.star.h, this.time * .4, IRIS, light);
+  }
+
+  /** Shared hit events contain a position, but no firing slot. Coalesce
+   * sustained contacts and overlapping splash hits before drawing the rim. */
+  hit(x: number, y: number, colour?: keyof typeof colours, phase = 0) {
+    if (!this.hits || (colour && !(colours[colour] & this.colours))) return;
+    let free;
+    for (const p of this.pulses) {
+      if (p.age >= 1) free = p;
+      else if ((p.x - x) ** 2 + (p.y - y) ** 2 < 36 * 36) return;
+    }
+    if (free) { this.hits--; free.age = phase; free.x = x; free.y = y; }
+  }
+
+  drawHits(dt: number) {
+    const { a, tier, set, layers: { fx } } = this, look = FINISH[tier];
+    let room = this.quiet ? 4 : LIMIT;
+    for (const p of this.pulses) {
+      if (p.age >= 1) continue;
+      const f = p.age, x = p.x, y = p.y;
+      p.age += dt / (.16 + look.radius * .005);
+      if (room-- <= 0) continue;
+      const phase = this.calm ? .45 : f, r = look.radius * (.64 + .56 * phase);
+      const alpha = look.light * (1 - f * f) * (this.quiet || this.calm ? .58 : .91);
+      const tint = tier < 3 ? PEARL : SIGNATURES[set].tint;
+      fx.sprite(a.glow, x, y, r / 31, r / 31, 0, tint, alpha);
+      if (this.quiet && tier >= 8) {
+        const mark = tier === 9 ? a.star : a[MOTIF[set]];
+        fx.sprite(mark, x, y, r * 2.2 / mark.w, r * 2.2 / mark.h, phase * .55, tier === 9 ? SKY : PEARL, alpha);
+      } else if (tier >= 4) fx.sprite(a.ring, x, y, r / 80, r / 80, 0, tint, alpha);
+      if (tier >= 5 && !this.quiet) fx.sprite(a.flare, x, y, r / 34, r / 54, this.build * .52, ACCENT[set], alpha);
+      if (tier < 7) continue;
+      const finish = r * (1.58 - phase * .54) / 80;
+      fx.sprite(a.shock, x, y, finish, finish, 0, GOLD, alpha * Math.sin(phase * Math.PI));
+      if (tier < 8 || this.quiet) continue;
+      const crest = a[MOTIF[set]];
+      fx.sprite(crest, x, y, r * 2.2 / crest.w, r * (set === 'cosmo' ? .9 : 2.2) / crest.h,
+        this.build * .64 + phase * .55, tier === 9 ? IRIS : PEARL, alpha);
+      if (tier === 9) fx.sprite(a.star, x, y, r * 3 / a.star.w, r * 3 / a.star.h, -.3 - phase * .45, SKY, alpha);
+    }
+  }
+
+  /** The stationary halo sits below the aim, enemies and the hero. */
+  aura(on: Painter, cx: number, cy: number, x: number, y: number, strength: number) {
+    const { tier, a, time } = this;
+    if (tier < 7 || !this.paths) return;
+    const cosmic = tier === 9, breath = .86 + .14 * Math.sin(time * 1.5);
+    on.sprite(a.glow, x, y, tier === 7 ? .64 : 1, tier === 7 ? .64 : 1, 0,
+      cosmic ? SKY : GOLD, strength * (tier === 7 ? .42 : .67 * breath));
+    if (tier === 7) return;
+    on.sprite(a.glow, cx, cy, 1.8, 1.6, 0, cosmic ? IRIS : 0xff922e, .47 * strength * breath);
+    if (cosmic) on.sprite(a.ring, cx, cy, .86, .64, -.32, SKY, .27 * strength);
+    for (let i = 0; i < 3; i++) {
+      const t = time * .48 + i * 2.0944;
+      if (cosmic) {
+        const u = Math.cos(t) * 69, v = Math.sin(t) * 51;
+        on.sprite(a.star, cx + u * .95 + v * .315, cy - u * .315 + v * .95, 18 / a.star.w, 18 / a.star.h,
+          t, i ? SKY : PEARL, strength * .93);
+      } else {
+        const f = (time * .28 + i * .32 + .15) % 1;
+        on.sprite(a.spark, cx + (i === 1 ? 48 : -49) + Math.sin(t) * 7, cy + 41 - f * 88, .75, 1.15, 0,
+          GOLD, strength * Math.sin(f * Math.PI));
+      }
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { SLOTS, type Save } from '../../contracts';
+import { comparison, type Change } from './change';
 import type { ItemKey, ItemSlot, ItemTier, Outfit, FormInfo, MetaInfo, SetId, SpecialInfo } from '../../contracts';
 import { starsOf } from '../../meta/mythic';
 import { full } from '../../data/quirks';
@@ -8,6 +10,7 @@ import { bagGains, gearPreview, isWonder, itemDef, itemName, mergeView, newlyEqu
 import { keyed, type Ctx } from './parts';
 
 export interface Moment {
+  readonly change?: Change;
   readonly size: 'robot' | 'thing' | 'merge' | 'growth' | 'special';
   readonly set?: SetId;
   readonly eyebrow: string;
@@ -28,13 +31,33 @@ const growthText = ({ form, limits }: MetaInfo) => form.form > limits.tier ? sle
 
 /** Puts something on. A weapon of a tier he never held makes him grow, and that is worth a moment. */
 export function wearItem(ctx: Ctx, slot: ItemSlot, item: ItemKey): boolean {
-  const { outfit, form } = ctx.meta.info;
+  const { info: was, save } = ctx.meta;
   if (!ctx.act({ kind: 'wear', slot, item }, 'unlock', true)) return false;
   ctx.sheet(null);
-  const { info } = ctx.meta, v = pieceView(item, null, undefined, starsOf(ctx.meta.save, item));
-  if (info.form.form > form.form) ctx.moment({ size: 'growth', eyebrow: `Tier ${v.tierName} · ${v.name}`, title: info.form.name,
-    text: growthText(info), art: h('div', 'pm-upgrade', growth(outfit, form, info.outfit, info.form)), tier: v.tier, button: 'Continue' });
+  equipped(ctx, save, was, item);
   return true;
+}
+
+export function wearBest(ctx: Ctx) {
+  const { info: was, save } = ctx.meta;
+  if (!ctx.act({ kind: 'wear-best' }, 'unlock')) return;
+  // One comparison per action. The weapon takes priority, as on a bulk merge.
+  const slot = SLOTS.find(s => ctx.meta.save.worn[s] && save.worn[s] !== ctx.meta.save.worn[s]);
+  const item = slot && ctx.meta.save.worn[slot];
+  if (item) equipped(ctx, save, was, item);
+}
+
+export function equipped(ctx: Ctx, save: Save, was: MetaInfo, item: ItemKey) {
+  const { info } = ctx.meta, { outfit, form } = was;
+  const v = pieceView(item, null, undefined, starsOf(ctx.meta.save, item));
+  const old = save.worn[v.slot];
+  const change = { old, item, stars: v.stars, oldStars: starsOf(save, old) };
+  if (info.form.form > form.form) ctx.moment({ size: 'growth', change, eyebrow: `Tier ${v.tierName} · ${v.name}`, title: info.form.name,
+    text: growthText(info), art: growth(outfit, form, info.outfit, info.form), tier: v.tier, button: 'Continue' });
+  else if (!old || v.tier > tierOf(old) || info.power > was.power || (v.build === 2 && itemDef(old).build !== 2)) {
+    ctx.moment({ size: 'thing', change, tier: v.tier, title: v.name, eyebrow: 'Equipped · ' + v.tierName,
+      text: powerChange(info.power - was.power), art: h('span'), button: 'Continue' });
+  }
 }
 
 export function firstSet(ctx: Ctx) {
@@ -98,29 +121,32 @@ function doMerge(ctx: Ctx, item: ItemKey | undefined, stars: number) {
     row.style.setProperty('--cols', String(Math.max(4, Math.ceil(Math.sqrt(gains.length)))));
   }
   const result = powerChange(info.power - power);
+  const change = { item: best.item, old: item ?? inputs[0] ?? save.worn[slot], oldStars: stars,
+    stars: best.stars, result: row };
   if (grew) {
     const compare = growth(outfit, form, info.outfit, info.form);
-    ctx.moment({ size: 'growth', eyebrow: `Tier ${v.tierName} · ${v.name}`, title: info.form.name,
-      text: `${result} · ${growthText(info)}`, art: h('div', 'pm-upgrade', row, compare), inputs, tier: v.tier, button: 'Continue' });
+    ctx.moment({ size: 'growth', change, eyebrow: `Tier ${v.tierName} · ${v.name}`, title: info.form.name,
+      text: `${result} · ${growthText(info)}`, art: compare, inputs, tier: v.tier, button: 'Continue' });
     return;
   }
   const worn = newlyEquipped(save, ctx.meta.save, best.item, best.stars);
   const where = worn ? 'Equipped' : 'In bag';
   ctx.moment({ size: 'merge', eyebrow: `Tier ${v.tierName} · ${where} · ${result}`, title: v.name, text: best.stars ? v.bonus : powerLine(best.item) || v.text,
-    art: row, inputs, inputStars: stars, tier: v.tier, button: 'Continue' });
+    change, art: h('span'), inputs, inputStars: stars, tier: v.tier, button: 'Continue' });
 }
 
 export function fuse(ctx: Ctx, special: SpecialInfo) {
   const { set, ready: tier } = special, was = ctx.meta.info.form.form, { inputs, output } = specialRecipe(special);
   if (!tier || !output || !ctx.act({ kind: 'fuse', set, tier }, 'evolve', true)) return;
   const v = pieceView(output), { outfit, form } = ctx.meta.info;
-  ctx.moment({ size: 'special', set, tier, inputs, eyebrow: `Tier ${v.tierName} · ${v.word}`,
-    title: v.name, text: form.form > was ? `${form.name}. ${growthText(ctx.meta.info)}` : form.name, art: h('div', 'pm-fused', itemArt(output), living(outfit)), button: 'Continue' });
+  ctx.moment({ size: 'special', set, tier, inputs, change: { old: inputs[0] ?? null, item: output }, eyebrow: `Tier ${v.tierName} · ${v.word}`,
+    title: v.name, text: form.form > was ? `${form.name}. ${growthText(ctx.meta.info)}` : form.name, art: h('div', 'pm-fused', living(outfit)), button: 'Continue' });
 }
 
 export function createMoment(sound: () => void, closed: () => void) {
   const { el, heading } = dialog('pm-moment', 'pm-moment-title', '');
-  const hide = () => { el.hidden = true; el.replaceChildren(); };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const hide = () => { clearTimeout(timer); el.hidden = true; el.replaceChildren(); };
   const next = () => { if (!el.hidden) { sound(); hide(); closed(); } };
   return {
     el, hide, next,
@@ -135,13 +161,18 @@ export function createMoment(sound: () => void, closed: () => void) {
         tile.style.setProperty('--i', String(i));
         return tile;
       });
+      const inputs = incoming?.length ? h('span', 'pm-incoming', ...incoming) : undefined;
+      const reveal = m.change && comparison({ ...m.change, inputs });
+      const art = reveal ? h('div', 'pm-comparison', reveal.pair,
+        m.size === 'growth' || m.size === 'special' ? m.art : null) : m.art;
       const stage = h('div', 'pm-moment-art', h('span', 'pm-rays'),
         m.before ? h('span', 'pm-before', m.before) : null,
-        incoming ? h('span', 'pm-incoming', ...incoming) : null,
-        h('span', 'pm-after', m.art), h('span', 'pm-flash'));
+        reveal ? null : inputs ?? null,
+        h('span', 'pm-after', art));
       const foot = h('div', 'pm-moment-foot', keyed(button('pw-plate pw-main', next, m.button), 'continue'));
-      el.replaceChildren(stage, h('div', 'pm-moment-words', h('p', 'pm-eyebrow', m.eyebrow), heading, h('p', 'pm-moment-text', m.text)), foot);
+      el.replaceChildren(stage, h('div', 'pm-moment-words', h('p', 'pm-eyebrow', m.eyebrow), heading, reveal?.caption ?? null, h('p', 'pm-moment-text', m.text)), foot);
       el.hidden = false;
+      if (reveal) timer = setTimeout(() => { hide(); closed(); }, reveal.ms);
     },
     focus() { heading.focus({ preventScroll: true }); },
   };

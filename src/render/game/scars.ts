@@ -27,7 +27,7 @@ export class Scars {
   }
 
   draw(time: number, dt: number): void {
-    const { ground, under } = this.layers, { scar, glow, flame, smoke } = this.atlas;
+    const { ground, under } = this.layers, { scar, glow, flame } = this.atlas;
     for (const s of this.list) {
       const heat = clamp(1 - s.age / BURN, 0, 1), { x, y, size } = s, flip = s.seed % 2 ? 1 : -1;
       s.age += dt;
@@ -36,12 +36,8 @@ export class Scars {
       under.sprite(glow, x, y - 2 * size, size * 0.62, size * 0.26, 0, 0xff5a1e, 0.16 + 0.6 * heat + 0.05 * Math.sin(time * 5 + s.seed));
       if (heat <= 0) continue;
       const fade = Math.min(1, heat * 2.5);
-      for (let i = 0; i < 6; i++) {
-        const f = (time * (0.2 + noise(i + s.seed) * 0.06) + i / 6) % 1;
-        ground.sprite(smoke, x + Math.sin(f * 5 + s.seed + i) * 4 + f * f * 26, y - 10 - f * 120 * size, (0.28 + f * 0.9) * size, (0.34 + f * 0.9) * size, i + f, f < 0.16 ? 0x7a4632 : 0x4a444e, Math.min(1, f * 8) * (1 - f) * 1.4 * fade);
-      }
       for (let i = 0; i < 7; i++) {
-        const f = (time * (1.5 + noise(i * 3 + s.seed) * 1.4) + i * 0.37) % 1, tall = noise(i * 7 + s.seed), high = size * (0.16 + 0.42 * tall * tall) * fade * (0.55 + 0.6 * Math.sin(f * Math.PI));
+        const f = (time * (0.4 + noise(i * 3 + s.seed) * 0.4) + i * 0.37) % 1, tall = noise(i * 7 + s.seed), high = size * (0.16 + 0.42 * tall * tall) * fade * (0.55 + 0.6 * Math.sin(f * Math.PI));
         under.sprite(flame, x + (noise(i * 5 + s.seed) - 0.5) * 42 * size, y - 3 * size - high * 19, high * 0.6, high * (1.1 + 0.4 * f), Math.sin(time * 7 + i * 2) * 0.2, i % 3 ? 0xff7022 : 0xffb84a, 0.85 * fade);
       }
     }

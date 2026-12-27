@@ -168,9 +168,9 @@ export class Forms {
       return;
     }
     this.beamRoom -= cost;
-    const width = (mega ? (accent ? 32 : 21) : 8 + r * 1.75) * scale, phase = this.calm ? 0.45 : time % 1;
+    const width = (mega ? (accent ? 17 : 12) : 6 + r * 1.35) * scale, phase = this.calm ? 0.45 : time % 1;
     for (let i = 0; i < count; i++) {
-      const lane = (i - (count - 1) / 2) * Math.min(d * 0.13, bolt ? 27 : frost ? 22 : 17);
+      const lane = (i - (count - 1) / 2) * Math.min(d * 0.13, bolt ? 27 : frost ? 22 : 10);
       let px = x, py = y;
       for (let j = 1; j <= segments; j++) {
         const f = j === segments ? 1 : bolt ? (j + (j % 2 ? 0.19 : -0.16)) / segments : j === 1 ? 0.14 : 0.86;

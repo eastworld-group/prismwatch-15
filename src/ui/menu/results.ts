@@ -53,7 +53,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
     const better = betterFind(meta, finds);
     const wear = better ? keyed(button('pw-plate pw-side pm-wear-find', () => {
       finish?.();
-      if (ctx.act({ kind: 'wear', slot: itemDef(better).slot, item: better }, 'unlock')) ctx.guard();
+      if (wearItem(ctx, itemDef(better).slot, better)) ctx.guard();
     }, h('span', '', pieceView(better).name), h('strong', '', 'Wear it')), 'wear-it') : null;
     advice.replaceChildren(...wear ? [wear] : []);
     advice.hidden = !wear;

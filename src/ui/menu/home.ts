@@ -6,7 +6,7 @@ import { outfitKey } from '../../art/registry';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { flying, living, pointsRight } from './art';
-import { setDef } from './inventory';
+import { setDef, tierOf } from './inventory';
 import { mustChoose, stageLook, unseenGuns } from './logic';
 import { FLOAT_MS, amount, goalBar, keyed, replay, type Ctx, type Screen } from './parts';
 import { sky, type Stages } from './stage';
@@ -76,10 +76,10 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       floats.replaceChildren(text);
     },
     draw() {
-      const { info } = meta, partner = info.outfit.partner, key = `${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(info.outfit.skins ?? info.outfit.items)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
+      const { info } = meta, partner = info.outfit.partner, key = `${meta.save.worn.gun}-${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(info.outfit.skins ?? info.outfit.items)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
       if (key !== wears) {
         wears = key;
-        robot.replaceChildren(living(info.outfit, 'pm-home-rusty'));
+        robot.replaceChildren(living(info.outfit, 'pm-home-rusty', meta.save.worn.gun ? tierOf(meta.save.worn.gun) : undefined));
         // The helper keeps out of the way of his weapon.
         buddy.classList.toggle('left', pointsRight(info.outfit));
       }

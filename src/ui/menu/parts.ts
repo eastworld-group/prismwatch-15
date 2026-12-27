@@ -185,11 +185,9 @@ const CHEST_LOOK: Readonly<Record<CrateId, string>> = { salvage: 'common', prime
 /** All chests share the size of the largest picture, so that a rattling or open one keeps its pixels. */
 const CHEST: readonly [number, number] = [98, 92];
 /** `rattle`: a closed chest that shakes now and then. */
-export function cratePic(id: CrateId, className = '', rattle = false): HTMLElement {
+export function cratePic(id: CrateId, className = ''): HTMLElement {
   const name = `chest/${CHEST_LOOK[id]}`, older = () => pic(CRATE_ART[id], `pm-crate-pic ${className}`);
-  const el = !hasSprite(`${name}-closed`) ? older() : rattle
-    ? h('span', `pm-crate-pic ${className}`, h('span', 'pm-chest-two', still(`${name}-closed`, '', older, CHEST), still(`${name}-shake`, '', older, CHEST)))
-    : still(`${name}-${className.includes('open') ? 'open' : 'closed'}`, `pm-crate-pic ${className}`, older, className.includes('open') ? CHEST : [85, 74]);
+  const el = !hasSprite(`${name}-closed`) ? older() : still(`${name}-${className.includes('open') ? 'open' : 'closed'}`, `pm-crate-pic ${className}`, older, className.includes('open') ? CHEST : [85, 74]);
   el.dataset['crate'] = id;
   return el;
 }

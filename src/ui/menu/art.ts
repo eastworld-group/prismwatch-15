@@ -1,3 +1,4 @@
+import { FINISH } from '../../render/game/finish';
 import { MOODS, type CharacterArt, type Mood } from '../../contracts/art';
 import type { GunId, HeroRank, ItemKey, ItemTier, Outfit, SetId } from '../../contracts';
 import { itemKey } from '../../data';
@@ -22,15 +23,46 @@ function itemPicture(key: ItemKey) {
 
 export function itemArt(key: ItemKey, sleeping = false, stars = 0): HTMLElement {
   const tier = tierOf(key);
-  const el = h('span', 'pm-item', itemPicture(key), h('strong', 'pm-letter', tierBadge(tier) + starMark(stars)),
+  const el = h('span', 'pm-item', rim(tier), itemPicture(key), h('strong', 'pm-letter', tierBadge(tier) + starMark(stars)),
     sleeping ? h('span', 'pm-sleep-mark', symbol('lock', ICONS.padlock)) : null);
   el.dataset['tier'] = String(tier);
   return el;
 }
 
+function rim(tier: ItemTier) {
+  const look = FINISH[tier], edge = h('span', 'pm-rim');
+  edge.setAttribute('aria-hidden', 'true');
+  edge.dataset.edge = look.edge;
+  edge.style.setProperty('--lustre', String(look.light));
+  if (tier >= 6) edge.append(h('i'));
+  return edge;
+}
+
+/** Avoid retaining tiles from previous sheets, including detached bag pages
+ * that can be inserted again. Only animate visible edges and halos. */
+export function watchFinishes(root: HTMLElement) {
+  if (typeof IntersectionObserver === 'undefined') return;
+  const observer = new IntersectionObserver(entries => {
+    for (const e of entries) e.target.classList.toggle('lit', e.isIntersecting);
+  });
+  const selector = '.pm-rim:has(i),.pm-aura,.pm-shot-sample,.pm-pattern,.pm-tracers';
+  function update(nodes: NodeList, added: boolean) {
+    for (const node of nodes) if (node instanceof HTMLElement) {
+      const watch = (el: Element) => added ? observer.observe(el) : observer.unobserve(el);
+      if (node.matches(selector)) watch(node);
+      node.querySelectorAll(selector).forEach(watch);
+    }
+  }
+  new MutationObserver(records => {
+    for (const r of records) { update(r.removedNodes, false); update(r.addedNodes, true); }
+  }).observe(root, { childList: true, subtree: true });
+}
+
 /** A weapon preview without a tier badge. */
 export function gunArt(gun: GunId, tier: ItemTier): HTMLElement {
-  return h('span', 'pm-item pm-gun-art', itemPicture(itemKey(gun, tier)));
+  const art = h('span', 'pm-item pm-gun-art', rim(tier), itemPicture(itemKey(gun, tier)));
+  art.dataset.tier = String(tier);
+  return art;
 }
 
 const uris = new Map<string, string>();
@@ -52,9 +84,19 @@ export const portrait = (set: SetId, rank: HeroRank, silhouette = false): HTMLEl
 export const helper = (set: SetId, rank: HeroRank, silhouette = false): HTMLElement => sprite(`helper-big/${set}`, `pm-portrait pm-helper ${silhouette ? 'pm-shadow' : ''}`, () => still(getHelperArt, 'pm-helper', set, rank, silhouette));
 
 /** Move each drawing around its own joints. A second Rusty can stand in front of the first. */
-export function living(outfit: Outfit, className = ''): HTMLElement {
-  const look = lookOf(outfit), older = () => moving(getOutfitArt(outfit), className);
-  return look ? pixelRusty(look, className, older, opalOf(outfit, look), outfit.skins ?? outfit.items) : older();
+export function living(outfit: Outfit, className = '', tier = outfit.costume ?? outfit.items.gun?.tier): HTMLElement {
+  const look = lookOf(outfit);
+  function surround(el: HTMLElement) {
+    if (tier && tier >= 7) {
+      const aura = h('span', 'pm-aura', h('i'), h('i'), h('i'));
+      aura.dataset.edge = FINISH[tier].edge;
+      aura.dataset.side = pointsRight(outfit) ? 'right' : 'left';
+      el.append(aura);
+    }
+    return el;
+  }
+  const older = () => surround(moving(getOutfitArt(outfit), className));
+  return look ? surround(pixelRusty(look, className, older, opalOf(outfit, look), outfit.skins ?? outfit.items)) : older();
 }
 
 /** Whether he holds his weapon to the right. */
