@@ -1,7 +1,7 @@
 import { FEATURES, ITEM_TIERS, SLOTS, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type SetId, type CrateId, type OrderState, type Rewards, type RunResult, type Save, type Unlock } from '../contracts';
 import { BIG_STAGE, CHEST_GUN, holdsGun, chestLevel, CRATES, ECONOMY, FEATURE_UNLOCK, FIRST_GUNS, GUN_STAGES, OPENING, LESSON, LOOT, SURE, dropOdds, gunId, huntOf, itemKey, MERGE, MERGE_OPENS, MILESTONES, STAGES, STAR_GOALS, starPay, TIER_NAMES, TUNING, PROGRESSION, SCAR, setsAt, WONDER, WONDER_TIER } from '../data';
 import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached } from './counts';
-import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY } from '../data/tour';
+import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY, pacedWave } from '../data/tour';
 import { BUILD_PAY, BUILD_STEPS, buildWonKey, madeKey, WISH_KEY } from '../data/builds';
 import { FAMILY_IDS } from '../contracts/content';
 import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
@@ -225,11 +225,14 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   if (upgrade) put(s, 'gun', upgrade);
   let newBest: boolean, boss: Rewards['boss'] = null;
   if (endless) {
+    // A run that was paused before the update still has the old, slower waves.
+    const reached = r.config.revision25 ? waveReached(r) : pacedWave(waveReached(r));
     for (const { wave, crate } of ENDLESS_GOALS) {
-      if (save.bestEndless < wave && waveReached(r) >= wave) award(crate, `Endless wave ${wave}`);
+      if (save.bestEndless < wave && reached >= wave) award(crate, `Endless wave ${wave}`);
     }
-    newBest = waveReached(r) > s.bestEndless;
-    s.bestEndless = Math.max(s.bestEndless, waveReached(r));
+    newBest = reached > s.bestEndless;
+    s.bestEndless = Math.max(s.bestEndless, reached);
+    if (s.bestEndless) s.endlessPace = 25;
   } else {
     const previous = s.bestWave[stage] ?? 0;
     newBest = r.wavesCleared > previous;

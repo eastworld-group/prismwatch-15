@@ -84,10 +84,10 @@ it('points home at the first missing finale and shows the next Endless goal', ()
   stages.map().draw();
   expect(byClass('pm-ascension')[0]!.textContent).toContain('Ascension 3: 2 of 10 worlds beaten');
   expect(byKey('asc-up')!.disabled).toBe(true);
-  expect(byKey('endless')!.textContent).toContain('Next chest: wave 30');
+  expect(byKey('endless')!.textContent).toContain('Next chest: wave 20');
   expect(byKey('stage-10')!.attrs['aria-current']).toBe('true');
   press('endless');
-  expect(stages.line().textContent).toContain('Next chest: wave 30');
+  expect(stages.line().textContent).toContain('Next chest: wave 20');
 });
 
 it('marks the last colour card in the unlock row and keeps the power and detail', () => {

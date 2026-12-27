@@ -255,7 +255,7 @@ describe('a career', () => {
     expect(repeat.save.ordersDone).toBe(3);
     expect(repeat.rewards.crates).toEqual([{ crate: 'salvage', why: 'Missions' }]);
     const endless = finishRun(newSave(), result(s, 19, { config: { ...win.config, endless: true } }));
-    expect(endless.rewards.crates).toEqual([{ crate: 'salvage', why: 'Endless wave 15' }]);
+    expect(endless.rewards.crates).toEqual([{ crate: 'salvage', why: 'Endless wave 10' }, { crate: 'salvage', why: 'Endless wave 20' }]);
     expect(endless.save.bestEndless).toBe(20);
     expect(endless.save.bestWave).toEqual({});
     expect(endless.save.achievements).toContain('endless-20');
@@ -401,7 +401,7 @@ describe('storage', () => {
     };
     const box = memory(), text = pack(asSave(v5));
     box.data.set('prismwatch.v5.b', text);
-    const m = createMeta(box), same = { ...v5, version: 6, revision: 1 };
+    const m = createMeta(box), same = { ...v5, version: 6, revision: 1, bestEndless: 29, endlessPace: 25 };
     expect(m.save).toEqual({ ...m.save, ...same });
     expect(m.save.ascensionKept).toBe(true);
     expect([m.info.features.ascension, m.save.sinceLegend, m.save.sinceMyth]).toEqual([true, 0, 0]);

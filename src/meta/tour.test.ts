@@ -90,15 +90,15 @@ describe('Ascension tours', () => {
 describe('Endless', () => {
   it('pays on reaching each goal, including crossed goals, only once across reloads', () => {
     const go = (s: Save, wave: number) => finishRun(s, run(s, 50, wave));
-    expect(go(ready, 14).rewards.crates).toEqual([]);
-    const first = go(ready, 15);
+    expect(go(ready, 9).rewards.crates).toEqual([]);
+    const first = go(ready, 10);
     expect(first.rewards.crates.map(c => c.crate)).toEqual(['salvage']);
-    expect(go(first.save, 15).rewards.crates).toEqual([]);
-    const rest = go(unpack(pack(first.save))!, 100);
+    expect(go(first.save, 10).rewards.crates).toEqual([]);
+    const rest = go(unpack(pack(first.save))!, 50);
     expect(rest.rewards.crates.map(c => c.crate)).toEqual(['salvage', 'prime', 'prime', 'prime', 'prime']);
-    const extra = go(unpack(pack(rest.save))!, 120);
+    const extra = go(unpack(pack(rest.save))!, 55);
     expect(extra.rewards.crates.map(c => c.crate)).toEqual(['prime']);
-    expect(go(extra.save, 120).rewards.crates).toEqual([]);
+    expect(go(extra.save, 59).rewards.crates).toEqual([]);
     expect(rest.save.tourWins).toBeUndefined();
   });
 
@@ -131,13 +131,13 @@ it('keeps the Endless payout in sync with the HUD beyond wave 60 and leaves item
 
 it('banks cleared waves without kills and only awards milestones actually entered', () => {
   const save = { ...ready, ascension: 0, orders: [], bestEndless: 0 };
-  const result = { ...run(save, 50, 15), kills: 0, cashedOut: true, cashOutWave: 14 };
+  const result = { ...run(save, 50, 10), kills: 0, cashedOut: true, cashOutWave: 9 };
   const draft = finishRun(save, result);
-  expect(draft.save.bestEndless).toBe(14);
-  expect(draft.rewards.coins).toBe(endlessPay(50, 14, 0, 0).total);
+  expect(draft.save.bestEndless).toBe(9);
+  expect(draft.rewards.coins).toBe(endlessPay(50, 9, 0, 0).total);
   expect(draft.rewards.crates).toEqual([]);
-  const combat = finishRun(save, { ...result, cashOutWave: 15 });
-  expect(combat.save.bestEndless).toBe(15);
+  const combat = finishRun(save, { ...result, cashOutWave: 10 });
+  expect(combat.save.bestEndless).toBe(10);
   expect(combat.rewards.crates.map(c => c.crate)).toEqual(['salvage']);
 });
 

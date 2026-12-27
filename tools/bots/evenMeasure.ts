@@ -60,7 +60,7 @@ export function measure({ what, tier, shots, factors, bot, reference, neutral, s
       const config = runConfig(save, { seed, stage, endless: false });
       let effects: RunConfig['effects'] = neutral ? config.effects.filter(independentOfSet) : config.effects;
       if (boost) effects = [...effects, ...config.loadout.map(weapon => ({ kind: 'weapon', weapon, mul: { power: SPECIAL } }) as const)];
-      const result = simulate(createSim, bot, { ...config, effects }, bot === 'human' ? 2 : 1);
+      const result = simulate(createSim, bot, { ...config, effects }, bot === 'human' ? 2 : 4);
       if (factor === 1 && !boost && result.won) wins++;
       return score(result);
     }));

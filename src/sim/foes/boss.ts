@@ -1,6 +1,6 @@
 import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
-import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, TUNING } from '../../data';
+import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, summit, SUMMIT, TUNING } from '../../data';
 import { bossPressure, endlessBoss, endlessGrowth, openingBossFactor, PRESSURE } from '../../data/tour';
 import type { Battle } from '../core/battle';
 import { hasNest } from '../core/roads';
@@ -53,7 +53,8 @@ export function startBoss(run: Battle) {
   const def = s.config.endless && final ? BOSSES[(s.wave / TUNING.waves - 1) % BOSSES.length] : bossId && definitions.get(bossId);
   if (!def) return;
   if (!(final && !mini) && s.enemies.count === s.enemies.capacity) return;
-  let hp = def.hp * run.rules.hp * (mini ? BOSS.miniHp : s.config.endless ? BOSS.endlessHp : TUNING.bossHp[s.config.stage - 1]!);
+  const high = s.config.revision25 && s.config.ascension, own = high ? SUMMIT.stage : s.config.stage;
+  let hp = def.hp * run.rules.hp * (mini ? BOSS.miniHp : s.config.endless ? BOSS.endlessHp : TUNING.bossHp[own - 1]!);
   if (s.config.revision18 && final && !mini) {
     if (s.config.endless) hp *= openingBossFactor(stage, s.wave);
     else if (!s.config.ascension) {
@@ -69,8 +70,8 @@ export function startBoss(run: Battle) {
     // The first boss already includes 14 waves of growth.
     hp *= TUNING.stageHp[s.config.stage - 1]! * (s.config.endlessPressure ? PRESSURE.start * endlessBoss(s.wave) : TUNING.endlessStart);
     if (s.config.revision21) hp *= bossPressure(s.wave);
-    for (let n = TUNING.waves; n < s.wave; n++) hp *= endlessGrowth(n + 1, s.config.smoothEndless, s.config.endlessPressure, s.config.revision21);
-  } else hp *= TUNING.stageHp[s.config.stage - 1]!;
+    for (let n = TUNING.waves; n < s.wave; n++) hp *= endlessGrowth(n + 1, s.config.smoothEndless, s.config.endlessPressure, s.config.revision21, s.config.revision25);
+  } else hp *= TUNING.stageHp[own - 1]! * (high ? summit(stage, s.config.ascension) : 1);
   // The last boss fights alone: what is left of the crowd pulls back. Otherwise the crowd is the wall, and nobody ever scratches the boss.
   if (final && !mini) {
     for (let j = s.enemies.count - 1; j >= 0; j--) run.removeEnemy(j);

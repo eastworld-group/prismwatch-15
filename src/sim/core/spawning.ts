@@ -1,6 +1,6 @@
 import { FIELD_W, type EnemyId, type StageDef, type WaveShape } from '../../contracts';
 import { district, formationWave, endlessCrowd, endlessEntryFactor } from '../../data/tour';
-import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, TUNING, WAVE, waveBudget } from '../../data';
+import { ELITE, ENDLESS_RHYTHM, ENEMIES, FALLS, FOES, RHYTHM, STAGES, summit, SUMMIT, TUNING, WAVE, waveBudget } from '../../data';
 import { fallVelocity } from '../foes/fall';
 import { line, shelter, trio } from '../foes/tricks';
 import type { Rng } from '../rng';
@@ -121,8 +121,10 @@ export function scheduleWave(run: Battle) {
   if (s.config.revision20 && !s.config.ascension) scale *= TUNING.pathWave[s.config.stage] ?? 1;
   if (s.config.revision24 && !s.config.ascension) scale *= TUNING.middleWave[s.config.stage] ?? 1;
   if (s.config.revision25 && !s.config.ascension) scale *= TUNING.grade[s.config.stage] ?? 1;
+  const high = s.config.revision25 && s.config.ascension;
+  if (high) scale *= summit(s.config.stage, s.config.ascension);
   if (s.config.revision21 && !s.config.ascension && s.config.stage === TUNING.mirrorCirrus.stage) scale *= TUNING.mirrorCirrus.crowd;
-  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules, s.config.revision25 ? TUNING.crowd.from + TUNING.crowd.step * (s.wave - 1) : 0);
+  appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(high ? SUMMIT.stage : s.config.stage, s.wave) * run.rules.hp * scale, run.rules, s.config.revision25 ? TUNING.crowd.from + TUNING.crowd.step * (s.wave - 1) : 0);
 }
 
 // Plan just one endless wave at its actual start tick. Overtime has no fixed length.

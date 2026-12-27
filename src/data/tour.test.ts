@@ -1,17 +1,17 @@
 import { expect, it } from 'vitest';
 import { TUNING } from './tuning';
 import { WAVE } from './stages';
-import { district, endlessBoss, endlessCrowd, endlessEntryFactor, endlessGrowth, endlessPay, heldWaves, nextChest, TOUR } from './tour';
+import { district, endlessBoss, endlessCrowd, endlessEntryFactor, endlessGrowth, ENDLESS_GOALS, endlessPay, heldWaves, nextChest, PACE, pacedWave, TOUR } from './tour';
 
 it('marks each world finale and the next unclaimed wave', () => {
   expect(TOUR).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
-  expect([0, 15, 30, 45, 60, 80, 100].map(nextChest)).toEqual([15, 30, 45, 60, 80, 100, 115]);
+  expect([0, 15, 30, 45, 60, 80, 100].map(nextChest)).toEqual([10, 20, 35, 50, 65, 90, undefined]);
 });
 
-it('rotates districts between bosses and continues the chest trail through 250', () => {
+it('rotates districts between bosses and continues the chest trail through 90', () => {
   expect([1, 14, 15, 30, 45, 60, 225].map(district).every(x => !x)).toBe(true);
   expect([16, 31, 46, 61, 226].map(w => district(w)?.shape)).toEqual(['wall', 'convoy', 'pincer', 'wall', 'pincer']);
-  expect([100, 115, 130, 150, 175, 200, 225].map(nextChest)).toEqual([115, 130, 150, 175, 200, 225, 250]);
+  expect([50, 55, 60, 65, 70, 75, 80].map(nextChest)).toEqual([55, 60, 65, 70, 75, 80, 90]);
 });
 
 it('keeps climbing smoothly through every goal and preserves old replay growth', () => {
@@ -22,6 +22,23 @@ it('keeps climbing smoothly through every goal and preserves old replay growth',
     expect(step).toBeLessThanOrEqual(last);
     expect(endlessGrowth(wave)).toBe(WAVE.endlessGrowth);
     last = step;
+  }
+});
+
+it('grows faster in revision 25 without a jump, and converts old records without giving or taking a chest', () => {
+  for (let wave = 2; wave <= 250; wave++) {
+    const more = (n: number) => endlessGrowth(n, true, true, true, true) - endlessGrowth(n, true, true, true);
+    expect(more(wave)).toBeGreaterThanOrEqual(0);
+    expect(more(wave)).toBeLessThanOrEqual(PACE.extra + 1e-9);
+    expect(more(wave) - more(wave - 1)).toBeLessThan(0.01);
+  }
+  const won = (best: number, at: 'wave' | 'old') => ENDLESS_GOALS.filter(g => g[at] <= best).length;
+  for (let old = 0, last = 0; old <= 300; old++) {
+    const wave = pacedWave(old);
+    expect(wave).toBeGreaterThanOrEqual(last);
+    expect(wave).toBeLessThanOrEqual(old);
+    expect(won(wave, 'wave')).toBe(won(old, 'old'));
+    last = wave;
   }
 });
 

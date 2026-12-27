@@ -48,8 +48,12 @@ if (mode === 'careers') {
   const visits: Visit[] = [];
   for (let player = from; player <= to!; player++) {
     let last = 0;
-    const { runs, wins } = career(createSim, player, 400, 'lazy', 4, undefined, undefined, (save, stage) => { if (stage > last) { visits.push({ player, stage, save }); last = stage; } });
-    console.log(`Player ${player}: ${runs.length} runs for ${Object.keys(wins).length} stages`);
+    const { runs, wins, final } = career(createSim, player, 400, 'lazy', 4, undefined, undefined, (save, stage) => { if (stage > last) { visits.push({ player, stage, save }); last = stage; } });
+    // As stage 51: what he owns after the campaign, for Ascension and Endless.
+    if (final) visits.push({ player, stage: 51, save: final });
+    let streak = 0, worst = 0, at = 0;
+    for (const run of runs) { streak = run.won ? 0 : streak + 1; if (streak > worst) { worst = streak; at = run.stage; } }
+    console.log(`Player ${player}: ${runs.length} runs for ${Object.keys(wins).length} stages, longest losing streak ${worst} on stage ${at}`);
   }
   writeFileSync(file, JSON.stringify(visits));
 } else {

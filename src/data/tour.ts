@@ -6,11 +6,12 @@ import { CHAPTERS, WAVE } from './stages';
 export const TOUR: readonly number[] = CHAPTERS.map(world => world.last);
 export const tourTier = (level: number) => level < 5 ? 8 : 9;
 
+/** Waves that give a chest. `old` is where the same chest was before revision 25, when Endless grew more slowly. */
 export const ENDLESS_GOALS = [
-  { wave: 15, crate: 'salvage' }, { wave: 30, crate: 'salvage' },
-  { wave: 45, crate: 'prime' }, { wave: 60, crate: 'prime' },
-  { wave: 80, crate: 'prime' }, { wave: 100, crate: 'prime' },
-  ...[115, 130, 150, 175, 200, 225, 250].map(wave => ({ wave, crate: 'prime' as const })),
+  { wave: 10, old: 15, crate: 'salvage' }, { wave: 20, old: 30, crate: 'salvage' },
+  { wave: 30, old: 45, crate: 'prime' }, { wave: 35, old: 60, crate: 'prime' },
+  { wave: 45, old: 80, crate: 'prime' }, { wave: 50, old: 100, crate: 'prime' },
+  ...([[55, 115], [60, 130], [65, 150], [70, 175], [75, 200], [80, 225], [90, 250]] as const).map(([wave, old]) => ({ wave, old, crate: 'prime' as const })),
 ] as const;
 export const nextChest = (best: number) => ENDLESS_GOALS.find(g => g.wave > best)?.wave;
 
@@ -59,15 +60,28 @@ export function endlessPay(stage: number, waves: number, coins: number, blocked:
 // The second curve is retained so paused runs reconstruct exactly after an update.
 export const PRESSURE = { start: 0.29, floor: 1.057, span: 9, boss: 1.55, mobSpan: 18, mobExtra: 4, bossSpan: 45 } as const;
 
+/** Revision 25: every simulated run went to wave 160 and more, a quarter of an hour at ×4. This much more growth in each wave after `from`, reached over `over` waves. */
+export const PACE = { from: 10, over: 15, extra: 0.1 } as const;
+
 // Start at the old rate. Halve the excess over 1.5% every time the
 // denominator doubles. The point budget also keeps climbing each wave.
-export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean, revision21?: boolean) {
+export function endlessGrowth(wave: number, smooth?: boolean, pressure?: boolean, revision21?: boolean, revision25?: boolean): number {
+  if (revision25) return endlessGrowth(wave, smooth, pressure, revision21) + PACE.extra * Math.min(1, Math.max(0, (wave - PACE.from) / PACE.over));
   if (!smooth) return WAVE.endlessGrowth;
   const { floor, span } = pressure ? PRESSURE : { floor: 1.015, span: 7 };
   const rate = floor + (WAVE.endlessGrowth - floor) * span / (span + wave - 2);
   if (!revision21 || !pressure || wave <= LATE.softenFrom) return rate;
   const blend = Math.min(1, (wave - LATE.softenFrom) / (LATE.settled - LATE.softenFrom));
   return rate + (LATE.growth - rate) * blend;
+}
+
+/** The wave of today that is as hard as this wave was before revision 25. A chest that was still to win stays to win. */
+export function pacedWave(old: number): number {
+  let wave = Math.min(1, old), goal = 1, now = 1;
+  for (let n = 2; n <= old; n++) goal *= endlessGrowth(n, true, true, true);
+  while (wave < old && (now *= endlessGrowth(wave + 1, true, true, true, true)) <= goal) wave++;
+  const next = ENDLESS_GOALS.find(g => g.old > old);
+  return next ? Math.min(wave, next.wave - 1) : wave;
 }
 
 // Campaign HP compensates for specific encounters. Endless draws the same

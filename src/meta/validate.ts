@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS, FAMILY_IDS, SAVE_VERSION, SETS, SLOTS, SPEEDS, TRACKS, type Form, type GunId, type HeroRank, type ItemKey, type ItemSlot, type ItemTier, type Save, type SetId, type Settings } from '../contracts';
 import { ACHIEVEMENTS, ASCENSION, CRATES, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
 import { cleanStars } from './mythic';
-import { TOUR } from '../data/tour';
+import { pacedWave, TOUR } from '../data/tour';
 import { arsenal, outfit } from './config';
 import { isSpecial, ownSet, RACK } from './guns';
 import { fillOrders, orderById } from './counts';
@@ -222,6 +222,10 @@ export function clean(v: unknown): Save | null {
   s.scars = open(v.scars, SCAR.most);
   s.bossLeft = open(v.bossLeft, 1);
   s.bestEndless = whole(v.bestEndless);
+  if (s.bestEndless) {
+    if (v.endlessPace !== 25) s.bestEndless = pacedWave(s.bestEndless);
+    s.endlessPace = 25;
+  }
   cleanTurrets(s, fields(v.turrets), array(v.pads));
   inventory(v, s);
   s.crates = { salvage: whole(fields(v.crates).salvage), prime: whole(fields(v.crates).prime) };

@@ -22,6 +22,8 @@ export interface Career {
   readonly player: number; readonly slugs: { fired: number; hit: number }; readonly plan: Plan;
   readonly runs: Run[]; gunAt?: number; readonly forms: Record<number, number>; specialAt?: number; heroAt?: number; readonly tiers: Partial<Record<ItemTier, number>>;
   readonly wins: Record<number, number>; dry: number; error?: string;
+  /** What he owns after the last stage. */
+  final?: Save;
 }
 
 function buildReady(meta: Meta) {
@@ -136,6 +138,7 @@ export function career(createSim: CreateSim, player: number, length: number, bot
       const top = tierOf(meta.info.bag[0]?.item ?? null);
       for (const tier of ITEM_TIERS) if (tier <= top) c.tiers[tier] ??= i;
     }
+    if (c.wins[STAGES.length]) c.final = meta.save;
   } catch (error) { c.error = error instanceof Error ? error.stack : String(error); }
   return c;
 }

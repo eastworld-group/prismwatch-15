@@ -44,6 +44,8 @@ export interface SaveV6 {
   readonly scars: Readonly<Partial<Record<StageId, number>>>;
   readonly bossLeft: Readonly<Partial<Record<StageId, number>>>;
   readonly bestEndless: number;
+  /** Set once `bestEndless` counts the faster waves of revision 25. */
+  readonly endlessPace?: 25;
   /** Stars earned on each stage, as the numbers of the goals in STAR_GOALS that were met, 0 to 2. Kept from different runs. Missing in older saves. */
   readonly stars: Readonly<Partial<Record<StageId, readonly number[]>>>;
   /** Level of every wall gun owned, 1 to 20. Missing in older saves. */

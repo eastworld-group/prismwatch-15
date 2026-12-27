@@ -2,7 +2,7 @@ import { AEGIS, MYTHIC } from '../../data/mythic';
 import { cityHit, finishSkill, hardened, protect, repaired, skillQuirk, skillRate } from './quirks';
 import { gripOn } from '../foes/fall';
 import { FIELD_W } from '../../contracts';
-import { COMBAT, POWER, TUNING } from '../../data';
+import { COMBAT, POWER, SUMMIT, TUNING } from '../../data';
 import type { Battle } from '../core/battle';
 import { damage } from './damage';
 import { lift } from './fronts';
@@ -38,7 +38,7 @@ function burst(run: Battle, broken: boolean) {
 }
 
 /** How much harder a hit on the city is on this stage. Not for bombs: they take a share of the city, which has grown already. */
-export const hitGrowth = (run: Battle) => 1 + TUNING.hitGrowth.step * Math.max(0, run.state.config.stage - TUNING.hitGrowth.from);
+export const hitGrowth = (run: Battle) => 1 + TUNING.hitGrowth.step * Math.max(0, (run.state.config.revision25 && run.state.config.ascension ? SUMMIT.stage : run.state.config.stage) - TUNING.hitGrowth.from);
 
 /** What is left of a hit after the barrier. The barrier feels the full strength of late hits, or it would swallow whole waves. */
 export function absorb(run: Battle, amount: number, x: number): number {

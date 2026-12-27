@@ -26,3 +26,18 @@ export function ascensionRules(level: number) {
   for (let i = 0; i < level; i++) Object.assign(rules, ASCENSION[i]);
   return rules;
 }
+
+/** Revision 25: in Ascension every world is as tough as the end of the campaign, or a finished player would walk through the first nine.
+ * Machines and last bosses have the health of `stage`. `hp`: share of it on Ascension 1. `step`: more for each further level.
+ * `world`: some worlds have harder machines, so they get less. Measured with players who finished the campaign. */
+export const SUMMIT = {
+  stage: 50, hp: 1, step: 1.3,
+  world: {} as Readonly<Partial<Record<number, number>>>,
+} as const;
+
+/** Share of the health of the last stage. A stage outside the tour is like the next one in it. */
+export function summit(stage: number, level: number) {
+  let share = SUMMIT.hp * (SUMMIT.world[Math.ceil(stage / 5) * 5] ?? 1);
+  for (let n = 1; n < level; n++) share *= SUMMIT.step;
+  return share;
+}
