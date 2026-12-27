@@ -26,6 +26,9 @@ test('after one run a new player chooses a weapon, wears the first weapon and fi
   expect(await stored(page)).toMatchObject({ runs: 1, guns: ['juno-0'], form: 1, worn: { gun: 'juno-0:1' }, bag: { 'juno-0:1': 1 } });
   await expect(page.locator('.pm-head h1')).toHaveText('Scrap Laser Rusty');
   await page.screenshot(shot(info, 'first-weapon'));
+  // The weapon shows itself for a moment. A tap then only closes that.
+  await expect(page.locator('.pm-moment')).toBeHidden();
+  await settled(page);
   await tap(page, 'play');
   await expect(page.locator('.pm-ui')).toBeHidden({ timeout: 12_000 });
   expect(await page.evaluate(() => window.session.replay().config)).toMatchObject({ robot: 'juno', loadout: ['lance-laser'] });

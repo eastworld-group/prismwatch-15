@@ -312,15 +312,19 @@ test('choosing a weapon and merging in a hurry leaves the menu usable', async ({
   const errors = await open(page);
   await own(page, { runs: 3, stagesWon: [1], coins: 5000, bag: { 'rook-core:1': 3 } });
   await settled(page);
-  await page.evaluate(() => {
-    // As fast as nobody can tap: each press before the last one has been drawn.
+  // As fast as nobody can tap: each press before the last one has been drawn.
+  const hurry = (keys: string[]) => page.evaluate((all) => {
     const hit = (key: string) => {
       const el = [...document.querySelectorAll<HTMLElement & { onPress?: () => void }>(`.pm-ui [data-key="${key}"]`)].find((b) => b.offsetParent && !b.closest('[inert]'));
       if (!el?.onPress || (el as unknown as HTMLButtonElement).disabled) throw new Error(key);
       el.onPress();
     };
-    for (const key of ['tab-rusty', 'first-gun', 'first-rook-0', 'take', 'merge-all']) hit(key);
-  });
+    for (const key of all) hit(key);
+  }, keys);
+  await hurry(['tab-rusty', 'first-gun', 'first-rook-0', 'take']);
+  // The new weapon shows itself before the page takes presses again.
+  await expect(page.locator('.pm-moment')).toBeHidden();
+  await hurry(['merge-all']);
   await expect(page.locator('.pm-choices')).toBeHidden();
   await settled(page);
   // The very first merge asks.
