@@ -16,7 +16,12 @@ export function listen(page: Page): string[] {
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   return errors;
 }
-export const ready = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+/** Waits for the game. The opening film of a new player is skipped, unless a test wants to see it. */
+export const ready = async (page: Page, film = false) => {
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  const skip = page.locator('.pm-intro:visible [data-key="skip"]');
+  if (!film && await skip.count()) { await skip.tap({ force: true }); await expect(page.locator('.pm-intro')).toBeHidden(); }
+};
 export async function open(page: Page, query = 'test&seed=11'): Promise<string[]> {
   const errors = listen(page);
   await page.goto(`./?${query}`);
@@ -44,7 +49,7 @@ export const at = (page: Page, key: string): Locator => page.locator(`.pm-ui [da
 export const settled = (page: Page) => page.waitForTimeout(500);
 /** A new chapter shows its picture before the first battle. */
 export const passStory = async (page: Page) => {
-  const go = page.locator('.pm-story:visible [data-key="continue"]');
+  const go = page.locator('.pm-chat:visible [data-key="skip"]');
   if (await go.count()) { await go.tap(); await page.waitForTimeout(100); }
 };
 export const tap = async (page: Page, key: string) => { await at(page, key).tap(); await settled(page); if (key === 'play') await passStory(page); };

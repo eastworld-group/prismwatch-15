@@ -31,9 +31,13 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
 
   // The robot stays on the page between draws, so it never stops breathing.
   const robot = keyed(button('pm-robot', () => { ctx.sound('tap'); if (!greet(robot)) ctx.go('items'); }), 'robot'), floats = h('span', 'pm-floats');
+  // Once each time the game is opened, a spark runs along and lights his name.
+  const name = h('strong', 'pm-wordmark lit', ...[...'Prismwatch'].map((letter, i) => { const one = h('span', '', letter); one.style.setProperty('--i', String(i)); return one; }));
+  name.setAttribute('aria-label', 'Prismwatch');
+  setTimeout(() => name.classList.remove('lit'), 2600);
   // His helper hovers at his side, with its name. A tap opens the crew.
   const buddy = keyed(button('pm-buddy', () => { ctx.sound('tap'); ctx.go('robots'); }), 'helper');
-  const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, h('strong', 'pm-wordmark', 'Prismwatch'), floats);
+  const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, name, floats);
 
   function suggestion(): HTMLElement | null {
     const { info, save } = meta;

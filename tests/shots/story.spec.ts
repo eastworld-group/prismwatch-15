@@ -2,15 +2,17 @@ import { expect, test } from '@playwright/test';
 import { at, listen, own, ready, settled, shot } from './help';
 
 test('a chapter tells its story once, before its first battle, and again on the map', async ({ page }, info) => {
-  const errors = listen(page), story = page.locator('.pm-story:not(.pm-ending)');
+  const errors = listen(page), story = page.locator('.pm-chat'), film = page.locator('.pm-intro');
   await page.goto('./');
-  await ready(page);
-  await settled(page);
-  await at(page, 'play').tap();
-  await expect(story).toContainText('Rusty picks up a popgun');
-  await page.waitForTimeout(1300);
-  await page.screenshot(shot(info, 'story'));
+  await ready(page, true);
+  await expect(film).toContainText('There is a wire above the Last City');
+  await expect(at(page, 'continue')).toHaveText('Start', { timeout: 30_000 });
   await at(page, 'continue').tap();
+  await expect(story).toContainText('He has never mended a war');
+  await expect(story).toContainText('Rook', { timeout: 12_000 });
+  await page.screenshot(shot(info, 'story'));
+  await expect(at(page, 'continue')).toHaveText('Go', { timeout: 20_000 });
+  await at(page, 'skip').tap();
   await expect(page.locator('.pw-pause')).toBeVisible({ timeout: 20_000 });
   await expect(story).toBeHidden();
   await page.reload();
@@ -19,9 +21,11 @@ test('a chapter tells its story once, before its first battle, and again on the 
   await page.locator('.pm-ui [data-key="map"]:visible, .pm-where:visible').first().tap();
   await settled(page);
   await at(page, 'story-0').tap();
+  await settled(page);
+  await at(page, 'skip').tap();
   await expect(story).toContainText('The Slums');
   await settled(page);
-  await at(page, 'continue').tap();
+  await at(page, 'skip').tap();
   await expect(story).toBeHidden();
   expect(errors).toEqual([]);
 });

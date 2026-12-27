@@ -10,6 +10,9 @@
 ## Story
 Ten chapter cards (`src/data/story.ts`, `src/ui/menu/story.ts`) and an ending film with credits (`src/ui/menu/ending.ts`): Old Noon falls, Rusty goes home through all ten worlds, the wire ticks once, and all 50 bosses take a bow. A chapter shows once, before its first battle, and can be read again on the stage map. The ending comes after the first win on stage 50, before the report. What was seen lives in `save.seen`. The campaign ends at stage 50. Ascension and Endless follow it.
 
+### Opening and chat boxes
+The game opens once with six short pictures and its name (`src/ui/menu/intro.ts`, `INTRO`). A new player goes from there into the first battle. Chapters are told in boxes that pop up as in the 16-bit games (`src/ui/menu/story.ts`, `chat.ts`): letters one by one, a name, a blinking arrow. The storyteller, the wire, the seven helpers and three bosses talk. Rusty only shows "..." or "!". It runs by itself, a tap fills the box or goes on. Every line lives in `src/data/story.ts`, at most 72 letters.
+
 ## Fixes
 - iPhone: "undefined is not a function" in `src/audio/synth.ts` stopped a battle. Notes are read by index now, and a sound that fails is skipped. The original fault was not reproduced.
 - Android: the height no longer follows the address bar (`src/steady.ts`). Vibration is off once and "Steady picture" on. Both are in Settings.

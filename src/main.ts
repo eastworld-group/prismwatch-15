@@ -93,7 +93,7 @@ async function start(): Promise<void> {
   newest();
   settings();
   status();
-  if (!test) menu.showHome();
+  if (!test) { menu.showHome(); menu.intro(); }
   if (incompatible) notice(INCOMPATIBLE);
 
   let current: Session | undefined, interruptedStart = false;

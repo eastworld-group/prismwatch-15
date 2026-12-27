@@ -1,20 +1,74 @@
-import type { StageId } from '../contracts/ids';
+import type { BossId, SetId, StageId } from '../contracts/ids';
 
-/** One picture with two short lines. `stage` decides the place behind him. */
-export interface StoryCard { readonly stage: StageId; readonly title: string; readonly lines: readonly [string, string] }
+/** Who has the word: the storyteller, a message on the telegraph wire, a helper or a boss. Rusty never talks. A small bubble over his head says enough. */
+export type Speaker = 'teller' | 'wire' | 'rusty' | SetId | BossId;
+export type Beat = readonly [who: Speaker, text: string];
+/** One place and a few short boxes, one after the other. `stage` decides the place. */
+export interface StoryCard { readonly stage: StageId; readonly title: string; readonly beats: readonly Beat[] }
+
+/** The very first pictures of the game. `ms`: how long a scene stays by itself. */
+export const INTRO = [
+  { scene: 'wire', text: 'There is a wire above the Last City.', ms: 3400 },
+  { scene: 'city', text: 'Nobody remembers who hung it there.', ms: 3300 },
+  { scene: 'tick', text: 'One night, it began to tick.', ms: 3400 },
+  { scene: 'sky', text: 'By morning, the sky was full of machines.', ms: 4000 },
+  { scene: 'gone', text: 'Everyone ran.', ms: 2300 },
+  { scene: 'one', text: 'Well. Almost everyone.', ms: 3400 },
+] as const;
 
 /** One for each chapter, in order. The First Machine sent a last order up the wire, and Rusty follows it to its end. */
 export const STORY: readonly StoryCard[] = [
-  { stage: 1, title: 'The Slums', lines: ['Machines fall on the Last City. Everyone runs.', 'Rusty picks up a popgun.'] },
-  { stage: 6, title: 'The Town', lines: ['Every wreck has the same wire inside.', 'It is still ticking.'] },
-  { stage: 11, title: 'The High City', lines: ['The rich said the war was far away.', 'The wire runs right under their floor.'] },
-  { stage: 16, title: 'Above the City', lines: ['The wire goes up.', 'So does Rusty.'] },
-  { stage: 21, title: 'The Clouds', lines: ['There is no ground here any more.', 'Down at home, they leave a lamp on for him.'] },
-  { stage: 26, title: 'Orbit', lines: ['So this is where they are made.', 'The First Machine is waiting. It has already called for help.'] },
-  { stage: 31, title: 'The Moon', lines: ['Somebody answered the call.', 'They came by train.'] },
-  { stage: 36, title: 'Deep Space', lines: ['These machines have names, and songs.', 'They are running from something too.'] },
-  { stage: 41, title: 'The Planets', lines: ['It is a clock. Old Noon.', 'When it strikes twelve, everything stops.'] },
-  { stage: 46, title: 'The Black Hole', lines: ['One minute left.', 'Rusty winds up and takes aim.'] },
+  { stage: 1, title: 'The Slums', beats: [
+    ['teller', 'Rusty mends kettles. He has never mended a war.'],
+    ['rook', 'That popgun. Does it even work?'],
+    ['rusty', '...'],
+    ['teller', 'Mostly.'] ] },
+  { stage: 6, title: 'The Town', beats: [
+    ['teller', 'Every machine he opens has the same wire inside. It is still ticking.'],
+    ['hive', 'I know that sound. That is no fault, kid.'],
+    ['hive', 'That is an order.'],
+    ['rusty', '!'] ] },
+  { stage: 11, title: 'The High City', beats: [
+    ['teller', 'Up here they are still dancing. The war, they say, is far away.'],
+    ['nix', 'Sweet. The wire runs right under the dance floor.'],
+    ['wire', 'SEND MORE. STOP.'],
+    ['rusty', '...'] ] },
+  { stage: 16, title: 'Above the City', beats: [
+    ['teller', 'The wire leaves the last roof, and keeps climbing.'],
+    ['isla', 'I flew past the Sky Gate once. My ship never came back.'],
+    ['rusty', '...'],
+    ['teller', 'He ties his scarf a little tighter.'] ] },
+  { stage: 21, title: 'The Clouds', beats: [
+    ['teller', 'No ground now. Only white, and wind.'],
+    ['juno', 'Look down. One light, still burning.'],
+    ['rusty', '!'],
+    ['teller', 'Somebody left a lamp on for him.'] ] },
+  { stage: 26, title: 'Orbit', beats: [
+    ['teller', 'So this is where they are made.'],
+    ['bram', 'Good welding. I hate that it is good welding.'],
+    ['first-machine', 'You are late, little tinker. I have already called.'],
+    ['rusty', '!'] ] },
+  { stage: 31, title: 'The Moon', beats: [
+    ['teller', 'Somebody answered.'],
+    ['rook', 'Is that a train?'],
+    ['rusty', '...'],
+    ['teller', 'It was a train.'] ] },
+  { stage: 36, title: 'Deep Space', beats: [
+    ['teller', 'These machines have names. They have songs.'],
+    ['madame-encore', 'We are not invading, darling. We are running.'],
+    ['cosmo', 'Running from what?'],
+    ['rusty', '...'] ] },
+  { stage: 41, title: 'The Planets', beats: [
+    ['teller', 'You hear him before you see him. Tick. Tick. Tick.'],
+    ['old-noon', 'When I strike twelve, every clock stops. Every song, too.'],
+    ['hive', 'Kid. That is who the wire was for.'],
+    ['rusty', '!'] ] },
+  { stage: 46, title: 'The Black Hole', beats: [
+    ['wire', 'ONE MINUTE LEFT. STOP.'],
+    ['old-noon', 'You brought a popgun to the end of time?'],
+    ['rook', 'Does it still work?'],
+    ['rusty', '...'],
+    ['teller', 'Mostly.'] ] },
 ];
 
 /** The film after Old Noon falls for the first time. The credits follow. `ms`: how long a scene stays by itself. */
@@ -36,5 +90,6 @@ export const CREDITS = [
 
 export const storyId = (chapter: number) => `story-${chapter + 1}`;
 export const ENDING_ID = 'story-end';
+export const INTRO_ID = 'story-intro';
 /** The chapter a stage lies in, counted from 0. */
 export const storyOf = (stage: number) => Math.min(STORY.length - 1, Math.floor((stage - 1) / 5));

@@ -262,6 +262,8 @@ export type UiSound = 'tap' | 'back' | 'buy' | 'refuse' | 'level-up' | 'unlock' 
 /** Owned by src/ui/menu. Everything outside the battle. */
 export interface Menu {
   showHome(): void;
+  /** The opening of the game, once for every player. */
+  intro(): void;
   /** The result of a run, its rewards, and the way on: play again, next stage, or upgrade. */
   showResult(result: RunResult, rewards: Rewards): void;
   hide(): void;
