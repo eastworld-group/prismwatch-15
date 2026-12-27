@@ -127,6 +127,30 @@ describe('slot abilities', () => {
     expect(reset.coins).toBe(start.coins);
     expect(runConfig(reset, options).effects).toEqual(runConfig(start, options).effects);
   });
+  it('raises as far as the coins and the campaign go, for the same price as one by one', () => {
+    const slot = SLOT_DEFS[0]!.slot, poor = rich({ coins: 100, stagesWon: [1, 2, 3] });
+    let one = poor;
+    while (apply(one, { kind: 'level-slot', slot })) one = act(one, { kind: 'level-slot', slot });
+    const { levels, cost } = infoFor(poor).slots[slot].most, far = act(poor, { kind: 'level-slot', slot, most: true });
+    expect(levels).toBeGreaterThan(1);
+    expect(far.levels[slot]).toBe(1 + levels);
+    expect(far.coins).toBe(100 - cost);
+    expect(far).toEqual(one);
+    expect(apply(far, { kind: 'level-slot', slot, most: true })).toBeNull();
+    const open = act(rich({ coins: 1e6 }), { kind: 'level-slot', slot, most: true });
+    expect(open.levels[slot]).toBe(infoFor(open).limits.level);
+  });
+  it('upgrades all places evenly, the lowest first, and pays what it shows', () => {
+    const s = rich({ coins: 200, stagesWon: [1, 2, 3], levels: { ...newSave().levels, gun: 6 } }), { raise } = infoFor(s);
+    const out = act(s, { kind: 'level-all' }), rest = SLOTS.filter(k => k !== 'gun').map(k => out.levels[k]);
+    expect(out.levels).toEqual(raise.to);
+    expect(out.coins).toBe(200 - raise.cost);
+    expect(out.levels.gun).toBe(6);
+    expect(Math.max(...rest) - Math.min(...rest)).toBeLessThanOrEqual(1);
+    expect(apply(out, { kind: 'level-all' })).toBeNull();
+    const full = act(rich({ coins: 1e6 }), { kind: 'level-all' });
+    expect(new Set(Object.values(full.levels))).toEqual(new Set([infoFor(full).limits.level]));
+  });
   it('opens more levels with every stage won', () => {
     const slot = SLOT_DEFS[0]!.slot;
     let s = rich();
@@ -570,6 +594,7 @@ it('keeps inventory, prices, power previews and save round trips consistent over
     const item = pick(info.bag)?.item ?? 'juno-0:1';
     const action = pick<MetaAction>([
       { kind: 'level-slot', slot }, { kind: 'buy-turret', turret }, { kind: 'level-turret', turret },
+      { kind: 'level-slot', slot, most: true }, { kind: 'level-turret', turret, most: true }, { kind: 'level-all' },
       { kind: 'refund', what: { slot } }, { kind: 'refund', what: { turret } }, { kind: 'place', turret, pad: rng.int(4) },
       { kind: 'wear', item: rng.int(2) ? info.slots[slot].better : null, slot }, { kind: 'wear-best' },
       { kind: 'merge', item }, { kind: 'merge-all' }, { kind: 'buy-crate', crate: 'salvage' },
@@ -582,7 +607,7 @@ it('keeps inventory, prices, power previews and save round trips consistent over
       expect(info.powerAfter(action)).toBe(out && power(out));
       if (action.kind === 'merge-all') expect((out?.counts.merges ?? s.counts.merges ?? 0) - (s.counts.merges ?? 0)).toBe(info.merges);
       const better = action.kind === 'wear' && action.slot !== 'gun' && action.item !== null || action.kind === 'wear-best' && SLOTS.some(k => info.slots[k].better);
-      if (out && (better || ['level-slot', 'level-turret', 'buy-turret', 'buy-crate', 'build-hero', 'merge', 'merge-all'].includes(action.kind)))
+      if (out && (better || ['level-slot', 'level-all', 'level-turret', 'buy-turret', 'buy-crate', 'build-hero', 'merge', 'merge-all'].includes(action.kind)))
         expect(power(out), JSON.stringify(action)).toBeGreaterThan(info.power);
       s = out ?? s;
     }

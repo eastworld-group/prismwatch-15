@@ -107,21 +107,24 @@ export function powerChange(delta: number) {
   return delta ? `Power ${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('en-US')}` : 'Same Power';
 }
 
+function effectsOf(sets: MetaInfo['sets'], odd: boolean) {
+  const effects = sets.flatMap(({ set, pieces }) => {
+    const def = setDef(set);
+    return def.bonuses.filter(b => b.pieces <= pieces).map(b => `${def.name} ×${b.pieces} · ${b.text}`);
+  });
+  if (odd) effects.push(ODD_SOCKS);
+  return effects;
+}
+/** Every set bonus that works now, in words. */
+export const activeSets = (info: MetaInfo) => effectsOf(info.sets, oddSocks(info.outfit));
+
 /** Run the real action against a copy. A merge can replace a worn ingredient,
  * leave the result in the bag, or upgrade the piece already worn. */
 export function gearPreview({ save, info }: Known, action: Extract<MetaAction, { kind: 'wear' | 'wear-best' | 'merge' | 'merge-all' }>) {
   const next = apply(save, action);
   if (!next) return null;
   const look = outfit(next);
-  const active = (sets: MetaInfo['sets'], odd: boolean) => {
-    const effects = sets.flatMap(({ set, pieces }) => {
-      const def = setDef(set);
-      return def.bonuses.filter(b => b.pieces <= pieces).map(b => `${def.name} ×${b.pieces} · ${b.text}`);
-    });
-    if (odd) effects.push(ODD_SOCKS);
-    return effects;
-  };
-  const before = active(info.sets, oddSocks(info.outfit)), after = active(wornSets(next), oddSocks(look));
+  const before = activeSets(info), after = effectsOf(wornSets(next), oddSocks(look));
   return {
     next, delta: power(next) - info.power,
     gained: after.filter(value => !before.includes(value)),

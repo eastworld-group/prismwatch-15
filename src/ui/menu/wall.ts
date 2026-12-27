@@ -5,6 +5,7 @@ import { FAMILIES, TURRET_MAX, TURRETS } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { still, symbol } from './sprite';
+import { powerChange } from './inventory';
 import { mark, stageName, turretDef, unexplained } from './logic';
 import { buyButton, introLine, keyed, levelGate, levelTrack, refundButton, type Ctx, type Screen, type Sheet } from './parts';
 
@@ -44,12 +45,13 @@ export function wallSheet(ctx: Ctx, pad: number): Sheet {
   const { meta } = ctx;
   let open: TurretId | null = meta.info.pads[pad]!.turret;
   const show = (id: TurretId | null) => { open = id; ctx.sound(id ? 'tap' : 'back'); ctx.refresh(); ctx.guard(); };
-  const buy = (id: TurretId, fresh: boolean) => {
+  const buy = (id: TurretId, fresh: boolean, most = false) => {
+    const from = meta.info.turrets.find((t) => t.id === id)!.level ?? 0;
     ctx.burst(`pad-${pad}`, 'turret');
-    if (!ctx.act({ kind: fresh ? 'buy-turret' : 'level-turret', turret: id }, fresh ? 'unlock' : 'level-up', true)) return;
+    if (!ctx.act(fresh ? { kind: 'buy-turret', turret: id } : { kind: 'level-turret', turret: id, ...(most && { most }) }, fresh ? 'unlock' : 'level-up', true)) return;
     if (fresh && meta.info.pads[pad]!.turret !== id) ctx.act({ kind: 'place', pad, turret: id }, undefined, true);
     open = id;
-    const { level } = meta.info.turrets.find((t) => t.id === id)!, step = turretDef(id).steps.find((s) => s.level === level);
+    const { level } = meta.info.turrets.find((t) => t.id === id)!, step = turretDef(id).steps.filter((s) => s.level > from && s.level <= level!).at(-1);
     ctx.refresh();
     ctx.guard();
     if (step) ctx.moment({ size: 'thing', eyebrow: `${turretDef(id).name} ${mark(step.level)}`, title: step.text, text: 'A new look too. You will see it on the wall.', art: art(id, step.level), before: art(id, step.level - 1), button: 'Continue' });
@@ -65,12 +67,17 @@ export function wallSheet(ctx: Ctx, pad: number): Sheet {
     const t = meta.info.turrets.find((x) => x.id === id)!, def = turretDef(id), level = t.level ?? 0;
     const upgrade = t.cost !== null ? buyButton(ctx, level ? 'Upgrade' : 'Buy', level ? `Upgrade ${def.name}` : def.name, t.cost, () => buy(id, !level), 'upgrade')
       : level === TURRET_MAX ? h('p', 'pm-state', pic(ICONS.check), 'Fully upgraded') : levelGate(ctx, 'upgrade');
+    const far = t.most.levels > 1 ? meta.info.powerAfter({ kind: 'level-turret', turret: id, most: true }) : null;
+    const fill = far === null ? null : buyButton(ctx, h('span', 'pm-max-words', h('strong', '', `Max · ${mark(level + t.most.levels)}`), h('small', '', powerChange(far - meta.info.power))),
+      `Upgrade ${def.name} by ${t.most.levels} levels`, t.most.cost, () => buy(id, false, true), 'upgrade-max', 'pw-side');
+    fill?.classList.add('pm-max');
     const put = level ? keyed(button('pw-plate pw-side', () => { ctx.burst(`pad-${pad}`); ctx.act({ kind: 'place', pad, turret: t.pad === pad ? null : id }, t.pad === pad ? 'back' : 'tap'); ctx.guard(); }, t.pad === pad ? 'Take off the wall' : 'Put it here'), 'put') : null;
     return [
       h('div', 'pm-wall-tools', keyed(button('pm-back', () => show(null), pic(ICONS.left), 'All wall guns'), 'back'),
         level ? h('div', 'pm-level-title', h('strong', '', mark(level)), refundButton(ctx, { turret: id }, def.name, t.refund)) : null),
       h('div', 'pm-turret-grows', ...TURRET_LOOKS.map((l) => h('span', l <= Math.max(1, level) ? 'has' : '', art(id, l), h('em', '', mark(l))))),
       h('div', 'pm-up', keyed(h('div', 'pm-change', h('span', 'pm-dim', 'Strength'), ...(level ? [h('strong', '', t.now)] : []), ...(t.cost === null || !level ? [] : [pic(ICONS.right), h('strong', 'after', t.after)]), ...(level ? [] : [h('strong', '', `up to ${t.top}`)])), 'turret'), upgrade),
+      fill,
       levelTrack(level, TURRET_MAX, def.steps.map((s) => s.level)),
       h('p', 'pm-dim', h('strong', '', FAMILIES.find(f => f.id === WALL_FAMILY[id])!.name + ' cards'), ' appear more often. ',
         WALL_LINK.strength.map((v, i) => `+${Math.round((v - 1) * 100)}% ${id === 'repair-crane' ? 'healing' : 'damage'} at ${(i + 1) * 3}`).join(', ') + ' cards.'),

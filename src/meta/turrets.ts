@@ -1,7 +1,7 @@
 import type { MetaInfo, RunConfig, Save, StageId, TurretId } from '../contracts';
 import { TURRET, TURRET_MAX, TURRETS, turretCost } from '../data';
 import { openWall } from './awake';
-import { hasFeature, spent, type Draft } from './progression';
+import { hasFeature, reach, spent, type Draft } from './progression';
 
 const byId = new Map(TURRETS.map(t => [t.id, t]));
 type Pay = (cost: number | null) => boolean;
@@ -25,10 +25,12 @@ export function buyTurret(s: Draft, id: TurretId, pay: Pay): boolean {
   return true;
 }
 
-export function levelTurret(s: Draft, id: TurretId, pay: Pay): boolean {
+export function levelTurret(s: Draft, id: TurretId, pay: Pay, most = false): boolean {
   const level = s.turrets[id];
-  if (!hasFeature(s, 'turrets') || !byId.has(id) || !level || !pay(turretPrice(s, id))) return false;
-  s.turrets = { ...s.turrets, [id]: level + 1 };
+  if (!hasFeature(s, 'turrets') || !byId.has(id) || !level) return false;
+  const { levels, cost } = most ? reach(turretCost, level, openWall(s), s.coins) : { levels: 1, cost: turretPrice(s, id) };
+  if (!levels || !pay(cost)) return false;
+  s.turrets = { ...s.turrets, [id]: level + levels };
   return true;
 }
 
@@ -61,7 +63,7 @@ export function turretInfo(s: Save): Pick<MetaInfo, 'turrets' | 'pads'> {
   return {
     turrets: TURRETS.map(({ id }) => {
       const level = s.turrets[id] ?? null, pad = s.pads.indexOf(id);
-      return { id, level, cost: turretPrice(s, id), pad: pad < 0 ? null : pad, refund: spent(turretCost, level ?? 1), now: strength(Math.min(openWall(s), level ?? 1)), after: strength(Math.min(TURRET_MAX, (level ?? 0) + 1)), top: strength(TURRET_MAX) };
+      return { id, level, cost: turretPrice(s, id), most: level ? reach(turretCost, level, openWall(s), s.coins) : { levels: 0, cost: 0 }, pad: pad < 0 ? null : pad, refund: spent(turretCost, level ?? 1), now: strength(Math.min(openWall(s), level ?? 1)), after: strength(Math.min(TURRET_MAX, (level ?? 0) + 1)), top: strength(TURRET_MAX) };
     }),
     pads: s.pads.map((turret, pad) => ({ turret, opensAt: padOpensAt(s, pad) })),
   };

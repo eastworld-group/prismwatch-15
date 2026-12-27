@@ -17,13 +17,14 @@ import { createChoices } from './choices';
 import { snapParts } from './snap';
 import { createCrates } from './crates';
 import { CRATE_ART } from './icons';
+import { createGain } from './gain';
 import { createGoals } from './goals';
 import { createGuide } from './guide';
 import { createHome } from './home';
 import { calls, groupOf, GROUPS, landing, mustChoose, openTabs, seenId, unexplained, waits, type Group, type Tab } from './logic';
 import { createMoment, firstSet } from './moment';
 import { createOpening } from './opening';
-import { FLOAT_MS, amount, coinPic, counter, fill, keyed, replay, type Ctx, type Screen } from './parts';
+import { FLOAT_MS, amount, calm, coinPic, counter, fill, keyed, replay, type Ctx, type Screen } from './parts';
 import { framePixels } from './sprite';
 import { createItems } from './items';
 import { weaponSheet } from './rack';
@@ -45,6 +46,8 @@ const GROUP_NAMES: Record<Group, string> = { rusty: 'Rusty', home: 'Home', rewar
 const GROUP_ICONS: Record<Group, string> = { rusty: ICONS.ascension, home: ICONS.robots, rewards: CRATE_ART.salvage };
 /** A tap meant for the battle must not land on a result, nor one meant for a button on what it opens. */
 const RESULT_PAUSE = 450, MOMENT_PAUSE = 350, STORY_PAUSE = 400, CRATE_PAUSE = 250;
+/** Changes that get the large sign. A merge has a picture of its own. */
+const SIGNED: readonly string[] = ['wear', 'wear-best', 'level-slot', 'level-all', 'level-turret', 'refund', 'partner', 'place', 'build-hero', 'buy-turret'];
 /** How often the open patrol screen looks for new coins. */
 const PATROL_LOOK = 5000;
 
@@ -73,7 +76,8 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   // A moment takes the focus. What was pressed gets it back.
   let pressed = '', opener = '';
   const focused = () => document.activeElement instanceof HTMLElement ? document.activeElement.dataset['key'] ?? '' : '';
-  const moment = createMoment(() => sound('tap'), () => { settle(200); draw(); focusKey(pressed); });
+  const moment = createMoment(() => sound('tap'), () => { settle(200); draw(); focusKey(pressed); gain.release(); });
+  const gain = createGain(calm);
   const ask = dialog('pm-ask', 'pm-ask-title', '');
   let answer: (() => void) | null = null, otherwise: (() => void) | undefined;
   const askText = h('p'), no = button('pw-plate pw-main', () => closeAsk(false)), yes = button('pw-plate pw-side pw-danger', () => closeAsk(true));
@@ -89,12 +93,15 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   const ctx: Ctx = {
     meta, sound,
     act(action, name, quiet = false) {
-      const { power } = meta.info, ok = meta.act(action), gain = meta.info.power - power;
+      const was = meta.info, ok = meta.act(action), more = meta.info.power - was.power;
       if (!ok) { if (action.kind !== 'seen') sound('refuse'); bursts = []; }
       else if (name) { sound(name); if (name === 'level-up' || name === 'buy' || name === 'merge') buzz(12); }
       if (ok && (action.kind === 'first-gun' || (action.kind === 'wear' && action.slot === 'gun')) && results.el.hidden) armed = true;
       if (!quiet) draw();
-      if (ok && gain > 0 && !['merge', 'merge-all', 'fuse'].includes(action.kind) && !root.hidden && results.el.hidden) { if (place === 'home') home.cheer(gain); else float(gain); }
+      if (ok && !root.hidden) {
+        if (SIGNED.includes(action.kind)) gain.note(was, meta.info, action.kind);
+        else if (more > 0 && !['merge', 'merge-all', 'fuse'].includes(action.kind) && results.el.hidden) { if (place === 'home') home.cheer(more); else float(more); }
+      }
       return ok;
     },
     refresh: () => draw(),
@@ -111,6 +118,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       if (moment.el.hidden) pressed = focused();
       sheet.show(null);
       buzz(30);
+      gain.hold();
       moment.show(m);
       settle(MOMENT_PAUSE);
     },
@@ -175,7 +183,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   const ending = createEnding(() => sound('tap'), () => meta, () => settle(STORY_PAUSE));
   const blip = () => sound('count');
   const story = createStory(() => sound('tap'), blip, () => meta.info.outfit), intro = createIntro(() => sound('tap'), blip);
-  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ending.el, intro.el, ask.el));
+  const root = h('div', 'pw-ui pm-ui', h('div', 'pm-fit', frame, results.el, choice.el, opening.el, moment.el, story.el, ending.el, intro.el, ask.el, gain.el));
   root.hidden = true;
   parent.append(root);
   watchSafeArea(root);
@@ -342,6 +350,8 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   function show(): void { root.hidden = false; cover(true); }
   function clear(): void {
     results.stop();
+    gain.hide();
+    gain.release();
     moment.hide();
     story.hide();
     ending.hide();

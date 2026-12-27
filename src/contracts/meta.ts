@@ -11,7 +11,10 @@ export type MetaAction =
   | { readonly kind: 'colour'; readonly family: FamilyId }
   /** Rusty's first real weapon, one of `FIRST_GUNS`. Free, once, when the feature `gun` is open. */
   | { readonly kind: 'first-gun'; readonly gun: GunId }
-  | { readonly kind: 'level-slot'; readonly slot: ItemSlot }
+  /** `most`: as many levels as the coins and the campaign allow. */
+  | { readonly kind: 'level-slot'; readonly slot: ItemSlot; readonly most?: true }
+  /** Spends the coins on all six places, always on the cheapest next level. */
+  | { readonly kind: 'level-all' }
   /** Null takes it off. A weapon can only be changed for another. */
   | { readonly kind: 'wear'; readonly slot: ItemSlot; readonly item: ItemKey | null }
   /** This item goes up a tier. It uses up two others of the same place and tier: copies first, then what is not worn. */
@@ -31,7 +34,7 @@ export type MetaAction =
   | { readonly kind: 'buy-crate'; readonly crate: CrateId }
   /** Buys it and puts it on the first empty pad that is open. */
   | { readonly kind: 'buy-turret'; readonly turret: TurretId }
-  | { readonly kind: 'level-turret'; readonly turret: TurretId }
+  | { readonly kind: 'level-turret'; readonly turret: TurretId; readonly most?: true }
   /** Null empties the pad. One that stands on another pad changes places. */
   | { readonly kind: 'place'; readonly pad: number; readonly turret: TurretId | null }
   /** Every coin spent on it comes back. */
@@ -172,6 +175,9 @@ export interface Limits {
   readonly opens: readonly number[];
 }
 
+/** Levels that the coins buy in one go, and what they cost together. */
+export interface Reach { readonly levels: number; readonly cost: number }
+
 /** Prices and limits the menus show, so no rule is written twice. */
 export interface MetaInfo {
   readonly features: Readonly<Record<Feature, boolean>>;
@@ -181,7 +187,9 @@ export interface MetaInfo {
   /** What `power` would be after an action, or null when it is not allowed or cannot be paid. */
   powerAfter(action: MetaAction): number | null;
   /** `now`, `after` and `top` are the whole bonus in words: "+20%", after one level "+30%", and at the last level. `better`: an item in the bag that `wear-best` would put on, or null. */
-  readonly slots: Readonly<Record<ItemSlot, { readonly level: number; readonly max: number; readonly cost: number | null; readonly now: string; readonly after: string; readonly top: string; readonly item: ItemKey | null; readonly better: ItemKey | null; /** Coins that come back if its levels are taken back. 0 at level 1. */ readonly refund: number }>>;
+  readonly slots: Readonly<Record<ItemSlot, { readonly level: number; readonly max: number; readonly cost: number | null; readonly most: Reach; readonly now: string; readonly after: string; readonly top: string; readonly item: ItemKey | null; readonly better: ItemKey | null; /** Coins that come back if its levels are taken back. 0 at level 1. */ readonly refund: number }>>;
+  /** What `level-all` would buy now. `to`: the level of each place after it. */
+  readonly raise: Reach & { readonly to: Readonly<Record<ItemSlot, number>> };
   /** Pieces worn of each set, most first. Only sets with at least one. */
   readonly sets: readonly { readonly set: SetId; readonly pieces: number }[];
   /** Every kind of item owned: best tier first, then by slot. `spare` leaves out a worn one. */
@@ -202,7 +210,7 @@ export interface MetaInfo {
   /** What fires in battle: main gun, backpack, third, helper. */
   readonly loadout: readonly WeaponId[];
   /** In the order of the data. `cost` buys it or its next level, null at the top. `now`, `after` and `top` are its strength in words. */
-  readonly turrets: readonly { readonly id: TurretId; readonly level: number | null; readonly cost: number | null; readonly pad: number | null; /** Coins that come back if its levels are taken back. 0 at level 1. */ readonly refund: number; readonly now: string; readonly after: string; readonly top: string }[];
+  readonly turrets: readonly { readonly id: TurretId; readonly level: number | null; readonly cost: number | null; readonly most: Reach; readonly pad: number | null; /** Coins that come back if its levels are taken back. 0 at level 1. */ readonly refund: number; readonly now: string; readonly after: string; readonly top: string }[];
   /** The four places on the wall. `opensAt` is the stage that opens it, or null when it is open. */
   readonly pads: readonly { readonly turret: TurretId | null; readonly opensAt: StageId | null }[];
   /** How many merges `merge-all` would do now. */

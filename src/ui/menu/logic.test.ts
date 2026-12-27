@@ -10,7 +10,7 @@ import { beatenBy, bossProgress, crateQueue, frontier, landing, openTabs, runHea
 
 const save = newSave(), empty = save.worn;
 const features = { crates: false, gun: false, orders: false, heroes: false, turrets: false, patrol: false, endless: false, colour: false, ascension: false };
-const max = { level: 60, max: 60, cost: null, now: '+59', after: '+59', top: '+59', item: null, better: null, refund: 0 };
+const max = { level: 60, max: 60, cost: null, most: { levels: 0, cost: 0 }, now: '+59', after: '+59', top: '+59', item: null, better: null, refund: 0 };
 const slots = { gun: max, pack: max, armour: max, core: max, helmet: max, glove: max };
 const stages = (open: number) => STAGES.map(({ id }) => ({ id, open: id <= open, won: id < open, best: 0, gun: null, stars: [] }));
 

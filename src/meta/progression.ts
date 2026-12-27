@@ -1,4 +1,4 @@
-import { SLOTS, type CrateId, type RunConfig, type Feature, type ItemSlot, type Save } from '../contracts';
+import { SLOTS, type Reach, type CrateId, type RunConfig, type Feature, type ItemSlot, type Save } from '../contracts';
 import { openLevel } from './awake';
 import { ECONOMY, FEATURE_UNLOCK, slotCost, WONDER } from '../data';
 
@@ -30,6 +30,24 @@ export const wonders = (s: Pick<Save, 'stagesWon'>, wins = s.stagesWon.length) =
 
 export function slotPrice(s: Save, slot: ItemSlot) {
   return s.levels[slot] < openLevel(s) ? slotCost(s.levels[slot] + 1) : null;
+}
+
+/** How far the coins go from `level`, one price after the other. */
+export function reach(price: (to: number) => number, level: number, open: number, coins: number): Reach {
+  let levels = 0, cost = 0;
+  while (level + levels < open && cost + price(level + levels + 1) <= coins) cost += price(level + ++levels);
+  return { levels, cost };
+}
+
+/** The cheapest next level of all six places, again and again, until nothing can be paid. */
+export function reachAll(s: Save): Reach & { to: Record<ItemSlot, number> } {
+  const to = { ...s.levels }, open = openLevel(s);
+  let levels = 0, cost = 0;
+  for (;;) {
+    const slot = SLOTS.reduce((a, b) => to[b] < to[a] ? b : a), next = slotCost(to[slot] + 1);
+    if (to[slot] >= open || cost + next > s.coins) return { levels, cost, to };
+    to[slot]++; levels++; cost += next;
+  }
 }
 
 const HOUR = 60 * 60 * 1000;

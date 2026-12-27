@@ -3,7 +3,8 @@ import { ASCENSION, WISH_KEY, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, 
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
-import { hasFeature, slotPrice, patrol, spent, wonders, type Draft } from './progression';
+import { openLevel } from './awake';
+import { hasFeature, reach, reachAll, slotPrice, patrol, spent, wonders, type Draft } from './progression';
 import { cleanSettings, newSave } from './save';
 import { buyTurret, levelTurret, place } from './turrets';
 
@@ -35,12 +36,19 @@ export function apply(save: Save, action: MetaAction): Save | null {
       s.partner = action.set;
       break;
     case 'buy-turret': if (!buyTurret(s, action.turret, pay)) return null; break;
-    case 'level-turret': if (!levelTurret(s, action.turret, pay)) return null; break;
+    case 'level-turret': if (!levelTurret(s, action.turret, pay, action.most)) return null; break;
     case 'place': if (!place(s, action.pad, action.turret)) return null; break;
     case 'level-slot': {
       const { slot } = action;
-      if (!pay(slotPrice(s, slot))) return null;
-      s.levels = { ...s.levels, [slot]: s.levels[slot] + 1 };
+      const { levels, cost } = action.most ? reach(slotCost, s.levels[slot], openLevel(s), s.coins) : { levels: 1, cost: slotPrice(s, slot) };
+      if (!levels || !pay(cost)) return null;
+      s.levels = { ...s.levels, [slot]: s.levels[slot] + levels };
+      break;
+    }
+    case 'level-all': {
+      const { levels, cost, to } = reachAll(s);
+      if (!levels || !pay(cost)) return null;
+      s.levels = to;
       break;
     }
     case 'clear-skins':

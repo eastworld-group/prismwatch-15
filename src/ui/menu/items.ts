@@ -53,9 +53,30 @@ function sleepNote(ctx: Ctx) {
   return h('div', 'pm-sleep-note', h('p', '', note), close);
 }
 
-function raise(ctx: Ctx, slot: ItemSlot) {
+function raise(ctx: Ctx, slot: ItemSlot, most = false) {
   ctx.burst(`slot-${slot}`);
-  ctx.act({ kind: 'level-slot', slot }, 'level-up');
+  ctx.act({ kind: 'level-slot', slot, ...(most && { most }) }, 'level-up');
+}
+
+/** Spends the coins on all six places. It asks first, for it takes nearly everything. */
+function raiseAll(ctx: Ctx) {
+  const { info, save } = ctx.meta, { levels, cost, to } = info.raise, after = info.powerAfter({ kind: 'level-all' });
+  if (levels < 2 || after === null) return null;
+  const up = SLOTS.filter(slot => to[slot] > save.levels[slot]);
+  const el = keyed(button('pw-plate pw-side pm-raise-all', () => {
+    ctx.sound('tap');
+    ctx.ask({
+      title: `Upgrade ${levels} levels?`,
+      text: `${up.map(slot => `${slotDef(slot).name} ${save.levels[slot]} → ${to[slot]}`).join(', ')}. ${powerChange(after - info.power)}. Costs ${amount(cost)} coins, ${amount(save.coins - cost)} left. A reset gives them all back.`,
+      yes: 'Upgrade all', no: 'Not now', primary: true,
+    }, () => {
+      ctx.burst(...up.map(slot => `slot-${slot}`));
+      ctx.act({ kind: 'level-all' }, 'level-up');
+      ctx.guard();
+    });
+  }, h('strong', '', 'Max all'), h('small', '', `+${levels} levels`)), 'raise-all');
+  el.setAttribute('aria-label', `Upgrade all, ${levels} levels for ${amount(cost)} coins`);
+  return el;
 }
 
 /** His weapon stays in his hands: without one he has nothing to shoot with. */
@@ -177,7 +198,8 @@ export function createItems(ctx: Ctx): Screen {
       all.disabled = !info.merges;
       const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
       off.disabled = !GEAR.some(slot => save.worn[slot]);
-      return { body: [display, note ? h('div', '', note, power) : power, bestButton(ctx), h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length || !off.disabled ? off : null, tiles.length ? all : null), bag] };
+      const step = bestButton(ctx), rest = info.gun || !info.features.gun ? raiseAll(ctx) : null, best = rest ? h('div', 'pm-best-row', step, rest) : step;
+      return { body: [display, note ? h('div', '', note, power) : power, best, h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length || !off.disabled ? off : null, tiles.length ? all : null), bag] };
     },
   };
 }
@@ -357,18 +379,23 @@ function perks(v: ReturnType<typeof pieceView>) {
 }
 
 export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
-  const { info, save } = ctx.meta, { level, max, refund } = info.slots[slot], { cost, gain, next, title } = levelView(info, slot);
+  const { info, save } = ctx.meta, { level, max, refund, most } = info.slots[slot], { cost, gain, next, title } = levelView(info, slot);
   const { name } = slotDef(slot);
   const buy = cost === null ? (level === max ? null : levelGate(ctx, `level-${slot}`)) : buyButton(ctx, 'Raise', `Raise ${title}, ${gain}`, cost, () => {
     raise(ctx, slot); ctx.guard();
   }, `level-${slot}`, secondary ? 'pw-side' : 'pw-main');
   const raised = cost === null ? null : info.powerAfter({ kind: 'level-slot', slot });
+  const far = most.levels > 1 ? info.powerAfter({ kind: 'level-slot', slot, most: true }) : null;
+  const fill = far === null ? null : buyButton(ctx, h('span', 'pm-max-words', h('strong', '', `Max · Level ${level + most.levels}`), h('small', '', powerChange(far - info.power))),
+    `Raise ${name} by ${most.levels} levels to ${level + most.levels}`, most.cost, () => { raise(ctx, slot, true); ctx.guard(); }, `max-${slot}`, 'pw-side');
+  fill?.classList.add('pm-max');
   const reset = refund ? info.powerAfter({ kind: 'refund', what: { slot } }) : null;
   const value = cost === null ? null : raised === null ? `Need ${amount(cost - save.coins)} more coins`
     : `${powerChange(raised - info.power)} · ${amount(save.coins - cost)} coins left`;
   const heading = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}${level === max ? ' · Max' : ''}`));
   return h('section', 'pm-slot-info', h('div', '', heading, h('span', '', gain)), buy,
     value ? h('p', raised === null ? 'pm-shortfall' : 'pm-gain', value) : null,
+    fill,
     next ? h('p', next.level === level + 1 ? 'pm-unlock-next' : 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
     h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.'),
     reset === null ? null : h('p', 'pm-reset-cost', h('strong', '', `Level 1 · ${powerChange(reset - info.power)}`), 'Full refund · Gear stays'),
