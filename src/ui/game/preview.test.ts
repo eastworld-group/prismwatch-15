@@ -57,6 +57,16 @@ describe('what a card says about itself', () => {
     expect(changesOf(card('rank-seeker-missiles'), state(['extra-missiles']))).toEqual([{ label: 'Damage', from: '2.8', to: '3.5' }, { label: 'Shots', from: '6', to: '7' }]);
     expect(changesOf(card('laser-split'), state([], [['lance-laser', 2]]))[0]).toEqual({ label: 'Beams', from: '1', to: '2' });
   });
+  it('never shows one shot more as a loss', () => {
+    for (const id of ['sidewind', 'third-barrel']) {
+      const weapon = weaponOf(card(id))!;
+      for (const [rank, worth] of [[1, 1], [3, 3]] as const) {
+        const [first] = changesOf(card(id), state([], [[weapon, rank]]), worth);
+        if (first) expect(Number(first.to), id).toBeGreaterThan(Number(first.from));
+      }
+    }
+    expect(changesOf(card('sidewind'), state([], [['siege-rocket', 1]]))[0]?.label).toBe('All shots');
+  });
   it('counts fire rate in damage per second, and damage in burns', () => {
     const at = (cards: string[], id: string, w: [WeaponId, number]) => changesOf(card(id), state(cards, [w])).find((c) => c.label.endsWith('/s'))!;
     const plain = at([], 'rank-cryo-beam', ['cryo-beam', 1]), fast = at(['fast-loader'], 'rank-cryo-beam', ['cryo-beam', 1]);

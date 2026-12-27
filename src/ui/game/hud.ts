@@ -151,7 +151,9 @@ export function createHud(actions: UiActions): Hud {
   pause.setAttribute('aria-label', 'Pause');
   // The count that every survivor watches. It lights up at each full hundred.
   const killCount = h('strong'), kills = h('span', 'pw-kills', killCount, ' kills');
-  const setKills = memo((n: number) => { killCount.textContent = String(n); kills.hidden = !n; });
+  // The cards and the reports need its corner for their title.
+  const setKills = memo((n: number) => { killCount.textContent = String(n); });
+  const showKills = memo((show: boolean) => { kills.hidden = !show; });
   const cheerKills = memo((hundreds: number) => {
     if (!hundreds) { delete kills.dataset['full']; return; }
     kills.dataset['full'] = hundreds % 2 ? 'a' : 'b';
@@ -272,6 +274,7 @@ export function createHud(actions: UiActions): Hud {
       setPicks(cue || (finale ? extra ? '+' + extra + '% DMG' : 'FINAL' : nextWorth(state.picksOwed)));
       showCore(!cue && !finale && state.cores > 0);
       setKills(state.kills);
+      showKills(state.kills > 0 && state.phase === 'combat');
       cheerKills(Math.floor(state.kills / 100));
       setCoins(state.config.endless ? info.endlessCoins ?? 0 : state.coins);
 

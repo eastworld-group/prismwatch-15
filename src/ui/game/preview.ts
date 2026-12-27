@@ -150,7 +150,11 @@ export function changesOf(card: CardDef, state: PreviewState, worth = state.draf
   const build = buildOf(state), before = numbersOf(build, weapon, rank);
   for (let i = 0; i < copies; i++) addCard(build, card, state.plan);
   const after = numbersOf(build, weapon, e.kind === 'rank' ? rank + copies : rank);
+  // One shot more, each a little weaker: a falling number looks like a loss, so show what they do together.
+  const volley = (n: ReadonlyMap<string, number>) => (n.get('damage') ?? 0) * (n.get('count') ?? 1);
+  const together = (after.get('count') ?? 1) > (before.get('count') ?? 1) && (after.get('damage') ?? 0) < (before.get('damage') ?? 0);
   return NUMBERS.flatMap(([key, label, show]): Change[] => {
+    if (together && key === 'damage') return [{ label: 'All shots', from: show(volley(before)), to: show(volley(after)) }];
     const to = after.get(key), from = before.get(key) ?? 0;
     return !label || to === undefined || show(to) === show(from) ? [] : [{ label, from: show(from), to: show(to) }];
   }).slice(0, 2);
