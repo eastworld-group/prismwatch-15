@@ -11,6 +11,8 @@ import { h } from '../game/dom';
 
 /** Where his soles are in the box, and how much of it he may fill. */
 const FLOOR = 0.95, FILL = 0.93;
+/** On Home he leaves air around himself. His pixels stay whole, so the real step is the nearest one to this. */
+const AT_HOME = 0.85;
 /** Room around him for jumps and the scarf, in sprite pixels of the battle. */
 const OVER = 16, BESIDE = 8;
 
@@ -43,7 +45,8 @@ function fit(d: Doll, still: boolean): void {
     if (!look) continue;
     const [, , w, high] = look.box as [number, number, number, number], px = look.pivot[0]!, tail = look.scarf;
     const top = tail ? Math.max(high, high - tail.at[1]!) : high, side = Math.max(px, w - px, tail ? (knotOf(look, size).x - px) * tail.side + (size === 1 ? 37 : 66) : 0);
-    const cell = Math.min(Math.floor((tall * dpr * FILL) / top), Math.floor((room * dpr) / 2 / (side + (d.home ? 4 * size : 0))));
+    const most = Math.min(Math.floor((tall * dpr * FILL) / top), Math.floor((room * dpr) / 2 / (side + (d.home ? 4 * size : 0))));
+    const cell = d.home ? Math.max(Math.min(1, most), Math.round(most * AT_HOME)) : most;
     // The finer one wins as soon as its pixels are at least two screen pixels wide.
     if (cell < 1 || cell * top < best * 1.25) continue;
     d.look = look; d.size = size; d.cell = cell; best = cell * top;

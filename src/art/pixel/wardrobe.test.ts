@@ -3,7 +3,7 @@ import { ITEM_TIERS, SETS, SLOTS } from '../../contracts/ids';
 import type { Outfit } from '../../contracts/view';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
-import { accentsFor, dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
+import { accentsFor, clearCrumbs, dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
 
 const bare: Outfit['items'] = { gun: null, pack: null, armour: null, core: null, helmet: null, glove: null };
 const slots = SLOTS.filter(slot => slot !== 'gun');
@@ -97,4 +97,15 @@ it('keeps animated lights on the torso as it moves and rests between pulses', ()
     expect(draw(frame, -3)).toEqual(atRest.map(x => x - 3));
   }
   expect(draw(25, 0)).toEqual([]);
+});
+
+it('clears loose crumbs around the head, but no body and nothing farther away', () => {
+  const w = 20, h = 20, data = new Uint8ClampedArray(w * h * 4), put = (x: number, y: number) => { data[(y * w + x) * 4 + 3] = 255; };
+  const has = (x: number, y: number) => !!data[(y * w + x) * 4 + 3];
+  for (let y = 5; y < 20; y++) for (let x = 7; x < 12; x++) put(x, y);
+  put(15, 3); put(16, 4);
+  put(15, 17);
+  clearCrumbs({ width: w, height: h, data }, 0, 19, 10, 6);
+  expect([has(15, 3), has(16, 4)]).toEqual([false, false]);
+  expect([has(8, 5), has(8, 19), has(15, 17)]).toEqual([true, true, true]);
 });

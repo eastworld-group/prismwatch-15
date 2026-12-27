@@ -10,13 +10,13 @@ import { copiesOf, matchesPlan, planOf, shortWeapon, weaponDef } from './logic';
 export const GOALS = {
   harder: { label: 'Hits harder', stat: 'damage' }, more: { label: 'Hits more', stat: 'splash-radius' }, faster: { label: 'Fires faster', stat: 'fire-rate' },
   boss: { label: 'Kills bosses', stat: 'boss-damage' }, slow: { label: 'Slows them', stat: 'slow-time' }, city: { label: 'Saves the city', stat: null },
-  energy: { label: 'More cards', stat: 'energy' }, skill: { label: 'Skill', stat: 'skill-rate' }, aim: { label: 'Easier aim', stat: 'lock-width' }, weapon: { label: 'New weapon', stat: null },
+  energy: { label: 'More cards', stat: 'energy' }, skill: { label: 'Skill', stat: 'skill-rate' }, aim: { label: 'More targets', stat: 'lock-width' }, weapon: { label: 'New weapon', stat: null },
 } as const satisfies Record<string, { label: string; stat: StatId | null }>;
 export type GoalId = keyof typeof GOALS;
 
 const HOOK_GOALS: Readonly<Record<HookId, GoalId>> = {
   'extra-missiles': 'more', 'cluster-warheads': 'more', 'laser-split': 'more', 'tenth-shot': 'harder', repulse: 'city', shatter: 'harder', 'lock-blast': 'more', execute: 'harder',
-  'last-stand': 'harder', 'free-missile': 'more', 'armour-break': 'harder', repair: 'city', 'lock-echo': 'aim', 'reserve-rack': 'more', conductive: 'more', 'emergency-weld': 'city',
+  'last-stand': 'harder', 'free-missile': 'more', 'armour-break': 'harder', repair: 'city', 'lock-echo': 'harder', 'reserve-rack': 'more', conductive: 'more', 'emergency-weld': 'city',
   'spare-heart': 'city', counterweight: 'city', 'pressure-valve': 'more', salvage: 'energy', blackout: 'slow', undertow: 'slow', 'ice-shards': 'more', 'thermal-debt': 'harder',
   'deep-crater': 'more', 'hot-swap': 'harder', hunter: 'more', 'opening-salvo': 'more',
   'power-fan': 'more', 'power-freeze': 'slow', 'power-burn': 'harder', 'power-pull': 'more', 'power-echo': 'harder', 'power-rush': 'faster', 'power-chain': 'faster', 'bomb-wide': 'more', 'bomb-heal': 'city',

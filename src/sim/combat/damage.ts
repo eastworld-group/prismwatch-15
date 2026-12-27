@@ -49,7 +49,9 @@ export function damage(run: Battle, source: number, i: number, base: number, sec
   }
   const focused = !!e.lit[i];
   if (focused && !plain) {
-    raw *= 1 + TUNING.lock.bonus * stats['lock-bonus'];
+    let bonus = TUNING.lock.bonus * stats['lock-bonus'];
+    if (state.config.revision25) bonus += TUNING.lock.wideBonus * (stats['lock-width'] - 1) + TUNING.lock.echoBonus * (hooks.get('lock-echo')?.copies ?? 0);
+    raw *= 1 + bonus;
   }
   if (!run.piercing && !boss && state.threats.some(t => t.kind === 'beacon')) raw *= THREATS.beaconShield;
   const closed = shut(e, i), shelter = (e.sheltered[i] ? FOES.parasol.share : 1) * (closed ? FOES.shutter.share : 1);

@@ -34,7 +34,7 @@ export function aimCommand(run: Battle, c: Command) {
     }
     tracking.target = 0;
     tracking.speed = bossFocus(run.state) ? 1 : aim.speed ?? 1;
-    aim.handUntil = tick + lock.handTicks * tracking.speed;
+    aim.handUntil = tick + (aim.auto && run.state.config.revision25 ? lock.autoHandTicks : lock.handTicks) * tracking.speed;
   }
 }
 

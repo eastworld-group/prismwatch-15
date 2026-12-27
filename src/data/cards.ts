@@ -83,8 +83,8 @@ const all: readonly CardDef[] = [
   // Every plain number is a trade or a big step, so taking one changes how the next wave goes.
   { id: 'power', name: 'Heavy rounds', text: '+60% damage, but weapons fire 15% slower', rarity: 'common', weight: 7, maxCopies: 2, effect: both(stat('damage', 0.6), stat('fire-rate', -0.15)) },
   { id: 'fast-loader', name: 'Overclock', text: '+35% fire rate, −12% damage', rarity: 'common', weight: 7, maxCopies: 2, effect: both(stat('fire-rate', 0.35), stat('damage', -0.12)) },
-  { id: 'sharp-lock', name: 'Dead aim', text: 'What the gun points at takes 25% more damage', rarity: 'common', weight: 6, maxCopies: 2, effect: stat('lock-bonus', 1) },
-  { id: 'wide-lock', name: 'Wide eye', text: 'Double the width of the gun’s sights', rarity: 'common', weight: 4, maxCopies: 1, effect: stat('lock-width', 1) },
+  { id: 'sharp-lock', name: 'Dead aim', text: 'Rusty’s target takes 25% more damage', rarity: 'common', weight: 6, maxCopies: 2, effect: stat('lock-bonus', 1) },
+  { id: 'wide-lock', name: 'Wide eye', text: 'Rusty aims at more at once, and they take 25% more damage', rarity: 'common', weight: 4, maxCopies: 1, effect: stat('lock-width', 1) },
   { id: 'scavenger', name: 'Scavenger', text: 'Kills give 30% more energy', rarity: 'common', weight: 5, maxCopies: 1, effect: stat('energy', 0.3) },
   { id: 'wide-blast', name: 'Wide blast', text: 'Weapon blasts reach 55% farther', rarity: 'common', weight: 5, maxCopies: 2, effect: stat('splash-radius', 0.55), needs: { blasts: true } },
 
@@ -127,8 +127,8 @@ const all: readonly CardDef[] = [
   { id: 'giant-hunter', name: 'Giant hunter', text: '+25% damage to bosses', rarity: 'rare', weight: 5, maxCopies: 2, effect: { kind: 'stat', stat: 'boss-damage', amount: 0.25 } },
   { id: 'quick-charge', name: 'Quick charge', text: '+45% skill recharge rate', rarity: 'rare', weight: 5, maxCopies: 2, effect: { kind: 'stat', stat: 'skill-rate', amount: 0.45 } },
 
-  hook('lock-echo', 'Lock echo', 'Aim bonus lasts 1 s after the gun turns', 'rare', { ticks: 60 }),
-  hook('reserve-rack', 'Reserve rack', '6 missiles at what the gun points at, every 5 s', 'epic', { missiles: 6, damage: 14, cooldown: 300 }),
+  hook('lock-echo', 'Lock echo', 'What Rusty aimed at takes 40% more damage for 1 s', 'rare', { ticks: 60 }),
+  hook('reserve-rack', 'Reserve rack', '6 missiles at Rusty’s targets, every 5 s', 'epic', { missiles: 6, damage: 14, cooldown: 300 }),
   hook('conductive', 'Conductive dust', 'Blasts jump to 3 enemies for 25% damage', 'epic', { share: 0.25, targets: 3 }, { weapons: rocket }),
   hook('emergency-weld', 'Emergency weld', 'First city hit each wave repairs 12', 'rare', { heal: 12 }),
   hook('spare-heart', 'Spare heart', 'Survive one fatal hit with 20 health', 'legendary', { hp: 20 }),

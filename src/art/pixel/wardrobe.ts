@@ -133,6 +133,26 @@ const finish = [
 const finished = new Set(Object.keys(SPRITES).filter(k => k.startsWith('rusty/mythic-')).map(k => SPRITES[k]!));
 export const isFinished = (s: PixelSprite) => finished.has(s);
 
+/** Clears what the old hat leaves in the air beside a new one: small islands around the head, up to `limit` pixels. */
+export function clearCrumbs(image: { width: number; height: number; data: Uint8ClampedArray }, left: number, right: number, bottom: number, limit: number) {
+  const { width: w, height: h, data } = image, seen = new Uint8Array(w * h);
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || !data[start * 4 + 3]) continue;
+    const island = [start];
+    let inside = true;
+    seen[start] = 1;
+    for (let n = 0; n < island.length; n++) {
+      const x = island[n]! % w, y = (island[n]! - x) / w;
+      if (x < left || x > right || y > bottom) inside = false;
+      for (let b = Math.max(0, y - 1); b <= Math.min(h - 1, y + 1); b++) for (let a = Math.max(0, x - 1); a <= Math.min(w - 1, x + 1); a++) {
+        const next = b * w + a;
+        if (!seen[next] && data[next * 4 + 3]) { seen[next] = 1; island.push(next); }
+      }
+    }
+    if (inside && island.length <= limit) for (const p of island) data[p * 4 + 3] = 0;
+  }
+}
+
 /** Bake once per pose, shared by the rack, home and battle. */
 export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear) {
   const [sx, sy, w, h] = s.box as [number, number, number, number];
@@ -218,6 +238,11 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.drawImage(source, bx + lx - Math.floor(width / 2), by, width, height,
       Math.round(x - width / 2), Math.round(y - ly), width, height);
   }
+  if (gear.helmet && !whole) {
+    const tidy = c.getImageData(0, 0, w, h);
+    clearCrumbs(tidy, x - 18 * u, x + 18 * u, y + 7 * u, 40 * u * u);
+    c.putImageData(tidy, 0, 0);
+  }
   attach('core', buckleAt(s, hand), belt - 5 * u, 10);
   if (hand) attach('glove', hand[0], hand[1], 11);
 
@@ -229,7 +254,8 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     ink.drawImage(canvas, 0, 0);
     ink.globalCompositeOperation = 'source-in';
     c.globalCompositeOperation = 'destination-over';
-    const edge = Math.round(u);
+    // A fine line: on the larger menu drawing two bands of his own pixel size looked like a sticker.
+    const edge = 1;
     for (const [distance, colour] of [[edge, '#ffdf87'], [edge * 2, 'rgb(' + colours[set].join(',') + ')']] as const) {
       ink.fillStyle = colour;
       ink.fillRect(0, 0, w, h);

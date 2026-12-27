@@ -164,3 +164,22 @@ it('hot-swap preserves laser heat through a kill and a short gap', () => {
   fireWeapons(run);
   expect(w.ramp).toBeGreaterThan(0.8);
 });
+
+it('makes the two aim cards worth taking with auto aim, from revision 25 on', () => {
+  const hit = (revision25: boolean, card?: 'wide' | 'echo') => {
+    const run = arena();
+    Object.assign(run.state, { config: { ...run.state.config, revision25 } });
+    if (card === 'wide') applyEffect(run.build, { kind: 'stat', stat: 'lock-width', amount: 1 });
+    if (card === 'echo') equip(run, 'lock-echo', { ticks: 60 });
+    addEnemy(run, TUNING.gun.x, 240);
+    run.state.enemies.hp[0] = run.state.enemies.maxHp[0] = 1e6;
+    run.state.enemies.lit[0] = 1;
+    damage(run, 0, 0, 1000, false);
+    return 1e6 - run.state.enemies.hp[0]!;
+  };
+  const { bonus, wideBonus, echoBonus } = TUNING.lock;
+  expect(hit(true, 'wide') / hit(true)).toBeCloseTo((1 + bonus + wideBonus) / (1 + bonus), 1);
+  expect(hit(true, 'echo') / hit(true)).toBeCloseTo((1 + bonus + echoBonus) / (1 + bonus), 1);
+  expect(hit(false, 'wide')).toBe(hit(false));
+  expect(hit(false, 'echo')).toBe(hit(false));
+});

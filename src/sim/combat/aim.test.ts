@@ -193,3 +193,15 @@ it('assists an unfinished boss mark and rescales remaining hand time through a w
   expect(aim.x).toBeGreaterThan(gun.x);
   expect(mark.lit).toBe(1);
 });
+
+it('lets Auto take over soon after a stray tap from revision 25 on, but not from a player who aims by hand', () => {
+  for (const [revision25, auto, ticks] of [[true, true, lock.autoHandTicks], [true, false, lock.handTicks], [undefined, true, lock.handTicks]] as const) {
+    const run = arena();
+    Object.assign(run.state, { config: { ...run.state.config, revision25 } });
+    send(run, { kind: 'auto-aim', enabled: auto, tick: 0, seq: 0 });
+    send(run, { kind: 'aim', x: 130, y: 240, tick: 0, seq: 1 });
+    step(run);
+    expect(run.state.aim.handUntil - run.state.tick).toBeGreaterThanOrEqual(ticks - 1);
+    expect(run.state.aim.handUntil - run.state.tick).toBeLessThanOrEqual(ticks);
+  }
+});

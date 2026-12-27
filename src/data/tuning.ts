@@ -74,6 +74,10 @@ export const TUNING = {
     assistFade: 0.18,
     /** How long a hand on the screen wins over the robot, in real-time 60 Hz ticks. */
     handTicks: 150,
+    /** The same from revision 25 on while Auto is on: a stray tap barely interrupts it. */
+    autoHandTicks: 45,
+    /** Revision 25: extra damage on aimed targets from Wide eye and from each Lock echo. With auto aim the wider cone alone was worth 3%, the echo 5%. */
+    wideBonus: 0.25, echoBonus: 0.4,
   },
   /** How far behind the first enemy a slug can still hit another one. */
   slugCarry: 160,
