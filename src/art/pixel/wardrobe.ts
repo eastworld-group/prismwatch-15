@@ -99,7 +99,7 @@ export function accentsFor(s: PixelSprite, gear?: Gear) {
   const u = (s.box[3]! - s.belt) / 29;
   const x = Math.round(s.lens[0]! - 4 * u), y = Math.max(1, Math.round(s.lens[1]! - 5 * u));
   const cx = Math.round(buckleAt(s, gloveAt(s))), cy = Math.round(s.belt - 5 * u);
-  const core = gear?.core && lamps[gear.core.set];
+  const core = gear?.core && !isFinished(s) && lamps[gear.core.set];
   const rim = gear?.helmet ? lamps[gear.helmet.set] : 0xbdfaff;
   return (body: Piece, time: number, dot: Dot) => {
     const frame = Math.floor(time * POSES + 1e-6);
@@ -129,6 +129,10 @@ const finish = [
   [-16, -6, 16], [30, 14, -10], [16, 42, 54],
 ] as const;
 
+/** A Mythic costume is one finished picture, mask and crown included. It is never dyed and no other piece is laid over it. */
+const finished = new Set(Object.keys(SPRITES).filter(k => k.startsWith('rusty/mythic-')).map(k => SPRITES[k]!));
+export const isFinished = (s: PixelSprite) => finished.has(s);
+
 /** Bake once per pose, shared by the rack, home and battle. */
 export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear) {
   const [sx, sy, w, h] = s.box as [number, number, number, number];
@@ -138,6 +142,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   c.imageSmoothingEnabled = false;
   c.drawImage(source, sx, sy, w, h, 0, 0, w, h);
   if (!s.lens || !s.belt) return canvas;
+  const whole = isFinished(s);
   const [x, y] = s.lens as [number, number], side = s.faces ?? -1, belt = s.belt;
   const u = (h - belt) / 29, waist = s.pivot[0]!, hand = gloveAt(s);
   const image = c.getImageData(0, 0, w, h), pixels = image.data;
@@ -145,7 +150,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   const trim = finish[armour?.tier ?? 0];
   const shell = [131, 139, 149];
   const barrel = s.grip ?? 0;
-  for (let row = 0; row < h; row++) for (let col = 0; col < w; col++) {
+  if (!whole) for (let row = 0; row < h; row++) for (let col = 0; col < w; col++) {
     const i = (row * w + col) * 4;
     if (!pixels[i + 3]) continue;
     const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!, v = (r * 3 + g * 5 + b * 2) / 10;
@@ -169,7 +174,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   const ink = layer.getContext('2d', { willReadFrequently: true })!;
   function attach(slot: 'helmet' | 'pack' | 'core' | 'glove', cx: number, cy: number, size: number) {
     const part = gear[slot];
-    if (!part) return;
+    if (!part || whole) return;
     const art = SPRITES[iconOf(part.set + '-' + slot, part.tier) ?? ''];
     if (!art) return;
     const [a, b, iw, ih] = art.box as [number, number, number, number], ratio = size * u / Math.max(iw, ih);
@@ -205,7 +210,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   if (gear.helmet) {
     const aerial = gear.helmet.set === 'hive' || gear.helmet.set === 'cosmo';
     attach('helmet', x, y - (aerial ? 4.5 : 2.5) * u, aerial ? 23 : 20);
-  } else {
+  } else if (!whole) {
     const base = SPRITES[s.sheet === 'menu' ? 'rusty/d@menu' : 'rusty/d']!;
     const [bx, by, bw, bh] = base.box as [number, number, number, number], scale = (bh - base.belt!) / 29;
     const [lx, ly] = base.lens as [number, number];

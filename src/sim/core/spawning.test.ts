@@ -173,3 +173,17 @@ it('stacks ascension rules with additive health, including elites and bosses', (
   }
   expect(run.state.enemies.hp[0]).toBeCloseTo(plain.state.enemies.hp[0]! * 1.8);
 });
+
+it('makes every world in Ascension as tough as the last stage, and each level tougher', () => {
+  const top = (stage: number, ascension: number, revision25: boolean) => {
+    const run = createBattle({ ...config, stage: stage as typeof config.stage, ascension, revision25 }, stub);
+    run.state.wave = 7; run.plan.length = 0; scheduleWave(run);
+    return Math.max(...run.plan.filter(s => s.points && !s.elite).map(s => s.hp / s.points));
+  };
+  for (const stage of [5, 25, 45]) {
+    expect(top(stage, 1, true)).toBeGreaterThan(top(stage, 1, false));
+    for (let level = 2; level <= 10; level++) expect(top(stage, level, true)).toBeGreaterThan(top(stage, level - 1, true) * 1.05);
+    // The campaign itself is left alone.
+    expect(top(stage, 0, true)).toBeLessThan(top(stage, 1, true));
+  }
+});
