@@ -33,7 +33,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   const robot = keyed(button('pm-robot', () => { ctx.sound('tap'); if (!greet(robot)) ctx.go('items'); }), 'robot'), floats = h('span', 'pm-floats');
   // His helper hovers at his side, with its name. A tap opens the crew.
   const buddy = keyed(button('pm-buddy', () => { ctx.sound('tap'); ctx.go('robots'); }), 'helper');
-  const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, floats);
+  const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, h('strong', 'pm-wordmark', 'Prismwatch'), floats);
 
   function suggestion(): HTMLElement | null {
     const { info, save } = meta;

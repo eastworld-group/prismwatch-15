@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { RunResult } from '../../src/contracts';
 import type { Session } from '../../src/game/session';
-import { at, kit, listen, lost, open, outside, over, own, ready, saved, settled, shot, state, tap, twice } from './help';
+import { at, kit, listen, lost, open, outside, over, own, ready, saved, settled, shot, state, tap, twice, passStory } from './help';
 
 const toDraft = async (page: Page) => {
   await page.evaluate(() => { window.session.actions.setSpeed(4); });
@@ -227,6 +227,8 @@ for (const [stage, boss] of [[1, 'rivetmaw'], [6, 'siege-parliament'], [7, 'shut
     await winStages(page, stage - 1);
     await page.evaluate(() => { window.session.actions.setPaused(true); window.menu.showHome(); });
     await press(page, 'Play');
+    await settled(page);
+    await passStory(page);
     await expect.poll(async () => page.evaluate(() => window.session.replay().config.stage), { timeout: 10_000 }).toBe(stage);
   }
   // A tireless player: takes the first card and cannot lose. Everything before the boss is run through without drawing.
@@ -293,10 +295,14 @@ test('a robot that fails to load leaves the player in the menu, and settings mad
     window.addEventListener('mend', () => { Image.prototype.decode = real; });
   });
   await press(page, 'Play');
+  await settled(page);
+  await passStory(page);
   await expect(page.locator('#notice')).toContainText('could not be loaded');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('mend')));
   await press(page, 'Play');
+  await settled(page);
+  await passStory(page);
   await expect(page.locator('#notice')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Speed x4' })).toBeVisible();
   expect(await page.evaluate(() => window.session.replay().commands.slice(0, 2).map((c) => c.kind))).toEqual(['speed', 'auto-aim']);

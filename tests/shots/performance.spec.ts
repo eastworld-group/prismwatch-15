@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { at, open, ready, settled, shot, state, tap } from './help';
+import { at, open, ready, settled, shot, state, tap, passStory } from './help';
 
 test('Home works before battle code arrives, with a visible wait on early Play', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'CPU throttling needs Chromium.');
@@ -25,6 +25,8 @@ test('Home works before battle code arrives, with a visible wait on early Play',
   const ms = await page.evaluate(() => performance.getEntriesByName('home')[0]!.startTime);
   console.log('Home at 4x CPU slowdown (ms)', ms);
   await at(page, 'play').tap();
+  await settled(page);
+  await passStory(page);
   await expect(page.getByRole('status').filter({ hasText: 'Preparing the battle' })).toBeVisible();
   release();
   await expect(page.locator('.pw-pause')).toBeVisible({ timeout: 20000 });

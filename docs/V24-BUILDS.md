@@ -23,4 +23,11 @@ Ten chapter cards and a three-card ending (`src/data/story.ts`, `src/ui/menu/sto
 | Ignoring families | 49% |
 | Random picks | 20% |
 
-Four simulated campaigns took 102 to 134 runs (before: 92 to 159), measured before the last small changes. Not tested: real phones, real players, Endless and Ascension balance.
+Ten complete simulated campaigns reached the ending in 103 to 172 runs, 133 on average, with 3.7 hours of fighting at ×4. With cards and menus that is about 7 hours. Stages 11 to 20 took 47 runs before `middleWave` and `middleBoss` in `tuning.ts`, and 26 after.
+
+## Launch
+Home shows the name. The page has a description and a share picture (`public/share.jpg`), and search engines may list it now.
+
+Checks: 3,007 unit tests, the speed test, types and lint passed. The browser suite fails the same outdated tests as the version before. The new story tests pass. A save from the live version loads, and a paused battle ends with a message.
+
+Not tested: real phones, real players, Endless and Ascension balance.

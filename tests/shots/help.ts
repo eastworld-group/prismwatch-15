@@ -42,7 +42,12 @@ export const saved = (page: Page) => page.evaluate(() => window.meta.save);
 export const at = (page: Page, key: string): Locator => page.locator(`.pm-ui [data-key="${key}"]:not([inert], [inert] *):visible`);
 /** The menu swallows taps for up to 450 ms after a new layer opens, so none lands on what it was not meant for. */
 export const settled = (page: Page) => page.waitForTimeout(500);
-export const tap = async (page: Page, key: string) => { await at(page, key).tap(); await settled(page); };
+/** A new chapter shows its picture before the first battle. */
+export const passStory = async (page: Page) => {
+  const go = page.locator('.pm-story:visible [data-key="continue"]');
+  if (await go.count()) { await go.tap(); await page.waitForTimeout(100); }
+};
+export const tap = async (page: Page, key: string) => { await at(page, key).tap(); await settled(page); if (key === 'play') await passStory(page); };
 /** Two quick taps on the same spot of the screen, whatever lies there the second time. */
 export const twice = async (page: Page, target: Locator) => {
   const box = (await target.boundingBox())!, spot = [box.x + box.width / 2, box.y + box.height / 2] as const;

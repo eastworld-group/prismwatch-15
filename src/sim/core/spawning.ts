@@ -114,6 +114,7 @@ export function scheduleWave(run: Battle) {
   if (run.empty) return;
   let scale = s.config.mobileRevision && !s.config.ascension ? TUNING.mobileWave[s.config.stage] ?? 1 : 1;
   if (s.config.revision20 && !s.config.ascension) scale *= TUNING.pathWave[s.config.stage] ?? 1;
+  if (s.config.revision24 && !s.config.ascension) scale *= TUNING.middleWave[s.config.stage] ?? 1;
   if (s.config.revision21 && !s.config.ascension && s.config.stage === TUNING.mirrorCirrus.stage) scale *= TUNING.mirrorCirrus.crowd;
   appendWave(plan, rng, STAGES.find(d => d.id === s.config.stage)!.waves[s.wave - 1]!, s.tick, stageGrowth(s.config.stage, s.wave) * run.rules.hp * scale, run.rules);
 }

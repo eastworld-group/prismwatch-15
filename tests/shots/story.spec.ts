@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { at, listen, own, ready, settled, shot } from './help';
+
+test('a chapter tells its story once, before its first battle, and again on the map', async ({ page }, info) => {
+  const errors = listen(page), story = page.locator('.pm-story');
+  await page.goto('./');
+  await ready(page);
+  await settled(page);
+  await at(page, 'play').tap();
+  await expect(story).toContainText('Rusty picks up a popgun');
+  await page.waitForTimeout(1300);
+  await page.screenshot(shot(info, 'story'));
+  await at(page, 'continue').tap();
+  await expect(page.locator('.pw-pause')).toBeVisible({ timeout: 20_000 });
+  await expect(story).toBeHidden();
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  await page.locator('.pm-ui [data-key="map"]:visible, .pm-where:visible').first().tap();
+  await settled(page);
+  await at(page, 'story-0').tap();
+  await expect(story).toContainText('The Slums');
+  await settled(page);
+  await at(page, 'continue').tap();
+  await expect(story).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('the first win on the last stage shows the ending before the report', async ({ page }) => {
+  await page.goto('./?test&seed=11');
+  await ready(page);
+  await own(page, { stagesWon: Array.from({ length: 49 }, (_, i) => i + 1) as never });
+  await page.evaluate(() => {
+    const config = window.meta.runConfig({ stage: 50, endless: false, seed: 5 });
+    const result = { won: true, wavesCleared: 15, ticks: 5000, level: 9, kills: 60, hp: 85, maxHp: 85, bombs: { popped: 0, landed: 0 }, perfects: 0, powerDamage: 0, damageByWeapon: {}, damageByTurret: {}, fusions: [], cards: [], elites: 0, bosses: [], blocked: 0, coins: 0, config };
+    window.menu.showResult(result, window.meta.finish(result)!);
+  });
+  for (const line of ['one minute early', 'The lamp is still on', 'Just once']) {
+    await expect(page.locator('.pm-story')).toContainText(line);
+    await settled(page);
+    await at(page, 'continue').tap();
+  }
+  await expect(page.locator('.pm-results')).toContainText('Ascension is open');
+});

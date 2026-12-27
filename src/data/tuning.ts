@@ -19,6 +19,9 @@ export const TUNING = {
   pathBoss: { 22: 0.95, 23: 0.73, 28: 1.14 } as Readonly<Partial<Record<number, number>>>,
   mobileWave: { 21: 0.91, 22: 0.89, 23: 0.74, 24: 0.82 } as Readonly<Partial<Record<number, number>>>,
   mobileBoss: { 21: 0.83, 22: 0.79, 23: 0.8, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
+  /** Revision 24, campaign only: health jumped tenfold from stage 10 to 12, and stages 11 to 20 took 47 runs of simulated players. Less health for the crowds and for the last bosses there. */
+  middleWave: { 11: 0.6, 12: 0.5, 13: 0.55, 14: 0.65, 15: 0.6, 16: 0.55, 17: 0.65, 18: 0.6, 19: 0.65, 20: 0.7, 21: 0.75, 22: 0.8, 23: 0.8, 24: 0.85, 25: 0.85, 26: 0.8, 27: 0.8, 28: 0.7, 29: 0.75, 30: 0.8 } as Readonly<Partial<Record<number, number>>>,
+  middleBoss: { 11: 0.55, 12: 0.45, 13: 0.5, 14: 0.6, 15: 0.55, 16: 0.5, 17: 0.6, 18: 0.5, 19: 0.6, 20: 0.65, 21: 0.75, 22: 0.8, 23: 0.8, 24: 0.85, 25: 0.8, 26: 0.75, 27: 0.75, 28: 0.65, 29: 0.7, 30: 0.75 } as Readonly<Partial<Record<number, number>>>,
   bossRelief: { 21: 0.80, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
   bossHp: [5, 10, 18, 23, 26, 22, 24, 23, 20, 32, 16, 18, 17, 20, 29, 32, 22, 21, 32, 36, 16, 16, 12, 18, 18, 18, 16, 15, 18, 17,
     16, 16, 17, 16, 17, 17, 16, 18, 18, 19, 17, 17, 18, 18, 18, 18, 18, 17, 20, 20],

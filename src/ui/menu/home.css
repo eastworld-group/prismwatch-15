@@ -4,7 +4,9 @@
 /* One suggestion, one line for the place, one big button. */
 .pm-ui .pm-where { display: flex; align-items: center; justify-content: center; gap: .5em; width: 100%; min-height: 44px; font-size: 1.05em; } .pm-where > span { color: var(--dim); } .pm-where > .pw-pic { font-size: .8em; opacity: .6; }
 .pm-hero { position: relative; flex: 1 0 9em; margin: 0 -.7em; overflow: hidden; }
-.pm-door { position: absolute; inset: 0 0 14%; } .pm-door .pm-sky { filter: saturate(.9); animation: pm-appear .5s; } @keyframes pm-appear { from { opacity: 0; } } .pm-door::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 60%, transparent, rgb(7 22 26 / .5)); } .pm-wall { position: absolute; inset: 0; } .pm-ui .pm-wall svg { width: 100%; height: 100%; }
+.pm-door { position: absolute; inset: 0 0 14%; } .pm-door .pm-sky { filter: saturate(.9); animation: pm-appear .5s; } @keyframes pm-appear { from { opacity: 0; } } .pm-door::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 60%, transparent, rgb(7 22 26 / .5)); } .pm-ui .pm-wordmark { position: absolute; left: 0; right: 0; top: .5em; text-align: center; font-size: min(2.2em, 9cqw); line-height: 1; color: var(--lamp); text-shadow: 0 2px 0 #07161a, 0 0 .5em rgb(7 22 26 / .8); pointer-events: none; }
+.pm-wall { position: absolute; inset: 0; } .pm-ui .pm-wall svg { width: 100%; height: 100%; }
+.pm-ui .pm-wordmark { position: absolute; left: 0; right: 0; top: .5em; text-align: center; font-size: min(2.2em, 9cqw); line-height: 1; color: var(--lamp); text-shadow: 0 2px 0 #07161a, 0 0 .5em rgb(7 22 26 / .8); pointer-events: none; }
 .pm-wall { -webkit-mask: linear-gradient(transparent, #000 4em); mask: linear-gradient(transparent, #000 4em); }
 /* The lamp over the pad. The robot is the only lit thing in the room. */
 .pm-lamp { position: absolute; inset: 0; background: radial-gradient(60% 46% at 50% 62%, rgb(255 214 150 / .34), transparent 70%), conic-gradient(from 162deg at 50% -12%, transparent, rgb(255 214 150 / .2) 10deg 26deg, transparent 36deg); }
