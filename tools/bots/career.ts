@@ -1,5 +1,6 @@
 import { ITEM_TIERS, SETS, SLOTS, type CreateSim, type GunId, type ItemTier, type Meta, type MetaAction, type RunResult, type Save, type Speed, type WeaponId } from '../../src/contracts';
 import { FIRST_GUNS, FORMS, gunId, gunParts, HERO, itemKey, MERGE, setsAt, STAGES, TIER_NAMES } from '../../src/data';
+import { chosenGoal } from '../../src/data/goal';
 import { createMeta } from '../../src/meta';
 import { handMerge, pieces, tierOf } from '../../src/meta/items';
 import { buildDef, heldGun } from '../../src/meta/guns';
@@ -70,6 +71,8 @@ export function spend(meta: Meta, plan: Plan, ledger?: { spent: number }): numbe
   if (meta.info.features.colour && !meta.save.colour) {
     meta.act({ kind: 'colour', family: plan.first === 'rook-0' ? 'blast' : plan.first === 'juno-0' ? 'fire' : 'force' });
   }
+  // GOAL=1: a player who picks the set of his favourite weapon as his goal.
+  if (process.env['GOAL'] && !chosenGoal(meta.save)) meta.act({ kind: 'goal', set: gunParts(plan.gun)[0] });
   equip(meta, plan);
   for (;;) {
     const { info, save } = meta, now = info.power;

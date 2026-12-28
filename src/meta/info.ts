@@ -1,12 +1,13 @@
 import { FEATURES, SETS, SLOTS, type Feature, type Goal, type ItemKey, type MetaInfo, type Save, type StageId } from '../contracts';
 import { ACHIEVEMENTS, CHEST_STAGES, chestLevel, CRATES, HERO, MILESTONES, SET_DEFS, SLOT_MAX, SLOT_DEFS, STAGES, SURE, STAR_GOALS, PROGRESSION, SELL, slotCost, WONDER } from '../data';
+import { chosenGoal } from '../data/goal';
 import { copies, starsOf } from './mythic';
 import { apply } from './actions';
 import { awake, limits, openLevel, openTier } from './awake';
 import { arsenal, bonus, outfit, power, wornSets } from './config';
 import { achievementCount, orderById, orderPay } from './counts';
 import { bossGun, formInfo, gunInfo, heldGun, specialInfo } from './guns';
-import { dressed, handMerge, heroInfo, mergeCount, mergeOf, pieces, ranks, ready, tierOf } from './items';
+import { dressed, handMerge, heroInfo, mergeCount, mergeOf, pieces, ranks, ready, setOf, tierOf } from './items';
 import { bySlot, hasFeature, reach, reachAll, slotPrice, spent, patrol, wonders } from './progression';
 import { turretInfo } from './turrets';
 
@@ -14,11 +15,11 @@ const milestones = (s: Save, stage: StageId) =>
   MILESTONES.map(m => ({ ...m, done: s.milestones.includes(`${stage}:${m.wave}`) }));
 
 function inventory(s: Save) {
-  const { levels } = awake(s), most = openTier(s), wish = dressed(s), slots = bySlot(slot => {
+  const { levels } = awake(s), most = openTier(s), wish = dressed(s), goal = chosenGoal(s), slots = bySlot(slot => {
     const def = SLOT_DEFS.find(d => d.slot === slot)!, level = s.levels[slot], item = s.worn[slot], tier = tierOf(item), works = Math.min(tier, most);
     const candidate = wish[slot], stars = starsOf(s, item);
     return {
-      level, item, max: SLOT_MAX, cost: slotPrice(s, slot), most: reach(slotCost, s.levels[slot], openLevel(s), s.coins), better: tierOf(candidate) > tier || starsOf(s, candidate) > stars ? candidate : null, refund: spent(slotCost, level),
+      level, item, max: SLOT_MAX, cost: slotPrice(s, slot), most: reach(slotCost, s.levels[slot], openLevel(s), s.coins), better: tierOf(candidate) > tier || starsOf(s, candidate) > stars || (goal && candidate && setOf(candidate) === goal && setOf(item) !== goal) ? candidate : null, refund: spent(slotCost, level),
       now: bonus(def, levels[slot], works, stars), after: bonus(def, Math.min(levels[slot] + 1, SLOT_MAX), works, stars), top: bonus(def, SLOT_MAX, works, stars),
     };
   });

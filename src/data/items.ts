@@ -153,43 +153,43 @@ const COMET = joined(LASER, FIRE), DOOMCALLER = joined(BLADE, GRAVITY), STORMCAL
 
 /** Seven sets. A weapon of a set makes Rusty fight like it, and 2 or 4 pieces of armour of a set pay a bonus. */
 export const SET_DEFS: readonly SetDef[] = ([
-  { id: 'rook', name: 'Rook', text: 'Huge blasts from a walking castle', shot: 'rocket', weapons: ['seeker-missiles', 'siege-rocket', 'arc-coil', 'gravity-charge'], pack: 'siege-rocket', bonuses: [
+  { id: 'rook', name: 'Rook', kit: 'Rocket', text: 'Huge blasts from a walking castle', shot: 'rocket', weapons: ['seeker-missiles', 'siege-rocket', 'arc-coil', 'gravity-charge'], pack: 'siege-rocket', bonuses: [
     { pieces: 2, text: 'Every blast is 25% wider', effect: stat('splash-radius', 0.25) },
     { pieces: 4, text: '+50% boss damage and +25% to all damage', effect: stat('boss-damage', 0.5), share: SHARE }], builds: [
     { name: 'Rocket', gun: 'Siege Rocket', text: 'One rocket with a wide blast. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
     { name: 'Boulder', gun: 'Boulder Thrower', text: 'A rock that rolls through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
     { name: 'Volcano', gun: 'Volcano', text: 'Burning rocks with a huge blast roll through everything', swap: true, steps: VOLCANO, shape: 2 }] },
-  { id: 'juno', name: 'Juno', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [
+  { id: 'juno', name: 'Juno', kit: 'Laser', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [
     { pieces: 2, text: 'All weapons fire 20% faster', effect: stat('fire-rate', 0.2) },
     { pieces: 4, text: '+35% red damage and +25% to all damage', effect: stat('damage-red', 0.35), share: SHARE }], builds: [
     { name: 'Laser', gun: 'Lance Laser', text: 'One beam that heats up and goes through machines', steps: LASER, shape: 1 },
     { name: 'Fire', gun: 'Flame Jet', text: 'A flamethrower that reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
     { name: 'Comet', gun: 'Comet', text: 'A piercing beam, and a flamethrower beside it', steps: COMET, shape: 2 }] },
-  { id: 'nix', name: 'Nix', text: 'One more card to choose from, and gravity fields', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
+  { id: 'nix', name: 'Nix', kit: 'Blade', text: 'One more card to choose from, and gravity fields', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
     { pieces: 2, text: 'Finishes machines below 10% health', effect: hook('execute', { share: 0.1 }) },
     { pieces: 4, text: '2 more cards at the start and +25% to all damage', effect: flat('start-picks', 2), share: SHARE }], builds: [
     { name: 'Blade', gun: 'Blade Thrower', text: 'Blades that fly out and come back, more of them with every tier', steps: BLADE, shape: 1 },
     { name: 'Staff', gun: 'Gravity Staff', text: 'Lifts a crowd into the air, then slams it down', swap: true, steps: GRAVITY, shape: 2 },
     { name: 'Doomcaller', gun: 'Doomcaller', text: 'Blades cut through crowds as gravity lifts and slams them', steps: DOOMCALLER, shape: 2 }] },
-  { id: 'hive', name: 'Hive', text: 'A cloud of missiles, and lightning', shot: 'rocket', weapons: ['seeker-missiles', 'arc-coil', 'gravity-charge', 'siege-rocket'], pack: 'arc-coil', bonuses: [
+  { id: 'hive', name: 'Hive', kit: 'Swarm', text: 'A cloud of missiles, and lightning', shot: 'rocket', weapons: ['seeker-missiles', 'arc-coil', 'gravity-charge', 'siege-rocket'], pack: 'arc-coil', bonuses: [
     { pieces: 2, text: 'A drone flies along and fires missiles', effect: hook('escort', { every: 60, count: 1, seconds: 0.35 }) },
     { pieces: 4, text: '2 more drones and +25% to all damage', effect: hook('escort', { every: 60, count: 2, seconds: 0.35 }), share: SHARE }], builds: [
     { name: 'Swarm', gun: 'Swarm Launcher', text: 'Missiles that fan out, turn in and each hunt their own machine', steps: SWARM, shape: 1 },
     { name: 'Lightning', gun: 'Lightning Coil', text: 'Lightning that jumps from machine to machine', swap: true, steps: LIGHTNING, shape: 2 },
     { name: 'Stormcaller', gun: 'Stormcaller', text: 'A swarm of missiles, and lightning that jumps', steps: STORMCALLER, shape: 2 }] },
-  { id: 'isla', name: 'Isla', text: 'Slows everything, and slowed machines break', shot: 'beam', weapons: ['lance-laser', 'cryo-beam', 'arc-coil', 'gravity-charge'], pack: 'cryo-beam', bonuses: [
+  { id: 'isla', name: 'Isla', kit: 'Ice', text: 'Slows everything, and slowed machines break', shot: 'beam', weapons: ['lance-laser', 'cryo-beam', 'arc-coil', 'gravity-charge'], pack: 'cryo-beam', bonuses: [
     { pieces: 2, text: 'Slowed enemies take 25% more damage', effect: hook('shatter', { bonus: 0.25 }) },
     { pieces: 4, text: 'Slows last 50% longer and +25% to all damage', effect: stat('slow-time', 0.5), share: SHARE }], builds: [
     { name: 'Prism', gun: 'Prism Splitter', text: 'A crystal splits the laser into more and more beams', steps: PRISM, shape: 2 },
     { name: 'Frost', gun: 'Frost Lamp', text: 'A freezing lamp. Slowed machines take 25% more damage', swap: true, steps: FROST, shape: 1 },
     { name: 'Aurora', gun: 'Aurora', text: 'A fan of beams, and a freezing lamp. Slowed machines take 25% more damage', steps: AURORA, shape: 2 }] },
-  { id: 'bram', name: 'Bram', text: 'A tougher city, and a forge flame', shot: 'disc', weapons: ['buzz-blade', 'scorch-jet', 'shield-pylon', 'gravity-charge'], pack: 'rail-driver', bonuses: [
+  { id: 'bram', name: 'Bram', kit: 'Fortress', text: 'A tougher city, and a forge flame', shot: 'disc', weapons: ['buzz-blade', 'scorch-jet', 'shield-pylon', 'gravity-charge'], pack: 'rail-driver', bonuses: [
     { pieces: 2, text: 'Wall guns are 30% stronger, and +60 city health', effect: both(stat('turret-power', 0.3), flat('base-hp', 60)) },
     { pieces: 4, text: 'Wall guns are 50% stronger and +25% to all damage', effect: stat('turret-power', 0.5), share: SHARE }], builds: [
     { name: 'Saw', gun: 'Great Saw', text: 'A huge saw that flies out and comes back', steps: SAW, shape: 2 },
     { name: 'Fortress', gun: 'Wall Hammer', text: 'Makes the wall guns much stronger, and the city tougher', steps: FORTRESS, shape: 1 },
     { name: 'Stronghold', gun: 'Stronghold', text: 'A huge saw, strong wall guns and a tough city', steps: STRONGHOLD, shape: 2 }] },
-  { id: 'cosmo', name: 'Cosmo', text: 'Rings of light and waves of sound from the Moon', shot: 'disc', weapons: ['ray-gun', 'sonic-horn', 'arc-coil', 'gravity-charge'], pack: 'sonic-horn', bonuses: [
+  { id: 'cosmo', name: 'Cosmo', kit: 'Cosmic', text: 'Rings of light and waves of sound from the Moon', shot: 'disc', weapons: ['ray-gun', 'sonic-horn', 'arc-coil', 'gravity-charge'], pack: 'sonic-horn', bonuses: [
     { pieces: 2, text: 'The weapon skill loads 40% faster', effect: stat('skill-rate', 0.4) },
     { pieces: 4, text: 'Power Shots fire again for 35% damage, and +25% to all damage', effect: hook('power-echo', { share: 0.35 }), share: SHARE }], builds: [
     { name: 'Ray', gun: 'Ray Gun', text: 'Glowing rings that grow and pass through everything', steps: RINGS, shape: 1 },

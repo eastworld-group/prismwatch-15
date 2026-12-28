@@ -3,7 +3,7 @@ import { outfit } from '../../meta/config';
 import { button, h, pic } from '../game/dom';
 import { itemArt, living } from './art';
 import { emptyIcon } from './icons';
-import { itemDef, itemName, setDef, slotDef, tierName, tierOf } from './inventory';
+import { itemDef, itemName, kitName, slotDef, tierName, tierOf } from './inventory';
 import { keyed, type Ctx, type Sheet } from './parts';
 
 const slots = ['helmet', 'armour', 'glove', 'core', 'pack'] as const;
@@ -79,7 +79,7 @@ function wardrobe(ctx: Ctx): Sheet {
       clear.disabled = !slots.some(s => save.skins?.[s]);
       const tiles = keys.map(key => {
         const item = key === worn ? null : key;
-        const set = setDef(itemDef(key).set).name;
+        const set = kitName(itemDef(key).set);
         const tile = keyed(button('pm-swatch', () => {
           ctx.sound('item-look');
           show(item);
@@ -97,7 +97,7 @@ function wardrobe(ctx: Ctx): Sheet {
         apply.disabled = !preview;
         apply.textContent = preview ? item ? 'Apply skin' : 'Restore slot' : item ? 'Skin applied' : 'Equipped look';
         title.textContent = key ? itemName(key) : 'No clothing equipped';
-        detail.textContent = key ? [preview ? 'Preview' : item ? 'Custom' : 'Equipped', setDef(itemDef(key).set).name, tierName(tierOf(key)) + (tierOf(key) > info.limits.tier ? ' → ' + tierName(info.limits.tier) : '')].join(' · ') : 'Wear gear to unlock its slots.';
+        detail.textContent = key ? [preview ? 'Preview' : item ? 'Custom' : 'Equipped', kitName(itemDef(key).set), tierName(tierOf(key)) + (tierOf(key) > info.limits.tier ? ' → ' + tierName(info.limits.tier) : '')].join(' · ') : 'Wear gear to unlock its slots.';
         if (key) stage.dataset.set = itemDef(key).set;
       }
       show(current);

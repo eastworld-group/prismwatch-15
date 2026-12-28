@@ -1,5 +1,6 @@
 import { FAMILY_IDS, SETS, SLOTS, type ItemKey, type MetaAction, type Save } from '../contracts';
 import { ASCENSION, WISH_KEY, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
+import { GOAL_KEY } from '../data/goal';
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
 import { buildHero, fuse, kindOf, mergeAll, mergeOne, pieces, put, receive, wearBest } from './items';
@@ -26,6 +27,7 @@ export function apply(save: Save, action: MetaAction): Save | null {
     case 'goal':
       if (!SETS.includes(action.set)) return null;
       s.goal = action.set;
+      s.counts = { ...s.counts, [GOAL_KEY]: SETS.indexOf(action.set) + 1 };
       break;
     case 'fuse': if (!fuse(s, action.set, action.tier)) return null; break;
     case 'build-hero':

@@ -45,6 +45,9 @@ if (scene === 'swarm' && !query.has('items')) query.set('items', 'h' + (count >=
 const outfit = previewOutfit(query), arms = outfit.items.gun, live = scene === 'play' && (!!outfit.partner || !!arms || query.has('solo'));
 /** Use the real build steps, including both halves of a special weapon. */
 const steps = live && arms && outfit.build !== null ? [SET_DEFS.find(s => s.id === arms.set)!.builds[outfit.build].steps[arms.tier - 1]!.effect, ...powersOf({ set: arms.set, slot: 'gun', build: outfit.build }, arms.tier).map(p => p.effect)] : [];
+// scene=play&items=j9: six pieces of one set bring its bonuses too.
+const suit = Object.values(outfit.items);
+if (live && arms && suit.every(p => p?.set === arms.set)) steps.push(...SET_DEFS.find(s => s.id === arms.set)!.bonuses.map(b => b.effect));
 const WEAPON = (query.get('w') ?? 'scorch-jet') as WeaponId, main = (query.get('main') ?? previewMain(outfit)) as WeaponId;
 const loadout: WeaponId[] = scene === 'fall' || scene === 'landing' || scene === 'burst' ? [] : scene === 'beam' ? ['lance-laser', 'cryo-beam'] : scene === 'weapon' ? [WEAPON] : scene === 'stress' || scene === 'crowd' ? ['lance-laser', 'seeker-missiles', 'cryo-beam'] : [main];
 const ready = previewLoadout(outfit, loadout);

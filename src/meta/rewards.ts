@@ -5,6 +5,7 @@ import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY, pacedWave } from '../data/tour'
 import { BUILD_PAY, BUILD_STEPS, buildWonKey, madeKey, WISH_KEY } from '../data/builds';
 import { FAMILY_IDS } from '../contracts/content';
 import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
+import { chosenGoal } from '../data/goal';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
@@ -106,12 +107,21 @@ export function openCrate(save: Draft, crate: CrateId) {
   return { save: s, drops };
 }
 
+/** The first find of a battle belongs to the set he builds towards, for a place that has none of it yet. */
+function goalPiece(rng: Rng, s: Save, set: SetId, tier: ItemTier): ItemKey {
+  const has = new Set((Object.keys(s.bag) as ItemKey[]).map(key => pieces.get(key)!).filter(p => p.set === set).map(p => p.slot));
+  const missing = places(s).filter(slot => !has.has(slot)), slot = missing.length ? missing[rng.int(missing.length)]! : behind(s);
+  return slot === 'gun' ? itemKey(gunId(set, rng.int(2) as 0 | 1), tier) : drop(rng, s, set, tier, slot);
+}
+
 function looseItems(s: Save, r: RunResult, stage: number, waves: number) {
   const rng = new Rng(r.config.seed), odds = dropOdds(stage), hunt = huntOf(stage);
   const sets = setsAt(stage), others = sets.filter(set => set !== hunt);
   const amount = Math.floor(waves / LOOT.wavesPerPiece / (r.config.endless ? ENDLESS_PAY.pieceInterval : 1)) + Math.min(r.elites, LOOT.fromElites);
+  const goal = chosenGoal(s), own = goal && sets.includes(goal) ? goal : null;
   const items = Array.from({ length: amount }, (_, i) => {
     const set = r.config.endless ? sets[rng.int(sets.length)]! : rng.int(100) < LOOT.hunt ? hunt : others[rng.int(others.length)]!;
+    if (!i && own) return goalPiece(rng, s, own, rollTier(rng, odds));
     return drop(rng, s, set, rollTier(rng, odds), i ? undefined : behind(s));
   });
   if (r.won && !r.config.endless) items.push(drop(rng, s, hunt, Math.min(LOOT.bossBest, rollTier(rng, odds) + LOOT.bossBetter) as ItemTier));

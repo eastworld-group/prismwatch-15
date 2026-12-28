@@ -159,7 +159,9 @@ export interface SetDef {
   /** Its two weapons, and the special one. */
   readonly builds: readonly [BuildDef, BuildDef, BuildDef];
   readonly id: SetId;
+  /** His helper. The gear is called by `kit`: what it does, in one word. */
   readonly name: string;
+  readonly kit: string;
   readonly text: string;
   /** What his Power Shots look like. */
   readonly shot: Exclude<import('./sim').PowerKind, 'ball'>;

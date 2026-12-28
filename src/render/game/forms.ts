@@ -136,7 +136,7 @@ export class Forms {
   }
 
   /** Outer strands share the muzzle and contact, even on short partner shots. */
-  beam(id: WeaponId, r: number, x: number, y: number, tx: number, ty: number, time: number, strength: number, hit: boolean, tint = 0): void {
+  beam(id: WeaponId, r: number, x: number, y: number, tx: number, ty: number, time: number, strength: number, hit: boolean, tint = 0, grow = 1): void {
     this.fire(id, r, x, y);
     const frost = id === 'cryo-beam', bolt = id === 'arc-coil', rail = id === 'rail-driver';
     const colour = tint || (frost ? 0x369bff : rail || bolt ? GREEN : 0xff3425);
@@ -171,7 +171,7 @@ export class Forms {
     }
     this.beamRoom -= cost;
     // A laser never turns into several lines: the main one gets thicker, those that split off stay thin.
-    const laser = load < 0.5 ? LASER_WIDTH[r - 1]! : 3 + r * 2.2;
+    const laser = (load < 0.5 ? LASER_WIDTH[r - 1]! : 3 + r * 2.2) * grow;
     const width = (lance ? laser : mega ? (accent ? 17 : 12) : 6 + r * 1.35) * scale, phase = this.calm ? 0.45 : time % 1;
     for (let i = 0; i < count; i++) {
       const lane = (i - (count - 1) / 2) * Math.min(d * 0.13, bolt ? 27 : frost ? 22 : 10);
@@ -203,6 +203,36 @@ export class Forms {
       fx.sprite(flare, tx, ty, k * 1.6, k, 0.35, WHITE, alpha);
       fx.sprite(frost ? this.a.frost : ring, tx, ty, k * 0.39, k * 0.39, 0, colour, alpha);
     }
+  }
+
+  /** The main beam of a full Laser set. `half`: how far it reaches to each side in the rules, so what glows also burns. */
+  giant(r: number, x: number, y: number, tx: number, ty: number, time: number, ramp: number, half: number): void {
+    this.fire('lance-laser', r, x, y);
+    this.beamLoad++;
+    const { fx } = this.l, { soft, glow, flare } = this.a, gold = 0xffa53a, deep = 0xff2a1f;
+    const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, turn = Math.atan2(dy, dx) + Math.PI / 2;
+    const t = this.calm ? 0.3 : time, light = Math.min(1, 0.5 + this.light * 0.5), full = half * 2 * (0.94 + ramp * 0.06), neck = Math.min(d, 60 + half * 1.6);
+    // It fans out of the gun, then opens a little more on its way out of the picture.
+    const nx = x + ux * neck, ny = y + uy * neck, open = 1.22;
+    const layer = (width: number, tint: number, alpha: number) => {
+      fx.line(soft, x, y, nx, ny, width * 0.3, width, tint, alpha, alpha);
+      fx.line(soft, nx, ny, tx, ty, width, width * open, tint, alpha, alpha);
+    };
+    layer(full * 2, deep, 0.32 * light);
+    layer(full * 1.3, deep, 0.95 * light);
+    layer(full * 0.9, gold, 0.8 * light);
+    layer(full * 0.42, WHITE, light);
+    // Light streams up in lanes of its own speed, brightest in the middle.
+    const streams = this.light < 0.8 ? 6 : 12;
+    for (let i = 0; i < streams; i++) {
+      const lane = ((i * 5) % streams) / (streams - 1) - 0.5, f = (t * (1.1 + (i % 3) * 0.3) + i * 0.618) % 1.15 - 0.15, g = Math.min(1, f + 0.15);
+      if (g <= 0.02) continue;
+      const at = Math.max(0, f), wide = (v: number) => lane * full * 1.06 * Math.min(1, 0.3 + 0.7 * v * d / neck) * (1 + (open - 1) * v), a = Math.min(1, g * 5, (1.05 - f) * 5) * light;
+      fx.line(soft, x + dx * at - uy * wide(at), y + dy * at + ux * wide(at), x + dx * g - uy * wide(g), y + dy * g + ux * wide(g), 1, 7 - Math.abs(lane) * 5, 0xffeec2, 0, a);
+    }
+    // A flat burst at the gun, wider than it is high.
+    fx.sprite(glow, x, y, full / 26, full / 70, turn, deep, 0.8 * light);
+    fx.sprite(flare, x, y, full / 34, full / 70, turn, 0xffe2b0, light);
   }
 
   jet(r: number, x: number, y: number, angle: number, half: number, reach: number, burn: number, time: number): void {

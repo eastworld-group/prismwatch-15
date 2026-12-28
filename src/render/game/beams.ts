@@ -2,7 +2,7 @@ import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
 import type { SimState, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
-import { WEAPONS } from '../../data/weapons';
+import { COMBAT, WEAPONS } from '../../data/weapons';
 import type { Atlas } from './atlas';
 import type { Effects } from './effects';
 import type { Enemies } from './enemies';
@@ -41,6 +41,10 @@ export class Beams {
   private rank = 1;
   private fireRank = 1;
   private laser = 0;
+  /** Half the width of the giant beam at the first level, or 0. */
+  private wide = 0;
+  /** A better laser is thicker, too. */
+  private grow = 1;
   private frost = 0;
   calm = false;
 
@@ -50,6 +54,8 @@ export class Beams {
   sizeFrom(state: Readonly<SimState>): void {
     this.tier = state.config.gunTier;
     this.laser = Math.sqrt(weaponNumber(state, 'lance-laser', 'dps') / LASER);
+    this.wide = weaponNumber(state, 'lance-laser', 'wide');
+    this.grow = 1 + 0.06 * Math.max(0, state.config.gunTier - 1);
     this.frost = Math.sqrt(weaponNumber(state, 'cryo-beam', 'dps') / CRYO);
     this.far = weaponNumber(state, 'scorch-jet', 'far');
     this.half = Math.acos(Math.min(1, weaponNumber(state, 'scorch-jet', 'cone') || 0.92));
@@ -78,8 +84,10 @@ export class Beams {
       const { end } = w, size = (i ? 0.58 : 0.82 + 0.09 * this.tier) * clamp(damage || 1, 0.8, 1.6);
       if (end) {
         // The rules stop at the field's edge. The sky goes on.
-        const from = TUNING.gun, k = w.targets.length || end.y > 2 ? 1 : (from.y + extent.sky + 30) / Math.max(1, from.y - end.y);
-        this.lance(gun, from.x + (end.x - from.x) * k, from.y + (end.y - from.y) * k, w.ramp, time, spark, w.targets.length > 0, size);
+        const from = TUNING.gun, giant = !i && this.wide > 0, k = (w.targets.length && !giant) || end.y > 2 ? 1 : (from.y + extent.sky + 30) / Math.max(1, from.y - end.y);
+        const x = from.x + (end.x - from.x) * k, y = from.y + (end.y - from.y) * k;
+        if (giant) this.giant(gun, x, y, w.ramp, time);
+        else this.lance(gun, x, y, w.ramp, time, spark, w.targets.length > 0, size);
         this.heat = Math.max(this.heat, 0.45 + w.ramp * 0.55);
       }
       let aimed = !!end;
@@ -87,7 +95,7 @@ export class Beams {
         const e = enemies.find(id);
         // The aimed beam is drawn already. The others split off to enemies beside it.
         if (!e || e.dead) continue;
-        if (aimed && end && beside(TUNING.gun, end, e.x, e.y) <= e.size + 8.5) continue;
+        if (aimed && end && beside(TUNING.gun, end, e.x, e.y) <= e.size + 0.5 + (i || !this.wide ? COMBAT.beamEdge : this.wide * COMBAT.giant.grow[w.rank - 1]!)) continue;
         aimed = false;
         if (w.weapon === 'lance-laser') {
           const dx = e.x - gun.x, dy = e.y - gun.y;
@@ -170,13 +178,21 @@ export class Beams {
     this.light?.trail(gun.x + dx * f, gun.y + dy * f, Math.atan2(dx, -dy), d * f, 1, Math.min(70, d * (1 - f)));
   }
 
+  private giant(gun: Muzzle, x: number, y: number, ramp: number, time: number): void {
+    this.accent(gun, x, y);
+    this.splits++;
+    // Its square end must never show at the side of the picture.
+    const dx = x - gun.x, dy = y - gun.y, far = 1 + 140 / (Math.hypot(dx, dy) || 1);
+    this.forms.giant(this.rank, gun.x, gun.y, gun.x + dx * far, gun.y + dy * far, time, ramp, this.wide * COMBAT.giant.grow[this.rank - 1]!);
+  }
+
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
     this.accent(gun, x, y);
-    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits);
+    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, 0, this.grow);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
     const split = this.splits++, alpha = split === 0 ? 1 : split < 3 ? .73 : .46;
-    const w = Math.min(split ? 4 : 7, size * WORLD * lerp(3.5, 6.2, ramp)), hot = lerp(0.62, 1, ramp) * alpha;
+    const w = (split ? 1 : this.grow) * Math.min(split ? 4 : 7, size * WORLD * lerp(3.5, 6.2, ramp)), hot = lerp(0.62, 1, ramp) * alpha;
     fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, RED, hot, hot);
     fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, alpha, alpha);

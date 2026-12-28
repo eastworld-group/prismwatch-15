@@ -133,8 +133,9 @@ function beamTarget(run: Battle, slot: number, i: number, stats: Stats, fire: bo
 function aimedBeam(run: Battle, w: WeaponState, stats: Stats) {
   const { aim } = run.state;
   const dx = aim.x - gun.x, dy = aim.y - gun.y;
-  const through = stats.fullLine ? TUNING.maxEnemies : stats.pierce ?? 0;
-  const count = trace(run, gun.x, gun.y, dx, dy, 1 + Math.max(through, Number(fused(run, 'cyan'))), true, 8);
+  const through = stats.fullLine || stats.wide ? TUNING.maxEnemies : stats.pierce ?? 0;
+  const edgeAt = stats.wide ? stats.wide * COMBAT.giant.grow[w.rank - 1]! : COMBAT.beamEdge;
+  const count = trace(run, gun.x, gun.y, dx, dy, 1 + Math.max(through, Number(fused(run, 'cyan'))), true, edgeAt);
   const distance = count > through ? run.combat.entry[through]! : edge(dx, dy);
   w.end!.x = gun.x + dx * distance;
   w.end!.y = gun.y + dy * distance;
@@ -210,7 +211,7 @@ function beam(run: Battle, slot: number, w: WeaponState, def: WeaponDef, stats: 
       beamHit(run, slot, i, amount);
       if (!slot) opposite(run, amount, e.x[i]! - gun.x, e.y[i]! - gun.y);
     }
-    for (let k = 1; k < hits && (stats.fullLine || k <= (stats.pierce ?? 0)); k++) {
+    for (let k = 1; k < hits && (stats.fullLine || (stats.wide && aimed && !j) || k <= (stats.pierce ?? 0)); k++) {
       const other = run.combat.line[k]!;
       run.selected[other] = 1;
       if (!extraLine) w.targets.push(e.id[other]!);

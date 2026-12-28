@@ -8,7 +8,7 @@ import { paintCity } from '../../render/game/city';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { gunArt, portrait } from './art';
-import { setDef, tierOf } from './inventory';
+import { kitName, tierOf } from './inventory';
 import { familySign } from '../game/pictures';
 import { bossProgress, chapterOf, finalBoss, frontier, stageBoss, stageBossTraits, stageLook, stageName, stageTrophy, stageTwists, WAVES } from './logic';
 import { chestMark, keyed, stepper, type Ctx, type Sheet } from './parts';
@@ -208,7 +208,7 @@ export function createStages(ctx: Ctx): Stages {
           ...here.map((s) => {
             const left = info.milestones(s.id).filter((m) => !m.done).length, boss = stageBoss(s.id);
             const set = huntOf(s.id), gun = info.guns.find(g => g.gun === s.gun);
-            const drop = gun ? `Boss has: ${gun.name}` : `Drops ${setDef(set).name} pieces`;
+            const drop = gun ? `Boss has: ${gun.name}` : `Drops ${kitName(set)} gear`;
             const picture = gun ? gunArt(gun.gun, save.worn.gun ? tierOf(save.worn.gun) : 1) : portrait(set, 1);
             const tour = save.ascension && TOUR.includes(s.id);
             const mark = tour ? h('span', 'pm-left', pic(ICONS.ascension), wins.includes(s.id) ? 'Won' : chestMark('prime')) : null;

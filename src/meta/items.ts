@@ -1,5 +1,6 @@
 import { ITEM_TIERS, SETS, SLOTS, type Form, type GunId, type HeroInfo, type HeroRank, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type MergeInfo, type Save, type SetId } from '../contracts';
 import { gunId, HERO, ITEMS, itemKey, MERGE, MERGE_OPENS, nameAt, SPECIAL_FROM, TIER_OPENS, tiersOf, WONDER_TIER } from '../data';
+import { chosenGoal } from '../data/goal';
 import { MAX_STARS, MYTHIC } from '../data/mythic';
 import { changeStars, copies, starsOf } from './mythic';
 import { openTier } from './awake';
@@ -23,6 +24,8 @@ function bestTier(bag: Bag, slot: ItemSlot, set: SetId) {
   return descending.find(tier => groups[slot][tier - 1]!.some(key => bag[key] && (ANY.includes(slot) || setOf(key) === set))) ?? 0;
 }
 
+const topOf = (bag: Bag, slot: ItemSlot, set: SetId) => descending.find(tier => bag[itemKey(`${set}-${slot}` as ItemKind, tier)]) ?? 0;
+
 /** The helper to collect next: the first that is not built. */
 export const nextHero = (s: Pick<Save, 'heroes'>): SetId => SETS.find(set => !s.heroes[set]) ?? SETS[0];
 
@@ -40,7 +43,7 @@ export function buildHero(s: Draft, set: SetId) {
   const rank = HERO.tiers.filter(t => t <= Math.min(openTier(s), ...Object.values(have))).length as HeroRank;
   if (!Object.keys(s.heroes).length) s.partner = set;
   s.heroes = { ...s.heroes, [set]: rank };
-  if (s.goal === set) s.goal = nextHero(s);
+  if (s.goal === set && !chosenGoal(s)) s.goal = nextHero(s);
   return true;
 }
 
@@ -56,13 +59,15 @@ export function best(s: Save, slot: ItemSlot, merging = false) {
   }
   // A tier that still sleeps is worth no more than what works now.
   const most = openTier(s), works = (key: ItemKey | null) => Math.min(most, tierOf(key));
-  // A piece that holds up a set bonus gives way only to one that is two tiers better.
-  const bound = slot !== 'pack' && worn && [2, 4].includes(ARMOUR_SLOTS.filter(other => setOf(s.worn[other]) === setOf(worn)).length);
+  // A piece that holds up a set bonus, or belongs to the set he builds towards, gives way only to one that is two tiers better.
+  // Between equals the set he builds towards wins.
+  const goal = chosenGoal(s), wish = (key: ItemKey | null) => goal && setOf(key) === goal ? 0.5 : 0;
+  const bound = wish(worn) || slot !== 'pack' && worn && [2, 4].includes(ARMOUR_SLOTS.filter(other => setOf(s.worn[other]) === setOf(worn)).length);
   let choice = worn;
   for (const keys of groups[slot]) for (const key of keys) {
     if (merging && worn && kindOf(key) !== kindOf(worn)) continue;
     if (!s.bag[key] || (bound && setOf(key) !== setOf(worn) && works(key) < works(worn) + 2)) continue;
-    const more = works(key) - works(choice) || (most === MYTHIC ? starsOf(s, key) - starsOf(s, choice) : 0), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
+    const more = works(key) + wish(key) - works(choice) - wish(choice) || (most === MYTHIC ? starsOf(s, key) - starsOf(s, choice) : 0), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
     if (more > 0 || (!more && alike && (up > 0 || (!up && choice !== worn && setOf(key) === s.goal)))) choice = key;
   }
   return choice;
@@ -126,18 +131,19 @@ const paired = (bag: Bag, set: SetId, tier: ItemTier) => tier >= SPECIAL_FROM &&
 /** The helpers he could build right now. Their armour must stay, in whatever tier it is by then. */
 const promised = (s: Save): readonly SetId[] => SETS.filter(set => {
   const hero = heroInfo(s, set);
-  return hero.ready || (set === s.goal && hasFeature(s, 'heroes') && hero.needs !== null);
+  return hero.ready || set === chosenGoal(s) || (set === s.goal && hasFeature(s, 'heroes') && hero.needs !== null);
 });
 
 /**
  * How many of this item are free to be used up. Never the worn one or one that a helper needs, and never a weapon he may still want:
  * half of a special weapon that is ready, the best special one of its kind, or the best copy of one that is nearly as good as his own or belongs to the same set.
+ * Of the set he builds towards, the best piece for each place always stays.
  */
-function spare(bag: Bag, on: Save['worn'], key: ItemKey, keep: readonly SetId[]) {
+function spare(bag: Bag, on: Save['worn'], key: ItemKey, keep: readonly SetId[], goal: SetId | null) {
   const { slot, set, kind, tier, build } = pieces.get(key)!, count = bag[key] ?? 0;
   const wanted = slot === 'gun' && ((build !== 2 && paired(bag, set, tier))
     || ((build === 2 || set === setOf(on.gun) || tier >= tierOf(on.gun) - 1) && gunTier({ bag }, kind as GunId) === tier));
-  return Math.max(0, count - Number(wanted || on[slot] === key || (keep.includes(set) && ARMOUR_SLOTS.includes(slot) && bestTier(bag, slot, set) === tier)));
+  return Math.max(0, count - Number(wanted || on[slot] === key || (set === goal && (slot === 'gun' ? gunTier({ bag }, kind as GunId) === tier : topOf(bag, slot, set) === tier)) || (keep.includes(set) && ARMOUR_SLOTS.includes(slot) && bestTier(bag, slot, set) === tier)));
 }
 
 const enough = (bag: Bag, keys: readonly ItemKey[]) => keys.reduce((n, key) => n + (bag[key] ?? 0), 0) >= MERGE;
@@ -176,7 +182,7 @@ export function mergeOf(s: Save, item: ItemKey, stars = starsOf(s, item)): Merge
   while (uses.length < MERGE - 1) {
     const left = keys.filter(key => bag[key]);
     if (!left.length) break;
-    const cost = (key: ItemKey) => key === s.worn[slot] && !starsOf(s, key) && bag[key] === 1 && key !== item ? 3 : key === item ? 0 : spare(bag, s.worn, key, keep) ? 1 : 2;
+    const cost = (key: ItemKey) => key === s.worn[slot] && !starsOf(s, key) && bag[key] === 1 && key !== item ? 3 : key === item ? 0 : spare(bag, s.worn, key, keep, chosenGoal(s)) ? 1 : 2;
     const next = left.reduce((a, b) => cost(b) < cost(a) || (cost(b) === cost(a) && bag[b]! > bag[a]!) ? b : a);
     take(bag, next);
     uses.push(next);
@@ -210,6 +216,7 @@ export function mergeOne(s: Draft, item: ItemKey, stars = starsOf(s, item)): boo
 /** Low to high, so that one press goes as far as the pieces allow, but never into Legendary: that is done by hand. What he wears goes up first, then the other weapon of its set. */
 function bulk(s: Save, bag: Bag, on: Record<ItemSlot, ItemKey | null>) {
   let total = 0;
+  const goal = chosenGoal(s);
   for (const slot of SLOTS) for (const [i, keys] of groups[slot].slice(0, WONDER_TIER - 2).entries()) for (;;) {
     if (MERGE_OPENS[slot][i + 1]! > s.stagesWon.length || !enough(bag, keys)) break;
     // Every merge can finish a helper, so what he needs is asked again.
@@ -218,13 +225,14 @@ function bulk(s: Save, bag: Bag, on: Record<ItemSlot, ItemKey | null>) {
     // Half of a special weapon that is ready does not go up alone.
     const worn = on[slot], here = keys.filter(key => (bag[key] ?? 0) > Number(half(key)));
     if (!here.length) break;
+    // A piece of the set he builds towards goes up first of all, until he wears one there.
     // After his own weapon comes the other one of its set: the two make the special weapon. Then the set he collects, then what there is most of.
-    const wish = (key: ItemKey) => key === worn ? 3 : slot !== 'gun' ? Number(setOf(key) === s.goal && bag[key]! > 1) * 2
+    const wish = (key: ItemKey) => goal && setOf(key) === goal && setOf(worn) !== goal ? 4 : key === worn ? 3 : slot !== 'gun' ? Number(setOf(key) === s.goal && bag[key]! > 1) * 2
       : worn && setOf(key) === setOf(worn) && kindOf(key) !== kindOf(worn) && pieces.get(key)!.build !== 2 ? 2 : 0;
     let target: ItemKey | undefined, uses: ItemKey[] = [];
     for (const key of [...here].sort((a, b) => wish(b) - wish(a) || bag[b]! - bag[a]!)) {
       // The one that goes up is not used up, so it may be the only copy.
-      const left = keys.filter(k => bag[k]).map(k => [k, k === key ? bag[k]! - 1 - Number(half(k)) : spare(bag, on, k, keep)] as const)
+      const left = keys.filter(k => bag[k]).map(k => [k, k === key ? bag[k]! - 1 - Number(half(k)) : spare(bag, on, k, keep, goal)] as const)
         .sort((a, b) => Number(b[0] === key) - Number(a[0] === key) || b[1] - a[1]);
       uses = left.flatMap(([k, n]) => Array<ItemKey>(Math.max(0, Math.min(n, MERGE - 1))).fill(k)).slice(0, MERGE - 1);
       if (uses.length === MERGE - 1) { target = key; break; }

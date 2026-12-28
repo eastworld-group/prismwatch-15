@@ -4,7 +4,8 @@ import { ITEM_TIERS, SLOTS, type GunBuild, type SetId, type ItemKey, type ItemSl
 import { handMerge } from '../../meta/items';
 import { AEGIS, MYTHIC } from '../../data/mythic';
 import { starsOf } from '../../meta/mythic';
-import { oddSocks, quirkText } from '../../data/quirks';
+import { chosenGoal } from '../../data/goal';
+import { quirkText } from '../../data/quirks';
 import { itemKey, MERGE, MERGE_OPENS, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
@@ -12,7 +13,8 @@ import { symbol } from './sprite';
 import { itemArt, living } from './art';
 import { emptyIcon, MERGE as MERGE_ICON } from './icons';
 import { mustChoose, unseen, unseenGuns } from './logic';
-import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, newlyEquipped, ODD_SOCKS, outfitSet, pieceView, powerChange, powersAt, saleView, setBonuses, setDef, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText, spent } from './inventory';
+import { bagRows, fitHint, gearPreview, itemDef, itemName, levelView, mergeView, kitName, newlyEquipped, outfitSet, pieceView, setDef, powerChange, powersAt, saleView, sleepText, slotBonus, slotDef, suggestion, starMark, tierBadge, tierName, tierOf, tierText, spent } from './inventory';
+import { goalCard } from './goal';
 import { appearanceButton } from './wardrobe';
 import { merge, wearBest, wearItem } from './moment';
 import { amount, buyButton, keyed, levelGate, refundButton, stageButton, type Ctx, type Screen, type Sheet } from './parts';
@@ -23,7 +25,7 @@ function fitBadge(hint: string) {
 
 function label(key: ItemKey, sleeping: boolean, stars: number) {
   const v = pieceView(key, null, undefined, stars);
-  return `${v.name}, tier ${v.tierName}, ${setDef(v.set).name}${sleeping ? ', sleeping' : ''}`;
+  return `${v.name}, tier ${v.tierName}, ${kitName(v.set)} set${sleeping ? ', sleeping' : ''}`;
 }
 
 function shotPath(set: SetId, build: GunBuild) {
@@ -158,16 +160,16 @@ export function createItems(ctx: Ctx): Screen {
     title: 'Rusty',
     enter() { previous = ''; bag.scrollTop = 0; },
     draw() {
-      const { info, save } = meta, rows = bagRows(info);
+      const { info, save } = meta, rows = bagRows(info), goal = chosenGoal(save);
       const tiles = rows.map(({ item, spare, merges, stars = 0 }) => {
-        const hint = fitHint(info, item);
+        const mine = !!goal && itemDef(item).set === goal, hint = goal ? null : fitHint(info, item);
         const sleeping = tierOf(item) > info.limits.tier;
-        const fresh = unseen(save, item), id = `${item} ${stars} ${spare} ${fresh} ${merges} ${hint} ${sleeping}`, old = drawn.get(id);
+        const fresh = unseen(save, item), id = `${item} ${stars} ${spare} ${fresh} ${merges} ${hint} ${mine} ${sleeping}`, old = drawn.get(id);
         if (old) return old;
         const tile = keyed(button('pm-tile', () => inspect(itemDef(item).slot, item, stars), itemArt(item, sleeping, stars),
-          merges ? pic(MERGE_ICON, 'pm-can-merge') : null, hint ? h('span', 'pm-fit-mark', '✦') : null,
+          merges ? pic(MERGE_ICON, 'pm-can-merge') : null, hint ? h('span', 'pm-fit-mark', '✦') : mine ? h('span', 'pm-fit-mark pm-goal-star', '★') : null,
           h('span', 'pm-count', `×${spare}`), fresh ? h('span', 'pm-dot') : null), `item-${item}${starMark(stars)}`);
-        tile.setAttribute('aria-label', `${label(item, sleeping, stars)}, ${spare} in bag${hint ? ', ' + hint : ''}${merges ? ', can merge' : ''}${fresh ? ', new' : ''}`);
+        tile.setAttribute('aria-label', `${label(item, sleeping, stars)}, ${spare} in bag${hint ? ', ' + hint : ''}${mine ? ', part of your goal' : ''}${merges ? ', can merge' : ''}${fresh ? ', new' : ''}`);
         drawn.set(id, tile);
         return tile;
       });
@@ -176,23 +178,13 @@ export function createItems(ctx: Ctx): Screen {
       bag.replaceChildren(...(tiles.length ? tiles : [h('p', 'pm-dim', !save.runs ? 'Clear wave 3 for your first chest.' : 'Find items in battle and in chests.')]));
       bag.scrollTop = top;
       const gun = save.worn.gun && pieceView(save.worn.gun, save.worn.gun, info.limits);
-      const move = gun && gun.build !== null && gun.works >= PATTERN.tracer
-        ? shotPath(gun.set, gun.build)[gun.works - PATTERN.tracer]?.[0] : null;
-      const subtitle = gun && gun.tier >= PATTERN.tracer ? tierName(gun.works) + (move ? ' · ' + move : ' attacks active')
-        : info.form.needs ? 'Grows at weapon tier ' + tierName(info.form.needs) : null;
       const name = h('div', 'pm-identity', h('h2', 'pm-form-name', info.form.name),
-        subtitle ? h('p', 'pm-dim', subtitle) : null);
+        h('p', 'pm-power', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)));
       const display = h('div', 'pm-rack', h('div', 'pm-stand', name, living(info.outfit, '', gun?.tier)), ...SLOTS.map(place));
       const kit = SLOTS.map(slot => save.skins?.[slot] ?? save.worn[slot]).join('/');
       if (previous && previous !== kit) display.classList.add('pm-equipped');
       previous = kit;
-      const sets = setBonuses(info);
-      const odd = oddSocks(info.outfit);
-      const chip = keyed(button('pm-set-chip', () => { ctx.sound('tap'); ctx.sheet(setSheet(ctx)); },
-        odd ? h('strong', 'pm-odd', ODD_SOCKS) : sets.length ? h('span', 'pm-set-label', 'Set bonus') : 'Outfit sets',
-        ...sets.map(s => h('strong', '', s.label)), pic(ICONS.right)), 'sets');
-      const power = h('div', 'pm-power', h('span', '', symbol('energy', ICONS.energy), h('strong', '', `Power ${amount(info.power)}`)),
-        appearanceButton(ctx), SLOTS.some(slot => save.worn[slot]) ? chip : null);
+      const card = h('div', 'pm-goal-row', goalCard(ctx), appearanceButton(ctx));
       const note = sleepNote(ctx);
       // Always in the same place, so that nobody has to look for it. It sleeps while there is nothing to merge.
       const all = keyed(button(`pw-plate ${info.merges ? 'pw-main' : 'pw-side'}`, () => merge(ctx), info.merges ? `Merge all · ${info.merges}` : 'Merge all'), 'merge-all');
@@ -200,29 +192,7 @@ export function createItems(ctx: Ctx): Screen {
       const off = keyed(button('pw-plate pw-side', () => undress(ctx), 'Take off all'), 'take-off-all');
       off.disabled = !GEAR.some(slot => save.worn[slot]);
       const step = bestButton(ctx), rest = info.gun || !info.features.gun ? raiseAll(ctx) : null, best = rest ? h('div', 'pm-best-row', step, rest) : step;
-      return { body: [display, note ? h('div', '', note, power) : power, best, h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'))), tiles.length || !off.disabled ? off : null, tiles.length ? all : null), bag] };
-    },
-  };
-}
-
-function setSheet(ctx: Ctx): Sheet {
-  return {
-    id: 'sets', title: 'Set bonus',
-    draw() {
-      const { info } = ctx.meta;
-      const ids = new Set(SLOTS.map(slot => info.outfit.items[slot]?.set));
-      const rows = [...ids].flatMap(id => id ? [outfitSet(info, id)] : [])
-        .sort((a, b) => b.pieces - a.pieces || b.worn.length - a.worn.length);
-      return [
-        oddSocks(info.outfit) ? h('strong', 'pm-gain', ODD_SOCKS) : null,
-        h('p', 'pm-dim', 'Match 2 or 4 of the armour, core, helmet and glove. A matching weapon and backpack complete the set.'),
-        ...rows.map(row => h('section', 'pm-set-info',
-          h('h3', '', row.name, h('span', '', `${row.worn.length}/6 worn`)),
-          h('p', 'pm-dim', row.worn.map(slot => slotDef(slot).name).join(' · ')),
-          h('ul', 'pm-perks', ...row.bonuses.map(b => h('li', b.on ? '' : 'locked',
-            h('strong', '', b.on ? `✓ ${b.pieces}` : String(b.pieces)), h('span', '', b.text)))),
-          row.next ? h('p', 'pm-set-need', `Add ${row.need} · ${row.missing.map(slot => slotDef(slot).name).join(' / ')}`) : null)),
-      ];
+      return { body: [display, note ? h('div', 'pm-goal-stack', note, card) : card, best, h('div', 'pm-bag-head', h('h2', 'pm-bag-title', 'Bag', h('small', 'pm-key', '◆ New · ', h('span', '', '↑ Merge'), goal ? h('span', '', ' · ★ Goal') : null)), tiles.length || !off.disabled ? off : null, tiles.length ? all : null), bag] };
     },
   };
 }
@@ -233,7 +203,7 @@ function setLine(ctx: Ctx, key: ItemKey) {
   lamps.setAttribute('role', 'img');
   lamps.setAttribute('aria-label', worn.length + ' of 6 worn');
   const target = !next ? 'Full set' : next.pieces === 6 ? `Add ${need} for all six` : `Add ${need} armour ${need === 1 ? 'piece' : 'pieces'}`;
-  return h('div', 'pm-set-step', h('strong', '', name, lamps), h('span', '', target + ' · ' + (next ?? bonuses.at(-1)!).text));
+  return h('div', 'pm-set-step', h('strong', '', name + ' set', lamps), h('span', '', target + ' · ' + (next ?? bonuses.at(-1)!).text));
 }
 
 /** One optional destination for the item in hand. Previewing never changes the merge target. */
@@ -476,7 +446,7 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
     title: v ? v.name : def.name,
     head: () => ({
       art: (picture = artwork()),
-      line: h('p', 'pm-dim', v ? `${setDef(v.set).name} · Tier ${v.tierName} · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
+      line: h('p', 'pm-dim', v ? `${v.build === null ? kitName(v.set) + ' set' : `${v.type} · ${kitName(v.set)} set`} · Tier ${v.tierName} · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
     }),
     draw() {
       const { item, better } = meta.info.slots[slot], target = key ?? better;

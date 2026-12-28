@@ -1,3 +1,4 @@
+import { COMBAT } from './weapons';
 import { SLOTS, type CardEffect, type ItemSlot, type Outfit, type Quirk, type SetDef, type SetId } from '../contracts';
 
 type Gear = Exclude<ItemSlot, 'gun'>;
@@ -69,13 +70,13 @@ const entries = {
   },
 } as const satisfies Record<SetId, Collection>;
 export const full = {
-  rook: ['castle', 'Walking Castle', 'Three giant shells hit the thickest crowd every 20 seconds.'],
-  juno: ['noon', 'High Noon', 'Ten seconds without city damage turn beams white hot.'],
-  nix: ['finale', 'Grand Finale', 'Every 60th kill sends a curtain of blades across the sky.'],
-  hive: ['order', 'Queen’s Order', 'Drones and missiles dive on the strongest machine every 12 seconds.'],
-  isla: ['zero', 'Absolute Zero', 'Each wave starts with damage and a two-second freeze.'],
-  bram: ['barrels', 'The City Fights Back', 'Every wall gun has a second barrel.'],
-  cosmo: ['moon', 'Full Moon', 'A small moon circles above the city and knocks machines back.'],
+  rook: ['castle', 'Giant Shells', 'Three giant shells hit the thickest crowd every 20 seconds.'],
+  juno: ['noon', 'Giant Beam', 'The laser becomes one giant beam. Flames spread much wider.'],
+  nix: ['finale', 'Blade Curtain', 'Every 60th kill sends a curtain of blades across the sky.'],
+  hive: ['order', 'Missile Dive', 'Drones and missiles dive on the strongest machine every 12 seconds.'],
+  isla: ['zero', 'Deep Freeze', 'Each wave starts with damage and a two-second freeze.'],
+  bram: ['barrels', 'Double Wall Guns', 'Every wall gun has a second barrel.'],
+  cosmo: ['moon', 'Guardian Moon', 'A small moon circles above the city and knocks machines back.'],
 } as const satisfies Record<SetId, Entry>;
 export type QuirkKey = (typeof entries)[SetId][Gear][0] | (typeof entries)[SetId]['guns'][number][0] | (typeof full)[SetId][0] | 'odd';
 export const trait = (key: QuirkKey, level = 1): CardEffect => ({ kind: 'behaviour', hook: 'quirk', params: { [key]: level } });
@@ -116,8 +117,12 @@ export function quirkText(q: Quirk, tier: number) {
 }
 
 export function complete(set: SetDef): SetDef {
-  const [key, name, text] = full[set.id];
-  return { ...set, bonuses: [...set.bonuses, { pieces: 6, text: name + ' · ' + text, effect: trait(key) }] };
+  const [key, name, text] = full[set.id], { giant } = COMBAT;
+  // The Laser set changes the shot itself, so nobody has to wait for it.
+  const effect: CardEffect = set.id !== 'juno' ? trait(key) : { kind: 'all', effects: [
+    { kind: 'weapon', weapon: 'lance-laser', add: { wide: giant.wide }, mul: { dps: giant.laser } },
+    { kind: 'weapon', weapon: 'scorch-jet', add: { cone: giant.cone }, mul: { dps: giant.flame } }] };
+  return { ...set, bonuses: [...set.bonuses, { pieces: 6, text: name + ' · ' + text, effect }] };
 }
 
 // Times in ticks. Extra attacks expressed in seconds of the current arsenal's output.

@@ -5,7 +5,7 @@ import { keepsBoth, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { gunArt, itemArt } from './art';
-import { itemName, setDef, specialRecipe, tierName, tierOf } from './inventory';
+import { itemName, kitName, setDef, specialRecipe, tierName, tierOf } from './inventory';
 import { itemSheet, levelPanel } from './items';
 import { mustChoose, unseenGuns } from './logic';
 import { fuse, mergeNotice } from './moment';
@@ -34,7 +34,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
   function picker() {
     const fresh = unseenGuns(meta);
     function choice(set: SetId | 'all') {
-      const name = set === 'all' ? 'See all' : setDef(set).name;
+      const name = set === 'all' ? 'See all' : kitName(set);
       const news = fresh.some(g => g.set === set);
       const el = keyed(button('pm-family', () => {
         if (family === set) return;
@@ -97,7 +97,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
       ctx.guard();
     }, art, h('span', 'pm-gun-label',
       h('strong', '', g.best ? g.name : g.type),
-      h('em', '', [g.word.toUpperCase(), grade, sleeping ? 'Sleeping' : ''].filter(Boolean).join(' · ')),
+      h('em', '', [(special ? setDef(g.set).builds.slice(0, 2).map(b => b.name).join(' + ') : g.type).toUpperCase(), grade, sleeping ? 'Sleeping' : ''].filter(Boolean).join(' · ')),
       h('span', 'pm-attack', attack),
       note && (!special || g.found) ? h('span', 'pm-source', g.held ? pic(ICONS.check) : null, note) : null,
       record)), `gun-${g.gun}`);
@@ -125,7 +125,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
   }
   function group(s: SpecialInfo) {
     const [one, two, special] = meta.info.guns.filter(g => g.set === s.set);
-    const row = h('section', 'pm-gun-row', family === 'all' ? h('h3', '', setDef(s.set).name) : null,
+    const row = h('section', 'pm-gun-row', family === 'all' ? h('h3', '', kitName(s.set) + ' set') : null,
       tile(one!), tile(two!), h('div', 'pm-special', tile(special!, true), recipe(s)));
     row.dataset.set = s.set;
     return row;

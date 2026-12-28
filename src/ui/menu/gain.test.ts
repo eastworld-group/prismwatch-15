@@ -17,7 +17,7 @@ it('names the stat and the set bonus that taking something off costs', () => {
   const { lines, delta } = change({ kind: 'wear', slot: 'core', item: null });
   expect(delta).toBeLessThan(0);
   expect(lines[0]!.text).toMatch(/ \+\d+%? → \+0%?$/);
-  expect(lines.some(l => l.text === 'Lose Hive ×2')).toBe(true);
+  expect(lines.some(l => l.text === 'Lose Swarm ×2')).toBe(true);
   expect(lines.every(l => l.way === 'down')).toBe(true);
 });
 it('names every stat that a big upgrade raises', () => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { SWARM, TUNING, WEAPONS } from '../../data';
+import { COMBAT, SWARM, TUNING, WEAPONS } from '../../data';
 import { applyEffect } from '../build';
 import { addEnemy, arena, hook } from '../core/fixtures';
 import { step } from '../core/step';
@@ -265,4 +265,19 @@ it('merges overflow into the newest living shot even if that shot moved slots', 
   launch(run, 0, 'missile', 0, 7, 1, 150, 710);
   expect(p.count).toBe(TUNING.maxProjectiles);
   expect(p.damage[0]).toBe(12);
+});
+
+it('the giant beam of a full Laser set hits everything it covers, wider at every level', () => {
+  const reach = [1, 2, 3, 4].map(rank => {
+    const run = arena('lance-laser', rank);
+    applyEffect(run.build, { kind: 'weapon', weapon: 'lance-laser', add: { wide: COMBAT.giant.wide } });
+    for (let x = 0; x <= 130; x += 10) addEnemy(run, TUNING.gun.x + x, 300, 1e6);
+    run.state.aim.x = TUNING.gun.x;
+    run.state.aim.y = 0;
+    fireWeapons(run);
+    return run.state.weapons[0]!.targets.length;
+  });
+  for (let i = 1; i < 4; i++) expect(reach[i]).toBeGreaterThan(reach[i - 1]!);
+  // At the last level it covers more than a quarter of the field.
+  expect(2 * COMBAT.giant.wide).toBeGreaterThan(540 / 4);
 });

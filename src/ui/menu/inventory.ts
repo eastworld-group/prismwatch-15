@@ -10,6 +10,8 @@ import { buildDef } from '../../meta/guns';
 import { mustChoose, type Known } from './logic';
 
 export const setDef = (id: SetId) => SET_DEFS.find(s => s.id === id)!;
+/** What the gear of a set is called: by what it does. Its helper keeps the name of its own. */
+export const kitName = (id: SetId) => setDef(id).kit;
 export const slotDef = (slot: ItemSlot) => SLOT_DEFS.find(s => s.slot === slot)!;
 export const tierOf = (key: ItemKey) => Number(key.split(':')[1]) as ItemTier;
 export const starMark = (stars = 0) => stars ? `★${stars}` : '';
@@ -84,7 +86,7 @@ export const bagRows = (info: MetaInfo) => info.bag.filter(b => b.spare > 0).sor
 /** Sets with at least one bonus, the fullest first. */
 export function setBonuses(info: MetaInfo) {
   return info.sets.flatMap(({ set, pieces }) => {
-    const { name, bonuses } = setDef(set);
+    const { kit: name, bonuses } = setDef(set);
     return bonuses.some(b => b.pieces <= pieces) ? [{ set, name, pieces, label: `${name} ×${pieces}`, bonuses: bonuses.filter(b => b.pieces !== 6 || pieces === 6).map(b => ({ ...b, on: b.pieces <= pieces })) }] : [];
   }).sort((a, b) => b.pieces - a.pieces);
 }
@@ -93,7 +95,7 @@ export const ODD_SOCKS = 'Odd Socks · Quirks 25% more often';
 
 /** Show every worn piece, but only count armour slots towards the first two bonuses. */
 export function outfitSet(info: MetaInfo, set: SetId) {
-  const { name, bonuses } = setDef(set);
+  const { kit: name, bonuses } = setDef(set);
   const worn = SLOTS.filter(slot => info.outfit.items[slot]?.set === set);
   const pieces = info.sets.find(row => row.set === set)?.pieces ?? 0;
   const next = bonuses.find(b => b.pieces > pieces);
@@ -103,6 +105,24 @@ export function outfitSet(info: MetaInfo, set: SetId) {
   return { name, worn, pieces, next, missing, need, bonuses: bonuses.map(b => ({ ...b, on: pieces >= b.pieces })) };
 }
 
+/** Where he stands with a set: for each place, the best piece of it he owns and what to do next. */
+export function goalView({ save, info }: Known, set: SetId) {
+  const slots = SLOTS.map(slot => {
+    const worn = save.worn[slot], own = info.bag.filter(b => itemDef(b.item).slot === slot && itemDef(b.item).set === set);
+    const top = own.reduce<typeof own[number] | null>((a, b) => !a || tierOf(b.item) > tierOf(a.item) ? b : a, null);
+    const key = worn && itemDef(worn).set === set ? worn : top?.item ?? null;
+    const target = (worn ? tierOf(worn) : 1) as ItemTier;
+    const state = key && key === worn ? 'on' : !key ? 'find' : Math.min(tierOf(key), info.limits.tier) >= Math.min(target, info.limits.tier) ? 'ready' : 'raise';
+    return { slot, key, state, target, merges: !!key && own.some(b => b.item === key && b.merges) } as const;
+  });
+  const own = kitName(set) + ' ×';
+  return {
+    slots, done: slots.filter(s => s.state === 'on').length,
+    armour: slots.filter(s => s.state === 'on' && s.slot !== 'gun' && s.slot !== 'pack').length,
+    others: activeSets(info).filter(text => !text.startsWith(own)),
+  };
+}
+
 export function powerChange(delta: number) {
   return delta ? `Power ${delta > 0 ? '+' : '−'}${Math.abs(delta).toLocaleString('en-US')}` : 'Same Power';
 }
@@ -110,7 +130,7 @@ export function powerChange(delta: number) {
 function effectsOf(sets: MetaInfo['sets'], odd: boolean) {
   const effects = sets.flatMap(({ set, pieces }) => {
     const def = setDef(set);
-    return def.bonuses.filter(b => b.pieces <= pieces).map(b => `${def.name} ×${b.pieces} · ${b.text}`);
+    return def.bonuses.filter(b => b.pieces <= pieces).map(b => `${def.kit} ×${b.pieces} · ${b.text}`);
   });
   if (odd) effects.push(ODD_SOCKS);
   return effects;
@@ -130,6 +150,13 @@ export function gearPreview({ save, info }: Known, action: Extract<MetaAction, {
     gained: after.filter(value => !before.includes(value)),
     lost: before.filter(value => !after.includes(value)),
   };
+}
+
+/** The same for several pieces put on at once. */
+export function wearPreview({ save, info }: Known, items: readonly { readonly slot: ItemSlot; readonly key: ItemKey | null }[]) {
+  const next = items.reduce<Save>((s, { slot, key }) => apply(s, { kind: 'wear', slot, item: key }) ?? s, save);
+  const before = activeSets(info), after = effectsOf(wornSets(next), oddSocks(outfit(next)));
+  return { delta: power(next) - info.power, lost: before.filter(value => !after.includes(value)) };
 }
 
 export function newlyEquipped(before: Save, after: Save, item: ItemKey, stars = 0) {

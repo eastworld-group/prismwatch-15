@@ -28,7 +28,7 @@ export function createSheet(onClose: () => void): SheetView {
       if (!fresh || !sheet) return;
       keyed(el, 'sheet');
       el.classList.toggle('pm-item-sheet', sheet.id.startsWith('item-'));
-      el.classList.toggle('pm-weapon-sheet', sheet.id === 'weapons');
+      el.classList.toggle('pm-weapon-sheet', sheet.id === 'weapons' || sheet.id === 'sets');
       el.classList.toggle('pm-map-sheet', sheet.id === 'map' || sheet.id === 'starters');
       el.classList.toggle('pm-wall-sheet', sheet.id.startsWith('pad-'));
       body.replaceChildren();

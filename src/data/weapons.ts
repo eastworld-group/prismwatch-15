@@ -139,6 +139,8 @@ export const WEAPONS: readonly WeaponDef[] = [
 
 /** Defaults shared by rank, trait, card and skill effects. */
 export const COMBAT = {
+  /** The giant beam of a full Laser set: half its width at each weapon level, as a share of `wide`. Without it a beam reaches `beamEdge` to each side. */
+  giant: { wide: 70, grow: [0.45, 0.62, 0.8, 1], cone: -0.1, laser: 1.1, flame: 1.55 }, beamEdge: 8,
   starRock: { count: 2, damage: 126, splash: 96, burnDps: 42, burnTicks: 140 },
   /** Fixed damage from a card or part is worth at least this many seconds of all weapons for each point. */
   flatSeconds: 0.025,

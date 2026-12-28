@@ -45,6 +45,11 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 - The 29 outdated browser tests: rewrite or remove them.
 - "Neutron Star", a dark costume, has one master and needs three more poses.
 
+## Revision 26 (not published yet)
+- **A goal** (`src/data/goal.ts`, `src/ui/menu/goal.ts`): the player picks one of seven sets. The items screen shows the progress and the reward, one page shows the finished look, the six pieces and one next step. Merge all lifts the goal piece first and never uses up the best one of a place. The first find of every battle is a piece of the goal, a missing one if possible. Without a pick nothing changes. Kept in `counts['set:goal']`.
+- **Names**: gear is called by what it does (`SetDef.kit`: Rocket, Laser, Blade, Swarm, Ice, Fortress, Cosmic). The helpers keep Rook, Juno and so on. The powers of a full set say what happens: Giant Beam, Giant Shells, Blade Curtain, Missile Dive, Deep Freeze, Double Wall Guns, Guardian Moon.
+- **Giant Beam** (`COMBAT.giant`): a full Laser set makes the main beam up to 140 of 540 wide and it hits all it covers. It replaces High Noon. Lasers also get 6% thicker with every weapon tier. Same 128 battles before and after: Laser 61% and 69% won, Comet 62% and 67%, Fire 28% and 52%.
+
 ## Tools
 - `npx tsx tools/bots/stageCurve.ts careers saves.json 1-8`, then `... curve saves.json 1-50 2`.
 - One career takes about two minutes of one core.

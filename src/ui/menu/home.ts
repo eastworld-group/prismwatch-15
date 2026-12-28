@@ -3,10 +3,12 @@ import { greet } from './pixelRusty';
 import { worldOf } from '../../art/pixel/looks';
 import { wardrobeKey } from '../../art/pixel/wardrobe';
 import { outfitKey } from '../../art/registry';
+import { chosenGoal } from '../../data/goal';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { flying, living, pointsRight } from './art';
-import { setDef, tierOf } from './inventory';
+import { goalSheet } from './goal';
+import { goalView, kitName, setDef, tierOf } from './inventory';
 import { mustChoose, stageLook, unseenGuns } from './logic';
 import { FLOAT_MS, amount, goalBar, keyed, replay, type Ctx, type Screen } from './parts';
 import { sky, type Stages } from './stage';
@@ -42,6 +44,12 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   function suggestion(): HTMLElement | null {
     const { info, save } = meta;
     const first = mustChoose(meta), [fresh] = first ? [] : unseenGuns(meta);
+    // Until he has a goal of his own, merging has no aim. Later the button shows how far he is.
+    const mine = chosenGoal(save), done = mine ? goalView(meta, mine).done : 0;
+    const goalOffer = (text: string) => keyed(button('pw-plate pw-side pm-offer', () => {
+      ctx.sound('tap'); ctx.go('items'); ctx.sheet(goalSheet(ctx));
+    }, h('strong', '', text), pic(ICONS.right)), 'offer');
+    if (!mine && !first && info.gun && save.runs >= 2) return goalOffer('★ Pick your goal');
     if (fresh) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.weapons(fresh.gun);
     }, h('strong', '', `New weapon: ${fresh.name}`), pic(ICONS.right)), 'offer');
@@ -54,6 +62,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
     if (!open && goal && goal.done > 0) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.go('robots');
     }, h('strong', '', setDef(goal.set).name + ' helper · ' + goal.done + '/6 pieces'), pic(ICONS.right)), 'offer');
+    if (mine && !open && done < 6) return goalOffer(`★ ${kitName(mine)} set · ${done}/6`);
     if (!open) return goalBar(info.next);
     const text = info.next.text;
     return keyed(button('pw-plate pw-side pm-offer', () => { ctx.sound('tap'); open(); },

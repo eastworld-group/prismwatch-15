@@ -420,3 +420,42 @@
 .pm-ui .pm-raise-all { display: grid; place-content: center; padding: .2em .8em; line-height: 1.15; } .pm-raise-all strong { font-size: 1.1em; } .pm-raise-all small { font-size: max(12px, .8em); }
 .pm-ui .pm-buy.pm-max { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; width: 100%; min-height: 3em; padding-inline: .8em; }
 .pm-max-words { display: grid; text-align: left; line-height: 1.2; } .pm-max-words small { font-size: max(12px, .8em); font-weight: 500; color: #a1f3db; }
+
+/* The goal: one card on the items screen and one page about a set. */
+.pm-goal-star { color: #ffd46b; font-weight: 800; }
+.pm-fit-mark.pm-goal-star { background: #3b2a08; color: #ffd46b; }
+.pm-family .pm-goal-star { position: absolute; left: .3em; top: .15em; font-size: .8em; }
+.pm-find:has(> .pm-goal-star) { position: relative; }
+.pm-ui button.pm-goal-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6em; width: 100%; min-height: 48px;
+  padding: .35em .7em; text-align: left; color: var(--bone); background: linear-gradient(90deg, #33270f, #12292f 70%); box-shadow: inset 0 0 0 1px #a87f2e;
+}
+.pm-goal-card > .pm-goal-star { font-size: 1.5em; line-height: 1; }
+.pm-goal-card > span:nth-child(2) { display: grid; gap: .1em; line-height: 1.18; }
+.pm-goal-card strong { display: flex; align-items: center; gap: .45em; font-size: 1.05em; }
+.pm-goal-card b { color: #ffd46b; }
+.pm-goal-card small { color: #ffe1a6; font-size: max(12px, .88em); }
+.pm-goal-card .pm-lamps { margin: 0; }
+.pm-ui button.pm-goal-card.full { box-shadow: inset 0 0 0 1px #ffd46b, 0 0 12px #ffcb6955; }
+.pm-goal-hero { display: grid; grid-template-columns: 9.2em minmax(0, 1fr); gap: .8em; align-items: center; padding: .5em .7em; background: radial-gradient(circle at 24% 50%, #2c4350, #0c1c22 65%); }
+.pm-goal-look { position: relative; height: 9.6em; }
+.pm-goal-look > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pm-goal-hero small { color: #ffe1a6; font-size: max(12px, .9em); }
+.pm-goal-hero h3 { color: #ffd46b; font-size: 1.45em; line-height: 1.1; margin: .1em 0 .25em; }
+.pm-goal-pieces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.pm-ui button.pm-goal-piece { display: grid; justify-items: center; gap: .1em; padding: 3px 1px 5px; background: var(--deep); box-shadow: inset 0 0 0 1px var(--edge-dim); line-height: 1.12; }
+.pm-goal-piece .pm-item { width: 100%; }
+.pm-goal-piece strong { font-size: 11px; font-weight: 600; }
+.pm-goal-piece small { font-size: 11px; color: #ffe1a6; }
+.pm-goal-piece.find .pm-item { filter: grayscale(1) brightness(.5); }
+.pm-goal-piece.find small { color: #93a9ac; }
+.pm-goal-piece.on { box-shadow: inset 0 0 0 1px #5fd6a8; } .pm-goal-piece.on small { color: #a1f3db; }
+.pm-goal-row { display: flex; align-items: stretch; gap: .4em; }
+.pm-goal-row > .pm-goal-card { flex: 1; min-width: 0; }
+.pm-goal-row > :only-child { margin-inline: auto; }
+.pm-goal-stack { display: grid; gap: .3em; }
+.pm-identity .pm-power { min-height: 0; justify-content: center; gap: .3em; }
+.pm-goal-card strong { white-space: nowrap; }
+.pm-goal-small { margin-top: .3em; color: var(--ochre); font-size: max(13px, .95em); }
+@container (max-width: 350px) { .pm-goal-card .pm-lamps { display: none; } }
+.pm-weapon-sheet .pm-best-action small { display: block; font-size: .8em; }

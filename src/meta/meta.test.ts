@@ -6,6 +6,7 @@ import { Rng } from '../sim/rng';
 import { power } from './config';
 import { openCrate } from './rewards';
 import { apply, createMeta, finishRun, runConfig } from './index';
+import { tierOf } from './items';
 import { infoFor } from './info';
 import { clean, loadSave, newSave, pack, toText, type Box } from './save';
 
@@ -608,7 +609,12 @@ it('keeps inventory, prices, power previews and save round trips consistent over
       if (action.kind === 'merge-all') expect((out?.counts.merges ?? s.counts.merges ?? 0) - (s.counts.merges ?? 0)).toBe(info.merges);
       const better = action.kind === 'wear' && action.slot !== 'gun' && action.item !== null || action.kind === 'wear-best' && SLOTS.some(k => info.slots[k].better);
       if (out && (better || ['level-slot', 'level-all', 'level-turret', 'buy-turret', 'buy-crate', 'build-hero', 'merge', 'merge-all'].includes(action.kind)))
-        expect(power(out), JSON.stringify(action)).toBeGreaterThan(info.power);
+      {
+        // Between two equal pieces the goal wins, and that is worth no Power.
+        const swap = (action.kind === 'wear' || action.kind === 'wear-best') && !SLOTS.some(k => tierOf(out.worn[k]) > tierOf(s.worn[k]));
+        if (swap) expect(power(out), JSON.stringify(action)).toBeGreaterThanOrEqual(info.power);
+        else expect(power(out), JSON.stringify(action)).toBeGreaterThan(info.power);
+      }
       s = out ?? s;
     }
     expect(s.coins).toBeGreaterThanOrEqual(0);
