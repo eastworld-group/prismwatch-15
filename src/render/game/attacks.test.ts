@@ -142,13 +142,22 @@ describe('weapon sizes', () => {
     expect(sprites('fx', 'ring')[0]![3] * 80).toBeCloseTo(120, 0);
   });
 
-  it('raises thin lights over a field and flattens the shock ring on impact', () => {
+  it('draws light into an open black hole and flattens the shock ring on impact', () => {
     const { board, layers, effects, sprites, wipe } = setup(), ground = new Ground(atlas, board);
     const f = Float64Array.of(80);
     ground.draw({ count: 1, capacity: 1, kind: Uint16Array.of(2), x: f, y: f, radius: f, remaining: Uint16Array.of(20) }, 0.2);
     expect(ground.atField(80, 80)).toBe(true);
     expect(layers.under.line.mock.calls.length).toBeGreaterThan(0);
-    for (const line of layers.under.line.mock.calls) expect(line[4]).toBeLessThan(line[2]);
+    const far = (x: number, y: number) => Math.hypot(x - 80, y - 80);
+    for (const [, x0, y0, x1, y1] of layers.under.line.mock.calls) { expect(far(x1, y1)).toBeLessThan(far(x0, y0)); expect(far(x0, y0)).toBeLessThanOrEqual(80.01); }
+    // Its heart is dark, and a second hole on the same spot adds no light.
+    const drawn = layers.fx.sprite.mock.calls.length;
+    expect(sprites('shots', 'disc')).toHaveLength(1);
+    wipe();
+    const two = Float64Array.of(80, 84);
+    ground.draw({ count: 2, capacity: 2, kind: Uint16Array.of(2, 2), x: two, y: two, radius: Float64Array.of(80, 80), remaining: Uint16Array.of(20, 20) }, 0.2);
+    expect(layers.fx.sprite).toHaveBeenCalledTimes(drawn);
+    expect(ground.atField(84, 84)).toBe(true);
     wipe();
     effects.slam(80, 80, 80);
     effects.draw(0.08);
@@ -236,6 +245,20 @@ it.each(BOOST_IDS)('flies, announces and expires %s, including a paused catch', 
   boost.draw(b, 0, 2, false); b.left = 0; wipe(); boost.draw(b, 0, 0, false);
   expect(layers.marks.sprite).not.toHaveBeenCalled();
   expect(layers.fx.sprite).not.toHaveBeenCalled();
+});
+
+describe('black holes', () => {
+  it('stay dark in the middle and dim only where several fly on one spot', () => {
+    const { shots, draw, sprites, wipe } = setup(), p = pool(CHARGE, CHARGE, CHARGE);
+    draw(p);
+    const light = () => sprites('fx', 'ring').map(c => c[7]!);
+    expect(sprites('shots', 'disc').every(c => c[6] === 0x04010a)).toBe(true);
+    expect(Math.min(...light())).toBeLessThan(Math.max(...light()) * 0.5);
+    wipe(); shots.clear();
+    draw({ ...p, x: Float64Array.of(100, 250, 400), prevX: Float64Array.of(100, 250, 400) });
+    const apart = light().filter((_, i) => i % 2 === 0);
+    expect(new Set(apart).size).toBe(1);
+  });
 });
 
 describe('ringed planets', () => {

@@ -1,5 +1,6 @@
 import { GROUND_KINDS, type GroundPool } from '../../contracts/sim';
 import { COMBAT } from '../../data/weapons';
+import { openHole } from './elements';
 import { drawBit } from './pixels';
 import type { Atlas } from './atlas';
 import { arc, clamp, GREEN, ICE, type Layers, noise, settings, WHITE, WORLD } from './paint';
@@ -33,8 +34,11 @@ export class Ground {
       if (kind === FIRE) this.fire(x, y, r * scale, seed, time, fade, busy);
       else if (kind === FROST) this.frost(x, y, r * scale, seed, time, fade);
       else if (kind === PULL || (left <= COMBAT.echoTicks && this.atField(x, y))) {
+        // Holes on top of each other look like one. Drawn twice, their light would only turn white.
+        let alone = true;
+        for (let n = 0; n < this.next.length; n += 2) if (Math.abs(this.next[n]! - x) + Math.abs(this.next[n + 1]! - y) < 30) alone = false;
         this.next.push(x, y);
-        this.field(x, y, r, time, strength, kind !== PULL);
+        if (alone) openHole(this.layers, this.atlas, x, y, r, Math.max(0, COMBAT.gravity.ticks - left), left, this.still?.matches ? 0 : time, strength, kind !== PULL);
       }
       else this.mine(x, y, r * scale, seed, time, fade);
     }
@@ -61,23 +65,6 @@ export class Ground {
     for (let k = 0; k < 4; k++) {
       const f = (time * 0.8 + k / 4) % 1, a = noise(seed + k + Math.floor(time * 0.8 + k / 4)) * 6.283, d = r * 0.75 * noise(seed + k * 3);
       trails.sprite(star, x + Math.cos(a) * d, y + Math.sin(a) * d, 0.7 * Math.sin(f * Math.PI), 0.7 * Math.sin(f * Math.PI), f * 2, WHITE, fade);
-    }
-  }
-
-  private field(x: number, y: number, r: number, time: number, strength: number, echo: boolean): void {
-    const { fx, under } = this.layers, { glow, soft, ring } = this.atlas;
-    const k = r / 80, violet = 0xb18aff, mint = 0x81ffbd;
-    const light = (echo ? 0.38 : 0.8) * strength;
-    fx.sprite(ring, x, y, k, k, 0, mint, light * 0.65);
-    under.sprite(ring, x, y, k * 0.94, k * 0.94, 0, violet, light * 0.5);
-    under.sprite(glow, x, y, k * 1.6, k * 1.6, 0, violet, light * 0.32);
-    if (echo) return;
-    const count = strength < 0.6 ? 4 : 8;
-    for (let i = 0; i < count; i++) {
-      const t = ((this.still?.matches ? 0 : time * 1.8) + noise(i + 1)) % 1;
-      const dx = (2 * (i + 0.5) / count - 1) * r, px = x + dx;
-      const span = Math.sqrt(r * r - dx * dx), py = y + (0.6 - t) * span;
-      under.line(soft, px, py, px, py - span * 0.44, 1, 3, i % 2 ? mint : violet, 0, light * Math.sin(t * Math.PI));
     }
   }
 

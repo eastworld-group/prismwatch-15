@@ -72,7 +72,7 @@ const entries = {
 export const full = {
   rook: ['castle', 'Meteor Storm', 'More rockets and meteors. Three shells fall every 20 seconds.'],
   juno: ['noon', 'Giant Beam', 'The laser becomes one giant beam. Flames spread much wider.'],
-  nix: ['finale', 'Giant Blades', 'Blades and gravity fields are huge. Every 60th kill throws more.'],
+  nix: ['finale', 'Giant Blades', 'Blades and black holes are huge. Every 60th kill throws more.'],
   hive: ['order', 'Endless Swarm', 'Many more missiles. Lightning becomes a thunderstorm in four colours.'],
   isla: ['zero', 'Ice Storm', 'Beams become streams of ice. Waves start with damage and a freeze.'],
   bram: ['barrels', 'Iron City', 'Double wall guns, one more saw and a far wider flame.'],

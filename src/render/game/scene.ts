@@ -705,7 +705,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'buzz-blade': effects.pop(atlas.star, x, y, 1.2 * W, 2.4 * W, 0.1, 0xe6f8ff, 1, 0.3, undefined, Math.random() * 3); effects.pop(atlas.glow, x, y, 0.6 * W, 1.4 * W, 0.16, BLUE, 1, 0.2); break;
       case 'arc-coil': effects.pop(atlas.star, x, y, 1.4 * W, 2.6 * W, 0.12, 0xd6ffe0, 1, 0.3, undefined, Math.random() * 3); effects.pop(atlas.glow, x, y, 0.6 * W, 1.2 * W, 0.16, GREEN, 1, 0.2); break;
-      case 'gravity-charge': effects.pop(atlas.ring, x, y, 0.9 * W, 0.12 * W, 0.26, GREEN, 1, 0.4); effects.pop(atlas.glow, x, y, 0.6 * W, 1.3 * W, 0.2, GREEN, 1, 0.2); break;
+      case 'gravity-charge': effects.pop(atlas.ring, x, y, 0.9 * W, 0.12 * W, 0.26, 0xffb45c, 1, 0.4); effects.pop(atlas.glow, x, y, 0.6 * W, 1.3 * W, 0.2, 0x9a5cff, 1, 0.2); break;
       case 'ray-gun': effects.pop(atlas.ring, x, y, 0.1, 0.7 * W, 0.22, 0x7dffc4, 1, 0.3); effects.pop(atlas.glow, x, y, 0.8 * W, 1.7 * W, 0.18, GREEN, 1, 0.2); effects.pop(atlas.star, x, y, W, 2 * W, 0.1, 0xe9fff2, 1, 0.3, undefined, Math.random() * 3); break;
       case 'sonic-horn': effects.pop(atlas.shock, x, y, 0.2, 1.1 * W, 0.28, BLUE, 1, 0.2); effects.pop(atlas.glow, x, y, 0.7 * W, 1.8 * W, 0.2, BLUE, 1, 0.2); break;
       case 'shield-pylon':

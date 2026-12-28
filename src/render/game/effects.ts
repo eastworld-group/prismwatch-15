@@ -156,8 +156,14 @@ export class Effects {
 
   slam(x: number, y: number, radius: number): void {
     const k = radius / 80;
-    this.pop(this.atlas.ring, x, y, this.calm ? k : k * 0.3, k, 0.3, 0xc1ffdf, 1, 0.36, this.fx, 0, TINT, 0, true, 0.24);
-    if (!this.calm) this.pop(this.atlas.glow, x, y, k, k * 2, 0.24, 0xc298ff, 0.8, 0.1, this.fx, 0, TINT, 0, true, 0.3);
+    this.pop(this.atlas.ring, x, y, this.calm ? k : k * 0.3, k, 0.3, 0xffb45c, 0.5, 0.36, this.fx, 0, TINT, 0, true, 0.24);
+    if (this.calm) return;
+    this.pop(this.atlas.glow, x, y, k, k * 2, 0.24, 0x9a5cff, 0.8, 0.1, this.fx, 0, TINT, 0, true, 0.3);
+    // The whirl falls into itself. This stays a moment longer than the hole, which is open for only 0.15 s at ×4.
+    const heart = Math.min(26, Math.max(13, radius * 0.2));
+    this.pop(this.atlas.disc, x, y, heart / 64, 0.04, 0.34, 0x04010a, 1, 0.45, this.debris);
+    this.pop(this.atlas.ring, x, y, heart / 62, 0.04, 0.34, 0xffb45c, 1, 0.45);
+    this.pop(this.atlas.whirl, x, y, Math.min(radius, 70 + radius * 0.25) / 96, 0.06, 0.34, 0xc79bff, 1, 0.2, this.fx, 0.9);
   }
 
   splash(x: number, y: number, radius: number, tint: number): void {

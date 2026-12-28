@@ -74,7 +74,7 @@ export const FORM_NAMES = {
   'scorch-jet': ['Flame', 'Twin Flame', 'Fire Fan', 'Inferno'],
   'rail-driver': ['Rail', 'Twin Rail', 'Triple Rail', 'Mega Rail'],
   'arc-coil': ['Shock', 'Double Shock', 'Chain Storm', 'Thunderstorm'],
-  'gravity-charge': ['Lift', 'Float', 'Heavy Slam', 'Zero Gravity'],
+  'gravity-charge': ['Gravity Ball', 'Dark Star', 'Black Hole', 'Star Eater'],
   'shield-pylon': ['Shield', 'Twin Shield', 'Ice Wall', 'Fortress'],
   'ray-gun': ['Ring', 'Twin Rings', 'Ripple', 'Halo'],
   'sonic-horn': ['Wave', 'Echo', 'Roar', 'Sonic Boom'],

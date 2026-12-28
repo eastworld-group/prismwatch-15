@@ -1,5 +1,5 @@
 import type { WeaponLight } from './finish';
-import { meteor, planet, wears } from './elements';
+import { hole, meteor, planet, wears } from './elements';
 import { formsFor } from './forms';
 import type { Point } from '../../contracts/art';
 import type { EntityId, WeaponId } from '../../contracts/ids';
@@ -104,6 +104,8 @@ export class Shots {
   /** Ringed planets on their way in this frame. */
   private rings = 0;
   private rocks = 0;
+  /** Where the black holes of this frame are: x, then y. */
+  private readonly holes: number[] = [];
   calm = false;
   // Working copy of one trail, tail first.
   private readonly px = new Float32Array(POINTS + 1);
@@ -161,6 +163,7 @@ export class Shots {
     this.match(pool);
     let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
+    this.holes.length = 0;
     this.rings = this.rocks = 0;
     for (let i = 0; i < pool.count; i++) { this.rings += Number(pool.kind[i] === RING && !!pool.size?.[i]); this.rocks += Number(pool.kind[i] === BOULDER); }
     // Keep the whole trail history for turns and speed changes. Sample it
@@ -272,11 +275,7 @@ export class Shots {
       } else if (v.kind === BOULDER) {
         meteor(layers, atlas, x, y, v.turn, width || this.roll, v.age, this.forms.ranks['siege-rocket'] || 1, id, this.rocks, this.calm);
       } else if (v.kind === CHARGE) {
-        const k = Math.min(1.6, this.gravity / GRAVITY);
-        layers.trails.sprite(atlas.glow, x, y, k, k, 0, 0xb18aff, 0.72);
-        layers.fx.sprite(atlas.glow, x, y, 0.48 * k, 0.48 * k, 0, GREEN, 1);
-        layers.fx.sprite(atlas.ring, x, y, 0.28 * k, 0.1 * k, -0.35, 0x91ffca, 0.96);
-        layers.fx.sprite(atlas.star, x, y, 0.66 * k, 0.66 * k, 0, WHITE, 0.95);
+        hole(layers, atlas, x, y, v.turn, Math.min(1.35, this.gravity / GRAVITY), v.age, this.forms.ranks['gravity-charge'] || 1, id, this.near(x, y), this.calm);
       } else {
         const back = body.h * 0.46 * WORLD, bx = x - Math.sin(v.turn) * back, by = y + Math.cos(v.turn) * back;
         layers.trails.sprite(atlas.glow, bx, by, look.flame * 0.62 * WORLD * flick, look.flame * WORLD * flick, v.turn, look.hot, 0.95);
@@ -293,6 +292,15 @@ export class Shots {
       this.embers[kept++] = v;
     }
     this.fading = kept;
+  }
+
+  /** How many black holes were already drawn at about this place. */
+  private near(x: number, y: number): number {
+    const at = this.holes;
+    let n = 0;
+    for (let i = 0; i < at.length; i += 2) if (Math.abs(at[i]! - x) + Math.abs(at[i + 1]! - y) < 42) n++;
+    at.push(x, y);
+    return n;
   }
 
   /** Curved lines of sound, the first one bright, the others following it. */

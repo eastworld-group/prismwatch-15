@@ -22,7 +22,6 @@ const sources: Partial<Record<typeof PROJECTILE_KINDS[number], WeaponId>> = {
 };
 const kinds = PROJECTILE_KINDS.map(k => sources[k]);
 const sides = [-1, 1] as const;
-const violet = 0xad71ff;
 
 const LASER_WIDTH = [8, 14, 23, 34] as const;
 
@@ -291,43 +290,28 @@ export class Forms {
       }
       return bomb;
     }
-    // Rocks and planets are drawn whole, level and all, in elements.ts.
-    if (rock || id === 'ray-gun') return false;
-    if (id === 'gravity-charge') {
-      // A floating collar, a broad brass yoke, then twin orbiting lights.
-      const width = r === 2 ? 0.36 : 0.52;
-      fx.sprite(ring, x, y, width, 0.14, 0.35, violet, light);
-      if (r >= 3) for (const side of sides) {
-        fx.sprite(this.a.star, x + side * 32, y, 0.65, 0.65, 0, AMBER, light);
-        trails.line(soft, x + side * 32, y + 22, x + side * 32, y, 0, 4, GREEN, 0, light);
+    // Rocks, planets and black holes are drawn whole, level and all, in elements.ts.
+    if (rock || id === 'ray-gun' || id === 'gravity-charge') return false;
+    const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = id === 'popgun' ? AMBER : BLUE;
+    const radius = wave ? size : blade ? Math.min(72, size / 2) : 9 + r * 2;
+    const length = wave ? 24 + 13 * r : r * 30;
+    for (let i = 0; i < r; i++) {
+      const off = (i / (r - 1) - 0.5) * radius * 1.6, back = wave ? 0.42 * off * off / size : 0;
+      const bx = x + c * off - s * back, by = y + s * off + c * back;
+      trails.line(soft, bx - s * length, by + c * length, bx, by, 0, mega ? 14 : 9, tint, 0, light);
+      if (mega) fx.sprite(glow, bx, by, wave ? 0.34 : 0.19, 0.5, turn, WHITE, light);
+      else if (wave || id === 'popgun') fx.sprite(this.a.shard, bx, by, wave ? 0.86 : 0.42, wave ? r * 0.62 : r * 0.35, turn, wave ? ICE : AMBER, light);
+    }
+    if (blade) {
+      const k = radius / 80;
+      if (r === 3) for (const side of sides) {
+        const offset = radius * side * 1.22;
+        fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, ICE, light);
       }
-      if (mega) for (const side of sides) {
-        const px = x + side * Math.cos(t * 4) * 40, py = y + side * Math.sin(t * 4) * 20;
-        fx.sprite(glow, px, py, 0.45, 0.45, 0, violet, light);
-        fx.sprite(ring, px, py, 0.09, 0.09, 0, WHITE, light);
-      }
-    } else {
-      const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = id === 'popgun' ? AMBER : BLUE;
-      const radius = wave ? size : blade ? Math.min(72, size / 2) : 9 + r * 2;
-      const length = wave ? 24 + 13 * r : r * 30;
-      for (let i = 0; i < r; i++) {
-        const off = (i / (r - 1) - 0.5) * radius * 1.6, back = wave ? 0.42 * off * off / size : 0;
-        const bx = x + c * off - s * back, by = y + s * off + c * back;
-        trails.line(soft, bx - s * length, by + c * length, bx, by, 0, mega ? 14 : 9, tint, 0, light);
-        if (mega) fx.sprite(glow, bx, by, wave ? 0.34 : 0.19, 0.5, turn, WHITE, light);
-        else if (wave || id === 'popgun') fx.sprite(this.a.shard, bx, by, wave ? 0.86 : 0.42, wave ? r * 0.62 : r * 0.35, turn, wave ? ICE : AMBER, light);
-      }
-      if (blade) {
-        const k = radius / 80;
-        if (r === 3) for (const side of sides) {
-          const offset = radius * side * 1.22;
-          fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, ICE, light);
-        }
-        // Several big blades start at the same spot. Only the first shines in full, so that the blade itself stays visible.
-        const shine = mega ? light * 0.6 / (1 + 1.5 * this.wheels++) : light;
-        fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), t * 5, tint, shine);
-        if (mega) fx.sprite(flare, x, y, k * 3, k * 3, t * 3, WHITE, shine * 0.5);
-      }
+      // Several big blades start at the same spot. Only the first shines in full, so that the blade itself stays visible.
+      const shine = mega ? light * 0.6 / (1 + 1.5 * this.wheels++) : light;
+      fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), t * 5, tint, shine);
+      if (mega) fx.sprite(flare, x, y, k * 3, k * 3, t * 3, WHITE, shine * 0.5);
     }
     return false;
   }

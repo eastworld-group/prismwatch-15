@@ -97,7 +97,7 @@ export const WEAPONS: readonly WeaponDef[] = [
   },
   {
     id: 'gravity-charge', name: 'Gravity Staff', colour: 'green', role: 'control', range: 900,
-    job: 'Lifts a crowd, then slams it down',
+    job: 'Shoots black holes that lift and slam a crowd',
     ranks: [
       { text: 'One field lifts and slams a crowd', stats: { power: 1, cooldown: 198, count: 1, damage: 6, speed: 6, turn: 0.1, splash: 79, pull: 80 } },
       { text: 'Slows enemies after the slam', behaviour: 'drag', stats: { power: 1, cooldown: 186, count: 1, damage: 8, speed: 6, turn: 0.1, splash: 86, pull: 92, slow: 0.35, slowTicks: 60 } },

@@ -164,3 +164,48 @@ export function planet(l: Layers, a: Atlas, x: number, y: number, turn: number, 
     l.fx.sprite(a.star, x + ex * c - ey * s, y + ex * s + ey * c, 0.6 * WORLD, 0.6 * WORLD, at, WHITE, light);
   }
 }
+
+export const VIOLET = 0x9a5cff, HOT = 0xffb45c;
+
+/** A black heart in a burning ring, with a flat band of light across it. `core` is the radius of the dark. */
+function heart(l: Layers, a: Atlas, x: number, y: number, core: number, lean: number, light: number): void {
+  const k = core / 74;
+  l.shots.sprite(a.disc, x, y, k * 1.16, k * 1.16, 0, 0x04010a, Math.min(1, light * 1.4));
+  l.fx.sprite(a.ring, x, y, k * 1.2, k * 1.2, 0, HOT, light);
+  l.fx.sprite(a.ring, x, y, k * 1.07, k * 1.07, 0, WHITE, 0.55 * light);
+  l.fx.sprite(a.orbit, x, y, k * 2.1, k * 0.42, lean, HOT, light);
+}
+
+/** A small black hole on its way. Better staffs give it more lights that circle it and never escape. */
+export function hole(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, nth: number, calm: boolean): void {
+  // Several leave the staff at once. The first shines in full, or together they are one white blot.
+  const t = calm ? 0 : age, light = 1 / (1 + 0.9 * Math.min(3, nth)), core = 10.5 * size, lean = (id % 2 ? 0.4 : -0.4) + 0.12 * Math.sin(t * 2 + id);
+  l.trails.line(a.soft, x - Math.sin(turn) * 84, y + Math.cos(turn) * 84, x, y, 0, 30 * size, VIOLET, 0, 0.75 * light);
+  l.trails.sprite(a.glow, x, y, 1.15 * size, 1.15 * size, 0, VIOLET, 0.7 * light);
+  l.trails.sprite(a.whirl, x, y, 0.4 * size, 0.4 * size, -t * 9 - id, 0xc79bff, 0.95 * light);
+  heart(l, a, x, y, core, lean, light);
+  const c = Math.cos(lean), s = Math.sin(lean);
+  for (let n = 0; n < (nth > 1 ? 1 : rank); n++) {
+    const at = t * 8 + id + n * 6.283 / rank, ex = Math.cos(at) * core * 2.1, ey = Math.sin(at) * core * 0.62;
+    l.fx.sprite(a.glow, x + ex * c - ey * s, y + ex * s + ey * c, 0.2 * size, 0.2 * size, 0, n % 2 ? 0xc79bff : HOT, light);
+    l.fx.sprite(a.star, x + ex * c - ey * s, y + ex * s + ey * c, 0.42 * size, 0.42 * size, at, WHITE, light);
+  }
+}
+
+/** An open black hole. It opens at once, swallows light from its rim, and closes before the slam. `echo`: only its shadow is left. */
+export function openHole(l: Layers, a: Atlas, x: number, y: number, r: number, past: number, left: number, clock: number, strength: number, echo: boolean): void {
+  const k = r / 80, light = (echo ? 0.36 : 0.85) * strength;
+  if (echo) { l.under.sprite(a.whirl, x, y, k * 0.45, k * 0.45, -clock * 2, VIOLET, light); return; }
+  // This thin rim is exactly how far it reaches.
+  l.fx.sprite(a.ring, x, y, k, k, 0, VIOLET, light * 0.32);
+  const wide = Math.min(1, 0.45 + past / 9) * Math.min(1, 0.3 + left / 8), core = clamp(r * 0.2, 13, 26) * wide, whirl = Math.min(r, 70 + r * 0.25) / 96 * wide;
+  l.under.sprite(a.glow, x, y, whirl * 2.2, whirl * 2.2, 0, VIOLET, light * 0.5);
+  l.under.sprite(a.whirl, x, y, whirl, whirl, -clock * 5, VIOLET, light);
+  l.under.sprite(a.whirl, x, y, whirl * 0.62, whirl * 0.62, -clock * 8 + 1, HOT, light * 0.9);
+  const count = strength < 0.6 ? 5 : 10;
+  for (let i = 0; i < count; i++) {
+    const t = (clock * 2 + noise(i + 1)) % 1, at = i * 6.283 / count - t * 2.4, far = core + (r - core) * (1 - t) * (1 - t * 0.4), tail = Math.min(r, far + 10 + 26 * (1 - t));
+    l.under.line(a.soft, x + Math.cos(at + 0.22) * tail, y + Math.sin(at + 0.22) * tail, x + Math.cos(at) * far, y + Math.sin(at) * far, 1, 4, i % 3 ? 0xd9bcff : HOT, 0, light * Math.min(1, t * 4));
+  }
+  heart(l, a, x, y, core, 0.32, Math.min(1, light * 1.15));
+}

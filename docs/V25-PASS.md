@@ -70,6 +70,7 @@ The owner: rings look weird, lightning should be Zeus, the blast is too round an
 - **Ice**: the Frost Beam throws icicles, the Frost Lamp and the last levels hail too. With the full Ice set the lasers do it as well.
 - **Boulders** are jagged burning meteors. The stone is smaller than what it hits, the fire fills the rest.
 - **Rings** are small ringed planets with comets. The ring reaches exactly as far as it hits. In a long train two of three are moons.
+- **Black holes**: the Gravity Staff shoots them. A dark heart in a burning ring, one more light round it with every level. Where it lands it opens, swallows light from its rim and falls into itself. The weapon works as before, and its levels are called Gravity Ball, Dark Star, Black Hole and Star Eater.
 - **Crowds**: the more shots fly, the smaller and dimmer each is. From the third lightning bolt on, each is dimmer.
 - **Full sets**: Rocket and Cosmic get one more shot and hardly any size (`GROWN`). Same battles again for these six weapons.
 

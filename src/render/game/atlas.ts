@@ -49,7 +49,7 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 export type PicName =
   | 'engineCar' | 'lampCar' | 'musicNote' | 'solid' | 'soft' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
   | 'capsule' | 'saw' | 'cutter' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
-  | 'icicle' | 'hailstone' | 'starRock' | 'planet' | 'orbit' | 'cloudbank'
+  | 'whirl' | 'icicle' | 'hailstone' | 'starRock' | 'planet' | 'orbit' | 'cloudbank'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
 export type Atlas = Readonly<Record<PicName, Pic>>;
@@ -91,6 +91,20 @@ function meteor(c: Ctx, star: boolean): void {
 
 function shotShapes(): Spec<PicName>[] {
   return [
+    // Light on its way into a black hole: five smooth arms that thin out towards the rim.
+    { name: 'whirl', w: 200, h: 200, draw: (c) => {
+      const light = c.createRadialGradient(0, 0, 0, 0, 0, 96);
+      for (const [at, a] of [[0, 0.1], [0.2, 0.95], [0.45, 0.6], [0.75, 0.24], [1, 0]] as const) light.addColorStop(at, white(a));
+      c.fillStyle = light;
+      for (const thick of [1, 0.62, 0.3]) for (let arm = 0; arm < 5; arm++) {
+        const edge = (side: number): Pts => Array.from({ length: 41 }, (_, i) => {
+          const f = i / 40, r = 16 + 80 * f, a = arm * 1.2566 + 3.1 * Math.sqrt(f) + side * thick * 0.5 * (1 - f) * (0.35 + 0.65 * (1 - f));
+          return [Math.cos(a) * r, Math.sin(a) * r] as const;
+        });
+        trace(c, [...edge(1), ...[...edge(-1)].reverse()]); c.globalAlpha = 0.55; c.fill();
+      }
+      c.globalAlpha = 1;
+    } },
     // A spear of ice: one bright edge, one deep one. It points up.
     { name: 'icicle', w: 26, h: 66, draw: (c) => {
       const spear: Pts = [[0, -31], [8, -8], [6, 12], [0, 30], [-6, 12], [-8, -8]];

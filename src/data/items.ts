@@ -127,7 +127,7 @@ const FIRE = steps([[1, 70], [1, 150], [1, 230], [1, 330], [2, 330], [2, 400], [
   ([n, far]) => gun('scorch-jet', {}, { far, beams: n - 1 }));
 const BLADE = steps([[1, 0.8], [1, 1.1], [2, 1], [2, 1.2], [3, 1.2], [4, 1.2], [5, 1.35], [6, 1.4], [7, 1.5]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'blade')}, ${Math.round(46 * w)} wide`,
   ([n, w]) => gun('buzz-blade', { width: w }, { count: n - 1 }));
-const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'gravity field')}, ${Math.round(79 * w)} wide`,
+const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'black hole')}, ${Math.round(79 * w)} wide`,
   ([n, w]) => gun('gravity-charge', { cooldown: 0.5, pull: w, splash: w }, { count: n - 1 }));
 const PRISM = steps([2, 3, 4, 5, 6, 7, 9, 10, 12], n => `Up to ${n} beams`, n => gun('lance-laser', { dps: 0.55 }, { beams: n - 1 }));
 const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${upTo(n, 'ice stream')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
@@ -165,12 +165,12 @@ export const SET_DEFS: readonly SetDef[] = ([
     { name: 'Laser', gun: 'Lance Laser', text: 'One beam that heats up and goes through machines', steps: LASER, shape: 1 },
     { name: 'Fire', gun: 'Flame Jet', text: 'A flamethrower that reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
     { name: 'Comet', gun: 'Comet', text: 'A piercing beam, and a flamethrower beside it', steps: COMET, shape: 2 }] },
-  { id: 'nix', name: 'Nix', kit: 'Blade', text: 'One more card to choose from, and gravity fields', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
+  { id: 'nix', name: 'Nix', kit: 'Blade', text: 'One more card to choose from, and black holes', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
     { pieces: 2, text: 'Finishes machines below 10% health', effect: hook('execute', { share: 0.1 }) },
     { pieces: 4, text: '2 more cards at the start and +25% to all damage', effect: flat('start-picks', 2), share: SHARE }], builds: [
     { name: 'Blade', gun: 'Blade Thrower', text: 'Blades that fly out and come back, more of them with every tier', steps: BLADE, shape: 1 },
-    { name: 'Staff', gun: 'Gravity Staff', text: 'Lifts a crowd into the air, then slams it down', swap: true, steps: GRAVITY, shape: 2 },
-    { name: 'Doomcaller', gun: 'Doomcaller', text: 'Blades cut through crowds as gravity lifts and slams them', steps: DOOMCALLER, shape: 2 }] },
+    { name: 'Staff', gun: 'Gravity Staff', text: 'Shoots black holes. They pull a crowd in, lift it and slam it down', swap: true, steps: GRAVITY, shape: 2 },
+    { name: 'Doomcaller', gun: 'Doomcaller', text: 'Blades cut through crowds while black holes lift and slam them', steps: DOOMCALLER, shape: 2 }] },
   { id: 'hive', name: 'Hive', kit: 'Swarm', text: 'A cloud of missiles, and lightning', shot: 'rocket', weapons: ['seeker-missiles', 'arc-coil', 'gravity-charge', 'siege-rocket'], pack: 'arc-coil', bonuses: [
     { pieces: 2, text: 'A drone flies along and fires missiles', effect: hook('escort', { every: 60, count: 1, seconds: 0.35 }) },
     { pieces: 4, text: '2 more drones and +25% to all damage', effect: hook('escort', { every: 60, count: 2, seconds: 0.35 }), share: SHARE }], builds: [
@@ -273,7 +273,7 @@ const GUN_FOCUS: Readonly<Record<SetId, readonly [Focus, Focus]>> = {
     focus('Burn', [0.05, 0.08, 0.12, 0.16, 0.2, 0.26, 0.34, 0.43, 0.54], n => `Burning machines take ${share(n)} more damage`, n => hook('kindling', { bonus: n }))],
   nix: [
     focus('Speed', [0.04, 0.08, 0.12, 0.16, 0.21, 0.27, 0.35, 0.44, 0.55], n => `Weapons fire ${share(n)} faster`, n => stat('fire-rate', n)),
-    focus('Lift', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Gravity fields are ${share(n - 1)} wider`, n => gun('gravity-charge', { splash: n, pull: n }))],
+    focus('Lift', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Black holes are ${share(n - 1)} wider`, n => gun('gravity-charge', { splash: n, pull: n }))],
   hive: [
     focus('Power Shot', [0.1, 0.2, 0.35, 0.5, 0.75, 1.1, 1.6, 2.2, 3], n => `Power Shots hit ${share(n)} harder`, n => stat('power-damage', n)),
     focus('Chain', [1.06, 1.12, 1.18, 1.25, 1.33, 1.42, 1.55, 1.7, 1.9], n => `Lightning jumps ${share(n - 1)} farther`, n => gun('arc-coil', { jumpRange: n }))],

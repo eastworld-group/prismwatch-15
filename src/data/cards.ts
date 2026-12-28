@@ -193,7 +193,7 @@ const all: readonly CardDef[] = [
   mod('gravity-charge', 'satellites', 'Satellites', 'Gravity slams fire 6 small missiles', { minis: 6, miniDamage: 4 }),
   mod('gravity-charge', 'event-horizon', 'Event horizon', 'Slams freeze light foes for 1 s and hit 25% harder', { freezeEvery: 60, freezeTicks: 60 }, 'rare', { damage: 1.25 }),
   mod('gravity-charge', 'fault', 'Fault line', 'Gravity slams leave 2 more mines', { mines: 2, mineDamage: 10 }),
-  mod('gravity-charge', 'binary', 'Binary orbit', 'Launch 1 more gravity field', { count: 1 }, 'epic'),
+  mod('gravity-charge', 'binary', 'Binary orbit', 'Shoot 1 more black hole', { count: 1 }, 'epic'),
 
   mod('shield-pylon', 'shockwave', 'Shockwave', 'Repeat shield bursts for 60% extra damage', { echo: 0.6 }, 'epic'),
   mod('shield-pylon', 'firewall', 'Firewall', 'Shield bursts burn for 12 damage/s for 2 s', { burnDps: 12, burnTicks: 120 }),
