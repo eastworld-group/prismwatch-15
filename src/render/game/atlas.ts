@@ -47,8 +47,9 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 }
 
 export type PicName =
-  | 'engineCar' | 'lampCar' | 'musicNote' | 'solid' | 'soft' | 'rayFront' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
-  | 'capsule' | 'saw' | 'cutter' | 'armouredRock' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
+  | 'engineCar' | 'lampCar' | 'musicNote' | 'solid' | 'soft' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
+  | 'capsule' | 'saw' | 'cutter' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
+  | 'icicle' | 'hailstone' | 'starRock' | 'planet' | 'orbit' | 'cloudbank'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
 export type Atlas = Readonly<Record<PicName, Pic>>;
@@ -71,26 +72,57 @@ function saw(c: Ctx, count: number): void {
   }
 }
 
-function boulder(c: Ctx, armoured: boolean): void {
-  const rock: Pts = [[-20, -43], [9, -47], [33, -34], [47, -9], [42, 20], [24, 41], [-6, 47], [-32, 36], [-47, 11], [-41, -20]];
-  c.lineJoin = 'round'; trace(c, rock); c.lineWidth = 2; c.strokeStyle = '#160e14'; c.stroke(); c.fillStyle = '#8a7468'; c.fill();
-  poly(c, [[-20, -43], [9, -47], [16, -22], [-12, -14], [-41, -20]], 1, '#c9ae93'); poly(c, [[9, -47], [33, -34], [47, -9], [16, -22]], 1, '#a78d79');
-  poly(c, [[-41, -20], [-12, -14], [-22, 17], [-47, 11]], 1, '#a78d79'); poly(c, [[24, 41], [-6, 47], [-32, 36], [-22, 17], [14, 20]], 1, '#5b4a4c'); poly(c, [[47, -9], [42, 20], [24, 41], [14, 20]], 1, '#6b5753');
-  for (const [w, tint] of [[15, '#160e14'], [9, '#4d5564'], [3, '#93a0ae']] as const) { stroke(c, [[-34, -31], [-4, 2], [30, 37]], w, tint); stroke(c, [[37, -28], [2, 4], [-34, 32]], w, tint); }
-  for (const [x, y] of [[-23, -19], [21, 28], [26, -18], [-22, 21]] as const) { disc(c, x, y, 5, '#160e14'); disc(c, x, y, 3, '#ffcf65'); }
-  disc(c, 0, 3, 13, '#160e14'); disc(c, 0, 3, 9.5, '#e69a38'); disc(c, -2, 1, 4, '#fff0b8');
-  if (!armoured) return;
-  for (let i = 0; i < 4; i++) {
-    c.rotate(Math.PI / 2);
-    stroke(c, [[-13, -37], [-6, -31], [6, -31], [13, -37]], 6, '#31232a');
-    stroke(c, [[-13, -38], [-6, -32], [6, -32], [13, -38]], 3, '#f0b54a');
-    stroke(c, [[0, -30], [3, -25], [-2, -21]], 2, '#402628');
+/** Dark stone with fire in its cracks, as on the cards. Never round: it has a blunt nose and broken edges. */
+function meteor(c: Ctx, star: boolean): void {
+  const rock: Pts = star
+    ? Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 27 : i % 4 ? 50 : 46; return [Math.cos(a) * r, Math.sin(a) * r] as const; })
+    : [[-14, -46], [12, -39], [21, -26], [43, -21], [38, 3], [48, 19], [22, 29], [13, 46], [-12, 34], [-37, 38], [-35, 13], [-49, -5], [-30, -23]];
+  c.lineJoin = 'round'; trace(c, rock); c.lineWidth = 5; c.strokeStyle = '#1a0a10'; c.stroke(); c.fillStyle = '#4a2f38'; c.fill();
+  c.save(); trace(c, rock); c.clip();
+  poly(c, [[-50, -50], [22, -50], [4, -12], [-20, 2], [-50, 8]], 1, '#8a6460'); poly(c, [[-30, -50], [10, -50], [-4, -24], [-34, -16]], 1, '#c39a86');
+  poly(c, [[50, 0], [50, 50], [-30, 50], [2, 20], [26, 8]], 1, '#2c1a24');
+  c.lineCap = 'round';
+  for (const [w, tint] of [[10, '#c22a0c'], [6, '#ff7a1e'], [2.6, '#ffe58a']] as const) {
+    stroke(c, [[-42, 20], [-20, 6], [-6, 12], [8, -6], [26, -4], [44, -16]], w, tint);
+    stroke(c, [[-6, 12], [0, 28], [-6, 44]], w, tint); stroke(c, [[8, -6], [2, -24], [10, -42]], w * 0.8, tint);
   }
-  gear(c, 16, 10, '#de9137', '#39202a', '#fff4bb');
+  c.restore();
 }
 
 function shotShapes(): Spec<PicName>[] {
   return [
+    // A spear of ice: one bright edge, one deep one. It points up.
+    { name: 'icicle', w: 26, h: 66, draw: (c) => {
+      const spear: Pts = [[0, -31], [8, -8], [6, 12], [0, 30], [-6, 12], [-8, -8]];
+      c.lineJoin = 'round'; trace(c, spear); c.lineWidth = 3; c.strokeStyle = '#0c4d8f'; c.stroke(); c.fillStyle = '#4db4f5'; c.fill();
+      poly(c, [[0, -31], [-8, -8], [-6, 12], [-1, 4]], 1, '#d9f6ff'); poly(c, [[0, -31], [8, -8], [1, -4]], 1, '#9fdcff');
+      poly(c, [[1, -4], [8, -8], [6, 12], [0, 30], [-1, 4]], 1, '#2f8fe0'); stroke(c, [[-1, -26], [-1, 6]], 1.5, '#ffffff');
+    } },
+    { name: 'hailstone', w: 34, h: 34, draw: (c) => {
+      const stone: Pts = [[-4, -14], [8, -13], [15, -3], [11, 10], [0, 15], [-12, 10], [-14, -5]];
+      c.lineJoin = 'round'; trace(c, stone); c.lineWidth = 2.6; c.strokeStyle = '#0c4d8f'; c.stroke(); c.fillStyle = '#a9e2ff'; c.fill();
+      poly(c, [[-4, -14], [8, -13], [2, -3], [-7, 0], [-14, -5]], 1, '#ffffff'); poly(c, [[2, -3], [15, -3], [11, 10], [0, 15], [-1, 5]], 1, '#4aa7ec');
+    } },
+    { name: 'planet', w: 44, h: 44, draw: (c) => {
+      disc(c, 0, 0, 20, '#20262e');
+      c.save(); c.beginPath(); c.arc(0, 0, 18, 0, 7); c.clip();
+      box(c, -20, -20, 40, 40, '#b4bcc4'); disc(c, 8, 9, 20, '#76808c'); disc(c, -5, -6, 13, '#e8eef2');
+      for (const [y, h, tint] of [[-9, 3, '#ffffff'], [-1, 4, '#d0d8de'], [8, 3, '#626c78']] as const) box(c, -20, y, 40, h, tint);
+      disc(c, -7, -8, 4.5, '#ffffff'); c.restore();
+    } },
+    // A flat ring once it is squeezed. Its two ends glow, so a turning ring reads at once.
+    { name: 'orbit', w: 160, h: 160, draw: (c) => {
+      for (const [w, a] of [[13, 0.14], [7, 0.32], [2.8, 1]] as const) { c.beginPath(); c.arc(0, 0, 72, 0, 7); c.lineWidth = w; c.strokeStyle = white(a); c.stroke(); }
+      c.beginPath(); c.arc(0, 0, 60, 0, 7); c.lineWidth = 2; c.strokeStyle = white(0.42); c.stroke();
+    } },
+    { name: 'cloudbank', w: 190, h: 96, scale: 1, draw: (c) => {
+      // Many soft layers, darkest below, so that it reads as one torn cloud and not as a row of balls.
+      for (let i = 0; i < 46; i++) {
+        const f = i / 45, x = Math.sin(i * 2.39) * 62 * Math.sqrt(1 - f * 0.4), y = -24 + f * 36 + Math.cos(i * 1.7) * 7, r = 24 - Math.abs(x) * 0.13 + (i % 5) * 1.6;
+        const dark = `${Math.round(74 - 52 * f)},${Math.round(78 - 54 * f)},${Math.round(116 - 74 * f)}`;
+        c.save(); c.translate(x, y); c.scale(1.5, 0.72); radial(c, r, [[0, `rgba(${dark},.5)`], [0.5, `rgba(${dark},.28)`], [1, `rgba(${dark},0)`]]); c.restore();
+      }
+    } },
     // A dark heart in a cage of light.
     { name: 'charge', w: 34, h: 34, draw: (c) => {
       disc(c, 0, 0, 15.5, '#06101f'); radial(c, 13, [[0, '#e6f6ff'], [0.3, '#5ab8ff'], [0.62, '#16407c'], [1, '#071428']]);
@@ -136,8 +168,8 @@ function shotShapes(): Spec<PicName>[] {
     { name: 'blade', w: 52, h: 52, draw: c => saw(c, 8) },
     { name: 'cutter', w: 52, h: 52, draw: c => saw(c, 12) },
     { name: 'saw', w: 52, h: 52, draw: c => saw(c, 18) },
-    { name: 'boulder', w: 104, h: 104, draw: c => boulder(c, false) },
-    { name: 'armouredRock', w: 104, h: 104, draw: c => boulder(c, true) },
+    { name: 'boulder', w: 104, h: 104, draw: c => meteor(c, false) },
+    { name: 'starRock', w: 108, h: 108, draw: c => meteor(c, true) },
     { name: 'capsule', w: 36, h: 48, draw: c => {
       c.beginPath(); c.roundRect(-14, -21, 28, 42, 12);
       c.lineWidth = 4; c.strokeStyle = '#20141b'; c.stroke(); c.fillStyle = '#fff'; c.fill(); c.clip();
@@ -296,14 +328,6 @@ function specs(measure: (font: string, text: string) => number, city: readonly S
     { name: 'ring', w: 160, h: 160, draw: (c) => {
       radial(c, 80, [[0, white(0)], [0.62, white(0)], [0.9, white(0.26)], [0.945, white(0.5)], [0.955, white(1)], [0.99, white(1)], [1, white(0)]]);
     } },
-    // The moving ray's bright core is at radius 72. Bake the green shoulders
-    // and inward haze with it so a volley only shades each front once.
-    { name: 'rayFront', w: 160, h: 160, scale: 1, draw: c => radial(c, 80, [
-      [0, 'rgba(93,255,158,0.12)'], [0.6, 'rgba(93,255,158,0.04)'],
-      [0.75, 'rgba(93,255,158,0.25)'], [0.84, 'rgba(93,255,158,0.78)'],
-      [0.875, '#e9fff2'], [0.925, '#e9fff2'], [0.95, '#5dff9e'], [1, 'rgba(93,255,158,0)'],
-    ]) },
-    // The pale middle follows the same curve as the horn's blue leading edge.
     { name: 'waveFront', w: 8, h: 32, scale: 1, inset: 1, draw: c => {
       box(c, -4, -16, 8, 32, '#5ab8ff');
       box(c, -4, -6, 8, 12, '#e4f6ff');

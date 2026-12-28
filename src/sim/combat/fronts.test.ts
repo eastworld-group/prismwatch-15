@@ -81,7 +81,7 @@ it('fires rings and waves together in Big Bang', () => {
   const run = arena('ray-gun');
   applyEffect(run.build, cosmo.builds[2].steps[8].effect);
   expect(statsOf(run, 0).count).toBeGreaterThan(5);
-  expect(cosmo.builds[2].steps[8].text).toMatch(/rings.*sound waves/);
+  expect(cosmo.builds[2].steps[8].text).toMatch(/ringed planets.*sound waves/);
 });
 
 it('tells on the item how wide a ring and a wave really are at the top', () => {

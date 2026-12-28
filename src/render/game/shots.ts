@@ -1,4 +1,5 @@
 import type { WeaponLight } from './finish';
+import { meteor, planet, wears } from './elements';
 import { formsFor } from './forms';
 import type { Point } from '../../contracts/art';
 import type { EntityId, WeaponId } from '../../contracts/ids';
@@ -10,7 +11,7 @@ import type { CardEffect } from '../../contracts/content';
 import { JOIN } from './aim';
 import type { Atlas } from './atlas';
 import type { Effects } from './effects';
-import { AMBER, arc, BLUE, GREEN, type Layers, type Pic, WHITE, WORLD } from './paint';
+import { AMBER, BLUE, GREEN, type Layers, type Pic, WHITE, WORLD } from './paint';
 
 export const CHARGE = PROJECTILE_KINDS.indexOf('charge'), DRONE = PROJECTILE_KINDS.indexOf('drone'), BOLT = PROJECTILE_KINDS.indexOf('bolt'), SLUG = PROJECTILE_KINDS.indexOf('slug'), BLADE = PROJECTILE_KINDS.indexOf('blade'), BOULDER = PROJECTILE_KINDS.indexOf('boulder'), ROCKET = PROJECTILE_KINDS.indexOf('rocket');
 
@@ -36,16 +37,6 @@ function fromPartner(pool: SourcedPool, i: number, slot: number, weapon: WeaponI
   if (pool.source) return pool.source[i] === slot;
   const origin = pool.kind[i] === BLADE || front(pool.kind[i]!) ? TUNING.gun : TUNING.racks[0]!;
   return Math.abs(pool.prevX[i]! - origin.x) < 65 && Math.abs(pool.prevY[i]! - origin.y) < 65;
-}
-
-/** Strokes for all rings of light together in the effects layer, less what waves of sound need. The rest stays free for everything else that glows. */
-const RING_LINES = 3400, WAVE_LINES = 36, FEWEST = 1200;
-/** How finely one ring is drawn while this many are on their way: a lot of them share the room there is. */
-export function ringLook(size: number, rings: number, waves = 0): { readonly parts: number; readonly lines: 1 | 2 } {
-  const fine = size > 90 ? 40 : 28, room = Math.max(FEWEST, RING_LINES - waves * WAVE_LINES) / Math.max(1, rings);
-  // Two lines as long as they still look round, then a single one.
-  const lines = room >= 40 ? 2 : 1;
-  return { parts: Math.max(12, Math.min(fine, Math.floor(room / lines))), lines };
 }
 
 const POINTS = 12;
@@ -108,10 +99,11 @@ export class Shots {
   roll = 96;
   splash = ROCKET_RADIUS;
   gravity = GRAVITY;
+  private cosmic = false;
   quiet = false;
-  /** Rings of light and waves of sound on their way in this frame. */
+  /** Ringed planets on their way in this frame. */
   private rings = 0;
-  private waves = 0;
+  private rocks = 0;
   calm = false;
   // Working copy of one trail, tail first.
   private readonly px = new Float32Array(POINTS + 1);
@@ -125,6 +117,7 @@ export class Shots {
 
   sizeFrom(state: Readonly<SimState>): void {
     this.forms.sizeFrom(state);
+    this.cosmic = wears(state, 'moon');
     this.blade = weaponNumber(state, 'buzz-blade', 'width') || 48;
     this.roll = weaponNumber(state, 'siege-rocket', 'roll') || 96;
     this.splash = weaponNumber(state, 'siege-rocket', 'splash') || ROCKET_RADIUS;
@@ -168,8 +161,8 @@ export class Shots {
     this.match(pool);
     let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
-    this.rings = this.waves = 0;
-    if (!this.quiet) for (let i = 0; i < pool.count; i++) if (pool.size?.[i]) { this.rings += Number(pool.kind[i] === RING); this.waves += Number(pool.kind[i] === WAVE); }
+    this.rings = this.rocks = 0;
+    for (let i = 0; i < pool.count; i++) { this.rings += Number(pool.kind[i] === RING && !!pool.size?.[i]); this.rocks += Number(pool.kind[i] === BOULDER); }
     // Keep the whole trail history for turns and speed changes. Sample it
     // more sparsely at 4×, including trails left by the last volley.
     const step = pool.count > 380 ? 3 : pool.count > 160 ? 2 : 1;
@@ -262,7 +255,7 @@ export class Shots {
         layers.fx.sprite(atlas.glow, x, y, 0.45, 0.45, 0, AMBER, 0.78);
       } else if (v.kind === RING || v.kind === WAVE) {
         const size = previewWidth?.[i] || (pool.size?.[i] ?? 0);
-        if (size && v.kind === RING) this.ring(v, x, y, size, light);
+        if (size && v.kind === RING) planet(layers, atlas, x, y, v.turn, size, v.age, this.forms.ranks['ray-gun'] || 1, id, this.rings, this.calm, this.cosmic);
         else if (size) this.wave(v, x, y, size, light);
       } else if (v.kind === BOLT) {
         // Hostile: over every weapon effect, and never faded.
@@ -277,9 +270,7 @@ export class Shots {
         layers.shots.sprite(bladePic(atlas, across), x, y, k, k, spin, WHITE, 1);
         layers.fx.sprite(atlas.ring, x, y, 0.3 * k, 0.3 * k, 0, look.hot, 0.6);
       } else if (v.kind === BOULDER) {
-        // It rolls the way it goes,.
-        const across = width || this.roll, k = across / 96, side = vx < 0 ? -1 : 1;
-        layers.shots.sprite(across >= 86 ? atlas.armouredRock : body, x, y, k, k, this.calm ? 0 : side * v.age * 7, WHITE, 1);
+        meteor(layers, atlas, x, y, v.turn, width || this.roll, v.age, this.forms.ranks['siege-rocket'] || 1, id, this.rocks, this.calm);
       } else if (v.kind === CHARGE) {
         const k = Math.min(1.6, this.gravity / GRAVITY);
         layers.trails.sprite(atlas.glow, x, y, k, k, 0, 0xb18aff, 0.72);
@@ -302,23 +293,6 @@ export class Shots {
       this.embers[kept++] = v;
     }
     this.fading = kept;
-  }
-
-  /** A hoop of green light: a sharp bright line in a soft glow, with two sparks running round it. */
-  private ring(v: ShotView, x: number, y: number, size: number, light: number): void {
-    if (this.quiet) {
-      const scale = size / 72;
-      this.layers.fx.sprite(this.atlas.rayFront, x, y, scale, scale, 0, WHITE, 1);
-      return;
-    }
-    const { atlas, layers } = this, look = LOOK[RING]!, beat = this.calm ? 1 : 1 + 0.05 * Math.sin(v.age * 3 + v.id);
-    const { parts, lines } = ringLook(size, this.rings, this.waves), line = 2.6 + size * 0.018, soft = line * 4.6 * beat;
-    layers.trails.sprite(atlas.glow, x, y, size / 34, size / 34, 0, look.tint, 0.16 * light);
-    arc(layers.trails, atlas.solid, x, y, size - soft, size, 0, Math.PI * 2, parts, look.tint, 0.2 * light);
-    if (lines > 1) arc(layers.fx, atlas.solid, x, y, size - line * 1.9, size + line * 1.1, 0, Math.PI * 2, parts, look.tint, 0.75);
-    arc(layers.fx, atlas.solid, x, y, size - line * 0.7, size + line * 0.3, 0, Math.PI * 2, parts, look.hot, 1);
-    if (lines < 2) return;
-    for (let i = 0; i < 2; i++) { const at = (this.calm ? 0 : v.age * 9) + v.id + i * Math.PI; layers.fx.sprite(atlas.glow, x + Math.cos(at) * size, y + Math.sin(at) * size, 0.3, 0.3, 0, look.hot, 0.95); }
   }
 
   /** Curved lines of sound, the first one bright, the others following it. */

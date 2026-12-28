@@ -47,7 +47,7 @@ Two whole battles at ×4 in WebKit on a Mac, up to 290 kills: 17 ms a frame, 19 
 
 ## Revision 26 (not published yet)
 - **A goal** (`src/data/goal.ts`, `src/ui/menu/goal.ts`): the player picks one of seven sets. The items screen shows the progress and the reward, one page shows the finished look, the six pieces and one next step. Merge all lifts the goal piece first and never uses up the best one of a place. The first find of every battle is a piece of the goal, a missing one if possible. Without a pick nothing changes. Kept in `counts['set:goal']`.
-- **Names**: gear is called by what it does (`SetDef.kit`: Rocket, Laser, Blade, Swarm, Ice, Fortress, Cosmic). The helpers keep Rook, Juno and so on. The powers of a full set say what happens: Giant Blasts, Giant Beam, Giant Blades, Endless Swarm, Ice Storm, Iron City, Giant Waves.
+- **Names**: gear is called by what it does (`SetDef.kit`: Rocket, Laser, Blade, Swarm, Ice, Fortress, Cosmic). The helpers keep Rook, Juno and so on. The powers of a full set say what happens: Meteor Storm, Giant Beam, Giant Blades, Endless Swarm, Ice Storm, Iron City, Planet Parade.
 - **Giant Beam** (`COMBAT.giant`): a full Laser set makes the main beam up to 140 of 540 wide and it hits all it covers. It replaces High Noon. Lasers also get 6% thicker with every weapon tier. Same 128 battles before and after: Laser 61% and 69% won, Comet 62% and 67%, Fire 28% and 52%.
 
 ## Revision 27: a strict player's test (not published yet)
@@ -62,6 +62,16 @@ Played as a player who loves builds, by hand and in simulated battles at x4 with
 - **Stage health** rises by 15 to 35% from chapter 2 on (`TUNING.rise`), because full sets win more. Eight campaigns with a goal: 77 to 173 runs, 108 on average.
 - One celebration for each finished set, a star on the stages that drop the goal's gear, "Missions" instead of a second thing called "Goals", unlock hints that are never cut off, and less glare on giant blades and boulders.
 - 21 battles recorded in the live version, one with each weapon, end in the same state after a replay in this one.
+
+## Revision 28: cooler, not bigger (not published yet)
+The owner: rings look weird, lightning should be Zeus, the blast is too round and big, the Ice Storm should shoot ice. All in `src/render/game/elements.ts`.
+
+- **Lightning**: jagged, branched bolts that strike again within a quarter of a second. Every level adds a colour (green, red, violet, gold). At the last level, or with the full Swarm set, a thunderstorm stands over the city and the sky strikes too, about twice a second at most (`SKY_REST`), never with calm effects on. As a second weapon lightning stays thin and in one colour.
+- **Ice**: the Frost Beam throws icicles, the Frost Lamp and the last levels hail too. With the full Ice set the lasers do it as well.
+- **Boulders** are jagged burning meteors. The stone is smaller than what it hits, the fire fills the rest.
+- **Rings** are small ringed planets with comets. The ring reaches exactly as far as it hits. In a long train two of three are moons.
+- **Crowds**: the more shots fly, the smaller and dimmer each is. From the third lightning bolt on, each is dimmer.
+- **Full sets**: Rocket and Cosmic get one more shot and hardly any size (`GROWN`). Same battles again for these six weapons.
 
 ## Tools
 - `npx tsx tools/bots/stageCurve.ts careers saves.json 1-8`, then `... curve saves.json 1-50 2`.

@@ -54,7 +54,7 @@ describe('the rings and waves of a helper', () => {
   it.each([['ray-gun', RING], ['sonic-horn', WAVE]] as const)('leave its own gun one by one with the %s', (weapon, kind) => {
     const { spies, layers, wipe } = board(), shots = new Shots(atlas, layers), launched = vi.fn(), muzzle = { x: 150, y: 830 };
     const size = f(2), pool = { count: 2, capacity: 2, id: Uint32Array.of(1, 2), kind: Uint16Array.of(kind, kind), x: f(2, gun.x), y: f(2, gun.y), prevX: f(2, gun.x), prevY: f(2, gun.y), vx: f(2), vy: f(2, -8), damage: f(2), target: new Uint32Array(2), size, source: Uint16Array.of(1, 1) };
-    const draw = () => { wipe(); shots.draw(pool, 1, 0.05, launched, gun, 1, muzzle, weapon); const xs = spies.fx.quad.mock.calls.flatMap((c) => [c[1], c[3], c[5], c[7]]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
+    const draw = () => { wipe(); shots.draw(pool, 1, 0.05, launched, gun, 1, muzzle, weapon); const xs = kind === RING ? spies.shots.sprite.mock.calls.map(c => c[1]) : spies.fx.quad.mock.calls.flatMap((c) => [c[1], c[3], c[5], c[7]]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
     const fly = (i: number) => { pool.prevY[i] = pool.y[i]!; pool.y[i]! -= 8; size[i]! += 20; };
     draw();
     expect(launched).not.toHaveBeenCalled(); expect(spies.fx.quad).not.toHaveBeenCalled();

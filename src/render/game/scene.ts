@@ -755,6 +755,7 @@ export class BattleScene extends Phaser.Scene {
       this.counted = numbers;
       this.shots.sizeFrom(state);
       this.beams.sizeFrom(state);
+      this.arcs.sizeFrom(state);
       if (this.partner) this.partnerBeams.sizeFrom(state);
     }
     this.enemies.draw(state.enemies, frame.alpha, field, quick, calm ? 0.08 : effects.quiet ? 0.14 : 0.25, boss, calm, frame.speed === 4);

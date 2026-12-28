@@ -1,12 +1,16 @@
 import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
+import { CLOUDS, STORM, thunderhead, wears, zeus } from './elements';
+import type { SimState } from '../../contracts/sim';
 import type { Atlas } from './atlas';
-import { clamp, extent, type Layers, noise, WHITE, WORLD } from './paint';
+import { clamp, extent, GREEN, type Layers, noise, settings, WHITE, WORLD } from './paint';
 
 const SIDES = [-1, 1] as const;
-const SLOTS = 72;
+/** Never more than about two flashes in the clouds each second. */
+export const SKY_REST = 0.5;
+const SLOTS = 120;
 export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3, TRACER = 4;
-const LIFE = [0.17, 0.62, 0.7, 0.5, 0.42] as const;
+const LIFE = [0.24, 0.62, 0.7, 0.5, 0.42] as const;
 
 export interface TracerHead { x: number; y: number; angle: number }
 const travel = (f: number) => Math.min(1, f * 3);
@@ -25,12 +29,31 @@ export class Arcs {
   private endX = 0;
   private endY = 0;
   private jump = 0;
+  /** Which colour the lightning has now. A jump keeps the colour of its bolt. */
+  private hue = -1;
+  /** The full Swarm set: a thunderstorm stands over the city. */
+  private storm = false;
+  /** Lightning is his main weapon. As a second weapon it stays thin and green, so that the main one is what you see. */
+  private lord = true;
+  private rolled = 0;
+  private clock = 0;
+  private bang = 0;
+  /** Real seconds until the sky may strike again. At ×4 the clouds would flicker without it. */
+  private rest = 0;
+  private bangAt = 270;
+  private bangTint: number = STORM[0];
   calm = false;
 
   private readonly forms;
   constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly light?: WeaponLight) { this.forms = formsFor(atlas, layers); }
 
-  clear(): void { this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
+  sizeFrom(state: Readonly<SimState>): void {
+    const [main] = state.weapons;
+    this.lord = main?.weapon === 'arc-coil';
+    this.storm = this.lord && (main!.rank === 4 || wears(state, 'order'));
+  }
+
+  clear(): void { this.rolled = this.bang = this.rest = 0; this.storm = false; this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
 
   /** Read before draw advances the pool. The accent rides the actual gold
    * needle only while moving, never a relay, return or speculative path. */
@@ -50,7 +73,18 @@ export class Arcs {
   lightning(tick: number, x: number, y: number, toX: number, toY: number, tint: number, muzzle: boolean, handheld = false): void {
     const follows = !muzzle && tick === this.lastTick && x === this.endX && y === this.endY;
     this.jump = follows ? this.jump + 1 : muzzle ? 0 : 1;
-    this.endX = toX; this.endY = toY; this.lastTick = tick;
+    this.endX = toX; this.endY = toY;
+    const own = tint === GREEN, strikes = muzzle && tick !== this.lastTick;
+    this.lastTick = tick;
+    if (own && this.lord) {
+      if (muzzle) this.hue++;
+      tint = STORM[Math.max(0, this.hue) % (this.storm ? STORM.length : clamp(this.forms.ranks['arc-coil'] || 1, 1, STORM.length))]!;
+    }
+    // In a storm the sky answers: a bolt from the clouds on the same machine.
+    if (own && strikes && this.storm && !this.calm && this.rest <= 0) {
+      this.rest = SKY_REST; this.bang = 1; this.bangAt = toX; this.bangTint = tint;
+      this.add(LIGHTNING, clamp(toX + (noise(this.seed) - 0.5) * 170, 20, 520), CLOUDS + 8 - extent.sky, toX, toY, tint, WORLD * 2.3, true);
+    }
     this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle, handheld);
   }
 
@@ -69,6 +103,16 @@ export class Arcs {
   }
 
   draw(dt: number, quiet = false, fast = false): void {
+    this.rest -= dt;
+    this.rolled = clamp(this.rolled + (this.storm ? dt : -dt) * 0.8, 0, 1);
+    if (this.rolled > 0) {
+      this.clock += this.calm ? 0 : Math.min(dt, 0.05);
+      // A soft glow inside the clouds, never a flash over the whole picture.
+      thunderhead(this.layers, this.atlas, this.clock, this.rolled, settings.flashes ? this.bang : this.bang * 0.35, this.bangTint, this.bangAt);
+      this.bang = Math.max(0, this.bang - dt * 2.4);
+    }
+    // Light on light turns white. Two bolts shine in full, every further one is dimmer and simpler.
+    let shown = 0;
     const busy = this.live > 26;
     this.live = 0;
     for (const s of this.slots) {
@@ -87,12 +131,22 @@ export class Arcs {
         const a = (1 - f) ** 3, w = s.width;
         this.layers.fx.line(this.atlas.soft, s.x0, s.y0, s.x1, s.y1, 20 * w, 20 * w, s.tint, 0.48 * a, 0.48 * a);
         this.layers.fx.line(this.atlas.soft, s.x0, s.y0, s.x1, s.y1, 5 * w, 5 * w, WHITE, 0.66 * a, 0.66 * a);
-      } else if (rank && (s.kind === RAIL || (s.kind === LIGHTNING && s.primary))) {
-        this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (s.kind === RAIL ? 1 - f : 1), s.kind === LIGHTNING, s.tint);
+      } else if (rank && s.kind === RAIL) {
+        this.forms.beam(id, rank, s.x0, s.y0, s.x1, s.y1, f, (1 - f) * (1 - f), false, s.tint);
+      } else if (s.kind === LIGHTNING) {
+        const level = rank || 1, nth = s.primary ? shown++ : 0, crowded = s.primary ? nth > 1 || !this.lord : busy || quiet;
+        const bright = s.primary ? 1 / (1 + 0.55 * Math.max(0, nth - 1)) : quiet ? 0.5 : 0.85, drawn = this.lord ? s : { ...s, width: s.width * 0.62 };
+        if (s.primary && !s.age) this.forms.fire(id, level, s.x0, s.y0);
+        // Better lightning is a braid: a thinner strand of another colour winds along with every level.
+        if (s.primary && !crowded) for (let i = 1; i < Math.min(3, level); i++) {
+          const own = STORM.indexOf(s.tint as typeof STORM[number]);
+          zeus(this.layers.fx, this.atlas, { ...s, seed: s.seed + i * 71, width: s.width * 0.5, tint: own < 0 ? s.tint : STORM[(own + i) % level]! }, f, level, false, true, this.calm, bright);
+        }
+        zeus(this.layers.fx, this.atlas, drawn, f, level, s.primary, crowded, this.calm, bright);
       } else if (s.kind === RAIL) this.rail(s, f);
       else if (s.kind === STRIKE) this.strike(s, f);
-      else this.bolt(s, f, busy || (quiet && s.kind === LIGHTNING));
-      s.age += dt;
+      else this.bolt(s, f, busy);
+      s.age += fast && s.kind === LIGHTNING ? dt * 1.5 : dt;
     }
   }
 

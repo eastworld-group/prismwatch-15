@@ -70,13 +70,13 @@ const entries = {
   },
 } as const satisfies Record<SetId, Collection>;
 export const full = {
-  rook: ['castle', 'Giant Blasts', 'Every blast is huge. Three giant shells fall every 20 seconds.'],
+  rook: ['castle', 'Meteor Storm', 'More rockets and meteors. Three shells fall every 20 seconds.'],
   juno: ['noon', 'Giant Beam', 'The laser becomes one giant beam. Flames spread much wider.'],
   nix: ['finale', 'Giant Blades', 'Blades and gravity fields are huge. Every 60th kill throws more.'],
-  hive: ['order', 'Endless Swarm', 'Many more missiles and lightning bolts. They dive on the strongest.'],
-  isla: ['zero', 'Ice Storm', 'Many more beams. Each wave starts with damage and a freeze.'],
+  hive: ['order', 'Endless Swarm', 'Many more missiles. Lightning becomes a thunderstorm in four colours.'],
+  isla: ['zero', 'Ice Storm', 'Beams become streams of ice. Waves start with damage and a freeze.'],
   bram: ['barrels', 'Iron City', 'Double wall guns, one more saw and a far wider flame.'],
-  cosmo: ['moon', 'Giant Waves', 'Rings and sound waves are huge. A moon guards the city.'],
+  cosmo: ['moon', 'Planet Parade', 'More planets and sound waves. A moon guards the city.'],
 } as const satisfies Record<SetId, Entry>;
 export type QuirkKey = (typeof entries)[SetId][Gear][0] | (typeof entries)[SetId]['guns'][number][0] | (typeof full)[SetId][0] | 'odd';
 export const trait = (key: QuirkKey, level = 1): CardEffect => ({ kind: 'behaviour', hook: 'quirk', params: { [key]: level } });
@@ -119,13 +119,13 @@ export function quirkText(q: Quirk, tier: number) {
 /** With all six pieces every shot of the set itself changes, so the reward is on screen from the first second. */
 const grown = (weapon: WeaponId, mul: Readonly<Record<string, number>>, add: Readonly<Record<string, number>> = {}): CardEffect => ({ kind: 'weapon', weapon, mul, add });
 const GROWN: Readonly<Record<SetId, readonly CardEffect[]>> = {
-  rook: [grown('siege-rocket', { splash: 1.35, roll: 1.2, damage: 0.9 })],
+  rook: [grown('siege-rocket', { splash: 1.1, damage: 0.88 }, { count: 1 })],
   juno: [grown('lance-laser', { dps: COMBAT.giant.laser }, { wide: COMBAT.giant.wide }), grown('scorch-jet', { dps: COMBAT.giant.flame }, { cone: COMBAT.giant.cone })],
   nix: [grown('buzz-blade', { width: 1.5 }), grown('gravity-charge', { splash: 1.3, pull: 1.3 })],
   hive: [grown('seeker-missiles', { damage: 0.6 }, { count: 5 }), grown('arc-coil', { damage: 0.75 }, { count: 2, jumps: 3 })],
   isla: [grown('lance-laser', { dps: 0.5 }, { beams: 5 }), grown('cryo-beam', { dps: 0.75 }, { beams: 5 })],
   bram: [grown('buzz-blade', { width: 1.1 }, { count: 1 }), grown('scorch-jet', {}, { cone: COMBAT.giant.cone })],
-  cosmo: [grown('ray-gun', { width: 1.4, grow: 1.4 }), grown('sonic-horn', { width: 1.3, grow: 1.3 }, { count: 1 })],
+  cosmo: [grown('ray-gun', { width: 1.05, grow: 1.05 }, { count: 1 }), grown('sonic-horn', { width: 1.1, grow: 1.1 }, { count: 1 })],
 };
 export function complete(set: SetDef): SetDef {
   const [key, name, text] = full[set.id];

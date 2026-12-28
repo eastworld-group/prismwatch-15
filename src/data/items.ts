@@ -130,7 +130,7 @@ const BLADE = steps([[1, 0.8], [1, 1.1], [2, 1], [2, 1.2], [3, 1.2], [4, 1.2], [
 const GRAVITY = steps([[1, 0.75], [1, 0.9], [1, 1.1], [1, 1.3], [2, 1.2], [2, 1.35], [3, 1.4], [3, 1.55], [4, 1.55]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'gravity field')}, ${Math.round(79 * w)} wide`,
   ([n, w]) => gun('gravity-charge', { cooldown: 0.5, pull: w, splash: w }, { count: n - 1 }));
 const PRISM = steps([2, 3, 4, 5, 6, 7, 9, 10, 12], n => `Up to ${n} beams`, n => gun('lance-laser', { dps: 0.55 }, { beams: n - 1 }));
-const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${upTo(n, 'cold beam')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
+const FROST = steps([1, 2, 3, 4, 5, 6, 8, 9, 11], n => `${upTo(n, 'ice stream')}`, n => both(hook('shatter', { bonus: 0.25 }), gun('cryo-beam', {}, { beams: n - 1 })));
 const SAW = steps([[1, 1.1], [1, 1.35], [1, 1.6], [1, 1.9], [1, 2.2], [2, 2], [2, 2.4], [2, 2.7], [3, 2.7]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'saw')}, ${Math.round(46 * w)} wide`,
   ([n, w]) => gun('buzz-blade', { damage: 1.3, width: w, cooldown: 1.2 }, { count: n - 1 }));
 const FORTRESS = steps([[0.3, 20], [0.5, 35], [0.75, 50], [1, 80], [1.3, 110], [1.6, 150], [2, 200], [2.5, 260], [3.1, 330]] as PerTier<Pair>, ([p, hp]) => `Wall guns are ${Math.round(p * 100)}% stronger, +${hp} city health`,
@@ -144,7 +144,7 @@ function wideAtTop(weapon: WeaponId, w: number, growth = 1) {
   const { width, grow, speed } = WEAPONS.find(d => d.id === weapon)!.ranks[0]!.stats;
   return Math.round(2 * w * (width! + grow! * growth * TUNING.gun.y / speed!));
 }
-const RINGS = steps([[1, 0.8], [1, 1], [2, 1], [2, 1.2], [3, 1.25], [4, 1.3], [5, 1.45], [6, 1.55], [7, 1.7]] as PerTier<Pair>, ([n, w], t) => `${upTo(n, 'ring')}, ${wideAtTop('ray-gun', w, GROWTH[t - 1])} wide at the top`,
+const RINGS = steps([[1, 0.8], [1, 1], [2, 1], [2, 1.2], [3, 1.25], [4, 1.3], [5, 1.45], [6, 1.55], [7, 1.7]] as PerTier<Pair>, ([n, w], t) => `${upTo(n, 'ringed planet')}, ${wideAtTop('ray-gun', w, GROWTH[t - 1])} wide at the top`,
   ([n, w]) => gun('ray-gun', { width: w, grow: w }, { count: n - 1 }));
 const WAVES = steps([[1, 0.75], [1, 1], [1, 1.25], [2, 1.25], [2, 1.5], [3, 1.5], [4, 1.6], [5, 1.7], [6, 1.8]] as PerTier<Pair>, ([n, w]) => `${upTo(n, 'sound wave')}, ${wideAtTop('sonic-horn', w)} wide at the top`,
   ([n, w]) => gun('sonic-horn', { width: w, grow: w }, { count: n - 1 }));
@@ -157,7 +157,7 @@ export const SET_DEFS: readonly SetDef[] = ([
     { pieces: 2, text: 'Every blast is 25% wider', effect: stat('splash-radius', 0.25) },
     { pieces: 4, text: '+50% boss damage and +25% to all damage', effect: stat('boss-damage', 0.5), share: SHARE }], builds: [
     { name: 'Rocket', gun: 'Siege Rocket', text: 'One rocket with a wide blast. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
-    { name: 'Boulder', gun: 'Boulder Thrower', text: 'A rock that rolls through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
+    { name: 'Boulder', gun: 'Boulder Thrower', text: 'A burning meteor that flies through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
     { name: 'Volcano', gun: 'Volcano', text: 'Burning rocks with a huge blast roll through everything', swap: true, steps: VOLCANO, shape: 2 }] },
   { id: 'juno', name: 'Juno', kit: 'Laser', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [
     { pieces: 2, text: 'All weapons fire 20% faster', effect: stat('fire-rate', 0.2) },
@@ -181,7 +181,7 @@ export const SET_DEFS: readonly SetDef[] = ([
     { pieces: 2, text: 'Slowed enemies take 25% more damage', effect: hook('shatter', { bonus: 0.25 }) },
     { pieces: 4, text: 'Slows last 50% longer and +25% to all damage', effect: stat('slow-time', 0.5), share: SHARE }], builds: [
     { name: 'Prism', gun: 'Prism Splitter', text: 'A crystal splits the laser into more and more beams', steps: PRISM, shape: 2 },
-    { name: 'Frost', gun: 'Frost Lamp', text: 'A freezing lamp. Slowed machines take 25% more damage', swap: true, steps: FROST, shape: 1 },
+    { name: 'Frost', gun: 'Frost Lamp', text: 'Shoots ice and hail. Slowed machines take 25% more damage', swap: true, steps: FROST, shape: 1 },
     { name: 'Aurora', gun: 'Aurora', text: 'A fan of beams, and a freezing lamp. Slowed machines take 25% more damage', steps: AURORA, shape: 2 }] },
   { id: 'bram', name: 'Bram', kit: 'Fortress', text: 'A tougher city, and a forge flame', shot: 'disc', weapons: ['buzz-blade', 'scorch-jet', 'shield-pylon', 'gravity-charge'], pack: 'rail-driver', bonuses: [
     { pieces: 2, text: 'Wall guns are 30% stronger, and +60 city health', effect: both(stat('turret-power', 0.3), flat('base-hp', 60)) },
@@ -192,9 +192,9 @@ export const SET_DEFS: readonly SetDef[] = ([
   { id: 'cosmo', name: 'Cosmo', kit: 'Cosmic', text: 'Rings of light and waves of sound from the Moon', shot: 'disc', weapons: ['ray-gun', 'sonic-horn', 'arc-coil', 'gravity-charge'], pack: 'sonic-horn', bonuses: [
     { pieces: 2, text: 'The weapon skill loads 40% faster', effect: stat('skill-rate', 0.4) },
     { pieces: 4, text: 'Power Shots fire again for 35% damage, and +25% to all damage', effect: hook('power-echo', { share: 0.35 }), share: SHARE }], builds: [
-    { name: 'Ray', gun: 'Ray Gun', text: 'Glowing rings that grow and pass through everything', steps: RINGS, shape: 1 },
+    { name: 'Ray', gun: 'Ray Gun', text: 'Ringed planets that grow and pass through everything', steps: RINGS, shape: 1 },
     { name: 'Horn', gun: 'Sonic Horn', text: 'Sound waves that push machines back and shake their armour loose', swap: true, steps: WAVES, shape: 2 },
-    { name: 'Big Bang', gun: 'Big Bang', text: 'Glowing rings, and sound waves that push everything back', steps: BIG_BANG, shape: 2 }] },
+    { name: 'Big Bang', gun: 'Big Bang', text: 'Ringed planets, and sound waves that push everything back', steps: BIG_BANG, shape: 2 }] },
 ] satisfies SetDef[]).map(complete);
 /** The first stage in space, where the seventh set begins. */
 const SPACE: StageId = 26;
@@ -215,7 +215,7 @@ export const EVEN: Readonly<Record<SetId, readonly [PerTier<number>, PerTier<num
 };
 /** All six pieces of a set: this much more damage, by weapon. Measured with `tools/bots/setsRun.ts`, so that a finished set always beats mixed gear and every set is as good a goal as another. */
 export const WHOLE: Readonly<Record<SetId, readonly [number, number, number]>> = {
-  rook: [0.11, 0.1, -0.35],
+  rook: [0, 0.04, -0.5],
   juno: [0.45, 1.15, 0.79],
   nix: [0.92, 0.55, 0.43],
   hive: [0.08, 0.1, -0.15],

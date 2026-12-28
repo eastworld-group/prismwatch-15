@@ -1,4 +1,5 @@
 import type { WeaponLight } from './finish';
+import { iceStream, wears } from './elements';
 import { formsFor } from './forms';
 import type { SimState, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
@@ -7,9 +8,8 @@ import type { Atlas } from './atlas';
 import type { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { weaponNumber } from './shots';
-import { BLUE, clamp, extent, ICE, type Layers, lerp, RED, WORLD } from './paint';
+import { clamp, extent, ICE, type Layers, lerp, RED, WORLD } from './paint';
 
-const SIDES = [-1, 1] as const;
 /** The crystal of the Ice set splits white light, so every beam has its own cold colour. */
 const PRISM = [0x4fc3ff, 0x9d8bff, 0x54f0dc, 0xd58bff] as const;
 const JET = WEAPONS.find((w) => w.id === 'scorch-jet'), JET_REACH = JET?.range ?? 330;
@@ -51,6 +51,9 @@ export class Beams {
   /** The Ice set: its lasers are prism light. */
   private prism = false;
   private colours = 0;
+  /** The full Ice set: the lasers are streams of ice. */
+  private icy = false;
+  private streams = 0;
   calm = false;
 
   private readonly forms;
@@ -59,6 +62,7 @@ export class Beams {
   sizeFrom(state: Readonly<SimState>): void {
     this.tier = state.config.gunTier;
     this.prism = state.config.robot === 'isla';
+    this.icy = wears(state, 'zero');
     this.laser = Math.sqrt(weaponNumber(state, 'lance-laser', 'dps') / LASER);
     this.wide = weaponNumber(state, 'lance-laser', 'wide');
     this.grow = 1 + 0.06 * Math.max(0, state.config.gunTier - 1);
@@ -71,7 +75,7 @@ export class Beams {
   clear(): void { this.heat = 0; for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
-    this.heat = this.roots = this.splits = this.colours = 0;
+    this.heat = this.roots = this.splits = this.colours = this.streams = 0;
     if (this.calm) time = 0;
     this.sparkIn -= dt;
     for (const cone of this.cones) cone.lit = false;
@@ -194,6 +198,7 @@ export class Beams {
 
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
     this.accent(gun, x, y);
+    if (this.icy) { this.ice('lance-laser', gun, x, y, time, size, spark && hits); return; }
     const prism = this.prism ? PRISM[this.colours++ % PRISM.length]! : 0, red = prism || RED;
     if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, prism, this.grow);
     if (this.calm) time = 0;
@@ -211,31 +216,16 @@ export class Beams {
     if (!this.calm && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, prism || 0xff8a5c);
   }
 
-  /** Two strands that wind round each other: told from the laser by shape, not only by colour. */
+  /** Cold is solid: it throws ice. */
   private cryo(gun: Muzzle, x: number, y: number, time: number, spark: boolean, size: number): void {
     this.accent(gun, x, y);
-    if (this.rank > 1) return this.forms.beam('cryo-beam', this.rank, gun.x, gun.y, x, y, time, Math.min(1.15, size), true);
-    if (this.calm) time = 0;
-    const { fx } = this.layers, { soft, glow } = this.atlas, dx = x - gun.x, dy = y - gun.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const split = this.splits++;
-    size = Math.min(split ? .78 : 1.3, size);
-    this.root(gun, dx, dy, time, ICE, 0.9);
-    if (!this.calm) size *= 1 + 0.08 * Math.sin(time * 2);
-    const nx = -dy / d, ny = dx / d, parts = 14;
-    fx.line(soft, gun.x, gun.y, x, y, 13 * WORLD * size, 17 * WORLD * size, 0x3f9fff, 0.36, 0.32);
-    fx.line(soft, gun.x, gun.y, x, y, 2 * size, 2.4 * size, ICE, 0.5, 0.5);
-    if (split > 2) return;
-    for (const side of SIDES) {
-      let px = gun.x, py = gun.y;
-      for (let i = 1; i <= parts; i++) {
-        const f = i / parts, bend = Math.sin(f * d * 0.045 - time * 1.6) * 5.5 * WORLD * size * side * Math.min(1, (1 - f) * 6);
-        const qx = gun.x + dx * f + nx * bend, qy = gun.y + dy * f + ny * bend;
-        fx.line(soft, px, py, qx, qy, 2.4 * size, 2.4 * size, 0x86cdf5, 0.62, 0.62);
-        px = qx; py = qy;
-      }
-    }
-    fx.sprite(glow, gun.x, gun.y, 0.3, 0.3, 0, BLUE, 0.8);
-    fx.sprite(glow, x, y, 0.5, 0.5, 0, 0x7fd0ff, 0.85);
-    if (!this.calm && spark && Math.random() < 0.6) this.effects.burst(x, y, 1, 70, 0.4, 2.6, ICE);
+    this.ice('cryo-beam', gun, x, y, time, Math.min(1.15, size), spark);
+  }
+
+  private ice(weapon: 'cryo-beam' | 'lance-laser', gun: Muzzle, x: number, y: number, time: number, size: number, spark: boolean): void {
+    const order = this.streams++;
+    if (!order) this.forms.fire(weapon, this.rank, gun.x, gun.y);
+    iceStream(this.layers, this.atlas, gun.x, gun.y, x, y, this.calm ? 0 : time, this.rank, clamp(size, 0.8, 1.2), order, weapon === 'cryo-beam' || this.rank > 2, this.calm || this.streams > 6 ? 0.7 : 1);
+    if (spark && !this.calm && order < 3) this.effects.burst(x, y, 1, 120, 0.36, 2.8, ICE);
   }
 }

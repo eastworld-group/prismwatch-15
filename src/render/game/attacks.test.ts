@@ -16,7 +16,7 @@ import { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { Ground } from './ground';
 import { GREEN, type Layers, type Painter, type Pic } from './paint';
-import { SLUG, CHARGE, WAVE, BLADE, BOULDER, BOUNCE, MINI, MISSILE, QUEEN, RING, ringLook, ROCKET, Shots, rocketScale } from './shots';
+import { SLUG, CHARGE, WAVE, BLADE, BOULDER, BOUNCE, MINI, MISSILE, QUEEN, RING, ROCKET, Shots, rocketScale } from './shots';
 import { Lettering } from './text';
 
 const atlas = new Proxy({}, { get: (_, name) => ({ name, w: 24, h: 32 }) }) as Atlas;
@@ -121,8 +121,10 @@ describe('weapon sizes', () => {
     const { shots, draw, sprites } = setup(), p = pool(BOULDER, BLADE, ROCKET);
     shots.roll = 44; shots.blade = 37; shots.splash = 54; draw(p);
     shots.roll = 120; shots.blade = 110; shots.splash = 129.6; draw(p);
-    expect(sprites('shots', 'boulder')[0]![3] * 96).toBeCloseTo(44);
-    expect(sprites('shots', 'armouredRock')[0]![3] * 96).toBeCloseTo(120);
+    // The stone stays inside its fire: smaller than the hit, and it still grows with the stats.
+    const [pebble, stone] = sprites('shots', 'boulder').map(c => c[3] * 96);
+    expect(pebble).toBeGreaterThan(44 * 0.5); expect(pebble).toBeLessThan(44 * 0.85);
+    expect(stone! / pebble!).toBeCloseTo(120 / 44);
     expect(sprites('shots', 'blade')[0]![3] * 48).toBeCloseTo(37);
     expect(sprites('shots', 'saw')[0]![3] * 48).toBeCloseTo(110);
     const [small, large] = sprites('shots', 'rocket');
@@ -174,10 +176,26 @@ describe('weapon sizes', () => {
     const { layers, board } = setup(), arcs = new Arcs(atlas, board);
     for (let i = 0; i < 4; i++) arcs.lightning(10, i * 40, 100, i * 40 + 40, 100, 1, i % 3 === 0);
     arcs.draw(0);
-    const widths = layers.fx.line.mock.calls.filter((_, i) => i % 6 === 0).map(c => c[5]);
+    // The widest line that starts in a bolt's first point is its halo.
+    const widths = [0, 1, 2, 3].map(i => Math.max(...layers.fx.line.mock.calls.filter(c => Math.hypot(c[1] - i * 40, c[2] - 100) < 6).map(c => c[5])));
     expect(widths[0]).toBeGreaterThan(widths[1]!);
     expect(widths[1]).toBeGreaterThan(widths[2]!);
-    expect(widths[3]).toBe(widths[0]);
+    expect(widths[3]).toBeCloseTo(widths[0]!);
+  });
+
+  it('lets the sky of a storm strike twice a second at most, and never for calm eyes', () => {
+    const strikes = (calm: boolean) => {
+      const { layers, board } = setup(), arcs = new Arcs(atlas, board);
+      formsFor(atlas, board).sizeFrom({ weapons: [{ weapon: 'arc-coil', rank: 4 }] });
+      arcs.calm = calm;
+      arcs.sizeFrom({ config: {}, weapons: [{ weapon: 'arc-coil', rank: 4 }] } as unknown as Parameters<Arcs['sizeFrom']>[0]);
+      const add = vi.spyOn(arcs as unknown as { add: (...a: number[]) => void }, 'add');
+      // Two seconds in which the gun fires in every frame.
+      for (let f = 0; f < 120; f++) { arcs.lightning(f * 4, 270, 800, 200, 300, GREEN, true); arcs.draw(1 / 60, true, true); }
+      expect(layers.fx.line).toHaveBeenCalled();
+      return add.mock.calls.length - 120;
+    };
+    expect(strikes(false)).toBeGreaterThan(1); expect(strikes(false)).toBeLessThanOrEqual(5); expect(strikes(true)).toBe(0);
   });
 
   it('draws the full flame reach and follows a fourth target when a card adds a cone', () => {
@@ -220,37 +238,30 @@ it.each(BOOST_IDS)('flies, announces and expires %s, including a paused catch', 
   expect(layers.fx.sprite).not.toHaveBeenCalled();
 });
 
-describe('rings of light', () => {
-  const FX = 5200, rings = (count: number, size = 120): ProjectilePool => ({ ...pool(...Array<number>(count).fill(RING)), size: new Float64Array(count).fill(size) });
-  it('look as fine as ever in normal numbers', () => {
-    for (const n of [1, 7, 21, 42]) expect([ringLook(120, n), ringLook(60, n)]).toEqual([{ parts: 40, lines: 2 }, { parts: 28, lines: 2 }]);
-    const { draw, layers } = setup();
-    draw(rings(7));
-    expect(layers.fx.quad).toHaveBeenCalledTimes(7 * 80);
-    expect(layers.fx.sprite).toHaveBeenCalledTimes(7 * 2);
-  });
-  it('uses one 4× sprite per live front at the real radius, with the rank four inner rings still visible', () => {
-    const { board, shots, draw, layers, sprites } = setup();
-    formsFor(atlas, board).sizeFrom({ weapons: [{ weapon: 'ray-gun', rank: 4 }] });
-    shots.quiet = true;
-    draw({ ...rings(5), size: Float64Array.of(18, 42, 0, 90, 120) });
-    expect(sprites('fx', 'rayFront').map(c => c[3] * 72)).toEqual([18, 42, 90, 120]);
-    expect(sprites('fx', 'ring')).toHaveLength(6);
-    expect(sprites('fx', 'corona')).toHaveLength(2);
-    expect(layers.fx.quad).not.toHaveBeenCalled();
-    expect(layers.trails.quad).not.toHaveBeenCalled();
-  });
-  it('leave room for everything else when the sky is full of them', () => {
-    for (const n of [43, 82, 86, 140, 250]) {
-      const { draw, layers } = setup();
-      draw(rings(n));
-      const used = layers.fx.quad.mock.calls.length + layers.fx.sprite.mock.calls.length;
-      expect(used, `${n} rings`).toBeLessThan(FX * 0.72);
-      // Every one of them is still there, and round.
-      expect(layers.fx.quad.mock.calls.length).toBeGreaterThanOrEqual(n * 12);
+describe('ringed planets', () => {
+  const FX = 5200, planets = (count: number, size = 120): ProjectilePool => ({ ...pool(...Array<number>(count).fill(RING)), size: new Float64Array(count).fill(size) });
+  it('reach exactly as far to each side as they hit, at every speed', () => {
+    for (const quiet of [false, true]) {
+      const { board, shots, draw, sprites } = setup();
+      formsFor(atlas, board).sizeFrom({ weapons: [{ weapon: 'ray-gun', rank: 4 }] });
+      shots.quiet = quiet;
+      draw({ ...planets(5), size: Float64Array.of(18, 42, 0, 90, 120) });
+      const rings = sprites('fx', 'orbit');
+      // One flat ring each. Hoops inside hoops were only noise.
+      expect(rings.map(c => c[3] * 72)).toEqual([18, 42, 90, 120].map(v => expect.closeTo(v)));
+      for (const c of rings) expect(c[4]! / c[3]).toBeLessThan(0.4);
+      expect(sprites('shots', 'planet')).toHaveLength(4);
     }
-    // Waves of sound beside them need their share.
-    expect(ringLook(120, 80, 80).parts * 80 + 80 * 36).toBeLessThan(FX * 0.85);
+  });
+  it('stay readable and leave room for everything else when the sky is full of them', () => {
+    for (const n of [43, 82, 140, 250]) {
+      const { draw, layers, sprites } = setup();
+      draw(planets(n));
+      expect(layers.fx.quad.mock.calls.length + layers.fx.line.mock.calls.length + layers.fx.sprite.mock.calls.length, `${n} planets`).toBeLessThan(FX * 0.72);
+      expect(sprites('shots', 'planet').length).toBeLessThanOrEqual(Math.ceil(n / 3));
+      // The ones between them are still there, as moons.
+      expect(sprites('shots', 'planet').length + sprites('fx', 'star').length).toBeGreaterThanOrEqual(n);
+    }
   });
 });
 

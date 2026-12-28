@@ -95,7 +95,8 @@ export class Forms {
     if (this.left > 0) this.letters.write(this.l.marks, this.label, 152, 778, 1.05, 0xffedac, Math.min(1, this.left * 5), true);
   }
 
-  private fire(id: WeaponId, rank: number, x: number, y: number, rock = false): void {
+  /** Says the name of a new form when it is first used. */
+  fire(id: WeaponId, rank: number, x: number, y: number, rock = false): void {
     if (this.left > 0 || !this.pending[id]) return;
     this.pending[id] = false;
     this.label = names.get(rock ? 'boulder' : id)![rank - 1]!;
@@ -290,13 +291,9 @@ export class Forms {
       }
       return bomb;
     }
-    if (id === 'ray-gun') {
-      for (let i = 1; i < r; i++) {
-        const k = size / 80 * (1 - i * (0.88 / r));
-        fx.sprite(ring, x, y, k, k, 0, i === 1 ? GREEN : WHITE, light);
-      }
-      if (mega) fx.sprite(corona, x, y, size / 119, size / 119, t * 2, GREEN, light);
-    } else if (id === 'gravity-charge') {
+    // Rocks and planets are drawn whole, level and all, in elements.ts.
+    if (rock || id === 'ray-gun') return false;
+    if (id === 'gravity-charge') {
       // A floating collar, a broad brass yoke, then twin orbiting lights.
       const width = r === 2 ? 0.36 : 0.52;
       fx.sprite(ring, x, y, width, 0.14, 0.35, violet, light);
@@ -310,8 +307,8 @@ export class Forms {
         fx.sprite(ring, px, py, 0.09, 0.09, 0, WHITE, light);
       }
     } else {
-      const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = rock || id === 'popgun' ? AMBER : BLUE;
-      const radius = wave ? size : blade || rock ? Math.min(72, size / 2) : 9 + r * 2;
+      const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = id === 'popgun' ? AMBER : BLUE;
+      const radius = wave ? size : blade ? Math.min(72, size / 2) : 9 + r * 2;
       const length = wave ? 24 + 13 * r : r * 30;
       for (let i = 0; i < r; i++) {
         const off = (i / (r - 1) - 0.5) * radius * 1.6, back = wave ? 0.42 * off * off / size : 0;
@@ -320,11 +317,11 @@ export class Forms {
         if (mega) fx.sprite(glow, bx, by, wave ? 0.34 : 0.19, 0.5, turn, WHITE, light);
         else if (wave || id === 'popgun') fx.sprite(this.a.shard, bx, by, wave ? 0.86 : 0.42, wave ? r * 0.62 : r * 0.35, turn, wave ? ICE : AMBER, light);
       }
-      if (blade || rock) {
+      if (blade) {
         const k = radius / 80;
         if (r === 3) for (const side of sides) {
           const offset = radius * side * 1.22;
-          fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, rock ? AMBER : ICE, light);
+          fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, ICE, light);
         }
         // Several big blades start at the same spot. Only the first shines in full, so that the blade itself stays visible.
         const shine = mega ? light * 0.6 / (1 + 1.5 * this.wheels++) : light;
