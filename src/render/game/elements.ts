@@ -141,8 +141,8 @@ export function meteor(l: Layers, a: Atlas, x: number, y: number, turn: number, 
 
 /** A small ringed planet with a comet that races round its ring. The ring reaches as far to each side as the shot does. One flat ring each: hoops on top of hoops are only noise. */
 export function planet(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, crowd: number, calm: boolean, full: boolean): void {
-  const pick = full ? Math.floor(id / 3) % COSMIC.length : 0, many = clamp((crowd - 5) / 14, 0, 1), light = 1 - 0.55 * many, ball = clamp(size / 80, 0.4, 0.8) * (1 - 0.25 * many);
-  if (many > 0.3 && id % 3) {
+  const pick = full ? Math.floor(id / 3) % COSMIC.length : 0, many = clamp((crowd - 9) / 16, 0, 1), light = 1 - 0.4 * many, ball = clamp(size / 66, 0.5, 1) * (1 - 0.2 * many);
+  if (many > 0.2 && id % 3) {
     // In a long train only every third shot is a planet. Between them fly its moons.
     l.trails.line(a.soft, x - Math.sin(turn) * 44, y + Math.cos(turn) * 44, x, y, 0, 9, COSMIC[pick]!, 0, 0.7 * light);
     l.fx.sprite(a.star, x, y, 0.55, 0.55, age * 5 + id, WHITE, 0.85);
