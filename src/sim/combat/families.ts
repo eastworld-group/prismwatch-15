@@ -27,7 +27,8 @@ export function joinFamily(run: Run, card: Pick<CardDef, 'family'>, extra = fals
     if (WALL_FAMILY[t.turret] === card.family) t.link = WALL_LINK.strength[step]!;
   }
   if (step === 1 && config.mobileRevision && config.gunTier >= PATTERN.tracer) run.build.quickCycle = true;
-  applyEffect(run.build, FAMILIES.find(f => f.id === card.family)!.steps[step]!.effect);
+  const { effect, was } = FAMILIES.find(f => f.id === card.family)!.steps[step]!;
+  applyEffect(run.build, was && !config.revision27 ? was : effect);
   run.emit({ tick: run.state.tick, kind: 'family', family: card.family, step: step as 0 | 1 });
 }
 

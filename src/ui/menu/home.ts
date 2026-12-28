@@ -8,7 +8,7 @@ import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { flying, living, pointsRight } from './art';
 import { goalSheet } from './goal';
-import { goalView, kitName, setDef, tierOf } from './inventory';
+import { goalView, kitName, setDef, suggestion, tierOf } from './inventory';
 import { mustChoose, stageLook, unseenGuns } from './logic';
 import { FLOAT_MS, amount, goalBar, keyed, replay, type Ctx, type Screen } from './parts';
 import { sky, type Stages } from './stage';
@@ -41,7 +41,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   const buddy = keyed(button('pm-buddy', () => { ctx.sound('tap'); ctx.go('robots'); }), 'helper');
   const door = h('div', 'pm-door'), hero = h('div', 'pm-hero', door, pic(WALL, 'pm-wall'), h('span', 'pm-lamp'), pic(PAD, 'pm-pad'), robot, buddy, name, floats);
 
-  function suggestion(): HTMLElement | null {
+  function offer(): HTMLElement | null {
     const { info, save } = meta;
     const first = mustChoose(meta), [fresh] = first ? [] : unseenGuns(meta);
     // Until he has a goal of his own, merging has no aim. Later the button shows how far he is.
@@ -50,6 +50,10 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       ctx.sound('tap'); ctx.go('items'); ctx.sheet(goalSheet(ctx));
     }, h('strong', '', text), pic(ICONS.right)), 'offer');
     if (!mine && !first && info.gun && save.runs >= 2) return goalOffer('★ Pick your goal');
+    const best = first ? null : suggestion(meta);
+    if (best?.kind === 'wear-best' && best.whole) return keyed(button('pw-plate pw-side pm-offer', () => {
+      ctx.sound('tap'); ctx.go('items');
+    }, h('strong', '', '★ ' + best.title), pic(ICONS.right)), 'offer');
     if (fresh) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.weapons(fresh.gun);
     }, h('strong', '', `New weapon: ${fresh.name}`), pic(ICONS.right)), 'offer');
@@ -108,7 +112,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
         if (world) atmosphere(backdrop, world);
       }
       robot.setAttribute('aria-label', 'Greet Rusty');
-      return { body: [hero, suggestion(), stages.line()], foot: playButtons() };
+      return { body: [hero, offer(), stages.line()], foot: playButtons() };
     },
   };
 }

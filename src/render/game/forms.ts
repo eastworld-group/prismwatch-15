@@ -40,6 +40,7 @@ export class Forms {
   private shotRoom = 0;
   private beamRoom = 0;
   private beamLoad = 0;
+  private wheels = 0;
   private jets = 0;
   private readonly hits = Array.from({ length: 3 }, () => ({ age: 1, x: 0, y: 0, tint: 0, rank: 1 }));
   private hitRoom = 0;
@@ -73,7 +74,7 @@ export class Forms {
     // 44 shot accents + 44 extra beam quads + 9 hit quads + 8 shield
     // quads + 14 glyphs + 1 flare. Jets replace a larger particle pass.
     this.shotRoom = busy ? 24 : 44;
-    this.beamLoad = this.jets = 0;
+    this.beamLoad = this.jets = this.wheels = 0;
     this.beamRoom = busy ? 28 : 44;
     this.hitRoom = busy ? 1 : 3;
     for (const h of this.hits) {
@@ -325,8 +326,10 @@ export class Forms {
           const offset = radius * side * 1.22;
           fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, rock ? AMBER : ICE, light);
         }
-        fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), t * 5, tint, light);
-        if (mega) fx.sprite(flare, x, y, k * 4, k * 4, t * 3, WHITE, light);
+        // Several big blades start at the same spot. Only the first shines in full, so that the blade itself stays visible.
+        const shine = mega ? light * 0.6 / (1 + 1.5 * this.wheels++) : light;
+        fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), t * 5, tint, shine);
+        if (mega) fx.sprite(flare, x, y, k * 3, k * 3, t * 3, WHITE, shine * 0.5);
       }
     }
     return false;

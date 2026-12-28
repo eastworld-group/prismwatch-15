@@ -9,12 +9,12 @@ export const BUILD_STEPS = 6;
 /** What every shot does once the build is finished, in a few plain words. */
 export const BUILD_GIFT: Readonly<Record<FamilyId, string>> = {
   fire: 'every shot explodes in flames',
-  ice: 'cold machines take 2.5 times the damage',
+  ice: 'cold machines take twice the damage',
   shock: 'every shot jumps to 3 more machines',
   blast: 'every shot blows up wide',
   swarm: 'missiles and drones never stop',
   force: 'every 4th shot hits 6 times as hard',
-  city: '+120% damage behind a huge shield',
+  city: '+150% damage behind a huge shield',
 };
 
 // These lifetime counters round-trip through save cleaning, so old saves need no change.

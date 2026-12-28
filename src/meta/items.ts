@@ -62,10 +62,13 @@ export function best(s: Save, slot: ItemSlot, merging = false) {
   // A piece that holds up a set bonus, or belongs to the set he builds towards, gives way only to one that is two tiers better.
   // Between equals the set he builds towards wins.
   const goal = chosenGoal(s), wish = (key: ItemKey | null) => goal && setOf(key) === goal ? 0.5 : 0;
-  const bound = wish(worn) || slot !== 'pack' && worn && [2, 4].includes(ARMOUR_SLOTS.filter(other => setOf(s.worn[other]) === setOf(worn)).length);
+  const whole = SLOTS.every(other => s.worn[other] && setOf(s.worn[other]) === setOf(s.worn.gun));
+  const bound = whole || wish(worn) || slot !== 'pack' && worn && [2, 4].includes(ARMOUR_SLOTS.filter(other => setOf(s.worn[other]) === setOf(worn)).length);
   let choice = worn;
   for (const keys of groups[slot]) for (const key of keys) {
     if (merging && worn && kindOf(key) !== kindOf(worn)) continue;
+    // Only the first two tiers let a finished set go. Later its pieces rise by merging.
+    if (whole && works(worn) > 2 && setOf(key) !== setOf(worn)) continue;
     if (!s.bag[key] || (bound && setOf(key) !== setOf(worn) && works(key) < works(worn) + 2)) continue;
     const more = works(key) + wish(key) - works(choice) - wish(choice) || (most === MYTHIC ? starsOf(s, key) - starsOf(s, choice) : 0), alike = choice !== worn || setOf(key) === setOf(worn), up = tierOf(key) - tierOf(choice);
     if (more > 0 || (!more && alike && (up > 0 || (!up && choice !== worn && setOf(key) === s.goal)))) choice = key;
@@ -81,6 +84,24 @@ export function put(s: Draft, slot: ItemSlot, item: ItemKey | null) {
   s.worn = { ...s.worn, [slot]: item };
   if (slot === 'gun') grow(s);
 }
+/** Every goal piece as good as the worn one, all at once. One by one, a small bonus of another set would hold the big one back for good. */
+function together(s: Save, worn: Save['worn']): Save['worn'] {
+  const goal = chosenGoal(s), most = openTier(s);
+  if (!goal) return worn;
+  const works = (key: ItemKey | null) => key ? Math.min(most, tierOf(key)) + (most === MYTHIC ? starsOf(s, key) / 10 : 0) : 0;
+  const worth = (w: Save['worn']) => {
+    const counts = SETS.map(set => ARMOUR_SLOTS.filter(slot => setOf(w[slot]) === set).length);
+    return (SLOTS.every(slot => setOf(w[slot]) === setOf(w.gun)) ? 100 : 0) + counts.reduce<number>((sum, n) => sum + (n === 4 ? 10 : n > 1 ? 1 : 0), 0);
+  };
+  let next = worn;
+  // SLOTS starts with the weapon, so it goes last here: it stays his choice, unless it is the only piece the set still needs.
+  for (const slot of [...ARMOUR_SLOTS, 'pack', 'gun'] as const) if (setOf(worn[slot]) !== goal) {
+    if (slot === 'gun' && !SLOTS.every(k => k === 'gun' || setOf(next[k]) === goal)) continue;
+    const own = groups[slot].flat().filter(key => s.bag[key] && setOf(key) === goal && works(key) >= works(worn[slot]));
+    if (own.length) next = { ...next, [slot]: own.reduce((a, b) => works(b) > works(a) || (works(b) === works(a) && tierOf(b) > tierOf(a)) ? b : a) };
+  }
+  return worth(next) >= worth(worn) ? next : worn;
+}
 /** Everything that is better, put on. One piece can free another from its set bonus, so it goes round until nothing changes. */
 export function dressed(s: Save, merging = false): Save['worn'] {
   let { worn } = s;
@@ -91,6 +112,7 @@ export function dressed(s: Save, merging = false): Save['worn'] {
       if (merging && (tierOf(worn[slot]) >= WONDER_TIER || tierOf(item) >= WONDER_TIER)) continue;
       if (item !== worn[slot]) worn = { ...worn, [slot]: item };
     }
+    if (!merging) worn = together(s, worn);
   }
   return worn;
 }

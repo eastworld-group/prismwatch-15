@@ -58,8 +58,10 @@ it.each(ordinary)('$kind sleeps below its tier, doubles at Legendary and stops t
 });
 it.each(SETS)('%s requires all six and keeps both armour thresholds', set => {
   const s = suit([set]), bonus = SET_DEFS.find(d => d.id === set)!.bonuses[2]!.effect;
-  // The Laser set changes its weapons, the others bring a power of their own.
-  if (set !== 'juno') expect(bonus).toEqual(trait(full[set][0]));
+  // Every set changes its own weapons. All but the Laser set bring a power beside it.
+  const parts = bonus.kind === 'all' ? bonus.effects : [];
+  expect(parts.filter(e => e.kind === 'weapon').length).toBeGreaterThan(0);
+  if (set !== 'juno') expect(parts).toContainEqual(trait(full[set][0]));
   expect(wornSets(s)).toEqual([{ set, pieces: 6 }]);
   const cfg = runConfig(s, options);
   expect(cfg.effects).toContainEqual(bonus);
@@ -350,7 +352,7 @@ it.each(['nurse', 'puff', 'float', 'box', 'drop', 'comet', 'castle', 'order'] as
   else expect(s.enemies.hp[1]).toBeLessThan(20000);
   if (key === 'castle') expect(r.events.filter(e => e.kind === 'splash')).toHaveLength(3);
 });
-it('Blade Curtain waits for 60 kills, Deep Freeze catches new arrivals, Guardian Moon shoves', () => {
+it('Giant Blades waits for 60 kills, Ice Storm catches new arrivals, Giant Waves shoves', () => {
   const r = arena(['finale', 'zero', 'moon']);
   for (let j = 0; j < 59; j++) killed(r, 0, false, 0);
   expect(r.events).toHaveLength(0);
@@ -413,7 +415,7 @@ function fireOrder(r: ReturnType<typeof arena>) {
   tickQuirks(r);
 }
 
-it('Missile Dive boosts the whole volley but only its last missile sets off fireworks', () => {
+it('Endless Swarm boosts the whole volley but only its last missile sets off fireworks', () => {
   const r = arena(['order'], 'seeker-missiles'), p = r.state.projectiles;
   applyEffect(r.build, { kind: 'behaviour', hook: 'legend-finale', params: { reach: 1, rings: 1, sparks: 1, wait: 1 } });
   for (let i = 0; i < 2; i++) {
@@ -428,7 +430,7 @@ it('Missile Dive boosts the whole volley but only its last missile sets off fire
   expect(r.combat.progress.marvels.filter(m => m.kind === 'finale')).toHaveLength(1);
 });
 
-it('Second Wind and Missile Dive share one missile boost in either order', () => {
+it('Second Wind and Endless Swarm share one missile boost in either order', () => {
   const r = arena(['order', 'wind'], 'seeker-missiles'), p = r.state.projectiles;
   for (let i = 0; i < 2; i++) launch(r, 0, 'missile', 0, 10, 1, 302, 815);
   dive(r, 0, 999);
@@ -440,7 +442,7 @@ it('Second Wind and Missile Dive share one missile boost in either order', () =>
   expect([p.damage[0], p.damage[1]]).toEqual([first, 10 * Q.queen]);
 });
 
-it('Missile Dive leaves wall missiles and drones alone', () => {
+it('Endless Swarm leaves wall missiles and drones alone', () => {
   const r = arena(['order']), p = r.state.projectiles;
   for (const kind of ['missile', 'drone'] as const) launch(r, WALL, kind, 0, 10, 1, 302, 815);
   const before = [p.vy[0], p.vy[1]];
@@ -531,7 +533,7 @@ it('a second Trapdoor bursts the first at its old position exactly once', () => 
   expect(e.hp[1]).toBeLessThan(10000);
 });
 
-it('Second Wind, Overtime and Deep Freeze name their damage in twelve words or fewer', () => {
+it('Second Wind, Overtime and Ice Storm name their damage in twelve words or fewer', () => {
   const text = (name: string) => ITEMS.find(item => item.quirk?.name === name)!.quirk!.text;
   expect(text('Second Wind')).toBe('Missiles that lose their target dive faster and hit much harder.');
   expect(text('Overtime')).toBe('Each bounce off the sides makes the saw hit harder.');
@@ -570,7 +572,7 @@ it.each([[-1, 1], [1, -1]])('Dominoes ignores a pair with one machine above the 
   expect([e.hp[0], e.hp[1]]).toEqual([10000, 10000]);
 });
 
-it('Giant Shells picks three distinct targets even in one tight crowd', () => {
+it('Giant Blasts picks three distinct targets even in one tight crowd', () => {
   const r = arena(['castle']);
   addEnemy(r, 302, 670, 10000);
   r.grid.rebuild();
@@ -580,7 +582,7 @@ it('Giant Shells picks three distinct targets even in one tight crowd', () => {
   expect(new Set(hits).size).toBe(3);
 });
 
-it('Giant Shells repeats at one third against a lone machine', () => {
+it('Giant Blasts repeats at one third against a lone machine', () => {
   const r = arena(['castle']);
   r.state.enemies.y[1] = -1;
   r.grid.rebuild();

@@ -1,7 +1,7 @@
 import { PATTERN } from '../data/signatures';
 import { awakeEffect, oddSocks, trait } from '../data/quirks';
 import { SLOTS, type CardEffect, type ItemTier, type Outfit, type RunConfig, type Save, type SlotDef, type StageId, type WeaponId } from '../contracts';
-import { carried, wishOf, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, OPENING, retryAssist, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, WONDER_TIER, powersOf } from '../data';
+import { carried, wishOf, ECONOMY, EVEN, fitted, FORMS, GUN_AT, gunParts, gunWeapon, HERO, lessonOf, OPENING, retryAssist, PACK_POWER, PLANS_FROM, SET_DEFS, SLOT_DEFS, SPECIAL_WORTH, WHOLE, STAGES, STARTERS, STARTER_STAGES, THIRD_POWER, TUNING, TURRET, WONDER_TIER, powersOf } from '../data';
 import { tierBuff } from '../data/mythic';
 import { starsOf } from './mythic';
 import { awake, openTier } from './awake';
@@ -125,6 +125,7 @@ function build(save: Save, lesson = 0, rating = false) {
       if (rating) { abilities++; continue; }
       effects.push(bonus.effect);
       share += bonus.share ?? 0;
+      if (bonus.pieces === SLOT_DEFS.length) share += WHOLE[set][type!];
     }
   }
   for (const form of FORMS.slice(0, s.form)) {
@@ -148,11 +149,11 @@ export function runConfig(s: Save & Generation, options: Pick<RunConfig, 'seed' 
   const shield = plate === PATTERN.legendary || plate === PATTERN.returnAt ? { armourAegis: plate } as const : {};
   const owned = tierOf(s.worn.gun);
   const finish = owned && owned >= PATTERN.tracer && owned > config.gunTier ? { barrelTier: owned } : {};
-  return { ...options, ...shield, ...finish, revision26: true, revision25: true, revision24: true, revision23: true, weakPoints: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, revision21: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, ...(wishOf(s) && { wish: wishOf(s)! }), bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
+  return { ...options, ...shield, ...finish, revision27: true, revision26: true, revision25: true, revision24: true, revision23: true, weakPoints: true, revision17: true, revision18: true, mobileRevision: true, revision20: true, revision21: true, ...(s.generation && { generation: s.generation }), ...(options.endless && { smoothEndless: true, endlessPressure: true }), stage, plans: !!s.worn.gun && s.runs >= PLANS_FROM, ...(wishOf(s) && { wish: wishOf(s)! }), bossScar: options.endless || s.ascension ? 0 : s.scars[options.stage] ?? 0, ...config, start, ascension: options.endless ? 0 : s.ascension };
 }
 
 export function power(save: Save): number {
-  const s = awake(save), most = openTier(save), { config: { effects, ready, turrets }, abilities } = build(save, 0, true);
+  const s = awake(save), most = openTier(save), [whole] = wornSets(s).filter(row => row.pieces === SLOT_DEFS.length), { config: { effects, ready, turrets }, abilities } = build(save, 0, true);
   let damage = 1, rate = 1, support = 1, weapons = 1;
   const mods = new Map(ready.map(({ weapon, rank }) => [weapon, { add: 1 + (rank - 1) * ECONOMY.weaponPower, mul: 1 }]));
   function add(e: CardEffect) {
@@ -186,5 +187,7 @@ export function power(save: Save): number {
     points += s.levels[slot] - 1 + Math.min(most, tierOf(s.worn[slot])) * ECONOMY.markPower;
     for (const mark of marks) if (s.levels[slot] >= mark.level) points += ECONOMY.markPower;
   }
-  return points + Math.round(10 * damage * rate * support * weapons);
+  // A finished set is worth more than its parts. It grows with its weakest piece.
+  const set = whole ? 1 + ECONOMY.setPower * Math.max(0, Math.min(most, ...SLOTS.map(slot => tierOf(s.worn[slot]))) - 2) : 1;
+  return points + Math.round(10 * damage * rate * support * weapons * set);
 }

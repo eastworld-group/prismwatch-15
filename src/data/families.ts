@@ -10,31 +10,39 @@ const boss = (amount: number) => ({ kind: 'stat', stat: 'boss-damage', amount })
 export const FAMILIES: readonly FamilyDef[] = [
   { id: 'fire', name: 'Fire', text: 'Burns machines over time', colour: '#ff7a3c', steps: [
     { at: 3, name: 'Wildfire', text: 'Your shots burn, and burning machines leave a fire behind', effect: { kind: 'all', effects: [hook('burn-rounds', { share: 0.4, ticks: 120 }), hook('wildfire', { radius: 66, share: 0.6, ticks: 110, most: 40 })] } },
-    { at: 6, name: 'Inferno', text: 'Every shot explodes in flames. Burning machines take 50% more damage', effect: { kind: 'all', effects: [hook('blast-rounds', { share: 0.5, radius: 66 }), hook('burn-rounds', { share: 0.5, ticks: 150 }), hook('wildfire', { radius: 100, share: 1.2, ticks: 150, most: 60 }), hook('kindling', { bonus: 0.5 })] } },
+    { at: 6, name: 'Inferno', text: 'Every shot explodes in flames. Burning machines take 30% more damage', effect: { kind: 'all', effects: [hook('blast-rounds', { share: 0.5, radius: 66 }), hook('burn-rounds', { share: 0.5, ticks: 150 }), hook('wildfire', { radius: 100, share: 1, ticks: 150, most: 60 }), hook('kindling', { bonus: 0.3 })] },
+      was: { kind: 'all', effects: [hook('blast-rounds', { share: 0.5, radius: 66 }), hook('burn-rounds', { share: 0.5, ticks: 150 }), hook('wildfire', { radius: 100, share: 1.2, ticks: 150, most: 60 }), hook('kindling', { bonus: 0.5 })] } },
   ] },
   { id: 'ice', name: 'Ice', text: 'Slows and freezes them', colour: '#8fe4ff', steps: [
     { at: 3, name: 'Frostbite', text: '3 machines freeze every 5 s. Cold machines take 40% more damage', effect: { kind: 'all', effects: [hook('frost', { every: 300, count: 3, ticks: 75 }), hook('ice-rounds', { slow: 0.15, slowTicks: 60 }), hook('shatter', { bonus: 0.4 })] } },
-    { at: 6, name: 'Deep winter', text: 'Every shot chills deeply. Cold machines take 2.5 times the damage', effect: { kind: 'all', effects: [hook('frost', { every: 240, count: 6, ticks: 90 }), hook('ice-rounds', { slow: 0.3, slowTicks: 90 }), hook('shatter', { bonus: 1.1 })] } },
+    { at: 6, name: 'Deep winter', text: 'Every shot chills deeply. Cold machines take twice the damage', effect: { kind: 'all', effects: [hook('frost', { every: 240, count: 6, ticks: 90 }), hook('ice-rounds', { slow: 0.3, slowTicks: 90 }), hook('shatter', { bonus: 0.6 })] },
+      was: { kind: 'all', effects: [hook('frost', { every: 240, count: 6, ticks: 90 }), hook('ice-rounds', { slow: 0.3, slowTicks: 90 }), hook('shatter', { bonus: 1.1 })] } },
   ] },
   { id: 'shock', name: 'Shock', text: 'Fast shots that jump', colour: '#ffe14d', steps: [
     { at: 3, name: 'Thunder', text: 'Every 3 s lightning hits the 4 closest machines', effect: hook('thunder', { every: 180, count: 4, seconds: 3.4 }) },
     { at: 6, name: 'Storm', text: 'Every shot jumps to 3 machines. Lightning hits 8 every 2 s', effect: { kind: 'all', effects: [hook('thunder', { every: 120, count: 8, seconds: 4.2 }), hook('shock-rounds', { share: 0.6, jumps: 3, range: 170 })] } },
   ] },
   { id: 'blast', name: 'Blast', text: 'Explosions that clear crowds', colour: '#ff4f64', steps: [
-    { at: 3, name: 'Airstrike', text: 'Every 6 s a bomb falls on the biggest crowd', effect: hook('airstrike', { every: 360, count: 1, radius: 100, seconds: 3.5 }) },
-    { at: 6, name: 'Carpet bombing', text: 'Every shot explodes wide. 3 bombs fall every 5 s', effect: { kind: 'all', effects: [hook('airstrike', { every: 300, count: 3, radius: 115, seconds: 4.8 }), hook('blast-rounds', { share: 0.55, radius: 80 })] } },
+    { at: 3, name: 'Airstrike', text: 'Every 6 s a bomb falls on the biggest crowd', effect: hook('airstrike', { every: 360, count: 1, radius: 100, seconds: 5 }),
+      was: hook('airstrike', { every: 360, count: 1, radius: 100, seconds: 3.5 }) },
+    { at: 6, name: 'Carpet bombing', text: 'Every shot explodes wide. 3 bombs fall every 5 s', effect: { kind: 'all', effects: [hook('airstrike', { every: 300, count: 3, radius: 115, seconds: 8 }), hook('blast-rounds', { share: 0.7, radius: 90 })] },
+      was: { kind: 'all', effects: [hook('airstrike', { every: 300, count: 3, radius: 115, seconds: 4.8 }), hook('blast-rounds', { share: 0.55, radius: 80 })] } },
   ] },
   { id: 'swarm', name: 'Swarm', text: 'More shots, more missiles', colour: '#7bea6a', steps: [
-    { at: 3, name: 'Wingmen', text: '3 extra missiles fly out every 2 s', effect: hook('wingmen', { every: 120, count: 3, seconds: 3 }) },
-    { at: 6, name: 'Hive', text: '8 missiles every 1.2 s, and 3 drones that never stop firing', effect: { kind: 'all', effects: [hook('wingmen', { every: 72, count: 8, seconds: 4.4 }), hook('escort', { every: 45, count: 3, seconds: 0.5 })] } },
+    { at: 3, name: 'Wingmen', text: '3 extra missiles fly out every 2 s', effect: hook('wingmen', { every: 120, count: 3, seconds: 3.6 }),
+      was: hook('wingmen', { every: 120, count: 3, seconds: 3 }) },
+    { at: 6, name: 'Hive', text: '8 missiles every 1.2 s, and 3 drones that never stop firing', effect: { kind: 'all', effects: [hook('wingmen', { every: 72, count: 8, seconds: 5.6 }), hook('escort', { every: 45, count: 3, seconds: 0.5 })] },
+      was: { kind: 'all', effects: [hook('wingmen', { every: 72, count: 8, seconds: 4.4 }), hook('escort', { every: 45, count: 3, seconds: 0.5 })] } },
   ] },
   { id: 'force', name: 'Force', text: 'Fewer, much harder hits', colour: '#c79bff', steps: [
     { at: 3, name: 'Ambush', text: 'First hit takes 30% off machines. +8% boss damage', effect: { kind: 'all', effects: [hook('ambush', { share: 0.3 }), boss(0.08)] } },
     { at: 6, name: 'Executioner', text: 'Every 4th shot hits 6 times as hard. Finishes machines below 20%', effect: { kind: 'all', effects: [hook('tenth-shot', { every: 4, multiplier: 6 }), hook('ambush', { share: 0.4 }), hook('execute', { share: 0.2 }), boss(0.08)] } },
   ] },
   { id: 'city', name: 'City', text: 'Keeps the city standing', colour: '#5fd6b4', steps: [
-    { at: 3, name: 'Guard', text: '+50% damage. Each wave shields 25% of city health', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.5 }, hook('guard', { share: 0.25 })] } },
-    { at: 6, name: 'Fortress', text: '+120% damage, and more against bosses. A 55% shield every wave', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.7 }, hook('guard', { share: 0.55 }), boss(0.4), hook('repulse', { distance: 170, cooldown: 240 }), hook('counterweight', { missiles: 6, damage: 14, cooldown: 240 })] } },
+    { at: 3, name: 'Guard', text: '+60% damage. Each wave shields 25% of city health', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.6 }, hook('guard', { share: 0.25 })] },
+      was: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.5 }, hook('guard', { share: 0.25 })] } },
+    { at: 6, name: 'Fortress', text: '+150% damage, and more against bosses. A 55% shield every wave', effect: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.9 }, hook('guard', { share: 0.55 }), boss(0.4), hook('repulse', { distance: 170, cooldown: 240 }), hook('counterweight', { missiles: 6, damage: 14, cooldown: 240 })] },
+      was: { kind: 'all', effects: [{ kind: 'stat', stat: 'damage', amount: 0.7 }, hook('guard', { share: 0.55 }), boss(0.4), hook('repulse', { distance: 170, cooldown: 240 }), hook('counterweight', { missiles: 6, damage: 14, cooldown: 240 })] } },
   ] },
 ];
 

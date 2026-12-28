@@ -610,9 +610,9 @@ it('keeps inventory, prices, power previews and save round trips consistent over
       const better = action.kind === 'wear' && action.slot !== 'gun' && action.item !== null || action.kind === 'wear-best' && SLOTS.some(k => info.slots[k].better);
       if (out && (better || ['level-slot', 'level-all', 'level-turret', 'buy-turret', 'buy-crate', 'build-hero', 'merge', 'merge-all'].includes(action.kind)))
       {
-        // Between two equal pieces the goal wins, and that is worth no Power.
+        // Between two equal pieces the goal wins, and that is worth no Power. One of them alone can cost a bonus that all of them bring back.
         const swap = (action.kind === 'wear' || action.kind === 'wear-best') && !SLOTS.some(k => tierOf(out.worn[k]) > tierOf(s.worn[k]));
-        if (swap) expect(power(out), JSON.stringify(action)).toBeGreaterThanOrEqual(info.power);
+        if (swap) expect(action.kind === 'wear' || power(out) >= info.power, JSON.stringify(action)).toBe(true);
         else expect(power(out), JSON.stringify(action)).toBeGreaterThan(info.power);
       }
       s = out ?? s;

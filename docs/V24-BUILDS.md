@@ -4,7 +4,7 @@
 - **One pick is one dot.** A card that counts ×2 or ×3 keeps its power but fills one dot of its family (`SimState.steps`, `familySteps`). Runs without `revision24` keep the older rule.
 - After wave 1 the player picks a build. That is dot 1 of 6. One hand in three has a trade in the third place. A build marked "Try next" is always offered (`RunConfig.wish`).
 - The leading family is in every hand while it has cards left. Cards that were stacked can come back.
-- Six dots finish the build and change every shot (`src/data/families.ts`). Seven builds are collected on the run report and under Rewards, Goals. Each pays once when first finished and once for the first win (`src/data/builds.ts`). The log lives in `save.counts`, so `SAVE_VERSION` is unchanged.
+- Six dots finish the build and change every shot (`src/data/families.ts`). Seven builds are collected on the run report and under Rewards, Missions. Each pays once when first finished and once for the first win (`src/data/builds.ts`). The log lives in `save.counts`, so `SAVE_VERSION` is unchanged.
 - `REPLAY_VERSION` is 11: a paused battle from before ends. Items and progress stay.
 
 ## Story

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_TIERS, SETS, SLOTS, type GunId, type ItemKey, type ItemKind, type ItemSlot, type ItemTier, type Save, type SetId } from '../contracts';
-import { CHEST_GUN, CHEST_STAGES, CRATES, EVEN, FIRST_GUNS, FORMS, GUN_STAGES, gunParts, gunWeapon, HERO, itemKey, keepsBoth, lessonOf, MERGE_OPENS, PACK_POWER, PAIRS, powersOf, RESALE, SELL, SET_DEFS, SPECIAL_FROM, STAGES, SURE, TIER_OPENS, WONDER, WONDER_TIER } from '../data';
+import { CHEST_GUN, CHEST_STAGES, CRATES, EVEN, FIRST_GUNS, FORMS, GUN_STAGES, gunParts, gunWeapon, HERO, itemKey, keepsBoth, lessonOf, MERGE_OPENS, PACK_POWER, PAIRS, powersOf, RESALE, SELL, SET_DEFS, SPECIAL_FROM, STAGES, SURE, TIER_OPENS, WHOLE, WONDER, WONDER_TIER } from '../data';
 import { openTier } from './awake';
 import { power } from './config';
 import { gunTier, heldGun, isSpecial, RACK } from './guns';
@@ -358,9 +358,13 @@ describe('merging everything', () => {
   });
 
   it('keeps a set bonus until something two tiers better comes', () => {
-    const own = bySlot(slot => itemKey(place('juno', slot), 3)), s = bag({ ...full('juno', 3), 'isla-core:4': 1 }, own);
+    const own = { ...bySlot(slot => itemKey(place('juno', slot), 3)), pack: itemKey('hive-pack', 3) }, s = bag({ ...full('juno', 3), 'hive-pack:3': 1, 'isla-core:4': 1 }, own);
     expect(apply(s, { kind: 'wear-best' })!.worn.core).toBe('juno-core:3');
-    expect(apply({ ...s, bag: { ...s.bag, 'isla-core:5': 1 } }, { kind: 'wear-best' })!.worn.core).toBe('isla-core:5');
+    const better = { ...s.bag, 'isla-core:5': 1 };
+    expect(apply({ ...s, bag: better }, { kind: 'wear-best' })!.worn.core).toBe('isla-core:5');
+    // All six stay together, whatever comes. They rise by merging.
+    const whole = bag({ ...full('juno', 3), ...better }, bySlot(slot => itemKey(place('juno', slot), 3)));
+    expect((apply(whole, { kind: 'wear-best' }) ?? whole).worn).toEqual(whole.worn);
   });
 
   it('strengthens the gun that the backpack really brings', () => {
@@ -501,15 +505,18 @@ describe('helpers and runs', () => {
     expect(stats('splash-radius').sort()).toEqual([0.25, 0.45]);
     expect(stats('damage')).toHaveLength(2);
     expect(infoFor(s).sets).toEqual([{ set: 'rook', pieces: 6 }]);
-    const shares = FORMS.slice(0, 7).reduce((sum, f) => sum + f.share, 0) + 0.25 + 0.25 + 3 * HERO.share + lessonOf(2);
+    const shares = FORMS.slice(0, 7).reduce((sum, f) => sum + f.share, 0) + 0.25 + 0.25 + WHOLE.rook[0] + 3 * HERO.share + lessonOf(2);
     expect(stats('damage')[1]! / shares).toBeCloseTo(1 + run.effects.slice(0, -1).flatMap(e => e.kind === 'all' ? e.effects : [e]).reduce((sum, e) => sum + (e.kind === 'stat' && e.stat === 'damage' ? e.amount : 0), 0), 5);
   });
 
-  it('raises power even when a higher tier breaks a set', () => {
-    for (const slot of SLOTS) {
-      const item: ItemKey = itemKey(place('nix', slot), 4);
-      const s = bag({ ...full('juno', 3), [item]: 1 }, bySlot(k => itemKey(place('juno', k), 3)));
-      expect(infoFor(s).powerAfter({ kind: 'wear', slot, item }), slot).toBeGreaterThan(power(s));
+  it('raises power when a higher tier breaks a small bonus, and says so when it breaks a whole set', () => {
+    // A new weapon tier is worth more than any set.
+    for (const slot of SLOTS) if (slot !== 'gun') {
+      const item: ItemKey = itemKey(place('nix', slot), 4), own = bySlot(k => itemKey(place('juno', k), 3)), wear = { kind: 'wear', slot, item } as const;
+      const whole = bag({ ...full('juno', 3), [item]: 1 }, own);
+      expect(infoFor(whole).powerAfter(wear), slot).toBeLessThan(power(whole));
+      const other = slot === 'pack' ? 'glove' : 'pack', mixed = bag({ ...whole.bag, [itemKey(place('hive', other), 3)]: 1 }, { ...own, [other]: itemKey(place('hive', other), 3) });
+      expect(infoFor(mixed).powerAfter(wear), slot).toBeGreaterThan(power(mixed));
     }
   });
 });

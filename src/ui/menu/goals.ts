@@ -25,7 +25,7 @@ export function createGoals(ctx: Ctx): Screen {
   }
 
   return {
-    title: 'Goals',
+    title: 'Missions',
     enter() { all = false; intro = unexplained(meta, 'goals'); },
     draw() {
       const { info } = meta;

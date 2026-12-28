@@ -219,7 +219,8 @@ export interface FamilyDef {
   readonly colour: string;
   readonly steps: readonly [FamilyStep, FamilyStep];
 }
-export interface FamilyStep { readonly at: number; readonly name: string; readonly text: string; readonly effect: CardEffect }
+/** `was`: what it did in runs started before revision 27. */
+export interface FamilyStep { readonly at: number; readonly name: string; readonly text: string; readonly effect: CardEffect; readonly was?: CardEffect }
 
 export interface CardDef {
   readonly id: CardId;

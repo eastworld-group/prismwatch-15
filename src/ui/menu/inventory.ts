@@ -1,5 +1,6 @@
 import { SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type Limits, type MetaAction, type MetaInfo, type Save, type SetId, type SpecialInfo } from '../../contracts';
 import { carried, fitsWith, fitted, gunId, huntOf, ITEMS, itemKey, MERGE, nameAt, powersOf, SET_DEFS, SLOT_DEFS, SPECIAL_FROM, TIER_NAMES, WONDER_TIER } from '../../data';
+import { chosenGoal } from '../../data/goal';
 import { MYTHIC } from '../../data/mythic';
 import { oddSocks } from '../../data/quirks';
 import { apply } from '../../meta/actions';
@@ -197,7 +198,9 @@ export function suggestion(known: Known) {
   const { info, save } = known;
   if (mustChoose(known)) return { kind: 'first-gun', title: 'Choose your first weapon' } as const;
   const better = SLOTS.filter(s => info.slots[s].better).length;
-  if (better) return { kind: 'wear-best', title: `Wear ${better} better item${better === 1 ? '' : 's'}` } as const;
+  const goal = chosenGoal(save), next = better ? apply(save, { kind: 'wear-best' }) : null;
+  if (next && goal && SLOTS.every(s => next.worn[s] && itemDef(next.worn[s]!).set === goal)) return { kind: 'wear-best', title: `Complete your ${kitName(goal)} set`, whole: true } as const;
+  if (better) return { kind: 'wear-best', title: `Wear ${better} better item${better === 1 ? '' : 's'}`, whole: false } as const;
   const special = info.specials.find(s => s.wanted);
   if (special) return { kind: 'special', gun: special.gun, title: `Make ${setDef(special.set).builds[2].gun}` } as const;
   // If it costs him the last copy of another weapon, it waits until there is nothing else to do.

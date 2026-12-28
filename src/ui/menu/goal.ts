@@ -1,6 +1,6 @@
 import { SETS, SLOTS, type ItemKey, type ItemSlot, type ItemTier, type SetId } from '../../contracts';
 import { SET_FROM } from '../../data';
-import { chosenGoal } from '../../data/goal';
+import { chosenGoal, setSeen } from '../../data/goal';
 import { oddSocks } from '../../data/quirks';
 import { MYTHIC } from '../../data/mythic';
 import { button, h, pic } from '../game/dom';
@@ -50,7 +50,7 @@ export function goalSheet(ctx: Ctx, show?: SetId): Sheet {
         ctx.sound('tap');
         ctx.refresh();
         ctx.guard();
-      }, kitName(id), chosenGoal(meta.save) === id ? h('span', 'pm-goal-star', '★') : null), `goal-${id}`);
+      }, kitName(id), chosenGoal(meta.save) === id ? h('span', 'pm-goal-star', '★') : meta.save.seen.includes(setSeen(id)) ? h('span', 'pm-goal-star done', '✓') : null), `goal-${id}`);
       el.dataset.set = id;
       el.setAttribute('aria-pressed', String(id === set));
       return el;
@@ -93,7 +93,7 @@ export function goalSheet(ctx: Ctx, show?: SetId): Sheet {
       ctx.sheet(itemSheet(ctx, merge.slot, merge.key!));
       ctx.guard();
     }, `Merge your ${name} ${slotDef(merge.slot).name.toLowerCase()}`), 'goal-merge');
-    if (done === SLOTS.length) return h('p', 'pm-set-need', 'Set complete! Now merge the pieces to higher tiers.');
+    if (done === SLOTS.length) return h('p', 'pm-set-need', `Set complete! ${SETS.filter(id => meta.save.seen.includes(setSeen(id))).length} of ${SETS.length} sets finished. Raise it to a higher tier, or pick your next set above.`);
     const missing = slots.find(s => s.state === 'find');
     return h('p', 'pm-set-need', missing ? `Next: play. Battles bring the ${name} pieces you miss.` : `Next: play and collect. Any three of a kind merge, and your ${name} piece goes up.`);
   }
@@ -123,7 +123,7 @@ export function goalSheet(ctx: Ctx, show?: SetId): Sheet {
         h('div', 'pm-goal-pieces', ...view.slots.map(piece)),
         step(),
         h('p', 'pm-dim', `How to merge: three helmets of tier A make one of tier S. The ${kitName(set)} helmet goes up, the other two can be from any set.`),
-        h('h4', 'pm-goal-small', 'On the way: armour, core, helmet and glove'),
+        h('h4', 'pm-goal-small', 'Bonus for 2 or 4 of armour, core, helmet and glove'),
         h('ul', 'pm-perks', ...small.map(b => h('li', view.armour >= b.pieces ? '' : 'locked',
           h('strong', '', view.armour >= b.pieces ? `✓ ${b.pieces}` : String(b.pieces)), h('span', '', b.text)))),
         others,

@@ -120,7 +120,7 @@ export function scheduleWave(run: Battle) {
   let scale = s.config.mobileRevision && !s.config.ascension ? TUNING.mobileWave[s.config.stage] ?? 1 : 1;
   if (s.config.revision20 && !s.config.ascension) scale *= TUNING.pathWave[s.config.stage] ?? 1;
   if (s.config.revision24 && !s.config.ascension) scale *= TUNING.middleWave[s.config.stage] ?? 1;
-  if (s.config.revision25 && !s.config.ascension) scale *= TUNING.grade[s.config.stage] ?? 1;
+  if (s.config.revision25 && !s.config.ascension) scale *= (TUNING.grade[s.config.stage] ?? 1) * (s.config.revision27 ? TUNING.rise[Math.floor((s.config.stage - 1) / 10)] ?? 1 : 1);
   const high = s.config.revision25 && s.config.ascension;
   if (high) scale *= summit(s.config.stage, s.config.ascension);
   if (s.config.revision21 && !s.config.ascension && s.config.stage === TUNING.mirrorCirrus.stage) scale *= TUNING.mirrorCirrus.crowd;

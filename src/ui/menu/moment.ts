@@ -2,11 +2,12 @@ import { SLOTS, type Save } from '../../contracts';
 import { comparison, type Change } from './change';
 import type { ItemKey, ItemSlot, ItemTier, Outfit, FormInfo, MetaInfo, SetId, SpecialInfo } from '../../contracts';
 import { starsOf } from '../../meta/mythic';
+import { setSeen } from '../../data/goal';
 import { full } from '../../data/quirks';
 import { FORMS, MERGE } from '../../data';
 import { button, dialog, h } from '../game/dom';
 import { itemArt, living } from './art';
-import { bagGains, gearPreview, isWonder, itemDef, itemName, mergeView, newlyEquipped, pieceView, powerChange, powerLine, sleepText, specialRecipe, spent, tierName, tierOf } from './inventory';
+import { bagGains, gearPreview, isWonder, itemDef, itemName, kitName, mergeView, newlyEquipped, pieceView, powerChange, powerLine, sleepText, specialRecipe, spent, tierName, tierOf } from './inventory';
 import { keyed, type Ctx } from './parts';
 
 export interface Moment {
@@ -61,12 +62,11 @@ export function equipped(ctx: Ctx, save: Save, was: MetaInfo, item: ItemKey) {
 }
 
 export function firstSet(ctx: Ctx) {
-  const { info, save } = ctx.meta, id = 'first-full-set';
-  const match = info.sets.find(row => row.pieces === 6);
-  if (!match || save.seen.includes(id)) return;
+  const { info, save } = ctx.meta, match = info.sets.find(row => row.pieces === 6);
+  if (!match || save.seen.includes(setSeen(match.set))) return;
   const [, title, text] = full[match.set];
-  if (ctx.meta.act({ kind: 'seen', id })) ctx.moment({ size: 'robot', set: match.set,
-    eyebrow: 'First full set', title, text, art: living(info.outfit), button: 'Continue' });
+  if (ctx.meta.act({ kind: 'seen', id: setSeen(match.set) })) ctx.moment({ size: 'robot', set: match.set,
+    eyebrow: `${kitName(match.set)} set complete`, title, text, art: living(info.outfit), button: 'Continue' });
 }
 
 export const mergeNotice = (ctx: Ctx) => ctx.meta.save.counts.merges ? '' : 'Merging is permanent.';

@@ -26,6 +26,8 @@ export const ECONOMY = {
   star: 60,
   /** Extra Power for unlocking an ability of a place. */
   markPower: 5,
+  /** A finished set adds this share of Power for each tier of its weakest piece from the third on. Before that a better piece may still break it. */
+  setPower: 0.04,
   perBlocked: 3,
   /** Found on the field. */
   perElite: 10, perBoss: 25,

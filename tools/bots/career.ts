@@ -52,7 +52,7 @@ function equip(meta: Meta, plan: Plan) {
   }
   for (;;) {
     const guns = meta.info.bag.filter(b => pieces.get(b.item)!.slot === 'gun').map(b => b.item);
-    const worth = (key: (typeof guns)[number]) => { const { tier, build, kind } = pieces.get(key)!; return tier * 10 + (build === 2 ? 3 : kind === plan.gun ? 2 : key === meta.save.worn.gun ? 1 : 0); };
+    const worth = (key: (typeof guns)[number]) => { const { tier, build, kind } = pieces.get(key)!; return tier * 10 + (pieces.get(key)!.set === goal ? 5 : 0) + (build === 2 ? 3 : kind === plan.gun ? 2 : key === meta.save.worn.gun ? 1 : 0); }, goal = chosenGoal(meta.save);
     const best = guns.reduce<(typeof guns)[number] | null>((a, b) => !a || worth(b) > worth(a) ? b : a, null);
     if (!best) break;
     if (best !== meta.save.worn.gun && !meta.act({ kind: 'wear', slot: 'gun', item: best })) throw Error('Rejected weapon');

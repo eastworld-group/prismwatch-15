@@ -19,7 +19,7 @@ it('counts only armour until all six match and identifies the missing slot', () 
   const five = kit({ gun: 'rook-0:1', core: 'rook-core:1', armour: 'rook-armour:1', helmet: 'rook-helmet:1', glove: 'rook-glove:1' }, { 'rook-pack:1': 1 });
   expect(outfitSet(five.info, 'rook')).toMatchObject({ pieces: 4, missing: ['pack'], need: 1 });
   const change = gearPreview(five, { kind: 'wear', slot: 'pack', item: 'rook-pack:1' })!;
-  expect(change.gained).toEqual([expect.stringContaining('Giant Shells')]);
+  expect(change.gained).toEqual([expect.stringContaining('Giant Blasts')]);
 });
 
 it('shows both sides of a set swap and caps the stat at the active tier', () => {

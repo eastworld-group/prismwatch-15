@@ -1,5 +1,5 @@
 import { COMBAT } from './weapons';
-import { SLOTS, type CardEffect, type ItemSlot, type Outfit, type Quirk, type SetDef, type SetId } from '../contracts';
+import { SLOTS, type CardEffect, type ItemSlot, type Outfit, type Quirk, type SetDef, type SetId, type WeaponId } from '../contracts';
 
 type Gear = Exclude<ItemSlot, 'gun'>;
 type Entry = readonly [key: string, name: string, text: string];
@@ -70,13 +70,13 @@ const entries = {
   },
 } as const satisfies Record<SetId, Collection>;
 export const full = {
-  rook: ['castle', 'Giant Shells', 'Three giant shells hit the thickest crowd every 20 seconds.'],
+  rook: ['castle', 'Giant Blasts', 'Every blast is huge. Three giant shells fall every 20 seconds.'],
   juno: ['noon', 'Giant Beam', 'The laser becomes one giant beam. Flames spread much wider.'],
-  nix: ['finale', 'Blade Curtain', 'Every 60th kill sends a curtain of blades across the sky.'],
-  hive: ['order', 'Missile Dive', 'Drones and missiles dive on the strongest machine every 12 seconds.'],
-  isla: ['zero', 'Deep Freeze', 'Each wave starts with damage and a two-second freeze.'],
-  bram: ['barrels', 'Double Wall Guns', 'Every wall gun has a second barrel.'],
-  cosmo: ['moon', 'Guardian Moon', 'A small moon circles above the city and knocks machines back.'],
+  nix: ['finale', 'Giant Blades', 'Blades and gravity fields are huge. Every 60th kill throws more.'],
+  hive: ['order', 'Endless Swarm', 'Many more missiles and lightning bolts. They dive on the strongest.'],
+  isla: ['zero', 'Ice Storm', 'Many more beams. Each wave starts with damage and a freeze.'],
+  bram: ['barrels', 'Iron City', 'Double wall guns, one more saw and a far wider flame.'],
+  cosmo: ['moon', 'Giant Waves', 'Rings and sound waves are huge. A moon guards the city.'],
 } as const satisfies Record<SetId, Entry>;
 export type QuirkKey = (typeof entries)[SetId][Gear][0] | (typeof entries)[SetId]['guns'][number][0] | (typeof full)[SetId][0] | 'odd';
 export const trait = (key: QuirkKey, level = 1): CardEffect => ({ kind: 'behaviour', hook: 'quirk', params: { [key]: level } });
@@ -116,13 +116,22 @@ export function quirkText(q: Quirk, tier: number) {
   return stronger[Object.keys(q.effect.params)[0] as QuirkKey] ?? q.text;
 }
 
+/** With all six pieces every shot of the set itself changes, so the reward is on screen from the first second. */
+const grown = (weapon: WeaponId, mul: Readonly<Record<string, number>>, add: Readonly<Record<string, number>> = {}): CardEffect => ({ kind: 'weapon', weapon, mul, add });
+const GROWN: Readonly<Record<SetId, readonly CardEffect[]>> = {
+  rook: [grown('siege-rocket', { splash: 1.35, roll: 1.2, damage: 0.9 })],
+  juno: [grown('lance-laser', { dps: COMBAT.giant.laser }, { wide: COMBAT.giant.wide }), grown('scorch-jet', { dps: COMBAT.giant.flame }, { cone: COMBAT.giant.cone })],
+  nix: [grown('buzz-blade', { width: 1.5 }), grown('gravity-charge', { splash: 1.3, pull: 1.3 })],
+  hive: [grown('seeker-missiles', { damage: 0.6 }, { count: 5 }), grown('arc-coil', { damage: 0.75 }, { count: 2, jumps: 3 })],
+  isla: [grown('lance-laser', { dps: 0.5 }, { beams: 5 }), grown('cryo-beam', { dps: 0.75 }, { beams: 5 })],
+  bram: [grown('buzz-blade', { width: 1.1 }, { count: 1 }), grown('scorch-jet', {}, { cone: COMBAT.giant.cone })],
+  cosmo: [grown('ray-gun', { width: 1.4, grow: 1.4 }), grown('sonic-horn', { width: 1.3, grow: 1.3 }, { count: 1 })],
+};
 export function complete(set: SetDef): SetDef {
-  const [key, name, text] = full[set.id], { giant } = COMBAT;
-  // The Laser set changes the shot itself, so nobody has to wait for it.
-  const effect: CardEffect = set.id !== 'juno' ? trait(key) : { kind: 'all', effects: [
-    { kind: 'weapon', weapon: 'lance-laser', add: { wide: giant.wide }, mul: { dps: giant.laser } },
-    { kind: 'weapon', weapon: 'scorch-jet', add: { cone: giant.cone }, mul: { dps: giant.flame } }] };
-  return { ...set, bonuses: [...set.bonuses, { pieces: 6, text: name + ' · ' + text, effect }] };
+  const [key, name, text] = full[set.id];
+  // The Laser set is its giant beam. The others keep their own power as well.
+  const effects = set.id === 'juno' ? GROWN.juno : [trait(key), ...GROWN[set.id]];
+  return { ...set, bonuses: [...set.bonuses, { pieces: 6, text: name + ' · ' + text, effect: { kind: 'all', effects } }] };
 }
 
 // Times in ticks. Extra attacks expressed in seconds of the current arsenal's output.

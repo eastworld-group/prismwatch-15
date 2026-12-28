@@ -10,6 +10,8 @@ import { weaponNumber } from './shots';
 import { BLUE, clamp, extent, ICE, type Layers, lerp, RED, WORLD } from './paint';
 
 const SIDES = [-1, 1] as const;
+/** The crystal of the Ice set splits white light, so every beam has its own cold colour. */
+const PRISM = [0x4fc3ff, 0x9d8bff, 0x54f0dc, 0xd58bff] as const;
 const JET = WEAPONS.find((w) => w.id === 'scorch-jet'), JET_REACH = JET?.range ?? 330;
 
 const LASER = WEAPONS.find(w => w.id === 'lance-laser')!.ranks[0]!.stats['dps']!;
@@ -46,6 +48,9 @@ export class Beams {
   /** A better laser is thicker, too. */
   private grow = 1;
   private frost = 0;
+  /** The Ice set: its lasers are prism light. */
+  private prism = false;
+  private colours = 0;
   calm = false;
 
   private readonly forms;
@@ -53,6 +58,7 @@ export class Beams {
 
   sizeFrom(state: Readonly<SimState>): void {
     this.tier = state.config.gunTier;
+    this.prism = state.config.robot === 'isla';
     this.laser = Math.sqrt(weaponNumber(state, 'lance-laser', 'dps') / LASER);
     this.wide = weaponNumber(state, 'lance-laser', 'wide');
     this.grow = 1 + 0.06 * Math.max(0, state.config.gunTier - 1);
@@ -65,7 +71,7 @@ export class Beams {
   clear(): void { this.heat = 0; for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
-    this.heat = this.roots = this.splits = 0;
+    this.heat = this.roots = this.splits = this.colours = 0;
     if (this.calm) time = 0;
     this.sparkIn -= dt;
     for (const cone of this.cones) cone.lit = false;
@@ -188,20 +194,21 @@ export class Beams {
 
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
     this.accent(gun, x, y);
-    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, 0, this.grow);
+    const prism = this.prism ? PRISM[this.colours++ % PRISM.length]! : 0, red = prism || RED;
+    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, prism, this.grow);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
     const split = this.splits++, alpha = split === 0 ? 1 : split < 3 ? .73 : .46;
     const w = (split ? 1 : this.grow) * Math.min(split ? 4 : 7, size * WORLD * lerp(3.5, 6.2, ramp)), hot = lerp(0.62, 1, ramp) * alpha;
-    fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, RED, 0.42 * hot, 0.5 * hot);
-    fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, RED, hot, hot);
-    fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, 0xffe2d2, alpha, alpha);
-    this.root(gun, x - gun.x, y - gun.y, time, 0xffa07a, hot);
-    if (!split) fx.sprite(glow, gun.x, gun.y, 0.3 + w / 34, 0.3 + w / 34, 0, RED, 0.9);
+    fx.line(soft, gun.x, gun.y, x, y, w * 2.6, w * 3.2, red, 0.42 * hot, 0.5 * hot);
+    fx.line(soft, gun.x, gun.y, x, y, w * 1.25, w * 1.4, red, hot, hot);
+    fx.line(soft, gun.x, gun.y, x, y, w * 0.55, w * 0.62, prism ? 0xffffff : 0xffe2d2, alpha, alpha);
+    this.root(gun, x - gun.x, y - gun.y, time, prism || 0xffa07a, hot);
+    if (!split) fx.sprite(glow, gun.x, gun.y, 0.3 + w / 34, 0.3 + w / 34, 0, red, 0.9);
     if (!hits || split > 2) return;
-    fx.sprite(glow, x, y, 0.35 + w / 22, 0.35 + w / 22, 0, RED, 0.9);
+    fx.sprite(glow, x, y, 0.35 + w / 22, 0.35 + w / 22, 0, red, 0.9);
     fx.sprite(flare, x, y, 0.3 + ramp * 0.5, 0.3 + ramp * 0.5, time * 1.2, 0xffe9d8, alpha);
-    if (!this.calm && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, 0xff8a5c);
+    if (!this.calm && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, prism || 0xff8a5c);
   }
 
   /** Two strands that wind round each other: told from the laser by shape, not only by colour. */

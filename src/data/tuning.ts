@@ -26,6 +26,8 @@ export const TUNING = {
   crowd: { from: 0.4, step: 0.06, hp: 0.35, light: 3 },
   /** Revision 25, campaign only: health of the crowds and of the last boss on each stage, after the weapons were made equal again. */
   grade: { 2: 0.97, 3: 0.71, 4: 0.79, 5: 0.73, 6: 0.69, 7: 0.89, 8: 0.88, 9: 1.19, 10: 0.78, 11: 1.16, 12: 0.95, 13: 0.91, 14: 1.06, 16: 0.83, 17: 1.08, 18: 1.01, 19: 0.98, 20: 0.83, 21: 1.66, 22: 1.4, 23: 1.61, 24: 1.64, 25: 0.85, 26: 0.87, 27: 1.14, 28: 1.08, 29: 1.19, 30: 1.21, 31: 1.08, 32: 1.49, 33: 1.45, 34: 1.5, 35: 1.1, 36: 1.15, 37: 1.21, 38: 1.31, 39: 1.33, 40: 0.99, 41: 0.77, 42: 0.85, 43: 1.25, 44: 1.82, 45: 1.02, 46: 1.43, 47: 1.31, 48: 1.43, 49: 1.52, 50: 1.58 } as Readonly<Partial<Record<number, number>>>,
+  /** Revision 27, campaign only: a finished set wins far more, so each chapter of ten stages has this much more health. */
+  rise: [1, 1.35, 1.35, 1.2, 1.15] as readonly number[],
   bossRelief: { 21: 0.80, 24: 0.85 } as Readonly<Partial<Record<number, number>>>,
   bossHp: [5, 10, 18, 23, 26, 22, 24, 23, 20, 32, 16, 18, 17, 20, 29, 32, 22, 21, 32, 36, 16, 16, 12, 18, 18, 18, 16, 15, 18, 17,
     16, 16, 17, 16, 17, 17, 16, 18, 18, 19, 17, 17, 18, 18, 18, 18, 18, 17, 20, 20],

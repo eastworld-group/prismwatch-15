@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { SETS, SLOTS, type ItemKey, type RunResult, type Save } from '../contracts';
+import { SETS, SLOTS, type ItemKey, type RunResult, type Save, type SetId } from '../contracts';
 import { STAGES } from '../data';
 import { chosenGoal } from '../data/goal';
-import { goalView } from '../ui/menu/inventory';
+import { goalView, suggestion } from '../ui/menu/inventory';
 import { apply, finishRun, runConfig } from './index';
 import { infoFor } from './info';
 import { setOf } from './items';
@@ -14,7 +14,7 @@ function player(worn: Partial<Save['worn']>, spares: Save['bag'] = {}, won = 50)
   return { ...s, runs: 20, stagesWon: STAGES.slice(0, won).map(d => d.id), guns: ['rook-0'], bag, worn: { ...s.worn, ...worn } };
 }
 const base = () => player({ gun: 'rook-0:4', helmet: 'nix-helmet:4' }, { 'juno-helmet:4': 1, 'hive-helmet:4': 2 });
-const goal = (s: Save) => apply(s, { kind: 'goal', set: 'juno' })!;
+const goal = (s: Save, set: SetId = 'juno') => apply(s, { kind: 'goal', set })!;
 
 it('keeps the picked goal through a reload, and has none before', () => {
   expect(chosenGoal(base())).toBeNull();
@@ -66,3 +66,33 @@ it('has a goal for every set, with a full power of its own', () => {
   }
 });
 const goalSave = (set: typeof SETS[number]) => player(Object.fromEntries(SLOTS.map(slot => [slot, `${set}-${slot === 'gun' ? 0 : slot}:4`])) as Save['worn']);
+
+it('completes the set in one press, though each swap alone would break a small bonus', () => {
+  const worn = { gun: 'juno-0:5', pack: 'juno-pack:5', core: 'juno-core:5', glove: 'juno-glove:5', armour: 'rook-armour:5', helmet: 'rook-helmet:5' } as const;
+  const bag = { 'juno-armour:5': 1, 'juno-helmet:5': 1 }, s = player(worn, bag);
+  expect((apply(s, { kind: 'wear-best' }) ?? s).worn).toEqual(s.worn);
+  const ready = goal(s);
+  expect(suggestion({ save: ready, info: infoFor(ready) })).toEqual({ kind: 'wear-best', title: 'Complete your Laser set', whole: true });
+  const after = apply(ready, { kind: 'wear-best' })!;
+  expect(goalView({ save: after, info: infoFor(after) }, 'juno').done).toBe(6);
+  expect(infoFor(after).power).toBeGreaterThan(infoFor(ready).power);
+  expect((apply(after, { kind: 'wear-best' }) ?? after).worn).toEqual(after.worn);
+});
+
+it('takes the weapon of the set only as the last piece, and never one of a lower tier', () => {
+  const rest = { pack: 'bram-pack:5', core: 'bram-core:5', glove: 'bram-glove:5', armour: 'bram-armour:5' } as const;
+  const last = goal(player({ gun: 'nix-2:5', ...rest, helmet: 'bram-helmet:5' }, { 'bram-0:5': 1 }), 'bram');
+  expect(suggestion({ save: last, info: infoFor(last) })).toMatchObject({ title: 'Complete your Fortress set' });
+  expect(apply(last, { kind: 'wear-best' })!.worn.gun).toBe('bram-0:5');
+  const early = goal(player({ gun: 'nix-2:5', ...rest, helmet: 'rook-helmet:5' }, { 'bram-0:5': 1 }), 'bram');
+  expect((apply(early, { kind: 'wear-best' }) ?? early).worn.gun).toBe('nix-2:5');
+  const lower = goal(player({ gun: 'nix-2:5', ...rest, helmet: 'bram-helmet:5' }, { 'bram-0:4': 1 }), 'bram');
+  expect((apply(lower, { kind: 'wear-best' }) ?? lower).worn.gun).toBe('nix-2:5');
+});
+
+it('gives up nothing bigger for the goal: no tier, and no bonus of four pieces', () => {
+  const four = player({ gun: 'juno-0:5', pack: 'juno-pack:5', core: 'rook-core:5', glove: 'rook-glove:5', armour: 'rook-armour:5', helmet: 'rook-helmet:5' }, { 'juno-armour:5': 1, 'juno-helmet:5': 1 });
+  expect((apply(goal(four), { kind: 'wear-best' }) ?? four).worn).toEqual(four.worn);
+  const lower = player({ gun: 'juno-0:5', pack: 'juno-pack:5', core: 'juno-core:5', glove: 'juno-glove:5', armour: 'rook-armour:5', helmet: 'rook-helmet:5' }, { 'juno-armour:5': 1, 'juno-helmet:4': 1 });
+  expect(apply(goal(lower), { kind: 'wear-best' })?.worn.helmet ?? 'rook-helmet:5').toBe('rook-helmet:5');
+});
