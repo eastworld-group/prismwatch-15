@@ -44,6 +44,10 @@ export class Forms {
   private readonly hits = Array.from({ length: 3 }, () => ({ age: 1, x: 0, y: 0, tint: 0, rank: 1 }));
   private hitRoom = 0;
   private light = 1;
+  /** How bright effects may be in this crowd. */
+  get level(): number { return this.light; }
+  /** The main beam is drawn elsewhere. The next ones still have to know that it is there. */
+  lead(): void { this.beamLoad++; }
   private calm = false;
 
   constructor(private readonly a: Atlas, private readonly l: Layers) {

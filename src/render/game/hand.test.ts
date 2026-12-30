@@ -24,6 +24,7 @@ vi.mock('./quads', () => ({ QuadLayer: class {
     if (pic.sheet) stamped.push(pic.sheet);
     else lights.push([x, y]);
   }
+  quad(pic: { sheet?: string }) { if (pic.sheet) stamped.push(pic.sheet); }
 } }));
 
 const atlas = new Proxy({}, { get: (_, name) => ({ name, uv: { u0: 0, v0: 0, u1: 1, v1: 1 }, w: 10, h: 10 }) }) as Atlas;
@@ -94,13 +95,35 @@ it('chooses by angle, keeping the last choice across the six-degree band and for
   expect(show(rusty, -10, 0.14)).toBe('');
   expect(show(rusty, -26, 0.02)).toBe('');
   expect(show(rusty, 24, 0.01)).toBe('^');
-  expect(rusty.facing).toBe(-1);
   expect(show(rusty, -45, 0.14)).toBe('^');
   expect(show(rusty, -45, 0.02)).toBe('');
-  expect(rusty.facing).toBe(1);
   rusty.clear();
   expect(show(rusty, 29, 0)).toBe('');
 });
+
+it('turns around calmly while auto aim jumps from side to side, and quickly for a machine far to the side', async () => {
+  const rusty = await poses('rusty/rook');
+  show(rusty, -14, 0);
+  let turns = 0, facing = rusty.facing;
+  // Three seconds with a new target every fourth frame, as at ×4.
+  for (let i = 0; i < 180; i++) {
+    show(rusty, (i >> 2) % 2 ? 14 : -14, 1 / 60, 1);
+    if (rusty.facing !== facing) { turns++; facing = rusty.facing; }
+  }
+  expect(turns).toBeLessThanOrEqual(3);
+  rusty.clear();
+  show(rusty, -50, 0);
+  const before = rusty.facing;
+  let frames = 0;
+  while (rusty.facing === before && frames < 60) { show(rusty, 50, 1 / 60, 1); frames++; }
+  expect(frames).toBeLessThan(24);
+});
+
+/** The barrel kicks, turns after its target and moves with the chest, but it stays in his hands. */
+const near = (rusty: PixelRusty, x: number, y: number, room = 14) => {
+  expect(Math.abs(rusty.muzzle.x - snap(STAND.x) - x * grid.unit)).toBeLessThan(room * grid.unit);
+  expect(Math.abs(rusty.muzzle.y - snap(STAND.y) - y * grid.unit)).toBeLessThan(room * grid.unit);
+};
 
 it('uses the firing barrel for the kick, flash and beam, on either side', async () => {
   const rusty = await poses('rusty/rook');
@@ -108,14 +131,12 @@ it('uses the firing barrel for the kick, flash and beam, on either side', async 
     rusty.clear();
     rusty.shoot(1.6);
     expect(show(rusty, side * 15, 0)).toBe('^!');
-    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 7.5 * grid.unit);
-    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 60.5 * grid.unit);
+    near(rusty, side * 9.5, -64.5);
     expect(rusty.lit).toBeGreaterThan(0);
     expect(show(rusty, side * 15, 0.3, 1)).toBe('^!');
     expect(show(rusty, side * 50, 0.01, 1)).toBe('^!');
     expect(show(rusty, side * 50, 0.08, 1)).toBe('!');
-    expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + side * 21.5 * grid.unit);
-    expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) - 50.5 * grid.unit);
+    near(rusty, side * 19.5, -54.5);
   }
 });
 
@@ -208,24 +229,26 @@ it('keeps the beam and flash on the sampled muzzle through ignition, brace, mirr
   for (const speed of [1, 2, 4]) {
     rusty.clear();
     const poses = new Set<string>();
-    let last = '', changed = -10;
+    let last: { x: number; y: number } | null = null, still = 0;
     for (let i = 0; i < 100; i++) {
       const time = i / 60, on = i < 80;
       rusty.prepare(w, speed, false);
       rusty.draw(time, 1/60, i < 40 ? 0.2 : -0.2, Number(on), 'combat');
-      const { x, y } = rusty.muzzle, key = x + ',' + y;
-      if (key !== last) {
-        expect(i - changed).toBeGreaterThanOrEqual(4);
-        changed = i; last = key; poses.add(key);
-      }
+      const { x, y } = rusty.muzzle;
+      // It glides: small steps in nearly every frame, and never a jump. Only the turn itself is quick.
+      if (last && (i < 40 || i > 75)) expect(Math.hypot(x - last.x, y - last.y)).toBeLessThan(i % 80 < 6 ? 14 : 6);
+      if (last && Math.hypot(x - last.x, y - last.y) < 0.001) still++;
+      last = { x, y }; poses.add(x + ',' + y);
       fx.line.mockClear(); fx.sprite.mockClear();
       rusty.light(layers);
       if (on) beams.draw([w], {} as Enemies, rusty.muzzle, time, 1/60);
       if (on) expect(fx.line.mock.calls.length).toBeGreaterThanOrEqual(3);
-      for (const line of fx.line.mock.calls) expect(line.slice(1, 3)).toEqual([x, y]);
-      expect(fx.line.mock.calls.length + fx.sprite.mock.calls.length).toBeLessThan(30);
+      if (on) expect(fx.line.mock.calls[0]!.slice(1, 3)).toEqual([x, y]);
+      if (on) expect(fx.line.mock.calls.some(line => line[1] === x && line[2] === y && line[5] > 10)).toBe(true);
+      expect(fx.line.mock.calls.length + fx.sprite.mock.calls.length).toBeLessThan(260);
     }
-    expect(poses.size).toBeGreaterThan(7);
+    expect(poses.size).toBeGreaterThan(60);
+    expect(still).toBeLessThan(20);
   }
 });
 

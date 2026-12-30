@@ -2,18 +2,19 @@ import type { Outfit } from '../../contracts/view';
 import { accentsFor, dressed, tailor } from '../../art/pixel/wardrobe';
 import { picture, sheetFile } from '../../art/pixel/files';
 import { registerCanvas } from '../artTextures';
-import { SCARF } from '../../art/pixel/scarf';
+import { knotOf, SCARF } from '../../art/pixel/scarf';
 import type Phaser from 'phaser';
 import { SPRITES } from '../../art/pixel/manifest';
 import { gripOf, strikes, throwsIt } from '../../art/pixel/looks';
-import { lenses, mouth, opal, OPAL_LIGHT, pieces, POSES, REST, posture, trail, type Move, type Piece } from '../../art/pixel/pose';
+import { gripWidth, lenses, mouth, opalAt, OPAL_LIGHT, pieces, POSES, REST, posture, trail, type Move, type Piece } from '../../art/pixel/pose';
 import type { PixelSprite } from '../../art/pixel/types';
 import type { Phase, PowerState, ProjectilePool, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
 import { JOIN } from './aim';
+import { clothOf, MOST, Rig, STILL, type Bend, type Spot } from '../../art/pixel/rig';
 import type { Atlas } from './atlas';
 import { AMBER, BLUE, FILL, GREEN, ICE, RED, TINT, WHITE, type Layers, type Pic } from './paint';
-import { flipped, grid, loadSheet, setSheet, sheetKey, slice, snap, sprite, stamp } from './pixels';
+import { grid, loadSheet, setSheet, sheetKey, slice, snap, sprite } from './pixels';
 import { QuadLayer } from './quads';
 import { type Robot, STAND } from './robot';
 import { BLADE, BOULDER, CHARGE, MISSILE, QUEEN, RING, ROCKET, SLUG, WAVE } from './shots';
@@ -26,6 +27,10 @@ const RADIANS = Math.PI / 180, AIM = 28, BAND = 3, MIN_HOLD = 0.15;
 const SHOT = 2 / POSES;
 /** Shots closer together than this share a brace, and before slower ones than `CALM` he gets ready for `WIND` seconds. */
 const RAPID = 0.33, CALM = 0.45, WIND = 0.21;
+/** At ×4 great shots follow each other quickly. He jumps with one of them, then stays on his feet for `LANDED` seconds.
+ * With auto aim at ×4 the target changes many times a second. The barrel follows each one, but he himself turns around calmly:
+ * after `STEADY` seconds for a target nearly above him, sooner for one far to the side. A turn takes `SPIN` seconds. */
+const LANDED = 2, STEADY = 0.9, SPIN = 0.13, GAZE = 6;
 /** A throw leaves the hand empty a little longer. */
 const EMPTY = 0.26;
 
@@ -132,7 +137,24 @@ class Launches {
   }
 }
 
-/** Rusty as one sprite of true pixels. All he does is a row of clear poses in whole sprite pixels, see `posture`. */
+/** Follows a goal without overshooting, equally fast at any frame rate. */
+const toward = (from: number, to: number, rate: number, dt: number) => to + (from - to) * Math.exp(-rate * dt);
+/** A weight on a spring. */
+class Spring {
+  at = 0; speed = 0;
+  constructor(private readonly stiff: number, private readonly damp: number) {}
+  step(goal: number, dt: number): number {
+    for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) {
+      const t = Math.min(left, 1 / 120);
+      this.speed += ((goal - this.at) * this.stiff - this.speed * this.damp) * t;
+      this.at += this.speed * t;
+    }
+    return this.at;
+  }
+  rest(at = 0): void { this.at = at; this.speed = 0; }
+}
+
+/** Rusty as one drawing at a time. `posture` says what he does, twelve times a second. The net of `Rig` carries him there smoothly. */
 export class PixelRusty {
   readonly muzzle = { x: 0, y: 0 };
   readonly launches = new Launches(this.muzzle);
@@ -193,13 +215,25 @@ export class PixelRusty {
   private blink = 9;
   private x0 = 0;
   private y0 = 0;
-  private part: Piece | null = null;
   private readonly anchor = {} as Piece;
   private readonly parts: Piece[] = [];
   private readonly at = { x: 0, y: 0 };
   /** Every cut of his pictures is made once: by sheet, then by place, height and side. */
   private readonly cuts = new Map<string, Map<number, Pic>>();
   private readonly layer: QuadLayer;
+  private readonly rigs = new Map<PixelSprite, Rig>();
+  private rig!: Rig;
+  private readonly bend: Bend = { ...STILL };
+  private readonly spot: Spot = { x: 0, y: 0 };
+  private readonly still: Move = { ...REST };
+  /** The head comes late, the barrel jumps back and the coat swings on. */
+  private readonly headX = new Spring(260, 17); private readonly headY = new Spring(320, 19);
+  private readonly recoil = new Spring(420, 25); private readonly sway = new Spring(90, 9);
+  private gaze = 0;
+  private settled = false;
+  /** From -1, looking left, to 1. In between he is turning around. */
+  private side = 1;
+  private spin = 1;
 
   private readonly lights = new Map<PixelSprite, ReturnType<typeof accentsFor>>();
   private release?: () => void;
@@ -241,7 +275,7 @@ export class PixelRusty {
         setSheet(sheet, canvas.width, canvas.height);
       }
     }
-    const actor = new PixelRusty(scene, pictures, throwsIt(name), strikes(name) || !!pictures.raised?.wind, atlas, atlasKey, calm, shimmers);
+    const actor = new PixelRusty(scene, clothOf(name), pictures, throwsIt(name), strikes(name) || !!pictures.raised?.wind, atlas, atlasKey, calm, shimmers);
     for (const pose of poses) {
       const picture = pictures[pose];
       if (picture) actor.lights.set(picture, accentsFor(originals[pose]!, key ? gear : undefined));
@@ -250,9 +284,10 @@ export class PixelRusty {
     return actor;
   }
 
-  private constructor(scene: Phaser.Scene, private readonly pictures: Pictures, private readonly throws: boolean, private readonly strikes: boolean, private readonly atlas: Atlas, atlasKey: string, private readonly calm: () => boolean, private readonly shimmers: boolean) {
-    this.layer = new QuadLayer(scene, atlasKey, 200, 6, false);
+  private constructor(scene: Phaser.Scene, private readonly cloth: 0 | 1 | 2, private readonly pictures: Pictures, private readonly throws: boolean, private readonly strikes: boolean, private readonly atlas: Atlas, atlasKey: string, private readonly calm: () => boolean, private readonly shimmers: boolean) {
+    this.layer = new QuadLayer(scene, atlasKey, 1200, 6, false);
     this.draw(0, 0, 0, 0, 'combat');
+    this.settled = false;
     this.raised = null;
     this.phase = undefined;
   }
@@ -276,6 +311,7 @@ export class PixelRusty {
     this.before = 0;
     this.raised = null;
     this.held = 0;
+    this.gaze = 0; this.settled = false; this.side = this.spin = 1;
   }
   /** Comes just before `shoot` when it is the weapon in his hands that fires. Only that one gives him his rhythm and leaves his hand. */
   main(): void {
@@ -296,12 +332,16 @@ export class PixelRusty {
     this.lit = this.strong < 0.34 ? Math.max(this.lit, 0.52) : 1;
     this.flash = 0;
     if (this.strong >= 0.34 && (force >= 1.5 || move.action === 'launcher')) this.strong = 0;
-    if (force > 2.4 && move.leap > .9 && (!move.rapid || this.beat > 0)) {
+    if (force > 2.4 && move.leap > LANDED && (!move.rapid || this.beat > 0)) {
       move.leap = 0; move.skill = false;
     }
   }
   launch(heavy: boolean): void { this.shoot(heavy ? 1.6 : 0.8); }
-  skill(): void { this.shoot(2.8); this.move.leap = 0; this.move.skill = true; }
+  skill(): void {
+    const { move } = this, jump = move.leap > LANDED;
+    this.shoot(2.8);
+    if (jump) { move.leap = 0; move.skill = true; }
+  }
   flinch(force: number): void { this.move.hurt = Math.max(this.move.hurt, 0.75 + force * 0.25); }
 
   /** Select once per frame. Recoil, light and the muzzle all use this same picture. */
@@ -350,6 +390,8 @@ export class PixelRusty {
     const beam = combat && heat > .1, ignition = beam && !live.beam;
     const trigger = fresh && (!live.rapid || !move.rapid || live.leap === 0 || move.turning);
     this.fired = false;
+    const lone = trigger && this.gap > STEADY;
+    this.gaze = !this.settled || lone ? aim : toward(this.gaze, aim, GAZE, dt);
     this.finish = changed ? 0 : this.finish + dt;
     live.alert = alert;
     live.calm = this.calm();
@@ -392,15 +434,18 @@ export class PixelRusty {
       this.heldLook = this.picture(aim, phase, move);
       move.boots = this.pictures.rest;
       const faces = this.heldLook.faces ?? -1;
-      const target = Math.abs(aim) > TURN && combat ? (Math.sign(aim) === faces ? 1 : -1) : this.facing;
+      const gaze = this.gaze, target = Math.abs(gaze) > TURN && combat ? (Math.sign(gaze) === faces ? 1 : -1) : this.facing;
+      const wait = Math.max(MIN_HOLD, STEADY * (1 - Math.max(0, Math.abs(gaze) - TURN) / 0.5));
       move.turning = false;
-      if (target !== this.facing && (this.sideAge >= MIN_HOLD || trigger || changed)) {
+      if (target !== this.facing && (this.sideAge >= wait || changed)) {
         // Gather over both feet for one beat. A live trigger always wins.
         if (!this.pivoting && !fresh && !ignition && !changed && !move.calm && previous === this.raised) {
           move.turning = this.pivoting = true;
         } else {
           move.turning = !this.pivoting && !fresh && !ignition && !changed && !move.calm;
           this.facing = target;
+          // The shot of a slow weapon must already leave on the new side.
+          this.spin = lone ? 0.85 : 0;
           this.pivoting = false;
           this.sideAge = 0;
         }
@@ -414,40 +459,124 @@ export class PixelRusty {
       this.airborne = pose.hop > 0;
       this.landed = pose.landed;
       pieces(this.heldLook, move, 1, parts);
-      mouth(this.heldLook, move, this.at);
     } else this.landed += dt;
     this.phase = phase;
     const look = this.heldLook;
     this.turn = aim;
-    const { unit } = grid, { facing } = this, x0 = this.x0 = snap(STAND.x), y0 = this.y0 = snap(STAND.y);
+    this.glide(look, aim, dt, fresh, beam);
+    const { unit } = grid, x0 = this.x0 = snap(STAND.x), y0 = this.y0 = snap(STAND.y);
     layer.clear();
     if (this.airborne) trail(look, move, 1, this.dot);
 
     const red = !move.calm && move.hurt > 0.5, tint = red ? 0xff9c8c : lost && move.slump > 0.5 ? 0xb4b4c4 : this.lit > 0.2 ? WHITE : this.shade;
-    for (const p of parts) stamp(layer, this.cut(p, p.y, p.h), x0 + (facing > 0 ? p.dx : -p.dx - p.w) * unit, y0 + p.dy * unit, tint, 1, TINT);
-    // A translucent cut of just the barrel side, aligned to the very same torso pixels.
-    const body = parts[parts.length - 1]!;
-    if (!red && combat && this.lit > 0.03 && !move.calm) {
-      const band = Math.ceil(body.w / 5);
-      for (let i = 0; i < 4; i++) {
-        const left = (look.faces ?? -1) > 0 ? body.w - (i + 1) * band : i * band;
-        const dx = body.dx + left;
-        stamp(layer, this.cut(body, body.y, body.h, left, band), x0 + (facing > 0 ? dx : -dx - band) * unit,
-          y0 + body.dy * unit, this.colour, (0.34 - i * 0.085) * this.lit, FILL);
-      }
-    }
+    this.body(look, tint, 1, TINT);
+    // The light of his own shot falls on what is near the barrel.
+    if (!red && combat && this.lit > 0.03 && !move.calm) this.body(look, this.colour, 0.42 * this.lit, FILL, true);
     // Over him, but not over his scarf.
-    if (this.shimmers && !lost) for (const p of parts) if (p.sheet !== SCARF && p.w > 6) { this.part = p; opal(p.y, p.h, move.calm ? 0 : time, 1, this.gleam); }
+    if (this.shimmers && !lost) this.body(look, null, OPAL_LIGHT, FILL);
     if (this.soon) { if (this.blink > 8) this.blink = 0; } else if (this.blink < 8 && this.blink > 0.5) this.blink = 9;
-    if (!lost && !move.calm && (this.blink < 0.16 || (this.blink > 0.28 && this.blink < 0.44))) lenses(look, move, 1, this.dot);
-    if (!lost && !red && !move.calm && !this.soon && this.blink > 0.5) {
-      // The wardrobe marks are counted from the untrimmed left edge.
-      const left = body.x - look.box[0]!;
-      if (left) Object.assign(this.anchor, body).dx -= left;
-      this.lights.get(look)?.(left ? this.anchor : body, time, this.dot);
+    if (!lost && !move.calm && (this.blink < 0.16 || (this.blink > 0.28 && this.blink < 0.44))) lenses(look, this.still, 1, this.mark);
+    if (!lost && !red && !move.calm && !this.soon && this.blink > 0.5) this.lights.get(look)?.(this.anchor, time, this.mark);
+    this.rig.at(this.at.x, this.at.y, this.bend, this.spot);
+    this.muzzle.x = x0 + this.spot.x * this.side * unit;
+    this.muzzle.y = y0 + this.spot.y * unit;
+  }
+
+  /** Everything between two poses: the chest glides, the head follows it, the barrel kicks and turns, the coat swings on. */
+  private glide(look: PixelSprite, aim: number, dt: number, fresh: boolean, beam: boolean): void {
+    const { bend: b, sample: move } = this, { calm } = move;
+    const base = move.boots ? look.box[3]! : look.pivot[1]!;
+    let rig = this.rigs.get(look);
+    if (!rig) this.rigs.set(look, rig = new Rig(look, base, this.cloth, !this.throws && !this.strikes));
+    this.rig = rig;
+    this.still.boots = move.boots;
+    mouth(look, this.still, this.at);
+    const anchor = this.anchor;
+    anchor.dx = -look.pivot[0]!; anchor.dy = -base;
+    if (calm) {
+      Object.assign(b, STILL);
+      this.spin = 1; this.side = this.facing; this.settled = true;
+      for (const s of [this.headX, this.headY, this.recoil, this.sway]) s.rest();
+      return;
     }
-    this.muzzle.x = x0 + this.at.x * facing * unit;
-    this.muzzle.y = y0 + this.at.y * unit;
+    const pose = posture(look, move), first = !this.settled, rate = pose.hop || b.hop > 0.5 ? 34 : 24;
+    this.settled = true;
+    if (first) { this.spin = 1; this.recoil.rest(); }
+    const lean = b.lean, down = b.down - b.hop, go = (from: number, to: number, k = rate) => first ? to : toward(from, to, k, dt);
+    b.down = go(b.down, pose.down); b.lean = go(b.lean, pose.lean); b.hip = go(b.hip, pose.hip); b.hop = go(b.hop, pose.hop, 38);
+    if (b.hop < 0.05) b.hop = 0;
+    const still = move.slump > 0.05;
+    const time = move.slump > 0.05 || move.cheer ? this.finish : this.clock += dt;
+    // One breath takes three seconds. In a fight it is shorter.
+    b.breath = still ? 0 : 0.55 + 0.55 * Math.sin(time * (move.alert ? 3 : 2.1));
+    const pushX = first ? 0 : (b.lean - lean) / Math.max(dt, 1 / 240), pushY = first ? 0 : (b.down - b.hop - down) / Math.max(dt, 1 / 240);
+    const limit = (v: number, most: number) => Math.max(-most, Math.min(most, v));
+    b.headX = limit(this.headX.step(limit(-pushX * 0.024, 1.6), dt), MOST.head);
+    b.headY = limit(this.headY.step(limit(-pushY * 0.02, 1.5), dt), MOST.head);
+    b.nod = limit(b.headX * 0.035 + (still ? 0.1 * (look.faces ?? -1) * move.slump : 0), MOST.nod);
+
+    if (fresh) {
+      // In a quick volley each shot pushes less, so that he works and does not tremble.
+      const most = move.rapid ? 2 : move.action === 'launcher' ? MOST.kick : 3;
+      this.recoil.at = Math.max(this.recoil.at, Math.min(most, 1 + move.force * (move.rapid ? 0.6 : 1.3)));
+      this.recoil.speed = 0;
+    }
+    b.kick = this.recoil.step(beam ? 1 + 0.4 * Math.sin(this.clock * 7) : 0, dt);
+    const swing = rig.barrel === null || move.slump > 0.05 || move.cheer || move.cleared ? 0 : limit(aim * this.facing - rig.barrel, MOST.swing);
+    b.swing = go(b.swing, swing, 17);
+
+    // Wind of a shot, of a jump or of a turn lifts the coat. Then it swings back past its rest.
+    b.sway = limit(this.sway.step(pose.gust * 0.55 + limit(-pushY * 0.03, 2.5) + (this.spin < 1 ? 2 : 0), dt), MOST.sway);
+    b.wave += dt * (4.2 + Math.min(4, Math.abs(b.sway)) * 1.1);
+    this.spin = Math.min(1, this.spin + dt / SPIN);
+    const t = this.spin, turn = 2 * t * t * (3 - 2 * t) - 1;
+    // Seen from the edge he would be thinner than paper, so that moment is left out.
+    this.side = this.facing * (Math.abs(turn) < 0.45 ? 0.45 * (turn < 0 ? -1 : 1) : turn);
+  }
+  private clock = 0;
+
+  /** The whole figure through its net. `tint` null: the colours of opal. `near`: only what the barrel lights. */
+  private body(look: PixelSprite, tint: number | null, alpha: number, mode: number, near = false): void {
+    const { rig, bend, parts, sample: move, at } = this, [bx, by, , h] = look.box as [number, number, number, number];
+    const tail = parts[0]!;
+    if (tail.sheet === SCARF && tint !== null && !near) {
+      // It hangs on his neck and goes wherever that goes.
+      const pose = posture(look, move), x = tail.dx - pose.lean, y = tail.dy - pose.down + pose.hop, knot = knotOf(look, 1);
+      const nx = knot.x - look.pivot[0]!, ny = knot.y - (this.still.boots ? h : look.pivot[1]!);
+      rig.at(nx, ny, bend, this.spot);
+      this.rect(tail.sheet, tail.x, tail.y, tail.w, tail.h, x + this.spot.x - nx, y + this.spot.y - ny, tint, alpha, mode);
+    }
+    rig.bend(bend);
+    for (const c of rig.cells) {
+      const p = rig.points[c.a]!;
+      const a = near ? alpha * Math.max(0, 1 - Math.hypot(p.x + 2.5 - at.x, p.y + 2.5 - at.y) / 38) : alpha;
+      if (a <= 0.01) continue;
+      this.quad(look.sheet, bx + c.x, by + c.y, c.w, c.h, rig.moved[c.a]!, rig.moved[c.b]!, rig.moved[c.c]!, rig.moved[c.d]!,
+        tint ?? opalAt(c.y, move.time), a, mode);
+    }
+    if (near) return;
+    // The same pair of boots through a kick, however the drawings differ. A weapon on the floor belongs to its own drawing.
+    const from = rig.boots, pair = this.planted(look), held = pair === look ? 0 : gripWidth(look), trim = pair === look ? 0 : gripWidth(pair);
+    const [ax, ay, aw, ah] = pair.box as [number, number, number, number], colour = tint ?? opalAt(from, move.time);
+    if (held) this.rect(look.sheet, bx, by + from, held, h - from, -look.pivot[0]!, from - h - bend.hop, colour, alpha, mode);
+    this.rect(pair.sheet, ax + trim, ay + ah - (h - from), aw - trim, h - from, trim - pair.pivot[0]!, (pair === look && !this.still.boots ? h - look.pivot[1]! : 0) + from - h - bend.hop, colour, alpha, mode);
+  }
+
+  private planted(look: PixelSprite): PixelSprite {
+    const boots = this.still.boots, tip = look.muzzle?.[1] ?? 0;
+    return boots && boots.sheet === look.sheet && !(look.wind && tip >= (look.belt ?? 0)) && (gripWidth(look) || tip < look.box[3]! - 9) ? boots : look;
+  }
+
+  private readonly corners: Spot[] = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
+  private rect(sheet: string, x: number, y: number, w: number, h: number, dx: number, dy: number, tint: number, alpha: number, mode: number): void {
+    const [a, b, c, d] = this.corners as [Spot, Spot, Spot, Spot];
+    a.x = b.x = dx; c.x = d.x = dx + w; a.y = d.y = dy; b.y = c.y = dy + h;
+    this.quad(sheet, x, y, w, h, a, b, c, d, tint, alpha, mode);
+  }
+  private quad(sheet: string, x: number, y: number, w: number, h: number, a: Spot, b: Spot, c: Spot, d: Spot, tint: number, alpha: number, mode: number): void {
+    const { unit } = grid, k = this.side * unit, { x0, y0 } = this;
+    this.layer.quad(this.cut(sheet, x, y, w, h), x0 + a.x * k, y0 + a.y * unit, x0 + b.x * k, y0 + b.y * unit,
+      x0 + c.x * k, y0 + c.y * unit, x0 + d.x * k, y0 + d.y * unit, tint, alpha, alpha, mode);
   }
 
   light({ fx, under }: Layers): void {
@@ -484,18 +613,20 @@ export class PixelRusty {
     }
   }
 
-  private cut(p: Piece, y: number, h: number, left = 0, width = p.w): Pic {
-    let sheet = this.cuts.get(p.sheet);
-    if (!sheet) this.cuts.set(p.sheet, sheet = new Map<number, Pic>());
-    const flip = this.facing < 0, key = (((y * 4096 + p.x + left) * 512 + h) * 512 + width) * 2 + (flip ? 1 : 0);
+  private cut(name: string, x: number, y: number, w: number, h: number): Pic {
+    let sheet = this.cuts.get(name);
+    if (!sheet) this.cuts.set(name, sheet = new Map<number, Pic>());
+    const key = ((y * 4096 + x) * 512 + h) * 512 + w;
     let pic = sheet.get(key);
-    if (!pic) { pic = slice(p.sheet, p.x + left, y, width, h); sheet.set(key, pic = flip ? flipped(pic) : pic); }
+    if (!pic) sheet.set(key, pic = slice(name, x, y, w, h));
     return pic;
   }
 
-  private readonly gleam = (y: number, h: number, light: number): void => {
-    const p = this.part!, { unit } = grid;
-    stamp(this.layer, this.cut(p, y, h), this.x0 + (this.facing > 0 ? p.dx : -p.dx - p.w) * unit, this.y0 + (p.dy + y - p.y) * unit, light, OPAL_LIGHT, FILL);
+  /** A light on his body goes with the part it lies on. */
+  private readonly mark = (x: number, y: number, w: number, h: number, tint: number): void => {
+    this.rig.at(x + w / 2, y + h / 2, this.bend, this.spot);
+    const { solid } = this.atlas, { unit } = grid;
+    this.layer.sprite(solid, this.x0 + this.spot.x * this.side * unit, this.y0 + this.spot.y * unit, (w * unit * Math.abs(this.side)) / solid.w, (h * unit) / solid.h, 0, tint, 1, FILL);
   };
 
   private readonly dot = (x: number, y: number, w: number, h: number, tint: number): void => {

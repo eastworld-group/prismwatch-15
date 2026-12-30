@@ -366,6 +366,7 @@ export function lenses(sprite: PixelSprite, move: Move, size: number, dot: Dot):
 /** The colours of opal, a band of `BAND` sprite pixels each. They climb over him one band at a time. */
 const OPAL = [0xffb8e4, 0xfff0b0, 0xb4ffd6, 0xb0e2ff, 0xd8c2ff], BAND = 5;
 export const OPAL_LIGHT = 0.2;
+export const opalAt = (y: number, time: number): number => OPAL[(Math.floor(y / BAND) + Math.floor(time * 5)) % OPAL.length]!;
 export function opal(top: number, tall: number, time: number, size: number, draw: (y: number, h: number, tint: number) => void): void {
   const band = BAND * size, step = Math.floor(time * 5);
   for (let y = 0; y < tall; y += band) draw(top + y, Math.min(band, tall - y), OPAL[(y / band + step) % OPAL.length]!);

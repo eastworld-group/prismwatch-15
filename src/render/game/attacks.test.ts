@@ -184,7 +184,10 @@ describe('weapon sizes', () => {
   it('narrows each lightning jump and starts a fresh bolt at full width', () => {
     const { layers, board } = setup(), arcs = new Arcs(atlas, board);
     for (let i = 0; i < 4; i++) arcs.lightning(10, i * 40, 100, i * 40 + 40, 100, 1, i % 3 === 0);
+    // One jump after the other, not all at once.
     arcs.draw(0);
+    expect(layers.fx.line.mock.calls.some(c => Math.hypot(c[1] - 80, c[2] - 100) < 6)).toBe(false);
+    for (let i = 0; i < 4; i++) arcs.draw(0.03);
     // The widest line that starts in a bolt's first point is its halo.
     const widths = [0, 1, 2, 3].map(i => Math.max(...layers.fx.line.mock.calls.filter(c => Math.hypot(c[1] - i * 40, c[2] - 100) < 6).map(c => c[5])));
     expect(widths[0]).toBeGreaterThan(widths[1]!);
@@ -224,8 +227,11 @@ describe('weapon sizes', () => {
     const enemies = { find: (id: number) => ({ x: id === 1 ? 302 : id * 50, y: 250, size: 10 }) } as unknown as Enemies;
     const draw = (tier: number) => {
       wipe(); beams.tier = tier; beams.draw([w], enemies, TUNING.gun, 0, 0);
-      expect(layers.fx.line).toHaveBeenCalledTimes(9);
-      return layers.fx.line.mock.calls[0]![5];
+      // One rich beam. The two that split off it are three plain strips each.
+      const lines = layers.fx.line.mock.calls, ends = (x: number) => lines.filter(c => c[3] === x && c[4] === 250).length;
+      expect([ends(100), ends(150)]).toEqual([3, 3]);
+      expect(lines.length).toBeLessThan(260);
+      return lines[0]![5];
     };
     expect(draw(7)).toBeGreaterThan(draw(1));
   });

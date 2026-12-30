@@ -1,3 +1,4 @@
+import { TUNING } from '../../data/tuning';
 import type { WeaponLight } from './finish';
 import { formsFor } from './forms';
 import { CLOUDS, STORM, thunderhead, wears, zeus } from './elements';
@@ -10,7 +11,9 @@ const SIDES = [-1, 1] as const;
 export const SKY_REST = 0.5;
 const SLOTS = 120;
 export const LIGHTNING = 0, RAIL = 1, STRIKE = 2, STATIC = 3, TRACER = 4;
-const LIFE = [0.24, 0.62, 0.7, 0.5, 0.42] as const;
+/** Seconds between two jumps of a bolt. */
+const JUMP = 0.035;
+const LIFE = [0.34, 0.62, 0.7, 0.5, 0.42] as const;
 
 export interface TracerHead { x: number; y: number; angle: number }
 const travel = (f: number) => Math.min(1, f * 3);
@@ -42,6 +45,11 @@ export class Arcs {
   private rest = 0;
   private bangAt = 270;
   private bangTint: number = STORM[0];
+  /** The light of all strikes on the city: it comes softly, goes slowly and never flickers. */
+  private day = 0;
+  private dayGoal = 0;
+  private dayAt = 270;
+  private dayTint: number = STORM[0];
   calm = false;
 
   private readonly forms;
@@ -53,7 +61,7 @@ export class Arcs {
     this.storm = this.lord && (main!.rank === 4 || wears(state, 'order'));
   }
 
-  clear(): void { this.rolled = this.bang = this.rest = 0; this.storm = false; this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
+  clear(): void { this.day = this.dayGoal = this.rolled = this.bang = this.rest = 0; this.storm = false; this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
 
   /** Read before draw advances the pool. The accent rides the actual gold
    * needle only while moving, never a relay, return or speculative path. */
@@ -85,10 +93,11 @@ export class Arcs {
       this.rest = SKY_REST; this.bang = 1; this.bangAt = toX; this.bangTint = tint;
       this.add(LIGHTNING, clamp(toX + (noise(this.seed) - 0.5) * 170, 20, 520), CLOUDS + 8 - extent.sky, toX, toY, tint, WORLD * 2.3, true);
     }
-    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle, handheld);
+    this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle, handheld, this.calm ? 0 : this.jump * JUMP);
+    if (muzzle && own && this.lord) { this.dayGoal = 1; this.dayTint = tint; this.dayAt = toX; }
   }
 
-  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false, handheld = false): void {
+  add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false, handheld = false, wait = 0): void {
     const s = this.slots[this.next]!;
     this.next = (this.next + 1) % SLOTS;
     if (s === this.lead) this.lead = undefined;
@@ -99,7 +108,7 @@ export class Arcs {
       const k = (y0 + extent.sky + 30) / Math.max(1, y0 - y1);
       x1 = x0 + (x1 - x0) * k; y1 = y0 + (y1 - y0) * k;
     }
-    s.handheld = handheld; s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = 0; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
+    s.handheld = handheld; s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = -wait; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
   draw(dt: number, quiet = false, fast = false): void {
@@ -111,6 +120,16 @@ export class Arcs {
       thunderhead(this.layers, this.atlas, this.clock, this.rolled, settings.flashes ? this.bang : this.bang * 0.35, this.bangTint, this.bangAt);
       this.bang = Math.max(0, this.bang - dt * 2.4);
     }
+    if (!this.calm) {
+      this.day += (this.dayGoal - this.day) * (1 - Math.exp(-(this.dayGoal > this.day ? 16 : 3.2) * dt));
+      this.dayGoal = Math.max(0, this.dayGoal - dt * 5);
+      if (this.day > 0.02) {
+        const { under } = this.layers, { glow } = this.atlas, a = this.day * (settings.flashes ? 1 : 0.4);
+        under.sprite(glow, 270 + (this.dayAt - 270) * 0.4, 640, 5.8, 4.4, 0, this.dayTint, 0.5 * a);
+        under.sprite(glow, this.dayAt, 330, 5, 6, 0, this.dayTint, 0.34 * a);
+        under.sprite(glow, 270, TUNING.gun.y + 100, 5.6, 0.8, 0, this.dayTint, 0.55 * a);
+      }
+    }
     // Light on light turns white. Two bolts shine in full, every further one is dimmer and simpler.
     let shown = 0;
     const busy = this.live > 26;
@@ -118,6 +137,7 @@ export class Arcs {
     for (const s of this.slots) {
       if (s.age >= s.life) continue;
       this.live++;
+      if (s.age < 0) { s.age += fast ? dt * 1.5 : dt; continue; }
       const f = s.age / s.life;
       const id = s.kind === RAIL ? 'rail-driver' : 'arc-coil', rank = this.forms.ranks[id];
       if (s.handheld) {

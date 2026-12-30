@@ -53,8 +53,8 @@ export class QuadLayer extends Phaser.GameObjects.Image implements Painter {
     this.push(pic, x0 + nx * w0, y0 + ny * w0, x0 - nx * w0, y0 - ny * w0, x1 - nx * w1, y1 - ny * w1, x1 + nx * w1, y1 + ny * w1, tint, a0, a1, 0);
   }
 
-  quad(pic: Pic, ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, tint: number, a0: number, a1: number): void {
-    this.push(pic, ax, ay, bx, by, cx, cy, dx, dy, tint, a0, a1, 0);
+  quad(pic: Pic, ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, tint: number, a0: number, a1: number, mode = 0): void {
+    this.push(pic, ax, ay, bx, by, cx, cy, dx, dy, tint, a0, a1, mode);
   }
 
   /** Corners: top left, bottom left, bottom right, top right. `a0` is the alpha of the left side, `a1` of the right. */

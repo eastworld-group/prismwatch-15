@@ -1,6 +1,7 @@
 import type { WeaponLight } from './finish';
 import { iceStream, wears } from './elements';
 import { formsFor } from './forms';
+import { Ray } from './ray';
 import type { SimState, WeaponState } from '../../contracts/sim';
 import { TUNING } from '../../data/tuning';
 import { COMBAT, WEAPONS } from '../../data/weapons';
@@ -8,7 +9,7 @@ import type { Atlas } from './atlas';
 import type { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { weaponNumber } from './shots';
-import { clamp, extent, ICE, type Layers, lerp, RED, WORLD } from './paint';
+import { clamp, extent, ICE, type Layers, lerp, RED, WHITE, WORLD } from './paint';
 
 /** The crystal of the Ice set splits white light, so every beam has its own cold colour. */
 const PRISM = [0x4fc3ff, 0x9d8bff, 0x54f0dc, 0xd58bff] as const;
@@ -55,6 +56,10 @@ export class Beams {
   private icy = false;
   private streams = 0;
   calm = false;
+  private step = 0;
+  private first = false;
+  /** Made with the first beam: helpers and most weapons never need one. */
+  private ray?: Ray;
 
   private readonly forms;
   constructor(private readonly atlas: Atlas, private readonly layers: Layers, private readonly effects: Pick<Effects, 'burst'>, private readonly light?: WeaponLight) { this.forms = formsFor(atlas, layers); }
@@ -72,11 +77,12 @@ export class Beams {
     this.jets = Math.max(1, weaponNumber(state, 'scorch-jet', 'beams'));
   }
 
-  clear(): void { this.heat = 0; for (const cone of this.cones) cone.flame = 0; }
+  clear(): void { this.heat = 0; this.ray?.clear(); for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
     this.heat = this.roots = this.splits = this.colours = this.streams = 0;
     if (this.calm) time = 0;
+    this.step = dt;
     this.sparkIn -= dt;
     for (const cone of this.cones) cone.lit = false;
     const spark = !this.calm && this.sparkIn <= 0;
@@ -86,6 +92,7 @@ export class Beams {
       const w = weapons[i]!;
       if (w.weapon === 'shield-pylon') this.forms.pylon(w, gun.x, gun.y);
       this.main = !!this.light?.owns(i);
+      this.first = !i && !partner;
       this.rank = w.rank;
       if (w.weapon === 'scorch-jet') { this.fireMain = this.main; this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt); continue; }
       if (w.weapon !== 'lance-laser' && w.weapon !== 'cryo-beam') continue;
@@ -118,6 +125,7 @@ export class Beams {
         }
       }
     }
+    this.ray?.after(dt);
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
       if (cone.flame > 0) this.scorch(gun, time, cone.flame, cone.at);
@@ -200,6 +208,15 @@ export class Beams {
     this.accent(gun, x, y);
     if (this.icy) { this.ice('lance-laser', gun, x, y, time, size, spark && hits); return; }
     const prism = this.prism ? PRISM[this.colours++ % PRISM.length]! : 0, red = prism || RED;
+    // The beam out of his hands. Those that split off it, and every other one, stay thin and plain.
+    if (this.first && !this.calm && !this.splits) {
+      this.splits++;
+      this.forms.fire('lance-laser', this.rank, gun.x, gun.y); this.forms.lead();
+      const width = this.grow * (this.rank > 1 ? 11 + this.rank * 2.5 : Math.min(12, size * WORLD * lerp(8, 11, ramp)));
+      (this.ray ??= new Ray(this.layers, this.atlas)).draw(gun, x, y, this.step, { width, rank: this.rank, deep: red, tint: prism ? WHITE : 0xffa05a, ramp, hits, light: this.forms.level });
+      if (hits && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, prism || 0xff8a5c);
+      return;
+    }
     if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, prism, this.grow);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;

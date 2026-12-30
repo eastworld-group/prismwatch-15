@@ -40,10 +40,34 @@ function channel(on: Painter, a: Atlas, x0: number, y0: number, x1: number, y1: 
 }
 
 /** A real bolt: it strikes again twice on a new way before it dies, throws branches, and crawls over what it hit. */
+/** What is left of a bolt: sparks crawl where it struck, and its channel tears into threads that rise. */
+function thread(on: Painter, a: Atlas, s: Flash, f: number, main: boolean, bright: number): void {
+  const dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.hypot(dx, dy) || 1, parts = Math.round(clamp(d / 17, 3, 40)), sway = clamp(d * 0.05, 4, 13), alpha = (1 - f) * 0.7 * bright;
+  let px = s.x0, py = s.y0;
+  for (let i = 1; i <= parts; i++) {
+    const g = i / parts, off = i === parts ? 0 : (noise(s.seed + 74 + i) - 0.5) * 2 * sway * Math.min(1, g * 4, (1 - g) * 4);
+    const x = s.x0 + dx * g - (dy / d) * off, y = s.y0 + dy * g + (dx / d) * off - 12 * f * f, keep = noise(s.seed + i * 13) > f * 0.8;
+    if (keep) { on.line(a.soft, px, py, x, y, 6 * s.width, 6 * s.width, 0x7d5cff, alpha * 0.6, alpha * 0.6); on.line(a.soft, px, py, x, y, 1.8 * s.width, 1.8 * s.width, 0xcdb8ff, alpha, alpha); }
+    px = x; py = y;
+  }
+  for (let i = 0; i < (main ? 3 : 2); i++) {
+    const turn = s.seed + i * 2.2 + Math.floor(f * 5) * 1.7, r = (10 + 8 * noise(s.seed + i)) * (0.6 + s.width * 0.4);
+    channel(on, a, s.x1 + Math.cos(turn) * r, s.y1 + Math.sin(turn) * r, s.x1 + Math.cos(turn + 1.6) * r, s.y1 + Math.sin(turn + 1.6) * r, 3, 5, s.seed + i * 29 + Math.floor(f * 5), 0.4, 0.1, s.tint, (1 - f) * bright, false);
+  }
+}
+
 export function zeus(on: Painter, a: Atlas, s: Flash, f: number, rank: number, main: boolean, busy: boolean, calm: boolean, bright = 1): void {
+  // The strike, two weaker ones in its channel, then a violet thread that drifts up and tears.
+  if (!calm && !busy && f > 0.6) { thread(on, a, s, (f - 0.6) / 0.4, main, bright); return; }
+  if (!calm) f = Math.min(0.999, f / (busy ? 1 : 0.6));
   const beat = calm ? 0 : f < 0.34 ? 0 : f < 0.66 ? 1 : 2, seed = s.seed + beat * 37;
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.hypot(dx, dy) || 1, w = s.width * (1 - 0.35 * f) * (main ? 1 + 0.14 * (rank - 1) : 1);
   const alpha = (f < 0.7 ? 1 : (1 - f) / 0.3) * (calm ? 0.7 : 1) * bright;
+  if (main && !calm && f < 0.16) {
+    // It leaves the gun and arrives: a quarter of its way in each frame at first.
+    const g = 0.35 + 0.65 * f / 0.16;
+    s = { ...s, x1: s.x0 + dx * g, y1: s.y0 + dy * g };
+  }
   const parts = Math.round(clamp(d / (busy ? 40 : 21), 3, busy ? 7 : 26)), sway = clamp(d * 0.13, 6, main ? 30 : 22);
   channel(on, a, s.x0, s.y0, s.x1, s.y1, parts, sway, seed, w, 0.72, s.tint, alpha, !busy);
   if (main) {

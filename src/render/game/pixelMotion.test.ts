@@ -227,6 +227,7 @@ describe('the picture of a small machine', () => {
 vi.mock('./quads', () => ({ QuadLayer: class {
   clear() {}
   sprite() {}
+  quad() {}
 } }));
 
 async function actor(name: string, calm = false) {
@@ -311,8 +312,9 @@ describe('Rusty on the screen clock', () => {
         expect(rusty.facing * s.faces!).toBe(side);
         const x = s.box[0]! + s.muzzle![0]!, y = s.box[1]! + s.muzzle![1]!;
         const barrel = drawn.parts.find(p => p.sheet === s.sheet && x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.h)!;
-        expect(rusty.muzzle.x).toBeCloseTo(snap(STAND.x) + rusty.facing * (barrel.dx + x - barrel.x + .5) * grid.unit);
-        expect(rusty.muzzle.y).toBeCloseTo(snap(STAND.y) + (barrel.dy + y - barrel.y + .5) * grid.unit);
+        // The kick and the turn towards the target move it, by no more than a hand.
+        expect(Math.abs(rusty.muzzle.x - snap(STAND.x) - rusty.facing * (barrel.dx + x - barrel.x + .5) * grid.unit)).toBeLessThan(14 * grid.unit);
+        expect(Math.abs(rusty.muzzle.y - snap(STAND.y) - (barrel.dy + y - barrel.y + .5) * grid.unit)).toBeLessThan(14 * grid.unit);
         const foot = SPRITES['rusty/' + name]!, trim = gripOf(foot);
         const boot = drawn.parts.find(p => p.x === foot.box[0]! + trim && p.y + p.h === foot.box[1]! + foot.box[3]!)!;
         expect(boot.dx).toBe(trim - foot.pivot[0]!);
@@ -324,10 +326,12 @@ describe('Rusty on the screen clock', () => {
   it('plants both feet between sides, then turns, and starts the victory clock at the win', async () => {
     const { rusty, drawn } = await actor('rook');
     rusty.draw(9, .1, -.7, 0, 'combat');
-    rusty.draw(9.1, .1, .7, 0, 'combat');
-    expect(rusty.facing).toBe(1);
-    expect(posture(drawn.heldLook, drawn.sample)).toMatchObject({ lean: 0, hip: 0, down: 3 });
-    rusty.draw(9.2, .1, .7, 0, 'combat');
+    let gathered = false;
+    for (let i = 1; i < 30 && rusty.facing > 0; i++) {
+      rusty.draw(9 + i / 60, 1 / 60, .7, 0, 'combat');
+      if (rusty.facing > 0 && drawn.sample.turning) { gathered = true; expect(posture(drawn.heldLook, drawn.sample)).toMatchObject({ lean: 0, hip: 0, down: 3 }); }
+    }
+    expect(gathered).toBe(true);
     expect(rusty.facing).toBe(-1);
     rusty.draw(9.2, 0, .7, 0, 'draft');
     expect(posture(drawn.heldLook, drawn.sample).down).toBeLessThan(0);
