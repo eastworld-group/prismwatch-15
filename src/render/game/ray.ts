@@ -1,5 +1,6 @@
 import type { Atlas } from './atlas';
 import { clamp, type Layers, lerp, noise, WHITE } from './paint';
+import { drift } from './dress';
 
 /** Softly changing numbers from 0 to 1. */
 const flow = (v: number) => { const i = Math.floor(v), f = v - i, u = f * f * (3 - 2 * f); return lerp(noise(i & 1023), noise((i + 1) & 1023), u); };
@@ -8,8 +9,10 @@ interface Ghost { x0: number; y0: number; x1: number; y1: number; age: number }
 
 /** How long the beam needs to reach the sky, how long its last thread glows, and how long the place it left behind does. */
 const RISE = 0.07, FADE = 0.34, LINGER = 0.15;
+/** How far from the barrel it has found its straight way. */
+const BEND = 190;
 
-export interface RayStyle { width: number; rank: number; deep: number; tint: number; ramp: number; hits: boolean; light: number }
+export interface RayStyle { width: number; rank: number; deep: number; tint: number; ramp: number; hits: boolean; light: number; /** Mythic: every part of the beam has a colour of its own. */ rainbow?: boolean; /** How far its tier has come, 0 to 6: every step throws more sparks. */ stage?: number }
 
 /**
  * The main laser as living light. Its goal jumps up to twenty times a second at ×4, so the beam never goes out between two machines:
@@ -44,11 +47,13 @@ export class Ray {
       this.next = (this.next + 1) % this.ghosts.length;
       g.x0 = this.from.x; g.y0 = this.from.y; g.x1 = this.to.x; g.y1 = this.to.y; g.age = 0;
     }
+    // Found burning in a paused run: it already stands.
+    if (!this.on && !dt) { this.on = 1; this.power = 0.75; }
     this.off = 0; this.drawn = true; this.on += dt; this.clock += dt;
     this.angle += (angle - this.angle) * (1 - Math.exp(-15 * dt));
     this.from.x = gun.x; this.from.y = gun.y; this.to.x = x; this.to.y = y;
     this.style = style;
-    const { width: w, rank, deep, tint, ramp, hits, light } = style, { fx, foeLight } = this.layers, { soft, glow, flare } = this.atlas;
+    const { width: w, rank, deep, tint, ramp, hits, light, stage = 0 } = style, { fx, foeLight } = this.layers, shown = fx.strength ?? 1, { soft, glow, flare } = this.atlas;
     const d = Math.hypot(x - gun.x, y - gun.y) || 1, reach = clamp(this.on / RISE, 0.08, 1), t = this.clock;
     // It opens from a needle, a little too far, and settles.
     const age = Math.max(0, this.on - RISE), open = this.on < RISE ? 0.3 : 1 - 0.7 * Math.exp(-16 * age) + 0.28 * Math.exp(-9 * age) * Math.sin(Math.min(age * 20, Math.PI));
@@ -56,16 +61,17 @@ export class Ray {
 
     let px = gun.x, py = gun.y, pw = w * 0.75 * open;
     for (let i = 1; i <= parts; i++) {
+      const own = style.rainbow ? drift(t * 1.2 - (i / parts) * 4) : 0;
       const f = (i / parts) * reach, wide = w * open * (0.78 + 0.44 * flow(f * d * 0.018 - t * 15 + 400)) * (i === parts && reach < 1 ? 0.2 : 1);
       this.at(f);
-      fx.line(soft, px, py, spot.x, spot.y, pw * 3.1, wide * 3.1, deep, 0.4 * light, 0.4 * light);
-      fx.line(soft, px, py, spot.x, spot.y, pw * 1.5, wide * 1.5, deep, light, light);
-      fx.line(soft, px, py, spot.x, spot.y, pw * 0.85, wide * 0.85, tint, 0.75 * light, 0.75 * light);
+      fx.line(soft, px, py, spot.x, spot.y, pw * 3.1, wide * 3.1, own || deep, 0.4 * light, 0.4 * light);
+      fx.line(soft, px, py, spot.x, spot.y, pw * 1.5, wide * 1.5, own || deep, light, light);
+      fx.line(soft, px, py, spot.x, spot.y, pw * 0.85, wide * 0.85, own || tint, 0.75 * light, 0.75 * light);
       fx.line(soft, px, py, spot.x, spot.y, pw * 0.34, wide * 0.34, WHITE, 0.9 * light, 0.9 * light);
       px = spot.x; py = spot.y; pw = wide;
     }
     // Threads wind around it, one more with every level. In front of the beam they shine, behind it they are dim.
-    const threads = light < 0.8 ? 1 : Math.min(3, rank), coil = Math.min(26, Math.round(d / 26));
+    const threads = light < 0.8 ? 1 : Math.min(4, rank), coil = Math.min(26, Math.round(d / 26));
     for (let k = 0; k < threads; k++) {
       let qx = 0, qy = 0, last = 0;
       for (let i = 0; i <= coil; i++) {
@@ -73,7 +79,7 @@ export class Ray {
         const side = Math.sin(turn) * (w * 0.95 + 4) * open * Math.min(1, f * 9);
         this.at(f);
         const x1 = spot.x + side * Math.cos(this.angle), y1 = spot.y + side * Math.sin(this.angle), a = (front > 0 ? 0.35 + 0.65 * front : 0.15) * light;
-        if (i) fx.line(soft, qx, qy, x1, y1, 4, 4, k === 1 && rank > 2 ? 0xffe39a : tint, last, a);
+        if (i) fx.line(soft, qx, qy, x1, y1, 4, 4, k % 2 && rank > 2 ? 0xffe39a : tint, last, a);
         qx = x1; qy = y1; last = a;
       }
     }
@@ -84,20 +90,30 @@ export class Ray {
       this.at(f); const ax = spot.x, ay = spot.y; this.at(g);
       fx.line(soft, ax, ay, spot.x, spot.y, 1, w * 0.62, WHITE, 0, 0.75 * light);
     }
-    for (let i = 0; i < (light < 0.8 ? 6 : 16); i++) {
+    for (let i = 0; i < (light < 0.8 ? 6 + stage : 12 + stage * 5); i++) {
       const c = t * 1.5 + i * 0.618, n = Math.floor(c), p = c - n, f = noise((n * 31 + i * 7) & 1023) * reach, side = noise((n * 17 + i * 13) & 1023) - 0.5;
       this.at(f);
       const out = Math.sign(side) * (w * 0.6 + (10 + 46 * Math.abs(side)) * p), a = (1 - p) * Math.min(1, p * 8) * light;
       fx.sprite(glow, spot.x + out, spot.y - 14 * p, 0.05 + 0.08 * (1 - p), 0.05 + 0.08 * (1 - p), 0, i % 3 ? tint : WHITE, a);
     }
 
+    // From S on, long sparks are torn out of the beam and shoot ahead of it. Mythic ones are stars.
+    if (stage > 1 && light >= 0.8) for (let i = 0; i < stage * 3; i++) {
+      const c = t * 2.3 + i * 0.382, n = Math.floor(c), p = c - n, side = noise((n * 23 + i * 5) & 1023) < 0.5 ? -1 : 1, f = noise((n * 13 + i * 19) & 1023) * 0.8 * reach + 0.2 * p;
+      if (f > reach) continue;
+      this.at(f);
+      const out = side * (w * 0.7 + 34 * p), x1 = spot.x + out, y1 = spot.y - 30 * p, a = (1 - p) * Math.min(1, p * 7) * light, own = style.rainbow ? drift(t + i * 0.7) : i % 3 ? tint : WHITE;
+      if (stage === 6 && !(i % 3)) fx.sprite(this.atlas.star, x1, y1, 0.75, 0.75, c * 3, own, a);
+      else fx.line(soft, x1 - side * 9, y1 + 17, x1, y1, 0, 3.6, own, 0, a);
+    }
+
     fx.sprite(glow, gun.x, gun.y, 0.34 + w / 40, 0.34 + w / 40, 0, tint, 0.9 * light);
     fx.sprite(flare, gun.x, gun.y, 0.5 + 0.1 * flow(t * 8), 0.5 + 0.1 * flow(t * 8 + 50), this.angle, WHITE, 0.55 * light);
     if (hits && reach === 1) {
       // The machine glows where it burns, and light runs off to both sides.
-      foeLight.sprite(glow, x, y, 0.3 + w / 36, 0.3 + w / 36, 0, tint, 0.75 * light);
+      foeLight.sprite(glow, x, y, 0.3 + w / 36, 0.3 + w / 36, 0, tint, 0.75 * light * shown);
       fx.sprite(flare, x, y, 0.45 + ramp * 0.35, 0.45 + ramp * 0.35, t * 1.2, 0xffe9d8, light);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 6 + stage; i++) {
         const c = t * 5 + i * 0.37, n = Math.floor(c), p = c - n, side = i % 2 ? 1 : -1, long = (16 + 26 * noise((n + i * 91) & 1023)) * p;
         const ex = x + side * long, ey = y + 5 + 24 * p * p - 7 * p;
         fx.line(soft, x + side * long * 0.55, y + 5 + 7 * p * p - 4 * p, ex, ey, 1, 3.4 * (1 - p), i % 3 ? tint : WHITE, 0, (1 - p) * light);
@@ -105,11 +121,12 @@ export class Ray {
     }
   }
 
-  /** A place on the beam: out along the barrel, then over to the goal. */
+  /** A place on the beam. It leaves along the barrel and soon lies on the straight line of its damage, so it never seems to miss. */
   private at(f: number): void {
-    const { from, to, spot } = this, d = Math.hypot(to.x - from.x, to.y - from.y), cx = from.x + Math.sin(this.angle) * d * 0.42, cy = from.y - Math.cos(this.angle) * d * 0.42, g = 1 - f;
-    spot.x = g * g * from.x + 2 * g * f * cx + f * f * to.x;
-    spot.y = g * g * from.y + 2 * g * f * cy + f * f * to.y;
+    const { from, to, spot } = this, dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1, bend = Math.min(BEND, d * 0.6), s = f * d;
+    const off = s < bend ? clamp(this.angle - Math.atan2(dx, -dy), -0.7, 0.7) * s * (1 - s / bend) ** 2 : 0;
+    spot.x = from.x + dx * f - (dy / d) * off;
+    spot.y = from.y + dy * f + (dx / d) * off;
   }
 
   /** Once a frame, whether it burns or not: what it left behind, and its light on the city. */
@@ -140,11 +157,10 @@ export class Ray {
     this.power += (goal - this.power) * (1 - Math.exp(-(goal ? 9 : 4) * dt));
     this.glowX += ((from.x + to.x) / 2 - this.glowX) * (1 - Math.exp(-6 * dt));
     if (this.power > 0.01) {
-      const p = this.power * light, x = this.glowX, lean = x - from.x;
-      under.sprite(glow, from.x + lean * 0.3, from.y - 20, 7, 5.2, 0, 0xff7a34, 0.6 * p);
-      under.sprite(glow, x, from.y - 220, 5.4, 6.4, 0, 0xff5a34, 0.4 * p);
-      under.sprite(glow, x + lean, from.y - 520, 3.6, 7, 0, deep, 0.24 * p);
-      under.sprite(glow, from.x, from.y + 125, 6.4, 1.1, 0, 0xff8a3c, 0.6 * p);
+      const p = this.power * light * (fx.strength ?? 1), x = this.glowX, lean = x - from.x;
+      under.sprite(glow, from.x + lean * 0.3, from.y - 40, 5.4, 4.6, 0, deep === 0xff3425 || deep === 0xff5a47 ? 0xff7a34 : deep, 0.6 * p);
+      under.sprite(glow, x, from.y - 330, 4.2, 6.2, 0, deep, 0.36 * p);
+      under.sprite(glow, from.x, from.y + 125, 6.4, 1.1, 0, tint, 0.6 * p);
     }
     this.drawn = false;
   }

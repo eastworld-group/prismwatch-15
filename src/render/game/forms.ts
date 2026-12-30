@@ -211,10 +211,10 @@ export class Forms {
   }
 
   /** The main beam of a full Laser set. `half`: how far it reaches to each side in the rules, so what glows also burns. */
-  giant(r: number, x: number, y: number, tx: number, ty: number, time: number, ramp: number, half: number): void {
+  giant(r: number, x: number, y: number, tx: number, ty: number, time: number, ramp: number, half: number, hue = 0): void {
     this.fire('lance-laser', r, x, y);
     this.beamLoad++;
-    const { fx } = this.l, { soft, glow, flare } = this.a, gold = 0xffa53a, deep = 0xff2a1f;
+    const { fx } = this.l, { soft, glow, flare } = this.a, gold = hue || 0xffa53a, deep = hue || 0xff2a1f;
     const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, turn = Math.atan2(dy, dx) + Math.PI / 2;
     const t = this.calm ? 0.3 : time, light = Math.min(1, 0.5 + this.light * 0.5), full = half * 2 * (0.94 + ramp * 0.06), neck = Math.min(d, 60 + half * 1.6);
     // It fans out of the gun, then opens a little more on its way out of the picture.
@@ -240,7 +240,7 @@ export class Forms {
     fx.sprite(flare, x, y, full / 34, full / 70, turn, 0xffe2b0, light);
   }
 
-  jet(r: number, x: number, y: number, angle: number, half: number, reach: number, burn: number, time: number): void {
+  jet(r: number, x: number, y: number, angle: number, half: number, reach: number, burn: number, time: number, hue = 0, molten = false): void {
     this.fire('scorch-jet', r, x, y);
     const count = r === 4 ? 5 : r, alpha = burn * this.light * (r === 4 ? 0.76 : 1) / (1 + this.jets++ * 0.42);
     for (let i = 0; i < count; i++) {
@@ -248,14 +248,19 @@ export class Forms {
       const length = reach * (1 - Math.abs(side) * 0.08), dx = Math.cos(at) * length, dy = Math.sin(at) * length;
       const width = Math.min(86, length * half * (r === 1 ? 0.8 : r === 4 ? 0.48 : 0.43));
       const f = this.calm ? 0.5 : 0.5 + 0.04 * Math.sin(time * 7 + i);
-      this.l.fx.sprite(this.a.flame, x + dx * 0.5, y + dy * 0.5, width / 24, length / 50, at + Math.PI / 2, RED, alpha);
-      this.l.fx.line(this.a.soft, x, y, x + dx * f, y + dy * f, 8, width, 0xff7514, alpha * 0.5, alpha);
-      this.l.fx.line(this.a.soft, x + dx * f, y + dy * f, x + dx, y + dy, width, 1, 0xff7514, alpha, alpha * 0.5);
+      this.l.fx.sprite(this.a.flame, x + dx * 0.5, y + dy * 0.5, width / 24, length / 50, at + Math.PI / 2, hue || RED, alpha);
+      this.l.fx.line(this.a.soft, x, y, x + dx * f, y + dy * f, 8, width, hue || 0xff7514, alpha * 0.5, alpha);
+      this.l.fx.line(this.a.soft, x + dx * f, y + dy * f, x + dx, y + dy, width, 1, hue || 0xff7514, alpha, alpha * 0.5);
       this.l.fx.line(this.a.soft, x, y, x + dx * 0.83, y + dy * 0.83, width * 0.43, 1, r === 4 ? WHITE : AMBER, alpha, alpha * 0.5);
+      // Dark, molten fire: black tongues roll up inside, and only their edges glow.
+      if (molten) for (let k = 0; k < 3; k++) {
+        const g = this.calm ? 0.3 + k * 0.22 : (time * 1.7 + k / 3) % 1, wide = width * (0.3 + 0.3 * g), fade = Math.min(1, g * 5, (1 - g) * 3) * burn;
+        this.l.bodies.sprite(this.a.flame, x + dx * (0.1 + 0.8 * g), y + dy * (0.1 + 0.8 * g), wide / 24, wide * 2.4 / 50, at + Math.PI / 2 + (k - 1) * 0.12, 0x1a0503, 0.75 * fade);
+      }
     }
   }
 
-  shot(pool: Live, index: number, x: number, y: number, turn: number, age: number, size: number, fresh: boolean): boolean {
+  shot(pool: Live, index: number, x: number, y: number, turn: number, age: number, size: number, fresh: boolean, hue = 0): boolean {
     const kind = pool.kind[index]!, id = kinds[kind], slot = pool.source?.[index];
     if (!id || pool.secondary?.[index] || (slot !== undefined && this.slots[slot] !== id)) return false;
     const r = this.ranks[id];
@@ -263,11 +268,11 @@ export class Forms {
     const rock = PROJECTILE_KINDS[kind] === 'boulder';
     if (fresh || id === 'ray-gun' || id === 'sonic-horn') this.fire(id, r, x, y, rock);
     const distance = pool.aimX && pool.aimY ? Math.hypot(pool.aimX[index]! - x, pool.aimY[index]! - y) : 100;
-    return this.flight(id, r, x, y, turn, age, size, Math.min(1, distance / 82, age * 12), rock);
+    return this.flight(id, r, x, y, turn, age, size, Math.min(1, distance / 82, age * 12), rock, hue);
   }
 
   /** Returns true only when the form supplies its own body. */
-  flight(id: WeaponId, r: number, x: number, y: number, turn: number, age: number, size: number, spread: number, rock: boolean): boolean {
+  flight(id: WeaponId, r: number, x: number, y: number, turn: number, age: number, size: number, spread: number, rock: boolean, hue = 0): boolean {
     const { fx, shots, trails } = this.l, { glow, soft, ring, flare, corona } = this.a;
     const c = Math.cos(turn), s = Math.sin(turn), mega = r === 4, light = this.light, t = this.calm ? 0 : age;
     const rocket = id === 'siege-rocket', bomb = rocket && mega && !rock;
@@ -276,7 +281,7 @@ export class Forms {
     if (this.shotRoom < cost) return bomb;
     this.shotRoom -= cost;
     if (id === 'seeker-missiles' || (rocket && !rock)) {
-      const tint = bomb ? BLUE : rocket ? 0xff742a : GREEN;
+      const tint = hue || (bomb ? BLUE : rocket ? 0xff742a : GREEN);
       const wings = bomb || (rocket && r === 2) ? 0 : mega ? 4 : r - 1;
       for (let i = 0; i < wings; i++) {
         const side = (i % 2 ? -1 : 1) * (i < 2 ? 1 : 1.8), off = side * 16 * spread;
@@ -296,7 +301,7 @@ export class Forms {
     }
     // Rocks, planets and black holes are drawn whole, level and all, in elements.ts.
     if (rock || id === 'ray-gun' || id === 'gravity-charge') return false;
-    const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = id === 'popgun' ? AMBER : BLUE;
+    const blade = id === 'buzz-blade', wave = id === 'sonic-horn', tint = hue || (id === 'popgun' ? AMBER : BLUE);
     const radius = wave ? size : blade ? Math.min(72, size / 2) : 9 + r * 2;
     const length = wave ? 24 + 13 * r : r * 30;
     for (let i = 0; i < r; i++) {
@@ -304,18 +309,19 @@ export class Forms {
       const bx = x + c * off - s * back, by = y + s * off + c * back;
       trails.line(soft, bx - s * length, by + c * length, bx, by, 0, mega ? 14 : 9, tint, 0, light);
       if (mega) fx.sprite(glow, bx, by, wave ? 0.34 : 0.19, 0.5, turn, WHITE, light);
-      else if (wave || id === 'popgun') fx.sprite(this.a.shard, bx, by, wave ? 0.86 : 0.42, wave ? r * 0.62 : r * 0.35, turn, wave ? ICE : AMBER, light);
+      else if (wave || id === 'popgun') fx.sprite(this.a.shard, bx, by, wave ? 0.86 : 0.42, wave ? r * 0.62 : r * 0.35, turn, hue || (wave ? ICE : AMBER), light);
     }
     if (blade) {
       const k = radius / 80;
       if (r === 3) for (const side of sides) {
         const offset = radius * side * 1.22;
-        fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, ICE, light);
+        fx.sprite(this.a.shard, x + c * offset - s * 12, y + s * offset + c * 12, 1.18, 2.45, turn - side * 0.55, hue || ICE, light);
       }
       // Several big blades start at the same spot. Only the first shines in full, so that the blade itself stays visible.
       const shine = mega ? light * 0.6 / (1 + 1.5 * this.wheels++) : light;
-      fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), k * (mega ? 2.05 : r === 2 ? 1.55 : 1.15), t * 5, tint, shine);
-      if (mega) fx.sprite(flare, x, y, k * 3, k * 3, t * 3, WHITE, shine * 0.5);
+      if (mega && this.wheels > 3) return false;
+      fx.sprite(r === 2 ? ring : mega ? corona : this.a.swirl, x, y, k * (mega ? 1.5 : r === 2 ? 1.55 : 1.15), k * (mega ? 1.5 : r === 2 ? 1.55 : 1.15), t * 5, tint, shine);
+      if (mega) fx.sprite(flare, x, y, k * 2, k * 2, t * 3, WHITE, shine * 0.5);
     }
     return false;
   }

@@ -48,8 +48,11 @@ export class Arcs {
   /** The light of all strikes on the city: it comes softly, goes slowly and never flickers. */
   private day = 0;
   private dayGoal = 0;
+  /** Its place and its colour glide after the last strike. */
   private dayAt = 270;
+  private dayGoalAt = 270;
   private dayTint: number = STORM[0];
+  private readonly dayRgb = [0, 0, 0];
   calm = false;
 
   private readonly forms;
@@ -87,6 +90,8 @@ export class Arcs {
     if (own && this.lord) {
       if (muzzle) this.hue++;
       tint = STORM[Math.max(0, this.hue) % (this.storm ? STORM.length : clamp(this.forms.ranks['arc-coil'] || 1, 1, STORM.length))]!;
+      // The better coil turns the first strand to gold, or lets it drift through all colours. The others keep the colours of the storm.
+      if (this.light && this.light.stage >= 2) tint = this.light.hue(tint, this.hue);
     }
     // In a storm the sky answers: a bolt from the clouds on the same machine.
     if (own && strikes && this.storm && !this.calm && this.rest <= 0) {
@@ -94,7 +99,10 @@ export class Arcs {
       this.add(LIGHTNING, clamp(toX + (noise(this.seed) - 0.5) * 170, 20, 520), CLOUDS + 8 - extent.sky, toX, toY, tint, WORLD * 2.3, true);
     }
     this.add(LIGHTNING, x, y, toX, toY, tint, WORLD * (0.4 + 1.55 / (1 + 0.55 * this.jump)), muzzle, handheld, this.calm ? 0 : this.jump * JUMP);
-    if (muzzle && own && this.lord) { this.dayGoal = 1; this.dayTint = tint; this.dayAt = toX; }
+    if (muzzle && own && this.lord && !this.calm) {
+      this.dayGoal = 1; this.dayTint = tint; this.dayGoalAt = toX;
+      if (this.day < 0.03) { this.dayAt = toX; for (let i = 0; i < 3; i++) this.dayRgb[i] = (tint >> (16 - 8 * i)) & 255; }
+    }
   }
 
   add(kind: number, x0: number, y0: number, x1: number, y1: number, tint: number, width = WORLD, primary = false, handheld = false, wait = 0): void {
@@ -120,14 +128,18 @@ export class Arcs {
       thunderhead(this.layers, this.atlas, this.clock, this.rolled, settings.flashes ? this.bang : this.bang * 0.35, this.bangTint, this.bangAt);
       this.bang = Math.max(0, this.bang - dt * 2.4);
     }
-    if (!this.calm) {
+    if (this.calm) this.day = this.dayGoal = 0;
+    else {
       this.day += (this.dayGoal - this.day) * (1 - Math.exp(-(this.dayGoal > this.day ? 16 : 3.2) * dt));
       this.dayGoal = Math.max(0, this.dayGoal - dt * 5);
       if (this.day > 0.02) {
-        const { under } = this.layers, { glow } = this.atlas, a = this.day * (settings.flashes ? 1 : 0.4);
-        under.sprite(glow, 270 + (this.dayAt - 270) * 0.4, 640, 5.8, 4.4, 0, this.dayTint, 0.5 * a);
-        under.sprite(glow, this.dayAt, 330, 5, 6, 0, this.dayTint, 0.34 * a);
-        under.sprite(glow, 270, TUNING.gun.y + 100, 5.6, 0.8, 0, this.dayTint, 0.55 * a);
+        const { under, fx } = this.layers, { glow } = this.atlas, a = this.day * (settings.flashes ? 1 : 0.4) * (fx.strength ?? 1), ease = 1 - Math.exp(-3 * dt), rgb = this.dayRgb;
+        this.dayAt += (this.dayGoalAt - this.dayAt) * ease;
+        for (let i = 0; i < 3; i++) rgb[i]! += (((this.dayTint >> (16 - 8 * i)) & 255) - rgb[i]!) * ease;
+        const tint = (Math.round(rgb[0]!) << 16) | (Math.round(rgb[1]!) << 8) | Math.round(rgb[2]!);
+        under.sprite(glow, 270 + (this.dayAt - 270) * 0.4, 640, 5.8, 4.4, 0, tint, 0.5 * a);
+        under.sprite(glow, this.dayAt, 330, 6, 6, 0, tint, 0.34 * a);
+        under.sprite(glow, 270, TUNING.gun.y + 100, 5.6, 0.8, 0, tint, 0.55 * a);
       }
     }
     // Light on light turns white. Two bolts shine in full, every further one is dimmer and simpler.

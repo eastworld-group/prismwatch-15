@@ -1,6 +1,7 @@
 import type { SimState } from '../../contracts/sim';
 import type { CardEffect } from '../../contracts/content';
 import type { Atlas } from './atlas';
+import { pale } from './dress';
 import { AMBER, clamp, extent, ICE, type Layers, noise, type Painter, WHITE, WORLD } from './paint';
 
 /** Lightning, ice, meteors and ringed planets. The rules decide what they hit, this only draws it. */
@@ -16,7 +17,7 @@ export function wears({ config }: Readonly<SimState>, key: string): boolean {
   return config.effects.some(has);
 }
 
-export interface Flash { x0: number; y0: number; x1: number; y1: number; tint: number; width: number; seed: number }
+export interface Flash { x0: number; y0: number; x1: number; y1: number; tint: number; width: number; seed: number; readonly primary?: boolean }
 
 /** One jagged channel that thins out to its tip. Returns where it bent, so branches can grow there. */
 const bentX = new Float32Array(28), bentY = new Float32Array(28);
@@ -39,7 +40,6 @@ function channel(on: Painter, a: Atlas, x0: number, y0: number, x1: number, y1: 
   }
 }
 
-/** A real bolt: it strikes again twice on a new way before it dies, throws branches, and crawls over what it hit. */
 /** What is left of a bolt: sparks crawl where it struck, and its channel tears into threads that rise. */
 function thread(on: Painter, a: Atlas, s: Flash, f: number, main: boolean, bright: number): void {
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.hypot(dx, dy) || 1, parts = Math.round(clamp(d / 17, 3, 40)), sway = clamp(d * 0.05, 4, 13), alpha = (1 - f) * 0.7 * bright;
@@ -56,6 +56,7 @@ function thread(on: Painter, a: Atlas, s: Flash, f: number, main: boolean, brigh
   }
 }
 
+/** A real bolt: it strikes again twice on a new way before it dies, throws branches, and crawls over what it hit. */
 export function zeus(on: Painter, a: Atlas, s: Flash, f: number, rank: number, main: boolean, busy: boolean, calm: boolean, bright = 1): void {
   // The strike, two weaker ones in its channel, then a violet thread that drifts up and tears.
   if (!calm && !busy && f > 0.6) { thread(on, a, s, (f - 0.6) / 0.4, main, bright); return; }
@@ -63,8 +64,8 @@ export function zeus(on: Painter, a: Atlas, s: Flash, f: number, rank: number, m
   const beat = calm ? 0 : f < 0.34 ? 0 : f < 0.66 ? 1 : 2, seed = s.seed + beat * 37;
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0, d = Math.hypot(dx, dy) || 1, w = s.width * (1 - 0.35 * f) * (main ? 1 + 0.14 * (rank - 1) : 1);
   const alpha = (f < 0.7 ? 1 : (1 - f) / 0.3) * (calm ? 0.7 : 1) * bright;
-  if (main && !calm && f < 0.16) {
-    // It leaves the gun and arrives: a quarter of its way in each frame at first.
+  if ((main || s.primary) && !calm && f < 0.16) {
+    // All strands of it leave the gun and arrive together.
     const g = 0.35 + 0.65 * f / 0.16;
     s = { ...s, x1: s.x0 + dx * g, y1: s.y0 + dy * g };
   }
@@ -107,10 +108,10 @@ export function thunderhead(l: Layers, a: Atlas, clock: number, strength: number
 }
 
 /** A stream of ice along the way of the beam: crystals, then rows of spears, with hail and snow around them. */
-export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: number, y1: number, clock: number, rank: number, size: number, order: number, hail: boolean, light: number): void {
+export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: number, y1: number, clock: number, rank: number, size: number, order: number, hail: boolean, light: number, hue = 0, dark = false): void {
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, turn = Math.atan2(dy, dx) + Math.PI / 2;
   const lanes = order ? 1 : Math.min(3, rank), gap = (order ? 118 : 84) / (light < 0.8 ? 0.7 : 1), k = size * (order ? 0.72 : 1);
-  l.trails.line(a.soft, x0, y0, x1, y1, 15 * k, 32 * k, 0x3fa0ff, 0.3 * light / (1 + order), 0.14 * light / (1 + order));
+  l.trails.line(a.soft, x0, y0, x1, y1, 15 * k, 32 * k, hue || 0x3fa0ff, 0.3 * light / (1 + order), 0.14 * light / (1 + order));
   for (let lane = 0; lane < lanes; lane++) {
     const off = (lane - (lanes - 1) / 2) * 17 * k, start = ((clock * 1050 + (lane % 2) * gap / 2 + order * 31) % gap + gap) % gap;
     for (let s = start, n = 0; s < d; s += gap, n++) {
@@ -118,15 +119,15 @@ export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: numbe
       const row = Math.floor((clock * 1050 + (lane % 2) * gap / 2 + order * 31) / gap) - n, loose = off + (noise(row * 3 + lane * 17 + order * 7) - 0.5) * 15 * k;
       const open = Math.min(1, s / 130), x = x0 + ux * s - uy * loose * open, y = y0 + uy * s + ux * loose * open, born = Math.min(1, s / 40);
       const chance = noise(row * 5 + lane * 11 + order), stone = hail && chance < 0.45, big = k * (stone ? 0.5 + 0.3 * chance : 0.6 + 0.08 * rank + 0.2 * chance) * born;
-      l.trails.line(a.soft, x - ux * 46 * k, y - uy * 46 * k, x, y, 0, (stone ? 13 : 11) * k, ICE, 0, 0.62 * light / (1 + 0.4 * order));
-      l.shots.sprite(stone ? a.hailstone : a.icicle, x, y, big, big, stone ? clock * 9 + n : turn, WHITE, 1);
+      l.trails.line(a.soft, x - ux * 46 * k, y - uy * 46 * k, x, y, 0, (stone ? 13 : 11) * k, hue || ICE, 0, 0.62 * light / (1 + 0.4 * order));
+      l.shots.sprite(stone ? a.hailstone : a.icicle, x, y, big, big, stone ? clock * 9 + n : turn, dark ? 0x6b5a4a : WHITE, 1);
     }
   }
-  if (!order) l.fx.sprite(a.glow, x0, y0, 0.42 * k, 0.42 * k, 0, 0x7fd0ff, 0.8 * light);
+  if (!order) l.fx.sprite(a.glow, x0, y0, 0.42 * k, 0.42 * k, 0, hue || 0x7fd0ff, 0.8 * light);
   if (order > 2) return;
   // It bursts into splinters where it lands.
   const beat = (clock * 7 + order * 0.3) % 1;
-  l.fx.sprite(a.glow, x1, y1, 0.62 * k, 0.62 * k, 0, 0x6fc4ff, 0.8 * light);
+  l.fx.sprite(a.glow, x1, y1, 0.62 * k, 0.62 * k, 0, hue || 0x6fc4ff, 0.8 * light);
   l.fx.sprite(a.frost, x1, y1, (0.12 + 0.2 * beat) * k, (0.12 + 0.2 * beat) * k, order + 0.4, ICE, 0.9 * (1 - beat) * light);
   if (order) return;
   for (let i = 0; i < 4; i++) {
@@ -141,20 +142,20 @@ export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: numbe
 }
 
 /** A burning rock. The stone is smaller than what it covers: the fire round it is the rest. */
-export function meteor(l: Layers, a: Atlas, x: number, y: number, turn: number, across: number, age: number, rank: number, id: number, crowd: number, calm: boolean): void {
+export function meteor(l: Layers, a: Atlas, x: number, y: number, turn: number, across: number, age: number, rank: number, id: number, crowd: number, calm: boolean, hue = 0): void {
   // Many at once: each gets smaller and burns lower, so the sky stays readable.
   const many = clamp((crowd - 4) / 10, 0, 1), light = 1 - 0.5 * many, stone = 0.72 - 0.06 * many;
   across *= 1 - 0.24 * many;
   const s = Math.sin(turn), c = -Math.cos(turn), k = across / 104, t = calm ? 0.3 : age, flick = calm ? 1 : 0.9 + 0.1 * Math.sin(age * 31 + id * 2);
   const tail = across * (0.62 + 0.12 * rank) * Math.min(1, 0.3 + age * 5), bx = x - s * tail, by = y - c * tail;
-  l.trails.line(a.soft, x - s * tail * 1.7, y - c * tail * 1.7, x, y, 0, across * 0.62, 0xff3b12, 0, 0.6 * light);
+  l.trails.line(a.soft, x - s * tail * 1.7, y - c * tail * 1.7, x, y, 0, across * 0.62, hue || 0xff3b12, 0, 0.6 * light);
   l.trails.line(a.soft, bx, by, x, y, 0, across * 0.36, 0xffb12e, 0, 0.8 * light);
   // Three tongues of fire that lick back from its edges.
   for (let i = -1; i <= 1; i++) {
     const side = i * across * 0.21, wave = Math.sin(t * 17 + i * 2 + id) * 0.13, long = (i ? 0.8 : 1.2) * flick;
-    l.fx.sprite(a.flame, x - c * side - s * across * 0.42, y + s * side - c * across * 0.42, k * (i ? 0.9 : 1.25), k * 1.75 * long, turn + Math.PI + wave - i * 0.16, i ? 0xff5a1c : 0xffa02e, 0.8 * light);
+    l.fx.sprite(a.flame, x - c * side - s * across * 0.42, y + s * side - c * across * 0.42, k * (i ? 0.9 : 1.25), k * 1.75 * long, turn + Math.PI + wave - i * 0.16, hue || (i ? 0xff5a1c : 0xffa02e), 0.8 * light);
   }
-  l.shots.sprite(rank === 4 && id % 3 === 0 ? a.starRock : a.boulder, x, y, k * stone, k * stone, (calm ? 0 : age * 4.2) + id, WHITE, 1);
+  l.shots.sprite(rank === 4 && id % 3 === 0 ? a.starRock : a.boulder, x, y, k * stone, k * stone, (calm ? 0 : age * 4.2) + id, hue ? pale(hue) : WHITE, 1);
   l.fx.sprite(a.glow, x + s * across * 0.26, y + c * across * 0.26, k * 0.62, k * 0.62, 0, 0xff8a30, 0.62 * light);
   // Embers that fall behind.
   for (let i = 0; i < (many > 0.5 ? 1 : 2 + rank); i++) {
@@ -164,20 +165,20 @@ export function meteor(l: Layers, a: Atlas, x: number, y: number, turn: number, 
 }
 
 /** A small ringed planet with a comet that races round its ring. The ring reaches as far to each side as the shot does. One flat ring each: hoops on top of hoops are only noise. */
-export function planet(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, crowd: number, calm: boolean, full: boolean): void {
+export function planet(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, crowd: number, calm: boolean, full: boolean, hue = 0): void {
   const pick = full ? Math.floor(id / 3) % COSMIC.length : 0, many = clamp((crowd - 9) / 16, 0, 1), light = 1 - 0.4 * many, ball = clamp(size / 66, 0.5, 1) * (1 - 0.2 * many);
   if (many > 0.2 && id % 3) {
     // In a long train only every third shot is a planet. Between them fly its moons.
-    l.trails.line(a.soft, x - Math.sin(turn) * 44, y + Math.cos(turn) * 44, x, y, 0, 9, COSMIC[pick]!, 0, 0.7 * light);
+    l.trails.line(a.soft, x - Math.sin(turn) * 44, y + Math.cos(turn) * 44, x, y, 0, 9, hue || COSMIC[pick]!, 0, 0.7 * light);
     l.fx.sprite(a.star, x, y, 0.55, 0.55, age * 5 + id, WHITE, 0.85);
     return;
   }
-  const tint = COSMIC[pick]!, t = calm ? 0 : age, k = size / 72;
+  const tint = hue || COSMIC[pick]!, t = calm ? 0 : age, k = size / 72;
   const lean = (id % 2 ? 0.34 : -0.34) + 0.1 * Math.sin(t * 2.2 + id), c = Math.cos(lean), s = Math.sin(lean), flat = 0.26;
   l.trails.line(a.soft, x - Math.sin(turn) * 70, y + Math.cos(turn) * 70, x, y, 0, 34 * ball, tint, 0, 0.6 * light);
   l.trails.sprite(a.glow, x, y, ball * 1.2, ball * 1.2, 0, tint, 0.6 * light);
   l.fx.sprite(a.orbit, x, y, k, k * flat, lean, tint, 0.8 * light);
-  l.shots.sprite(a.planet, x, y, ball, ball, lean, PLANETS[pick]!, 1);
+  l.shots.sprite(a.planet, x, y, ball, ball, lean, hue || PLANETS[pick]!, 1);
   // Better guns send more comets round it.
   for (let n = 0; n < (many > 0.5 ? 1 : rank); n++) {
     const at = t * 7 + id + n * 2.1, ex = Math.cos(at) * size, ey = Math.sin(at) * size * flat;
@@ -201,12 +202,13 @@ function heart(l: Layers, a: Atlas, x: number, y: number, core: number, lean: nu
 }
 
 /** A small black hole on its way. Better staffs give it more lights that circle it and never escape. */
-export function hole(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, nth: number, calm: boolean): void {
+export function hole(l: Layers, a: Atlas, x: number, y: number, turn: number, size: number, age: number, rank: number, id: number, nth: number, calm: boolean, hue = VIOLET): void {
+  hue ||= VIOLET;
   // Several leave the staff at once. The first shines in full, or together they are one white blot.
   const t = calm ? 0 : age, light = 1 / (1 + 0.9 * Math.min(3, nth)), core = 10.5 * size, lean = (id % 2 ? 0.4 : -0.4) + 0.12 * Math.sin(t * 2 + id);
-  l.trails.line(a.soft, x - Math.sin(turn) * 84, y + Math.cos(turn) * 84, x, y, 0, 30 * size, VIOLET, 0, 0.75 * light);
-  l.trails.sprite(a.glow, x, y, 1.15 * size, 1.15 * size, 0, VIOLET, 0.7 * light);
-  l.trails.sprite(a.whirl, x, y, 0.4 * size, 0.4 * size, -t * 9 - id, 0xc79bff, 0.95 * light);
+  l.trails.line(a.soft, x - Math.sin(turn) * 84, y + Math.cos(turn) * 84, x, y, 0, 30 * size, hue, 0, 0.75 * light);
+  l.trails.sprite(a.glow, x, y, 1.15 * size, 1.15 * size, 0, hue, 0.7 * light);
+  l.trails.sprite(a.whirl, x, y, 0.4 * size, 0.4 * size, -t * 9 - id, hue === VIOLET ? 0xc79bff : hue, 0.95 * light);
   heart(l, a, x, y, core, lean, light);
   const c = Math.cos(lean), s = Math.sin(lean);
   for (let n = 0; n < (nth > 1 ? 1 : rank); n++) {

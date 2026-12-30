@@ -3,6 +3,7 @@ import { WEAPONS } from '../../data/weapons';
 import { SET_DEFS } from '../../data/items';
 import { SIGNATURES } from '../../data/signatures';
 import type { Atlas } from './atlas';
+import { Dress, drift, type Flying, GOLDEN, type Palette, paletteOf, type Stage, stageOf } from './dress';
 import type { Layers, Painter } from './paint';
 
 // Measured in field units, screen milliseconds and opacity. Shared with the
@@ -46,15 +47,46 @@ export class WeaponLight {
   private hits = 0;
   private readonly pulses = Array.from({ length: LIMIT }, () => ({ age: 1, x: 0, y: 0 }));
 
-  constructor(private readonly a: Atlas, private readonly layers: Layers) {}
+  private readonly dresses: Dress;
+  /** What the tier of the main weapon does to its shot. */
+  stage: Stage = 0;
+  /** Missiles are all the same size in the rules. Better ones are drawn a little larger, up to A. */
+  grow = 1;
+  private palette: Palette = paletteOf(undefined);
+  private dressed = 0;
+  private clock = 0;
+
+  constructor(private readonly a: Atlas, private readonly layers: Layers) { this.dresses = new Dress(layers, a); }
+
+  /** From S on the light itself changes: two deeper colours, gold at SSS, then those of its family. `at` shifts it, so that neighbours differ. */
+  hue(own: number, at = 0): number { return this.stage === 6 ? drift(this.clock + at * 0.4, this.palette) : this.stage === 5 ? this.palette.dark[0] : this.stage === 4 ? GOLDEN : this.stage >= 2 ? this.palette.rise[this.stage - 2]! : own; }
+
+  along(x0: number, y0: number, x1: number, y1: number, width: number, own: number, light = 1, dark = true): void {
+    if (this.stage) this.dresses.along(this.stage, x0, y0, x1, y1, width, this.calm ? 0.2 : this.clock, own, light, dark);
+  }
+
+  /** The first shots of a frame get everything, a crowd behind them stays simple. */
+  dress(kind: Flying, x: number, y: number, turn: number, age: number, id: number, size: number, own: number, light: number): void {
+    if (this.dressed <= 0) return;
+    this.dressed--;
+    this.dresses.flying(kind, this.stage, x, y, turn, age, id, size, own, this.clock, light, this.calm);
+  }
 
   clear() { for (const p of this.pulses) p.age = 1; }
 
   begin(config: Pick<RunConfig, 'robot' | 'gunBuild' | 'gunTier' | 'barrelTier'>, weapons: readonly WeaponState[],
     count: number, time: number, calm: boolean, fast: boolean, warning: boolean) {
     const tier = config.barrelTier ?? config.gunTier;
-    this.paths = this.hits = 0;
-    if (!tier || config.robot === 'rusty' || warning) { this.clear(); return; }
+    this.paths = this.hits = this.dressed = 0;
+    this.stage = 0;
+    this.grow = 1;
+    this.clock = calm ? 0 : time;
+    if (!tier || config.robot === 'rusty') { this.clear(); return; }
+    // Its colours stay between the waves and under a warning. Only the ornaments make room.
+    this.stage = stageOf(tier);
+    this.dresses.wear(this.stage, this.palette = paletteOf(weapons[0]?.weapon));
+    this.twin = -1;
+    if (warning) { this.clear(); return; }
     this.set = config.robot;
     this.build = config.gunBuild ?? 0;
     this.tier = tier;
@@ -71,11 +103,13 @@ export class WeaponLight {
     this.time = calm ? 0 : time;
     this.calm = calm;
     this.quiet = fast || count > 32;
+    this.grow = 0.94 + 0.05 * Math.min(3, tier - 1);
+    this.dressed = count > 60 ? 6 : 12;
     this.paths = this.quiet ? 8 : 24;
     this.hits = this.quiet ? 2 : 5;
   }
 
-  owns(slot: number) { return this.paths > 0 && (slot === 0 || (slot >= 0 && slot === this.twin)); }
+  owns(slot: number) { return (this.paths > 0 || this.stage > 0) && (slot === 0 || (slot >= 0 && slot === this.twin)); }
 
   flash(x: number, y: number, turn: number, age: number) {
     if (!this.paths || age >= .23) return;

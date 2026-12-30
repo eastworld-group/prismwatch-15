@@ -154,6 +154,9 @@ class Spring {
   rest(at = 0): void { this.at = at; this.speed = 0; }
 }
 
+/** Drawings with a piece missing: here the middle of the launcher. The raised drawing kicks instead. */
+const TORN = new Set(['rusty/rook^!']);
+
 /** Rusty as one drawing at a time. `posture` says what he does, twelve times a second. The net of `Rig` carries him there smoothly. */
 export class PixelRusty {
   readonly muzzle = { x: 0, y: 0 };
@@ -243,6 +246,7 @@ export class PixelRusty {
     const loaded = await Promise.all(sheets.map((sheet) => loadSheet(scene, sheet)));
     const have = (sheet: string) => loaded[sheets.indexOf(sheet)];
     const get = (suffix: string) => {
+      if (TORN.has(name + suffix)) return null;
       const s = sprite(name + suffix);
       return s && have(s.sheet) && (!s.scarf || have(SCARF)) ? s : null;
     };
@@ -311,7 +315,9 @@ export class PixelRusty {
     this.before = 0;
     this.raised = null;
     this.held = 0;
-    this.gaze = 0; this.settled = false; this.side = this.spin = 1;
+    this.gaze = this.clock = 0; this.settled = false; this.side = this.sweep = this.spin = 1;
+    Object.assign(this.bend, STILL);
+    for (const s of [this.headX, this.headY, this.recoil, this.sway]) s.rest();
   }
   /** Comes just before `shoot` when it is the weapon in his hands that fires. Only that one gives him his rhythm and leaves his hand. */
   main(): void {
@@ -478,7 +484,7 @@ export class PixelRusty {
     if (!lost && !move.calm && (this.blink < 0.16 || (this.blink > 0.28 && this.blink < 0.44))) lenses(look, this.still, 1, this.mark);
     if (!lost && !red && !move.calm && !this.soon && this.blink > 0.5) this.lights.get(look)?.(this.anchor, time, this.mark);
     this.rig.at(this.at.x, this.at.y, this.bend, this.spot);
-    this.muzzle.x = x0 + this.spot.x * this.side * unit;
+    this.muzzle.x = x0 + this.spot.x * this.sweep * unit;
     this.muzzle.y = y0 + this.spot.y * unit;
   }
 
@@ -495,7 +501,7 @@ export class PixelRusty {
     anchor.dx = -look.pivot[0]!; anchor.dy = -base;
     if (calm) {
       Object.assign(b, STILL);
-      this.spin = 1; this.side = this.facing; this.settled = true;
+      this.spin = 1; this.side = this.sweep = this.facing; this.settled = true;
       for (const s of [this.headX, this.headY, this.recoil, this.sway]) s.rest();
       return;
     }
@@ -522,8 +528,10 @@ export class PixelRusty {
       this.recoil.speed = 0;
     }
     b.kick = this.recoil.step(beam ? 1 + 0.4 * Math.sin(this.clock * 7) : 0, dt);
-    const swing = rig.barrel === null || move.slump > 0.05 || move.cheer || move.cleared ? 0 : limit(aim * this.facing - rig.barrel, MOST.swing);
-    b.swing = go(b.swing, swing, 17);
+    // First he turns from the hips, then the barrel does the rest. He follows a jumping aim softly; the beam itself is exact.
+    const rests = move.slump > 0.05 || move.cheer || move.cleared, wanted = rests ? 0 : aim * this.facing - (rig.barrel ?? 0);
+    b.tilt = go(b.tilt, rig.barrel === null ? limit(wanted * 0.4, 0.12) : limit(wanted * 0.75, MOST.tilt), 11);
+    b.swing = go(b.swing, rig.barrel === null ? 0 : limit(wanted - b.tilt, MOST.swing), 13);
 
     // Wind of a shot, of a jump or of a turn lifts the coat. Then it swings back past its rest.
     b.sway = limit(this.sway.step(pose.gust * 0.55 + limit(-pushY * 0.03, 2.5) + (this.spin < 1 ? 2 : 0), dt), MOST.sway);
@@ -531,9 +539,12 @@ export class PixelRusty {
     this.spin = Math.min(1, this.spin + dt / SPIN);
     const t = this.spin, turn = 2 * t * t * (3 - 2 * t) - 1;
     // Seen from the edge he would be thinner than paper, so that moment is left out.
-    this.side = this.facing * (Math.abs(turn) < 0.45 ? 0.45 * (turn < 0 ? -1 : 1) : turn);
+    this.side = this.facing * (Math.abs(turn) < 0.55 ? 0.55 * (turn < 0 ? -1 : 1) : turn);
+    this.sweep = this.facing * turn;
   }
   private clock = 0;
+  /** The turn without that left-out moment. The beam follows it, so it swings over and never jumps. */
+  private sweep = 1;
 
   /** The whole figure through its net. `tint` null: the colours of opal. `near`: only what the barrel lights. */
   private body(look: PixelSprite, tint: number | null, alpha: number, mode: number, near = false): void {

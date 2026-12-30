@@ -1,3 +1,4 @@
+import { pale } from './dress';
 import type { WeaponLight } from './finish';
 import { iceStream, wears } from './elements';
 import { formsFor } from './forms';
@@ -125,7 +126,8 @@ export class Beams {
         }
       }
     }
-    this.ray?.after(dt);
+    if (this.calm) this.ray?.clear();
+    else this.ray?.after(dt);
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
       if (cone.flame > 0) this.scorch(gun, time, cone.flame, cone.at);
@@ -158,14 +160,16 @@ export class Beams {
 
   private scorch(gun: Muzzle, time: number, burn: number, jet: number): void {
     const reach = JET_REACH + this.far;
-    this.wedge(gun, jet, this.half, reach, 0xff4a14, 0.24 * burn);
-    this.wedge(gun, jet, this.half * 0.62, reach * 0.86, 0xff8a2a, 0.15 * burn);
+    const hue = this.fireMain && this.light && this.light.stage >= 2 ? this.light.hue(0, jet) : 0;
+    this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.24 * burn);
+    this.wedge(gun, jet, this.half * 0.62, reach * 0.86, hue || 0xff8a2a, 0.15 * burn);
     this.wedge(gun, jet, this.half * 0.3, reach * 0.62, 0xffe0a0, 0.1 * burn);
     if (this.fireMain) {
       const d = reach * .56;
       this.light?.trail(gun.x + Math.cos(jet) * d, gun.y + Math.sin(jet) * d, jet + Math.PI / 2, d, burn);
+      this.light?.along(gun.x, gun.y, gun.x + Math.cos(jet) * reach * 0.9, gun.y + Math.sin(jet) * reach * 0.9, 24, 0xffc070, burn, false);
     }
-    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time);
+    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time, hue, this.fireMain && this.light?.stage === 5);
   }
 
   private wedge(gun: Muzzle, jet: number, half: number, reach: number, tint: number, alpha: number): void {
@@ -190,6 +194,9 @@ export class Beams {
     }
   }
 
+  /** The colour a tier gives to the main beam, or 0 for its own. */
+  private get hue(): number { return this.main && this.light && this.light.stage >= 2 ? this.light.hue(0, this.splits) : 0; }
+
   private accent(gun: Muzzle, x: number, y: number) {
     if (!this.main) return;
     const dx = x - gun.x, dy = y - gun.y, d = Math.hypot(dx, dy), f = Math.min(.71, 220 / (d || 1));
@@ -201,23 +208,25 @@ export class Beams {
     this.splits++;
     // Its square end must never show at the side of the picture.
     const dx = x - gun.x, dy = y - gun.y, far = 1 + 140 / (Math.hypot(dx, dy) || 1);
-    this.forms.giant(this.rank, gun.x, gun.y, gun.x + dx * far, gun.y + dy * far, time, ramp, this.wide * COMBAT.giant.grow[this.rank - 1]!);
+    this.forms.giant(this.rank, gun.x, gun.y, gun.x + dx * far, gun.y + dy * far, time, ramp, this.wide * COMBAT.giant.grow[this.rank - 1]!, this.hue);
+    if (this.main) this.light?.along(gun.x, gun.y, x, y, this.wide * 0.8, 0xffa53a, 1, false);
   }
 
   private lance(gun: Muzzle, x: number, y: number, ramp: number, time: number, spark: boolean, hits: boolean, size: number): void {
     this.accent(gun, x, y);
     if (this.icy) { this.ice('lance-laser', gun, x, y, time, size, spark && hits); return; }
-    const prism = this.prism ? PRISM[this.colours++ % PRISM.length]! : 0, red = prism || RED;
+    const hue = this.hue, mythic = !!hue && this.light?.stage === 6, prism = mythic ? hue : this.prism ? PRISM[this.colours++ % PRISM.length]! : 0, red = hue || prism || RED;
     // The beam out of his hands. Those that split off it, and every other one, stay thin and plain.
     if (this.first && !this.calm && !this.splits) {
       this.splits++;
       this.forms.fire('lance-laser', this.rank, gun.x, gun.y); this.forms.lead();
-      const width = this.grow * (this.rank > 1 ? 11 + this.rank * 2.5 : Math.min(12, size * WORLD * lerp(8, 11, ramp)));
-      (this.ray ??= new Ray(this.layers, this.atlas)).draw(gun, x, y, this.step, { width, rank: this.rank, deep: red, tint: prism ? WHITE : 0xffa05a, ramp, hits, light: this.forms.level });
+      const width = this.grow * (this.rank > 1 ? 4 + this.rank * 5 : Math.min(12, size * WORLD * lerp(8, 11, ramp))) * (1 + 0.06 * (this.main ? this.light?.stage ?? 0 : 0));
+      (this.ray ??= new Ray(this.layers, this.atlas)).draw(gun, x, y, this.step, { width, rank: this.rank, deep: this.main && this.light?.stage === 4 ? 0xff9a1f : red, tint: hue ? pale(hue) : prism ? WHITE : 0xffa05a, ramp, hits, light: this.forms.level, rainbow: mythic, stage: this.main ? this.light?.stage ?? 0 : 0 });
+      if (this.main) this.light?.along(gun.x, gun.y, x, y, width, hue ? pale(hue) : prism || 0xffb27a);
       if (hits && spark) this.effects.burst(x, y, ramp > 0.5 ? 3 : 1, 150 + ramp * 120, 0.26, 2.4 + ramp * 1.4, prism || 0xff8a5c);
       return;
     }
-    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, prism, this.grow);
+    if (this.rank > 1) return this.forms.beam('lance-laser', this.rank, gun.x, gun.y, x, y, time, (0.85 + ramp * 0.23) * Math.min(1.2, size), hits, hue || prism, this.grow);
     if (this.calm) time = 0;
     const { fx } = this.layers, { soft, glow, flare } = this.atlas;
     const split = this.splits++, alpha = split === 0 ? 1 : split < 3 ? .73 : .46;
@@ -242,7 +251,8 @@ export class Beams {
   private ice(weapon: 'cryo-beam' | 'lance-laser', gun: Muzzle, x: number, y: number, time: number, size: number, spark: boolean): void {
     const order = this.streams++;
     if (!order) this.forms.fire(weapon, this.rank, gun.x, gun.y);
-    iceStream(this.layers, this.atlas, gun.x, gun.y, x, y, this.calm ? 0 : time, this.rank, clamp(size, 0.8, 1.2), order, weapon === 'cryo-beam' || this.rank > 2, this.calm || this.streams > 6 ? 0.7 : 1);
+    iceStream(this.layers, this.atlas, gun.x, gun.y, x, y, this.calm ? 0 : time, this.rank, clamp(size, 0.8, 1.2), order, weapon === 'cryo-beam' || this.rank > 2, this.calm || this.streams > 6 ? 0.7 : 1, this.hue, this.main && this.light?.stage === 5);
+    if (!order && this.main) this.light?.along(gun.x, gun.y, x, y, 16, ICE, 1, false);
     if (spark && !this.calm && order < 3) this.effects.burst(x, y, 1, 120, 0.36, 2.8, ICE);
   }
 }

@@ -16,6 +16,7 @@ import { Effects } from './effects';
 import type { Enemies } from './enemies';
 import { Ground } from './ground';
 import { GREEN, type Layers, type Painter, type Pic } from './paint';
+import { tamed } from './dress';
 import { SLUG, CHARGE, WAVE, BLADE, BOULDER, BOUNCE, MINI, MISSILE, QUEEN, RING, ROCKET, Shots, rocketScale } from './shots';
 import { Lettering } from './text';
 
@@ -23,7 +24,7 @@ const atlas = new Proxy({}, { get: (_, name) => ({ name, w: 24, h: 32 }) }) as A
 const name = (pic: Pic) => (pic as Pic & { name: string }).name;
 const paint = () => ({ sprite: vi.fn<Painter['sprite']>(), line: vi.fn<Painter['line']>(), quad: vi.fn<Painter['quad']>() });
 function setup() {
-  const layers = { ground: paint(), shots: paint(), fx: paint(), trails: paint(), marks: paint(), under: paint() };
+  const layers = { ground: paint(), shots: paint(), fx: paint(), trails: paint(), marks: paint(), under: paint(), foeLight: paint() };
   const board = layers as unknown as Layers;
   const effects = new Effects(atlas, board.fx, board.ground), shots = new Shots(atlas, board, effects);
   const draw = (pool: ProjectilePool) => shots.draw(pool, 1, 1 / 60, vi.fn());
@@ -124,9 +125,10 @@ describe('weapon sizes', () => {
     // The stone stays inside its fire: smaller than the hit, and it still grows with the stats.
     const [pebble, stone] = sprites('shots', 'boulder').map(c => c[3] * 96);
     expect(pebble).toBeGreaterThan(44 * 0.5); expect(pebble).toBeLessThan(44 * 0.85);
-    expect(stone! / pebble!).toBeCloseTo(120 / 44);
+    // Big ones are drawn smaller than they reach. Huge pictures hide the machines and slow phones down.
+    expect(stone! / pebble!).toBeCloseTo(tamed(120, 96) / 44);
     expect(sprites('shots', 'blade')[0]![3] * 48).toBeCloseTo(37);
-    expect(sprites('shots', 'saw')[0]![3] * 48).toBeCloseTo(110);
+    expect(sprites('shots', 'saw')[0]![3] * 48).toBeCloseTo(tamed(110, 72));
     const [small, large] = sprites('shots', 'rocket');
     expect(large![3]).toBeGreaterThan(small![3]);
     expect(rocketScale(5000)).toBeLessThanOrEqual(1.2);

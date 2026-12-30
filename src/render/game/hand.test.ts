@@ -130,11 +130,12 @@ it('uses the firing barrel for the kick, flash and beam, on either side', async 
   for (const side of [1, -1]) {
     rusty.clear();
     rusty.shoot(1.6);
-    expect(show(rusty, side * 15, 0)).toBe('^!');
+    // The raised firing drawing of this launcher has a hole in its tube, so the raised one kicks instead.
+    expect(show(rusty, side * 15, 0)).toBe('^');
     near(rusty, side * 9.5, -64.5);
     expect(rusty.lit).toBeGreaterThan(0);
-    expect(show(rusty, side * 15, 0.3, 1)).toBe('^!');
-    expect(show(rusty, side * 50, 0.01, 1)).toBe('^!');
+    expect(show(rusty, side * 15, 0.3, 1)).toBe('^');
+    expect(show(rusty, side * 50, 0.01, 1)).toBe('^');
     expect(show(rusty, side * 50, 0.08, 1)).toBe('!');
     near(rusty, side * 19.5, -54.5);
   }
@@ -235,8 +236,8 @@ it('keeps the beam and flash on the sampled muzzle through ignition, brace, mirr
       rusty.prepare(w, speed, false);
       rusty.draw(time, 1/60, i < 40 ? 0.2 : -0.2, Number(on), 'combat');
       const { x, y } = rusty.muzzle;
-      // It glides: small steps in nearly every frame, and never a jump. Only the turn itself is quick.
-      if (last && (i < 40 || i > 75)) expect(Math.hypot(x - last.x, y - last.y)).toBeLessThan(i % 80 < 6 ? 14 : 6);
+      // It glides: small steps in nearly every frame, and never a jump, not even while he turns around.
+      if (last) expect(Math.hypot(x - last.x, y - last.y)).toBeLessThan(14);
       if (last && Math.hypot(x - last.x, y - last.y) < 0.001) still++;
       last = { x, y }; poses.add(x + ',' + y);
       fx.line.mockClear(); fx.sprite.mockClear();

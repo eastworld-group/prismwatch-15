@@ -14,6 +14,8 @@ export const TINT = 0, FILL = 1;
 
 /** A list of quads that is emptied and filled again every frame. Positions are field units. */
 export interface Painter {
+  /** How much of its light this layer shows: the player's effects setting, and calmer moments. */
+  readonly strength?: number;
   sprite(pic: Pic, x: number, y: number, sx: number, sy: number, rotation: number, tint: number, alpha: number, mode?: number): void;
   /** A straight strip from one point to another. The picture's u axis runs along it. */
   line(pic: Pic, x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, tint: number, a0: number, a1: number): void;
