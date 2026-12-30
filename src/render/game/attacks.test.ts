@@ -218,7 +218,8 @@ describe('weapon sizes', () => {
     const enemies = { find: (id: number) => ({ x: 302 + (id - 2.5) * 100, y: 690 }) } as unknown as Enemies;
     beams.jets = 4; beams.half = 0.3; beams.far = 460;
     beams.draw([w], enemies, TUNING.gun, 0, 0.016);
-    expect(layers.fx.quad).toHaveBeenCalledTimes(12);
+    // One faint fan per flame shows where it burns, all the way out. The fire itself is a tight stream.
+    expect(layers.fx.quad).toHaveBeenCalledTimes(4);
     const [, , , , , x, y] = layers.fx.quad.mock.calls[0]!;
     expect(Math.hypot(x - TUNING.gun.x, y - TUNING.gun.y)).toBeCloseTo(790);
   });

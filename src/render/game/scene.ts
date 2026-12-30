@@ -513,7 +513,8 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'splash':
         if (this.ground.atField(e.x, e.y)) { effects.slam(e.x, e.y, e.radius); break; }
-        effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
+        if (this.finish.heavy && e.colour === 'red' && this.shots.landed(e.x, e.y)) effects.warhead(e.x, e.y, e.radius, this.finish.hue(0xff7a2c), this.finish.shine, this.finish.stage);
+        else effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         break;
       case 'tracer':
         if (e.relay) {
@@ -776,11 +777,11 @@ export class BattleScene extends Phaser.Scene {
     }
     this.finish.drawHits(dt);
     this.marvels.draw(state.marvels, frame.alpha, this.clock, calm, effects.quiet);
-    this.arcs.draw(quick, effects.quiet, frame.speed === 4);
+    this.arcs.draw(quick, effects.quiet, frame.speed === 4, dt);
     this.barrier.draw(state.barrier, state.skill?.id === 'bulwark' && state.skill.active > 0, this.clock, dt);
     this.cores.draw(this.clock, dt);
     if (!this.bosses.ending) this.aftermath(state.phase, dt);
-    effects.draw(quick);
+    effects.draw(quick, dt);
     // The banner waits behind a card choice, so it is not missed.
     if (combat) {
       this.banner.draw(quick);

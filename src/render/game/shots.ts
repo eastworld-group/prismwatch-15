@@ -29,7 +29,7 @@ export const bladePic = (atlas: Atlas, across: number): Pic => across >= 80 ? at
 export const rocketScale = (radius: number): number => Math.min(1.2, 0.8 + radius / 500);
 
 // The live sim exposes the firing slot. Staged previews have only kind and position.
-type SourcedPool = ProjectilePool & { readonly source?: Uint16Array; readonly previewWidth?: Float32Array };
+type SourcedPool = ProjectilePool & { readonly source?: Uint16Array; readonly secondary?: Uint8Array; readonly previewWidth?: Float32Array };
 const PARTNER_KIND: Partial<Record<WeaponId, number>> = {
   'seeker-missiles': PROJECTILE_KINDS.indexOf('missile'), 'siege-rocket': PROJECTILE_KINDS.indexOf('rocket'),
   'gravity-charge': CHARGE, 'buzz-blade': BLADE, 'ray-gun': RING, 'sonic-horn': WAVE,
@@ -108,6 +108,8 @@ export class Shots {
   private rings = 0;
   private rocks = 0;
   private saws = 0;
+  /** Where the big rockets were in the last picture: x, y, x, y... */
+  private readonly heavies: number[] = [];
   /** Where the black holes of this frame are: x, then y. */
   private readonly holes: number[] = [];
   calm = false;
@@ -162,13 +164,19 @@ export class Shots {
     this.count = pool.count;
   }
 
+  /** A blast does not say what caused it. His is the one where a big rocket has just been, and not that of a wall gun. */
+  landed(x: number, y: number): boolean {
+    for (let i = 0; i < this.heavies.length; i += 2) if ((this.heavies[i]! - x) ** 2 + (this.heavies[i + 1]! - y) ** 2 < 130 * 130) return true;
+    return false;
+  }
+
   draw(pool: ProjectilePool, alpha: number, dt: number, launched: (x: number, y: number, kind: number, partner?: boolean) => void, muzzle?: Point, partnerSlot = -1, partnerMuzzle?: Point, partnerWeapon?: WeaponId, screenDt = dt): void {
     this.forms.begin(dt, this.calm, this.quiet || pool.count > 40);
     this.match(pool);
     let bursts = 0;
     const { views, layers, atlas } = this, { source, previewWidth } = pool as SourcedPool;
     this.holes.length = 0;
-    this.rings = this.rocks = this.saws = 0;
+    this.rings = this.rocks = this.saws = this.heavies.length = 0;
     for (let i = 0; i < pool.count; i++) { this.rings += Number(pool.kind[i] === RING && !!pool.size?.[i]); this.rocks += Number(pool.kind[i] === BOULDER); }
     // Keep the whole trail history for turns and speed changes. Sample it
     // more sparsely at 4×, including trails left by the last volley.
@@ -232,6 +240,7 @@ export class Shots {
 
       const body = this.bodies[v.kind]!, width = previewWidth?.[i] || (v.kind === BLADE || v.kind === BOULDER ? tamed(pool.size?.[i] || (v.kind === BLADE ? this.blade : this.roll), v.kind === BLADE ? 72 : 96) : undefined);
       v.tint = look.tint; v.hot = look.hot; v.body = WHITE;
+      const shines = v.kind !== BLADE || this.saws++ < 3;
       let hue = 0, grow = 1;
       if (this.light?.owns(source?.[i] ?? (v.own ? 0 : -1)) && !v.partner && !v.waits && v.kind !== BOLT &&
           (!front(v.kind) || pool.size?.[i])) {
@@ -243,7 +252,8 @@ export class Shots {
         const d = Math.hypot(ux, uy), inset = Math.min(d * .62, (width ?? 0) * .44), f = inset / (d || 1);
         this.light.trail(x - ux * f, y - uy * f, Math.atan2(ux, -uy), d - inset, light);
         const kind = DRESS[v.kind], reach = v.kind === BLADE ? (width ?? this.blade) / 2 : v.kind === BOULDER ? (width ?? this.roll) * 0.36 : v.kind === CHARGE ? 10.5 * Math.min(1.35, this.gravity / GRAVITY) : pool.size?.[i] || 0;
-        if (kind) this.light.dress(kind, x, y, v.turn, v.age, id, reach, v.tint, light);
+        // Splinters and spare blades share its colour. The ornaments are for the shot itself.
+        if (kind && shines && !(pool as SourcedPool).secondary?.[i]) this.light.dress(kind, x, y, v.turn, v.age, id, reach, v.tint, light);
       }
       this.trail(v, 1, v.kind === BOLT ? step : friendlyStep, light);
       if (this.forms.shot(pool, i, x, y, v.turn, v.age, width || pool.size?.[i] || (v.kind === BLADE ? this.blade : v.kind === BOULDER ? this.roll : 0), fresh, hue)) continue;
@@ -253,13 +263,15 @@ export class Shots {
         // Wall guns have their own blasts and never inherit the handheld rocket's size.
         const wall = source && source[i]! >= WEAPONS.length;
         const size = heavy && !wall ? rocketScale(width || this.splash) * grow : (v.kind === MINI ? 0.52 : big ? WORLD * 1.5 : WORLD) * grow;
-        const flame = size * flick, back = size * 19;
+        // The rocket of his own gun is the big one: a whole warhead, not a dart.
+        const great = heavy && !wall && v.own && !(pool as SourcedPool).secondary?.[i], flame = size * flick * (great ? 1.5 : 1), back = size * (great ? 34 : 19);
+        if (great) this.heavies.push(x, y);
         const bx = x - Math.sin(v.turn) * back, by = y + Math.cos(v.turn) * back;
         if (heavy) {
           layers.trails.sprite(atlas.flame, bx, by, 0.5 * size, 0.4 * flame, v.turn + Math.PI, hue || 0xffad35, 1);
           layers.trails.sprite(atlas.glow, bx, by, 0.28 * flame, 0.47 * flame, v.turn, 0xfff7b0, 0.92);
         } else layers.trails.sprite(atlas.glow, bx, by, look.flame * 0.62 * flame, look.flame * flame, v.turn, v.hot, 0.95);
-        layers.shots.sprite(body, x, y, size, size, v.turn, v.body, 1);
+        layers.shots.sprite(great ? atlas.warhead : body, x, y, size, size, v.turn, great && this.light?.stage === 5 ? 0x94666a : v.body, 1);
       } else if (v.kind === BOUNCE) {
         const tx = x - Math.sin(v.turn) * 34, ty = y + Math.cos(v.turn) * 34;
         layers.trails.line(atlas.soft, tx, ty, x, y, 3, 16, 0xff8d2c, 0, 1);
@@ -278,11 +290,12 @@ export class Shots {
       } else if (v.kind === BLADE) {
         // Its path is straight, so its trail is one streak: long when it is fast, gone where it turns round.
         // From the fourth blade on only the steel is drawn. Their light would be one white blot, and it is what slows phones down.
-        const across = width || this.blade, k = across / 48, shines = this.saws++ < 3, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = (this.calm ? 0 : v.age * 5) + id;
-        if (shines) layers.trails.line(atlas.soft, tx, ty, x, y, 26 * k, 62 * k, v.tint, 0, 0.8); layers.trails.line(atlas.soft, tx, ty, x, y, 14 * k, 30 * k, v.hot, 0, 0.6);
+        const across = width || this.blade, k = across / 48, speed = Math.hypot(vx, vy) || 1, tail = Math.min(110, speed * 4.5), tx = x - (vx / speed) * tail, ty = y - (vy / speed) * tail, spin = (this.calm ? 0 : v.age * 5) + id;
+        if (shines) layers.trails.line(atlas.soft, tx, ty, x, y, 26 * k, 62 * k, v.tint, 0, 0.8);
+        if (shines) layers.trails.line(atlas.soft, tx, ty, x, y, 14 * k, 30 * k, v.hot, 0, 0.6);
         if (shines) layers.trails.sprite(atlas.glow, x, y, 0.95 * k, 0.95 * k, 0, v.tint, 0.7);
         layers.shots.sprite(bladePic(atlas, across), x, y, k, k, spin, this.light?.stage === 5 && hue ? 0x6a4a55 : hue || WHITE, 1);
-        layers.fx.sprite(atlas.ring, x, y, 0.3 * k, 0.3 * k, 0, v.hot, 0.6);
+        if (shines) layers.fx.sprite(atlas.ring, x, y, 0.3 * k, 0.3 * k, 0, v.hot, 0.6);
       } else if (v.kind === BOULDER) {
         meteor(layers, atlas, x, y, v.turn, width || this.roll, v.age, this.forms.ranks['siege-rocket'] || 1, id, this.rocks, this.calm, hue);
       } else if (v.kind === CHARGE) {

@@ -16,7 +16,7 @@ export const WEAPONS: readonly WeaponDef[] = [
     ],
   },
   {
-    id: 'seeker-missiles', name: 'Seeker Missiles', colour: 'green', role: 'damage', range: 900,
+    id: 'seeker-missiles', name: 'Swarm Missiles', colour: 'green', role: 'damage', range: 900,
     job: 'Homing volleys that hunt',
     ranks: [
       { text: 'Fires homing missiles one by one', stats: { power: 1, cooldown: 66, count: 3, damage: 2.8, splash: 0, turn: 0.12, speed: 7.5 } },
@@ -46,7 +46,7 @@ export const WEAPONS: readonly WeaponDef[] = [
     ],
   },
   {
-    id: 'siege-rocket', name: 'Siege Rocket', colour: 'red', role: 'damage', range: 860,
+    id: 'siege-rocket', name: 'Boom Rocket', colour: 'red', role: 'damage', range: 860,
     job: 'Slow, with a huge blast',
     ranks: [
       { text: 'A heavy rocket with a big blast', stats: { power: 1, cooldown: 170, count: 1, damage: 78, splash: 72, turn: 0.05, speed: 4.6 } },
@@ -66,7 +66,7 @@ export const WEAPONS: readonly WeaponDef[] = [
     ],
   },
   {
-    id: 'scorch-jet', name: 'Scorch Jet', colour: 'red', role: 'damage', range: 330,
+    id: 'scorch-jet', name: 'Flamethrower', colour: 'red', role: 'damage', range: 330,
     job: 'Burns everything close by',
     ranks: [
       { text: 'Scorches nearby enemies and sets them on fire', stats: { power: 1, beams: 1, dps: 36, cone: 0.94, burnDps: 20, burnTicks: 90 } },

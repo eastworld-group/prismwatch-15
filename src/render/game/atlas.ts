@@ -32,6 +32,19 @@ function rocketShape(c: Ctx, tint: string, dark: string): void {
   box(c, -3, 1, 6, 2.2, tint); box(c, -2.2, 12, 4.4, 2, '#ffe28c');
 }
 
+// The big one: a pointed bomb with a round belly, brass bands and four broad fins.
+function warheadShape(c: Ctx): void {
+  const hull = whole([[0, -31], [-2.5, -24], [-7, -16], [-12, -6], [-13, 3], [-10, 12], [-6, 18], [-17, 23], [-19, 30], [-8, 27], [-4, 30], [0, 30]]);
+  c.lineJoin = 'round'; trace(c, hull); c.lineWidth = 3.4; c.strokeStyle = '#161018'; c.stroke();
+  c.fillStyle = '#4b5a69'; c.fill(); c.clip();
+  poly(c, [[-4, -31], [14, -31], [14, 19], [-3, 19]], 1, '#8fa5b3'); poly(c, [[3, -20], [9, -10], [10, 3], [6, 14], [3, 14]], 1, '#e6f1f3');
+  poly(c, [[-14, -32], [14, -32], [14, -13], [-14, -13]], 1, '#c23a20'); poly(c, [[0, -32], [14, -32], [14, -13], [2, -13]], 1, '#f7673a'); poly(c, [[1.6, -25], [5, -17], [5, -14], [2.4, -14]], 1, '#ffc09a');
+  for (const side of [-1, 1]) { poly(c, [[3 * side, 15], [19 * side, 21], [20 * side, 31], [3 * side, 26]], 1, side < 0 ? '#8c2f1e' : '#e2572f'); poly(c, [[14 * side, 20], [19 * side, 22], [20 * side, 31], [14 * side, 28.6]], 1, '#f2b04a'); }
+  for (const y of [-13, 9]) { box(c, -14, y, 28, 3.8, '#8a4e1e'); box(c, -4, y, 18, 3.8, '#e9a53c'); box(c, 3, y, 5, 3.8, '#ffe39a'); for (const x of [-9, 8.4]) box(c, x, y + 1.1, 1.6, 1.6, '#4a2a12'); }
+  c.beginPath(); c.arc(0, -1.5, 4.6, 0, 7); c.fillStyle = '#2a1512'; c.fill(); c.beginPath(); c.arc(0, -1.5, 2.9, 0, 7); c.fillStyle = '#ffcf5b'; c.fill();
+  box(c, -4, 26, 8, 4, '#ffe28c');
+}
+
 // The small missiles: squat enamel nose, cream casing, brass fins and a dark nozzle.
 function missileShape(c: Ctx, nose: string, trim: string): void {
   const hull = whole([[0, -14], [-4, -12], [-7, -7], [-7, 5], [-10, 10], [-10, 13], [-5, 11], [-4, 14], [0, 14]]);
@@ -48,7 +61,7 @@ function missileShape(c: Ctx, nose: string, trim: string): void {
 
 export type PicName =
   | 'engineCar' | 'lampCar' | 'musicNote' | 'solid' | 'soft' | 'waveFront' | 'glow' | 'flare' | 'spark' | 'ring' | 'shock' | 'chunk' | 'smoke' | 'edge' | 'word'
-  | 'capsule' | 'saw' | 'cutter' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
+  | 'capsule' | 'saw' | 'cutter' | 'voltBomb' | 'missile' | 'mini-missile' | 'rocket' | 'warhead' | 'blaze' | 'charge' | 'drone' | 'bolt' | 'slug' | 'blade' | 'boulder' | 'scar' | 'lock0' | 'lock1' | 'lock2' | 'lock3' | 'nk' | 'nm'
   | 'whirl' | 'icicle' | 'hailstone' | 'starRock' | 'planet' | 'orbit' | 'cloudbank'
   | 'flame' | 'swirl' | 'disc' | 'cell' | 'shard' | 'crystal' | 'mine' | 'frost' | 'corona' | 'shield' | 'star' | 'tick' | 'core' | 'plus' | 'bomb' | 'courier' | 'beacon'
   | EnemyPic | BossPic | `n${number}` | `b${number}` | `big:${string}` | `small:${string}`;
@@ -351,6 +364,27 @@ function specs(measure: (font: string, text: string) => number, city: readonly S
     { name: 'smoke', w: 64, h: 64, draw: (c) => {
       for (const [x, y, r] of [[0, 0, 26], [-10, 6, 20], [11, 5, 19], [3, -10, 20]] as const) { c.save(); c.translate(x, y); radial(c, r, [[0, white(0.3)], [0.6, white(0.16)], [1, white(0)]]); c.restore(); }
     } },
+    // One burst of fire with a torn edge and dark folds. Two or three of them, turned against each other, are an explosion.
+    { name: 'blaze', w: 176, h: 176, scale: 1, inset: 1, draw: (c) => {
+      const size = 176, image = c.createImageData(size, size);
+      const lattice = (x: number, y: number) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+      const cloud = (x: number, y: number) => {
+        const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+        return (lattice(x0, y0) * (1 - a) + lattice(x0 + 1, y0) * a) * (1 - b) + (lattice(x0, y0 + 1) * (1 - a) + lattice(x0 + 1, y0 + 1) * a) * b;
+      };
+      for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+        const x = (px + 0.5) / size * 2 - 1, y = (py + 0.5) / size * 2 - 1, r = Math.hypot(x, y) || 0.001, i = (py * size + px) * 4;
+        // The noise is stretched along the way out, so the folds run from the middle to the rim.
+        const ux = x / r, uy = y / r, folds = cloud(ux * 4.2 + 20 + r, uy * 4.2 + 20 + r) * 0.6 + cloud(ux * 9 + 60 + r * 3, uy * 9 + 60 - r * 3) * 0.4;
+        const puff = cloud(x * 6 + 100, y * 6 + 100) * 0.6 + cloud(x * 14 + 150, y * 14 + 150) * 0.4;
+        const rim = 0.42 + folds * 0.62 + (puff - 0.5) * 0.24, edge = Math.max(0, Math.min(1, (Math.min(rim, 0.97) - r) / 0.13));
+        const light = 0.42 + 0.58 * Math.max(0, Math.min(1, (puff * 0.7 + folds * 0.5 - 0.3) * 1.7 + (0.4 - r) * 0.9));
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = 255 * light;
+        image.data[i + 3] = 255 * edge * edge * (3 - 2 * edge);
+      }
+      const at = c.getTransform();
+      c.putImageData(image, at.e - size / 2, at.f - size / 2);
+    } },
     // Bright at the rim of the screen, clear in the middle. Small on purpose: it is all gradient.
     { name: 'edge', w: 135, h: 240, scale: 1, inset: 1, draw: (c) => {
       const image = c.createImageData(135, 240);
@@ -377,6 +411,7 @@ function specs(measure: (font: string, text: string) => number, city: readonly S
     } },
     { name: 'missile', w: 24, h: 32, draw: c => missileShape(c, '#4af28e', '#128369') },
     { name: 'mini-missile', w: 24, h: 32, draw: c => missileShape(c, '#afffa0', '#41b369') },
+    { name: 'warhead', w: 44, h: 68, draw: warheadShape },
     { name: 'rocket', w: 24, h: 32, draw: c => rocketShape(c, '#ffb347', '#d65a24') },
   ];
   list.push(...shotShapes(), ...lightShapes(), ...enemySpecs(), ...machineParts(), ...city.filter(s => s.name === 'ghost'), ...lettering(measure));

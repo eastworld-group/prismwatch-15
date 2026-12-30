@@ -26,7 +26,7 @@ const PALETTES: Partial<Record<WeaponId, Palette>> = {
   'seeker-missiles': { rise: [0x35e0c8, 0x3fa8ff], dark: [0xff5a1f, GOLDEN], drift: [0xff5ad0, 0xa06bff, 0x3fc0ff, 0xff8ad8, 0x7a7bff] },
   'buzz-blade': { ...OPAL, rise: [0x2f8dff, 0x8a6bff], dark: [0xff2f45, GOLDEN] },
   'sonic-horn': { ...OPAL, rise: [0x35e6d0, 0xb06bff] },
-  'arc-coil': { ...OPAL, rise: [0x35d8ff, 0x5f7bff], dark: [0xa24dff, 0xffd257] },
+  'arc-coil': { rise: [0x3f8cff, 0xa95cff], dark: [0xff2a3c, 0xffb46a], drift: [0x5dffb0, 0xa8ffd0, 0xff8fd8, 0xff5fc0, 0xc79bff] },
 };
 export const paletteOf = (id: WeaponId | undefined): Palette => (id && PALETTES[id]) || OPAL;
 /** The colours of Mythic light. They drift slowly, a whole round takes five seconds, so nothing flickers. */
@@ -64,17 +64,17 @@ export class Dress {
     else if (kind === 'hole') this.hole(stage, x, y, t, id, size, hue, clock, light);
     else if (kind === 'planet') this.planet(stage, x, y, turn, t, id, size, own, hue, clock, light);
     else if (kind === 'wave') this.wave(stage, x, y, turn, t, size, hue, clock, light);
-    else this.arrow(stage, x, y, turn, t, id, kind === 'rocket' ? 1.75 : kind === 'missile' ? 0.95 : 0.9, own, hue, clock, light);
+    else this.arrow(stage, x, y, turn, t, id, kind === 'rocket' ? 1.95 : kind === 'missile' ? 0.95 : 0.9, own, hue, clock, light);
   }
 
   /** Arrowheads of light that race along a beam. Legendary beams have a dark heart, Mythic ones carry stars. */
-  along(stage: Stage, x0: number, y0: number, x1: number, y1: number, width: number, clock: number, own: number, light: number, dark: boolean): void {
+  along(stage: Stage, x0: number, y0: number, x1: number, y1: number, width: number, clock: number, own: number, light: number, dark: boolean, racing = true): void {
     if (!stage) return;
     const { fx, bodies } = this.l, { soft, star } = this.a, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy);
     if (d < 40) return;
     const ux = dx / d, uy = dy / d, n = stage < 3 ? 2 : stage < 5 ? 3 : 4, wing = width * 0.8 + 7, back = wing * 1.5;
     if (dark && stage === 5) bodies.line(soft, x0 + ux * 14, y0 + uy * 14, x1, y1, width * 0.4, width * 0.75, NIGHT, 0.9 * light, 0.9 * light);
-    for (let i = 0; i < n; i++) {
+    if (racing) for (let i = 0; i < n; i++) {
       const f = (clock * 1.35 + i / n) % 1, at = f * d, x = x0 + ux * at, y = y0 + uy * at, a = light * Math.min(1, f * 6, (1 - f) * 5);
       const tint = stage === 6 ? drift(clock + i * 1.3, this.palette) : stage >= 4 ? (i % 2 ? this.shine : this.gold) : own;
       for (const side of sides) {

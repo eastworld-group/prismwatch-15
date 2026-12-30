@@ -158,12 +158,11 @@ export class Beams {
     return false;
   }
 
+  // The faint fan shows where it burns. The fire itself is one tight stream down the middle.
   private scorch(gun: Muzzle, time: number, burn: number, jet: number): void {
     const reach = JET_REACH + this.far;
     const hue = this.fireMain && this.light && this.light.stage >= 2 ? this.light.hue(0, jet) : 0;
-    this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.24 * burn);
-    this.wedge(gun, jet, this.half * 0.62, reach * 0.86, hue || 0xff8a2a, 0.15 * burn);
-    this.wedge(gun, jet, this.half * 0.3, reach * 0.62, 0xffe0a0, 0.1 * burn);
+    this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.13 * burn);
     if (this.fireMain) {
       const d = reach * .56;
       this.light?.trail(gun.x + Math.cos(jet) * d, gun.y + Math.sin(jet) * d, jet + Math.PI / 2, d, burn);

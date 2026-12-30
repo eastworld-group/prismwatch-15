@@ -53,7 +53,7 @@ export class Effects {
   }
 
   clear(): void {
-    this.activeSparks = 0;
+    this.activeSparks = this.boom = 0;
     this.live = this.patches = this.hitCount = this.splashCount = 0;
     for (const b of this.beats) b.age = 1;
     for (const list of [this.sparks, this.chunks, this.pops]) for (const e of list) e.age = e.life = 0;
@@ -182,6 +182,31 @@ export class Effects {
     this.pop(this.atlas.glow, x, y, radius / 92, radius / 54, 0.19, tint, 0.75, 0.1);
     this.burst(x, y, 7, radius * 4.2, 0.26, 4.5 * WORLD, tint);
   }
+
+  /** The big missile lands: a fireball that rolls outwards and throws burning pieces. All of it stays inside the ring of its blast. */
+  warhead(x: number, y: number, radius: number, tint: number, shine: number, stage: number): void {
+    const { atlas } = this;
+    if (this.calm || this.boom > 0) { this.splash(x, y, radius, tint); return; }
+    this.boom = 0.14;
+    const at = this.splashes[this.splashCount++ % this.splashes.length]!, r = Math.min(radius, 110), k = r / 48, first = Math.random() * 6.28;
+    at.x = x; at.y = y; at.radius = radius;
+    this.rim(atlas.ring, x, y, radius, tint, 0.4);
+    this.pop(atlas.flare, x, y, k * 1.6, k * 0.5, 0.24, shine, 1, 0.3, this.fx, first);
+    this.pop(atlas.glow, x, y, k * 0.5, k * 1.25, 0.42, tint, 0.95, 0.25);
+    this.pop(atlas.glow, x, y, k * 0.3, k * 0.6, 0.18, WHITE, 0.9, 0.2);
+    // Smoke, fire and a hot heart: the same torn burst three times, each turned and gone sooner than the one below.
+    const cloud = r * 2 / atlas.blaze.w;
+    this.pop(atlas.blaze, x, y, cloud * 0.5, cloud * 1.02, 0.62, stage === 5 ? 0x2a0808 : 0x4a3436, 0.62, 0.15, this.debris, first + 2.1, TINT, 0.05, true);
+    this.pop(atlas.blaze, x, y, cloud * 0.34, cloud * 0.98, 0.36, tint, 1, 0.42, this.debris, first, TINT, 0, true);
+    this.pop(atlas.blaze, x, y, cloud * 0.22, cloud * 0.7, 0.28, shine, 0.9, 0.35, this.fx, first + 4, TINT, 0, true);
+    this.pop(atlas.blaze, x, y, cloud * 0.12, cloud * 0.4, 0.18, 0xfff8e4, 1, 0.3, this.fx, first + 1, TINT, 0, true);
+    this.burst(x, y, this.quiet ? 6 + stage : 12 + stage * 2, r * 5, 0.42, 5.5 * WORLD, shine);
+    const from = this.nextChunk, pieces = this.quiet ? 3 + (stage >> 1) : 5 + stage;
+    this.rain(x, y, pieces, r * 2.6, 0.95);
+    if (stage > 1) for (let i = 0; i < pieces; i++) this.chunks[(from + i) % CHUNKS]!.tint = tint;
+  }
+  /** Real seconds until the next big fireball. At ×4 they would lie on top of each other and flicker. */
+  private boom = 0;
 
   // A splash can dim in a crowd, but its outer edge still shows what it hit.
   rim(pic: Pic, x: number, y: number, radius: number, tint: number, life: number): void {
@@ -372,7 +397,9 @@ export class Effects {
     if (big) { this.pop(this.atlas.flare, x, y, 0.7 * WORLD, 1.5 * WORLD, 0.12, 0xffe2b0, 1, 0.3); this.jet(x, y + 10, 7, 330 * WORLD, 0.3, 5 * WORLD, 0xff9a4a, Math.PI / 2, 1.3); }
   }
 
-  draw(dt: number): void {
+  /** `real`: the seconds on the player's own clock. What must not flicker is timed by those, however fast the game runs. */
+  draw(dt: number, real = dt): void {
+    this.boom -= real;
     this.impacts(dt);
     const drag = Math.exp(-4.2 * dt), slow = Math.exp(-1.8 * dt), { atlas } = this;
     this.activeSparks = 0;

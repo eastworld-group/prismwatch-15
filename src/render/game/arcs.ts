@@ -62,9 +62,11 @@ export class Arcs {
     const [main] = state.weapons;
     this.lord = main?.weapon === 'arc-coil';
     this.storm = this.lord && (main!.rank === 4 || wears(state, 'order'));
+    // Stormcaller throws lightning too, as its second half.
+    this.lord ||= state.config.robot === 'hive' && state.config.gunBuild === 2;
   }
 
-  clear(): void { this.day = this.dayGoal = this.rolled = this.bang = this.rest = 0; this.storm = false; this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
+  clear(): void { this.day = this.dayGoal = this.rolled = this.bang = this.rest = 0; this.hue = -1; this.storm = false; this.lead = undefined; this.lastTick = -1; for (const s of this.slots) s.life = 0; }
 
   /** Read before draw advances the pool. The accent rides the actual gold
    * needle only while moving, never a relay, return or speculative path. */
@@ -90,8 +92,9 @@ export class Arcs {
     if (own && this.lord) {
       if (muzzle) this.hue++;
       tint = STORM[Math.max(0, this.hue) % (this.storm ? STORM.length : clamp(this.forms.ranks['arc-coil'] || 1, 1, STORM.length))]!;
-      // The better coil turns the first strand to gold, or lets it drift through all colours. The others keep the colours of the storm.
-      if (this.light && this.light.stage >= 2) tint = this.light.hue(tint, this.hue);
+      // As in nature: light blue is common, white is hotter, then blue, violet, gold and red. Green and pink are the rarest and belong to Mythic.
+      if (this.light?.stage === 1) tint = STORM[3];
+      else if (this.light && this.light.stage >= 2) tint = this.light.hue(tint, this.hue);
     }
     // In a storm the sky answers: a bolt from the clouds on the same machine.
     if (own && strikes && this.storm && !this.calm && this.rest <= 0) {
@@ -119,8 +122,8 @@ export class Arcs {
     s.handheld = handheld; s.primary = primary; s.kind = kind; s.x0 = x0; s.y0 = y0; s.x1 = x1; s.y1 = y1; s.tint = tint; s.age = -wait; s.life = LIFE[kind]!; s.width = width; s.seed = (this.seed = (this.seed + 17) % 4001);
   }
 
-  draw(dt: number, quiet = false, fast = false): void {
-    this.rest -= dt;
+  draw(dt: number, quiet = false, fast = false, real = dt): void {
+    this.rest -= real;
     this.rolled = clamp(this.rolled + (this.storm ? dt : -dt) * 0.8, 0, 1);
     if (this.rolled > 0) {
       this.clock += this.calm ? 0 : Math.min(dt, 0.05);

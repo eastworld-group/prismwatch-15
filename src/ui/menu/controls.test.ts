@@ -168,7 +168,7 @@ it('says that a special weapon works like the first of its two until tier A open
   const gun = 'rook-2:4';
   const { ctx } = menu({ stagesWon: [1, 2, 3], bag: { [gun]: 1 }, worn: { ...newSave().worn, gun } });
   itemSheet(ctx, 'gun', gun).draw();
-  expect(byClass('pm-tier-note')[0]!.textContent).toBe('Sleeping: works like a tier B Pipe Rocket until you win stage 6.');
+  expect(byClass('pm-tier-note')[0]!.textContent).toBe('Sleeping: works like a tier B Tin Rocket until you win stage 6.');
   expect(byClass('pm-tier-facts')[0]!.textContent).toMatch(/^Now \d (small |big )?rockets?/);
 });
 

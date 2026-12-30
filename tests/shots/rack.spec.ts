@@ -114,13 +114,13 @@ test('each copy keeps its own name, tier and merge after a swap', async ({ page 
   await tap(page, 'family-rook');
   await tap(page, 'gun-rook-1');
   await tap(page, 'wear');
-  for (const [tier, name] of [[2, 'Pipe Rocket'], [4, 'Siege Rocket']] as const) {
+  for (const [tier, name] of [[2, 'Tin Rocket'], [4, 'Boom Rocket']] as const) {
     const key = `item-rook-0:${tier}`;
     await expect(at(page, key)).toHaveAccessibleName(new RegExp(name));
     await tap(page, key);
     await expect(page.locator('.pm-sheet h2')).toHaveText(name);
     await expect(at(page, 'wear')).toHaveText('Wear');
-    if (tier === 2) await expect(page.locator('.pm-recipe')).toHaveAccessibleName(/make B Pipe Rocket/);
+    if (tier === 2) await expect(page.locator('.pm-recipe')).toHaveAccessibleName(/make B Tin Rocket/);
     else await expect(page.locator('.pm-recipe')).toHaveAccessibleName('2 of 3. Weapon · Tier A');
     await close(page);
   }

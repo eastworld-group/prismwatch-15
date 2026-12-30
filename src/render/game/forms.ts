@@ -246,16 +246,29 @@ export class Forms {
     for (let i = 0; i < count; i++) {
       const side = i - (count - 1) / 2, at = angle + side * half * (r === 2 ? 1.08 : r === 3 ? 0.78 : 0.42);
       const length = reach * (1 - Math.abs(side) * 0.08), dx = Math.cos(at) * length, dy = Math.sin(at) * length;
-      const width = Math.min(86, length * half * (r === 1 ? 0.8 : r === 4 ? 0.48 : 0.43));
-      const f = this.calm ? 0.5 : 0.5 + 0.04 * Math.sin(time * 7 + i);
-      this.l.fx.sprite(this.a.flame, x + dx * 0.5, y + dy * 0.5, width / 24, length / 50, at + Math.PI / 2, hue || RED, alpha);
-      this.l.fx.line(this.a.soft, x, y, x + dx * f, y + dy * f, 8, width, hue || 0xff7514, alpha * 0.5, alpha);
-      this.l.fx.line(this.a.soft, x + dx * f, y + dy * f, x + dx, y + dy, width, 1, hue || 0xff7514, alpha, alpha * 0.5);
-      this.l.fx.line(this.a.soft, x, y, x + dx * 0.83, y + dy * 0.83, width * 0.43, 1, r === 4 ? WHITE : AMBER, alpha, alpha * 0.5);
-      // Dark, molten fire: black tongues roll up inside, and only their edges glow.
-      if (molten) for (let k = 0; k < 3; k++) {
-        const g = this.calm ? 0.3 + k * 0.22 : (time * 1.7 + k / 3) % 1, wide = width * (0.3 + 0.3 * g), fade = Math.min(1, g * 5, (1 - g) * 3) * burn;
-        this.l.bodies.sprite(this.a.flame, x + dx * (0.1 + 0.8 * g), y + dy * (0.1 + 0.8 * g), wide / 24, wide * 2.4 / 50, at + Math.PI / 2 + (k - 1) * 0.12, 0x1a0503, 0.75 * fade);
+      const width = Math.min(62, length * half * (r === 1 ? 0.62 : r === 4 ? 0.4 : 0.36)), sx = -Math.sin(at), sy = Math.cos(at);
+      const ember = hue || 0xff5a14, t = this.calm ? 0.3 : time;
+      // A pressed stream: narrow at the nozzle, dense all the way, with a white-hot rod inside.
+      this.l.fx.line(this.a.soft, x, y, x + dx * 0.55, y + dy * 0.55, 12, width * 1.15, ember, alpha * 0.8, alpha * 0.7);
+      this.l.fx.line(this.a.soft, x + dx * 0.55, y + dy * 0.55, x + dx, y + dy, width * 1.15, 2, ember, alpha * 0.7, 0);
+      this.l.fx.line(this.a.soft, x, y, x + dx * 0.5, y + dy * 0.5, 7, width * 0.52, hue || AMBER, alpha, alpha * 0.7);
+      this.l.fx.line(this.a.soft, x + dx * 0.5, y + dy * 0.5, x + dx * 0.88, y + dy * 0.88, width * 0.52, 1, hue || AMBER, alpha * 0.7, 0);
+      if (!molten) this.l.fx.line(this.a.soft, x, y, x + dx * 0.34, y + dy * 0.34, 6, width * 0.16, 0xfffbe6, alpha, 0);
+      // Licks of flame race out along it and curl off at its edges.
+      const licks = r === 1 ? 10 : r === 2 ? 6 : 4;
+      for (let j = 0; j < licks; j++) {
+        const g = (t * 2.3 + j / licks + i * 0.37) % 1, off = (j % 2 ? 1 : -1) * width * (0.12 + (j % 3) * 0.06 + 0.3 * g), big = width * (0.4 + 0.62 * g);
+        this.l.fx.sprite(this.a.flame, x + dx * g * 0.92 + sx * off, y + dy * g * 0.92 + sy * off, big / 32, big * 2.1 / 52, at + Math.PI / 2 + (j % 2 ? 0.34 : -0.34) * g, g > 0.55 ? ember : hue || 0xff9a2e, alpha * Math.min(1, g * 5, (1 - g) * 2.6));
+      }
+      // Dark, molten fire: two black veins roll up inside, and the glow is left at their edges.
+      if (molten) for (let k = 0; k < 2; k++) {
+        let px = x, py = y, pw = 2, pa = 0;
+        for (let j = 1; j <= 7; j++) {
+          const g = j / 7, off = Math.sin(g * 6 - (this.calm ? 0 : time * 9) + k * 3.1) * width * 0.3 * g + (k - 0.5) * width * 0.5 * Math.min(1, g * 1.6);
+          const qx = x + dx * g * 0.92 - Math.sin(at) * off, qy = y + dy * g * 0.92 + Math.cos(at) * off, w = width * 0.24 * Math.sin(Math.PI * Math.min(1, g * 0.8 + 0.15)), a = 0.7 * burn * (1 - g * 0.75);
+          this.l.bodies.line(this.a.soft, px, py, qx, qy, pw, w, 0x190403, pa, a);
+          px = qx; py = qy; pw = w; pa = a;
+        }
       }
     }
   }

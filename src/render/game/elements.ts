@@ -6,8 +6,8 @@ import { AMBER, clamp, extent, ICE, type Layers, noise, type Painter, WHITE, WOR
 
 /** Lightning, ice, meteors and ringed planets. The rules decide what they hit, this only draws it. */
 
-/** Lightning takes one more colour with every level: green, red, violet, gold. */
-export const STORM = [0x4dff96, 0xff2f4e, 0xa566ff, 0xffd23f] as const;
+/** Lightning takes one more colour with every level, from the common light blue to hot white. */
+export const STORM = [0x7ccfff, 0x4f8dff, 0xa566ff, 0xe4f3ff] as const;
 const COSMIC = [0x5dffb0, 0x86a0ff, 0xffb84d, 0xff7fcf] as const;
 const PLANETS = [0x3fe08f, 0x7f94ff, 0xffb35c, 0xff86cf] as const;
 

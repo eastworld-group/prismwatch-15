@@ -156,14 +156,14 @@ export const SET_DEFS: readonly SetDef[] = ([
   { id: 'rook', name: 'Rook', kit: 'Rocket', text: 'Huge blasts from a walking castle', shot: 'rocket', weapons: ['seeker-missiles', 'siege-rocket', 'arc-coil', 'gravity-charge'], pack: 'siege-rocket', bonuses: [
     { pieces: 2, text: 'Every blast is 25% wider', effect: stat('splash-radius', 0.25) },
     { pieces: 4, text: '+50% boss damage and +25% to all damage', effect: stat('boss-damage', 0.5), share: SHARE }], builds: [
-    { name: 'Rocket', gun: 'Siege Rocket', text: 'One rocket with a wide blast. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
+    { name: 'Rocket', gun: 'Boom Rocket', text: 'One heavy rocket with a huge explosion. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
     { name: 'Boulder', gun: 'Boulder Thrower', text: 'A burning meteor that flies through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
     { name: 'Volcano', gun: 'Volcano', text: 'Burning rocks with a huge blast roll through everything', swap: true, steps: VOLCANO, shape: 2 }] },
   { id: 'juno', name: 'Juno', kit: 'Laser', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [
     { pieces: 2, text: 'All weapons fire 20% faster', effect: stat('fire-rate', 0.2) },
     { pieces: 4, text: '+35% red damage and +25% to all damage', effect: stat('damage-red', 0.35), share: SHARE }], builds: [
     { name: 'Laser', gun: 'Lance Laser', text: 'One beam that heats up and goes through machines', steps: LASER, shape: 1 },
-    { name: 'Fire', gun: 'Flame Jet', text: 'A flamethrower that reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
+    { name: 'Fire', gun: 'Flamethrower', text: 'Burns everything in front of it, and reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
     { name: 'Comet', gun: 'Comet', text: 'A piercing beam, and a flamethrower beside it', steps: COMET, shape: 2 }] },
   { id: 'nix', name: 'Nix', kit: 'Blade', text: 'One more card to choose from, and black holes', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
     { pieces: 2, text: 'Finishes machines below 10% health', effect: hook('execute', { share: 0.1 }) },
@@ -174,7 +174,7 @@ export const SET_DEFS: readonly SetDef[] = ([
   { id: 'hive', name: 'Hive', kit: 'Swarm', text: 'A cloud of missiles, and lightning', shot: 'rocket', weapons: ['seeker-missiles', 'arc-coil', 'gravity-charge', 'siege-rocket'], pack: 'arc-coil', bonuses: [
     { pieces: 2, text: 'A drone flies along and fires missiles', effect: hook('escort', { every: 60, count: 1, seconds: 0.35 }) },
     { pieces: 4, text: '2 more drones and +25% to all damage', effect: hook('escort', { every: 60, count: 2, seconds: 0.35 }), share: SHARE }], builds: [
-    { name: 'Swarm', gun: 'Swarm Launcher', text: 'Missiles that fan out, turn in and each hunt their own machine', steps: SWARM, shape: 1 },
+    { name: 'Swarm', gun: 'Swarm Missiles', text: 'Many small missiles that scatter, and each hunts its own machine', steps: SWARM, shape: 1 },
     { name: 'Lightning', gun: 'Lightning Coil', text: 'Lightning that jumps from machine to machine', swap: true, steps: LIGHTNING, shape: 2 },
     { name: 'Stormcaller', gun: 'Stormcaller', text: 'A swarm of missiles, and lightning that jumps', steps: STORMCALLER, shape: 2 }] },
   { id: 'isla', name: 'Isla', kit: 'Ice', text: 'Slows everything, and slowed machines break', shot: 'beam', weapons: ['lance-laser', 'cryo-beam', 'arc-coil', 'gravity-charge'], pack: 'cryo-beam', bonuses: [
@@ -394,16 +394,16 @@ const ARMOUR: Readonly<Record<SetId, Readonly<Record<Armour, readonly [string, F
 type Names = readonly [plain: string, fine: string, grand: string];
 /** What every piece is called in each of its three looks. The fine name is the one it always had. Weapons: the two of the set and the special one, which begins at its fine look. */
 const NAMES: Readonly<Record<SetId, { readonly guns: readonly [Names, Names, Names]; readonly pack: Names } & Readonly<Record<Armour, Names>>>> = {
-  rook: { guns: [['Pipe Rocket', 'Siege Rocket', 'Thunder Rocket'], ['Stone Lobber', 'Boulder Thrower', 'Mountain Mover'], ['Volcano', 'Volcano', 'Great Volcano']],
+  rook: { guns: [['Tin Rocket', 'Boom Rocket', 'Thunder Rocket'], ['Stone Lobber', 'Boulder Thrower', 'Mountain Mover'], ['Volcano', 'Volcano', 'Great Volcano']],
     pack: ['Coal Sack', 'Rook Pack', 'Boiler Tower'], armour: ['Brick Vest', 'Castle Plate', 'Fortress Plate'], core: ['Coal Stove', 'Keep Furnace', 'Blast Furnace'],
     helmet: ['Tin Bucket', 'Battlement', 'Watchtower'], glove: ['Brick Fist', 'Stone Fist', 'Granite Fist'] },
-  juno: { guns: [['Lamp Laser', 'Lance Laser', 'Sun Lance'], ['Blow Torch', 'Flame Jet', 'Inferno Jet'], ['Comet', 'Comet', 'Great Comet']],
+  juno: { guns: [['Lamp Laser', 'Lance Laser', 'Sun Lance'], ['Blow Torch', 'Flamethrower', 'Inferno Thrower'], ['Comet', 'Comet', 'Great Comet']],
     pack: ['Petrol Can', 'Juno Pack', 'Racing Engine'], armour: ['Tyre Vest', 'Bumper', 'Golden Bumper'], core: ['Lawnmower Motor', 'Turbo', 'Twin Turbo'],
     helmet: ['Dust Goggles', 'Racing Goggles', 'Grand Prix Goggles'], glove: ['Oily Glove', 'Pit Glove', 'Champion’s Glove'] },
   nix: { guns: [['Tin Lid Thrower', 'Blade Thrower', 'Star Blade Thrower'], ['Brass Staff', 'Gravity Staff', 'Star Staff'], ['Doomcaller', 'Doomcaller', 'Great Doomcaller']],
     pack: ['Swag Bag', 'Nix Pack', 'Magic Trunk'], armour: ['Patched Cloak', 'Shadow Cloak', 'Midnight Cloak'], core: ['Clockwork Heart', 'Stolen Heart', 'Diamond Heart'],
     helmet: ['Sack Hood', 'Hood', 'Phantom Hood'], glove: ['Garden Claws', 'Claws', 'Panther Claws'] },
-  hive: { guns: [['Firework Box', 'Swarm Launcher', 'Royal Swarm'], ['Spark Coil', 'Lightning Coil', 'Thunder Coil'], ['Stormcaller', 'Stormcaller', 'Great Stormcaller']],
+  hive: { guns: [['Firework Box', 'Swarm Missiles', 'Royal Swarm'], ['Spark Coil', 'Lightning Coil', 'Thunder Coil'], ['Stormcaller', 'Stormcaller', 'Great Stormcaller']],
     pack: ['Bee Basket', 'Hive Pack', 'Royal Hive'], armour: ['Wax Vest', 'Honeycomb', 'Golden Honeycomb'], core: ['Bee Box', 'Queen Cell', 'Queen’s Chamber'],
     helmet: ['Wire Feelers', 'Antennas', 'Royal Antennas'], glove: ['Smoke Glove', 'Worker Bee', 'Beekeeper’s Glove'] },
   isla: { guns: [['Glass Splitter', 'Prism Splitter', 'Rainbow Splitter'], ['Icebox Lamp', 'Frost Lamp', 'Polar Lamp'], ['Aurora', 'Aurora', 'Great Aurora']],

@@ -104,3 +104,18 @@ test('4× shares spark room across bursts and jets until they fade, without losi
   effects.draw(0.01);
   expect(fx.line).toHaveBeenCalledTimes(3);
 });
+
+test('4× never lays one fireball of the big missile over the last, and calm players get the plain ring', () => {
+  // A proxy picture has no width, and the fireball is sized by its own.
+  const sized = new Proxy({}, { get: (_, key) => key === 'blaze' ? blaze : key }) as Atlas, blaze = { w: 176, h: 176 } as Pic;
+  for (const calm of [false, true]) {
+    const fx = paint(), effects = new Effects(sized, fx, paint(), paint());
+    effects.beginFrame(4, 0, calm, true);
+    const fire = () => { fx.sprite.mockClear(); effects.draw(0.01); return fx.sprite.mock.calls.filter(c => c[0] === blaze).length; };
+    effects.warhead(100, 300, 90, AMBER, AMBER, 5);
+    const one = fire();
+    expect(one > 0).toBe(!calm);
+    effects.warhead(140, 300, 90, AMBER, AMBER, 5);
+    expect(fire()).toBe(one);
+  }
+});

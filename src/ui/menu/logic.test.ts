@@ -165,7 +165,7 @@ describe('one next step', () => {
     expect(suggestion({ ...state, info: { ...state.info, slots: better } }).title).toBe('Wear 2 better items');
     expect(suggestion({ ...state, info: { ...info, slots: state.info.slots, merges: 0 } })).toMatchObject({ kind: 'special', title: 'Make Volcano' });
     expect(suggestion(state).kind).toBe('level-slot');
-    expect(suggestion({ ...state, save: { ...state.save, coins: 0 } })).toMatchObject({ kind: 'upgrade', title: 'Upgrade Pipe Rocket to B' });
+    expect(suggestion({ ...state, save: { ...state.save, coins: 0 } })).toMatchObject({ kind: 'upgrade', title: 'Upgrade Tin Rocket to B' });
     expect(suggestion(inventory({ [gun]: 1 }, gun)).kind).toBe('level-slot');
   });
   it('chooses the cheapest useful level and skips refused actions', () => {
@@ -232,7 +232,7 @@ describe('bag and sheet', () => {
     }
     expect(pieceView('rook-armour:3')).toMatchObject({ name: 'Brick Vest', bonus: '+45 city health' });
     expect(pieceView('rook-armour:4').name).toBe('Castle Plate');
-    expect(['rook-0:3', 'rook-0:4', 'rook-0:7', 'rook-0:8', 'rook-0:9'].map(k => pieceView(k as ItemKey).name)).toEqual(['Pipe Rocket', 'Siege Rocket', 'Thunder Rocket', 'Old Faithful', 'Old Faithful']);
+    expect(['rook-0:3', 'rook-0:4', 'rook-0:7', 'rook-0:8', 'rook-0:9'].map(k => pieceView(k as ItemKey).name)).toEqual(['Tin Rocket', 'Boom Rocket', 'Thunder Rocket', 'Old Faithful', 'Old Faithful']);
     expect(levelView(known({ slots: { ...slots, armour: { ...max, level: 5 } } }).info, 'armour').next?.level).toBe(15);
   });
   it('uses the exact two inputs from the rules and keeps the opened kind', () => {

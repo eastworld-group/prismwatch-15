@@ -174,7 +174,7 @@ describe('Legendary pair hints', () => {
 
   it('uses the same short names on the pair and its rank cards, preserving the full legacy target', () => {
     const pair = card('pair-thunder-hive');
-    expect(targetOf(pair)).toBe('Seeker Missiles + Arc Coil');
+    expect(targetOf(pair)).toBe('Swarm Missiles + Arc Coil');
     expect(targetOf(pair, true)).toBe('Missiles + Coil');
     expect(targetOf(coil, true)).toBe('Coil');
   });

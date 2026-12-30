@@ -53,7 +53,11 @@ export class WeaponLight {
   /** Missiles are all the same size in the rules. Better ones are drawn a little larger, up to A. */
   grow = 1;
   private palette: Palette = paletteOf(undefined);
+  /** His gun fires the one big missile: its blast is an event, not a puff. */
+  heavy = false;
   private dressed = 0;
+  /** False between the waves and under a warning of a boss. */
+  private adorned = false;
   private clock = 0;
 
   constructor(private readonly a: Atlas, private readonly layers: Layers) { this.dresses = new Dress(layers, a); }
@@ -61,8 +65,11 @@ export class WeaponLight {
   /** From S on the light itself changes: two deeper colours, gold at SSS, then those of its family. `at` shifts it, so that neighbours differ. */
   hue(own: number, at = 0): number { return this.stage === 6 ? drift(this.clock + at * 0.4, this.palette) : this.stage === 5 ? this.palette.dark[0] : this.stage === 4 ? GOLDEN : this.stage >= 2 ? this.palette.rise[this.stage - 2]! : own; }
 
+  /** The brighter second colour of its light. */
+  get shine(): number { return this.stage === 6 ? this.palette.drift[2] : this.stage === 5 ? this.palette.dark[1] : 0xffd98a; }
+
   along(x0: number, y0: number, x1: number, y1: number, width: number, own: number, light = 1, dark = true): void {
-    if (this.stage) this.dresses.along(this.stage, x0, y0, x1, y1, width, this.calm ? 0.2 : this.clock, own, light, dark);
+    if (this.stage) this.dresses.along(this.stage, x0, y0, x1, y1, width, this.calm ? 0.2 : this.clock, own, light, dark, this.adorned);
   }
 
   /** The first shots of a frame get everything, a crowd behind them stays simple. */
@@ -80,13 +87,14 @@ export class WeaponLight {
     this.paths = this.hits = this.dressed = 0;
     this.stage = 0;
     this.grow = 1;
+    this.adorned = false;
+    this.heavy = weapons[0]?.weapon === 'siege-rocket' && !config.gunBuild;
     this.clock = calm ? 0 : time;
     if (!tier || config.robot === 'rusty') { this.clear(); return; }
     // Its colours stay between the waves and under a warning. Only the ornaments make room.
     this.stage = stageOf(tier);
     this.dresses.wear(this.stage, this.palette = paletteOf(weapons[0]?.weapon));
-    this.twin = -1;
-    if (warning) { this.clear(); return; }
+    this.calm = calm;
     this.set = config.robot;
     this.build = config.gunBuild ?? 0;
     this.tier = tier;
@@ -100,8 +108,10 @@ export class WeaponLight {
         break;
       }
     }
+    if (warning) { this.clear(); return; }
     this.time = calm ? 0 : time;
     this.calm = calm;
+    this.adorned = true;
     this.quiet = fast || count > 32;
     this.grow = 0.94 + 0.05 * Math.min(3, tier - 1);
     this.dressed = count > 60 ? 6 : 12;

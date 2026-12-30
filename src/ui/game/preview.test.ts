@@ -107,7 +107,7 @@ describe('what a card says about itself', () => {
   it('tells which plan fits a weapon he carries', () => {
     const { weapons } = state([], [['seeker-missiles', 1], ['siege-rocket', 1]]);
     expect(planFits('swarm', weapons)).toBe('Fits your main weapon');
-    expect(planFits('blast', weapons)).toBe('Fits Siege Rocket');
+    expect(planFits('blast', weapons)).toBe('Fits Boom Rocket');
     expect(planFits('ice', weapons)).toBe('');
     expect(planFits(null, weapons)).toBe('');
   });
