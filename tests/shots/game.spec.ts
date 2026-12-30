@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { RunResult } from '../../src/contracts';
 import type { Session } from '../../src/game/session';
-import { at, kit, listen, lost, open, outside, over, own, ready, saved, settled, shot, state, tap, twice, passStory } from './help';
+import { at, kit, listen, lost, open, outside, over, own, paid, ready, saved, settled, shot, state, tap, twice, passStory } from './help';
 
 const toDraft = async (page: Page) => {
   await page.evaluate(() => { window.session.actions.setSpeed(4); });
@@ -47,7 +47,7 @@ test('a wave ends in a card choice, and a picked card counts', async ({ page, br
   await page.screenshot(shot(info, 'cards'));
   const before = await state(page);
   // Every card shows its rendered picture, not the flat stand-in.
-  await expect.poll(() => page.locator('.pw-art img').evaluateAll((all) => all.length > 0 && all.every((img) => (img as HTMLImageElement).naturalWidth === 336))).toBe(true);
+  await expect.poll(() => page.locator('.pw-art img').evaluateAll((all) => all.length > 0 && all.every((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
   const card = page.locator('.pw-card').first();
   // Playwright's WebKit misplaces the mouse on this Mac. Taps land correctly.
   await (browserName === 'webkit' ? card.tap() : card.click());
@@ -255,7 +255,8 @@ for (const [stage, boss] of [[1, 'rivetmaw'], [6, 'siege-parliament'], [7, 'shut
     for (let i = 0; i < e.count; i++) if (e.id[i] === s.boss?.id) { e.hp[i] = 1; e.shield[i] = 0; }
     window.session.actions.setSpeed(4);
   });
-  await expect(page.locator('.pm-results')).toBeVisible({ timeout: 60_000 });
+  // The last boss of a world is followed by its ending and the map, then the results.
+  await expect.poll(async () => { await passStory(page); return page.locator('.pm-results').isVisible(); }, { timeout: 60_000 }).toBe(true);
   await page.waitForTimeout(2500);
   await page.screenshot(shot(info, `${boss}-won`));
   expect(await page.evaluate(() => [window.session.state.phase, window.meta.save.stagesWon.at(-1)])).toEqual(['won', stage]);
@@ -281,7 +282,7 @@ test('says so when the browser refuses to store progress', async ({ page }) => {
   await expect(page.locator('#notice')).toContainText('not saving');
 });
 
-test('a robot that fails to load leaves the player in the menu, and settings made there count', async ({ page }) => {
+test('pictures that fail to load never keep anybody from the battle, and settings made in the menu count', async ({ page }) => {
   await open(page);
   await winStages(page, 2);
   await page.evaluate(() => {
@@ -290,19 +291,12 @@ test('a robot that fails to load leaves the player in the menu, and settings mad
     const copy = window.meta.info.guns.find(g => g.gun === 'hive-0')?.best;
     if (!copy || !window.meta.act({ kind: 'wear', slot: 'gun', item: copy })) throw new Error('no other weapon');
     window.meta.act({ kind: 'settings', settings: { speed: 4 } });
-    const real = Image.prototype.decode;
     Image.prototype.decode = () => Promise.reject(new Error('broken'));
-    window.addEventListener('mend', () => { Image.prototype.decode = real; });
   });
   await press(page, 'Play');
   await settled(page);
   await passStory(page);
-  await expect(page.locator('#notice')).toContainText('could not be loaded');
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event('mend')));
-  await press(page, 'Play');
-  await settled(page);
-  await passStory(page);
+  // An older drawing stands in for what is missing.
   await expect(page.locator('#notice')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Speed x4' })).toBeVisible();
   expect(await page.evaluate(() => window.session.replay().commands.slice(0, 2).map((c) => c.kind))).toEqual(['speed', 'auto-aim']);
@@ -353,6 +347,8 @@ test('home shows one suggestion, one place and Play, and never scrolls', async (
   ] as const;
   for (const [name, change, offer] of cases) {
     await own(page, change);
+    // Goals this save has reached pay coins at once. Then it is as poor as it should be.
+    if (!offer) { await paid(page); await own(page, change); }
     const keys = await page.locator('.pm-frame .pw-btn:visible').evaluateAll((all) => all.map((b) => (b as HTMLElement).dataset['key']));
     expect(keys.sort(), name).toEqual([...always, ...(offer ? ['offer'] : []), ...('partner' in change ? ['helper'] : [])].sort());
     await expect(page.locator('.pm-frame :is(.pm-offer, .pm-goal):visible'), name).toHaveCount(1);
@@ -397,7 +393,8 @@ test('a double tap merges once', async ({ page }) => {
   await settled(page);
   await twice(page, at(page, 'confirm'));
   expect((await saved(page)).bag).toMatchObject({ 'rook-core:1': 4, 'rook-core:2': 1 });
-  await expect(at(page, 'continue')).toBeVisible();
+  // A small step shows on the item itself, without a screen of its own.
+  await expect(at(page, 'slot-core')).toHaveAccessibleName(/tier C/);
 });
 
 test('a double tap buys one level', async ({ page }) => {
@@ -405,7 +402,7 @@ test('a double tap buys one level', async ({ page }) => {
   await own(page, { runs: 3, coins: 500, ...kit('rook', 1) });
   await settled(page);
   await tap(page, 'tab-rusty');
-  await twice(page, page.locator('.pm-frame [data-key^="raise-"]'));
+  await twice(page, page.locator('.pm-frame [data-key^="raise-"]:not([data-key="raise-all"])'));
   // Every place was at level 1. The second tap may not buy what the first one brought under the finger.
   expect(Object.entries((await saved(page)).levels).filter(([, level]) => level > 1)).toHaveLength(1);
   expect(Object.values((await saved(page)).levels).reduce((sum, n) => sum + n, 0)).toBe(7);

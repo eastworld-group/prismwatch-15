@@ -44,7 +44,7 @@ test('preview is free, a missing weapon stays locked and a double tap wears the 
   expect(before.seen).toContain('gun-isla-1');
   await tap(page, 'gun-isla-1');
   await expect(page.locator('.pm-sheet h2')).toHaveText('Frost Lamp');
-  await expect(page.locator('.pm-sheet-head')).toContainText('Tier A');
+  await expect(page.locator('.pm-sheet-head .pm-item')).toHaveAttribute('data-tier', '4');
   await expect(at(page, 'wear')).toHaveText('Wear');
   expect(await saved(page)).toEqual(before);
   await twice(page, at(page, 'wear'));
@@ -92,11 +92,11 @@ test('a stronger spare leaves the worn weapon available for a hand merge', async
   await tap(page, 'slot-gun');
   await expect(at(page, 'gun-rook-0')).toHaveAccessibleName(/Tier C, Using tier D/);
   await tap(page, 'gun-rook-0');
-  await expect(page.locator('.pm-sheet-head')).toContainText('Tier C');
+  await expect(page.locator('.pm-sheet-head .pm-item')).toHaveAttribute('data-tier', '2');
   await expect(at(page, 'wear')).toBeEnabled();
   await tap(page, 'back-rack');
   await tap(page, 'held-copy');
-  await expect(page.locator('.pm-sheet-head')).toContainText('Tier D');
+  await expect(page.locator('.pm-sheet-head .pm-item')).toHaveAttribute('data-tier', '1');
   await expect(at(page, 'wear')).toHaveCount(0);
   await merge(page);
   expect(await saved(page)).toMatchObject({ worn: { gun: 'rook-0:2' }, bag: { 'rook-0:2': 2 } });
@@ -197,9 +197,13 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) {
     await page.getByRole('button', { name: 'Home', exact: true }).tap();
     await settled(page);
     await tap(page, 'map');
-    await expect(at(page, 'stage-1')).toContainText('Drops Rook pieces');
+    await expect(at(page, 'stage-1')).toContainText('Drops Rocket gear');
     await close(page);
-    await tap(page, 'offer');
+    // The chest he has just won comes first. The new weapon waits at its place.
+    await expect(at(page, 'offer')).toContainText('Open');
+    await tap(page, 'tab-rusty');
+    await tap(page, 'slot-gun');
+    await tap(page, 'family-hive');
     await expect(at(page, 'gun-hive-0')).toBeInViewport({ ratio: 1 });
     await tap(page, 'gun-hive-0');
     await expect(at(page, 'wear')).toBeEnabled();

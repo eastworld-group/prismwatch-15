@@ -152,12 +152,11 @@ it('shows the next step for a sleeping weapon and the full unlock stage on tap',
   expect(byKey('tier-SS')!.attrs['aria-label']).toContain('sleeping');
   expect(byClass('pm-tier-note')[0]!.textContent).toBe('Sleeping: works like tier B until you win stage 6.');
   const facts = byClass('pm-tier-facts')[0]!;
-  expect(facts.textContent).toContain('Now Up to 4 missiles Next');
+  expect(byKey('tier-B')!.textContent).toContain('Up to 4 missiles');
   expect(facts.textContent).toContain('Gold tracers unlock after stage 11.');
   press('tier-A');
   expect(facts.textContent).toContain('Opens after stage 6');
   press('tier-SS');
-  expect(facts.textContent).toContain('Now Up to 4 missiles Tier SS');
   expect(facts.textContent).toContain('Preview · SS Twin fins');
   expect(facts.textContent).toContain('Opens after stage 17');
   press('tier-SS');
@@ -169,7 +168,7 @@ it('says that a special weapon works like the first of its two until tier A open
   const { ctx } = menu({ stagesWon: [1, 2, 3], bag: { [gun]: 1 }, worn: { ...newSave().worn, gun } });
   itemSheet(ctx, 'gun', gun).draw();
   expect(byClass('pm-tier-note')[0]!.textContent).toBe('Sleeping: works like a tier B Tin Rocket until you win stage 6.');
-  expect(byClass('pm-tier-facts')[0]!.textContent).toMatch(/^Now \d (small |big )?rockets?/);
+  expect(byKey('tier-B')!.textContent).toMatch(/^B \d (small |big )?rockets?/);
 });
 
 it('explains a sleeping weapon on equip instead of promising the locked bonus', () => {
@@ -290,18 +289,19 @@ it('previews another tier without changing the current tier or the merge inputs'
   const gun = 'hive-0:2';
   const { ctx, meta } = menu({ stagesWon: STAGES.map(s => s.id), bag: { [gun]: 1, 'rook-0:2': 1 }, worn: { ...newSave().worn, gun } });
   itemSheet(ctx, 'gun', gun).draw();
-  expect(byClass('pm-tier').map(el => el.textContent.trim())).toEqual(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Legendary', 'Mythic']);
+  expect(byClass('pm-tier').map(el => el.textContent.trim().split(' ')[0])).toEqual(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Legendary', 'Mythic']);
   const facts = byClass('pm-tier-facts')[0]!;
-  expect(facts.textContent).toMatch(/^Now Up to 3 missiles Next Up to 4 missiles Power Shot /);
+  expect(byKey('tier-C')!.textContent).toBe('C Up to 3 missiles');
+  expect(facts.textContent).toMatch(/^Power Shot /);
   expect(facts.textContent).not.toContain('Second Wind');
   press('tier-B');
   expect(facts.textContent).toContain('Second Wind');
   press('tier-SSS');
   expect(facts.textContent).toContain('Second Wind');
-  expect(facts.textContent).toContain('Tier SSS Up to 12 missiles');
+  expect(byKey('tier-SSS')!.textContent).toContain('SSS Up to 12 missiles');
   expect(byKey('tier-C')?.attrs['aria-current']).toBe('step');
   press('tier-C');
-  expect(facts.textContent).toMatch(/^Now Up to 3 missiles Next Up to 4 missiles Power Shot /);
+  expect(facts.textContent).toMatch(/^Power Shot /);
   expect(facts.textContent).not.toContain('Second Wind');
   expect(byClass('pm-socket')).toHaveLength(1);
   expect(byClass('pm-recipe')[0]!.textContent).toContain('2 of 3');
@@ -378,7 +378,7 @@ it('shows stars on Rusty, loose copies, the ladder and the hand merge, stopping 
   expect(byKey('item-' + gun)!.textContent).not.toContain('★');
   expect(byKey('item-' + gun + '★1')!.textContent).toContain('M★1');
   const sheet = itemSheet(ctx, 'gun', gun);
-  expect(sheet.head!().line.textContent).toContain('Mythic★1 · +1500% damage');
+  expect(sheet.head!().line.textContent).toContain('Rocket set · +1500% damage');
   sheet.draw();
   expect(byClass('pm-tier').at(-1)!.textContent).toContain('Mythic★1');
   expect(byClass('pm-recipe')[0]!.textContent).toContain('M★2');
@@ -396,10 +396,13 @@ it('shows stars on Rusty, loose copies, the ladder and the hand merge, stopping 
 
 it('shows star sockets on plain Mythic and confirms a last weapon sale', () => {
   const { ctx, meta, ask, confirm, sheet } = menu({ stagesWon: STAGES.map(s => s.id), bag: { 'rook-0:9': 1, 'hive-0:1': 1 }, worn: { ...newSave().worn, gun: 'hive-0:1' } });
-  itemSheet(ctx, 'gun', 'rook-0:9').draw();
+  const old = itemSheet(ctx, 'gun', 'rook-0:9');
+  old.draw();
+  press('perks');
+  old.draw();
   expect(byClass('pm-tier-power')[0]!.textContent).toContain('Old Faithful');
   expect(byClass('pm-recipe')[0]!.textContent).toContain('M★1');
-  expect(byClass('pm-socket').map(el => el.textContent)).toEqual(['Mythic', 'Mythic']);
+  expect(byClass('pm-socket').slice(-2).map(el => el.textContent)).toEqual(['Mythic', 'Mythic']);
   expect(byKey('sell-all')).toBeUndefined();
   press('sell-one');
   expect(ask.mock.calls[0]![0].text).toBe('This is a Mythic item. This is your last Old Faithful.');
@@ -409,10 +412,46 @@ it('shows star sockets on plain Mythic and confirms a last weapon sale', () => {
   expect(sheet).toHaveBeenCalledWith(null);
 });
 
+it('shows three things about an item first: better or worse, what it does, how it grows', () => {
+  const { ctx } = menu({ stagesWon: STAGES.map(s => s.id), bag: { 'rook-0:5': 1, 'isla-1:4': 1 }, worn: { ...newSave().worn, gun: 'rook-0:5' } });
+  const sheet = itemSheet(ctx, 'gun', 'isla-1:4'), shown = () => (sheet.draw() as unknown as (ElementStub | null)[]).filter(el => el).map(el => el!.className);
+  expect(shown()).toEqual(['pm-verdict down', 'pm-does', 'pm-combine', 'pm-two pm-item-actions', expect.stringContaining('pm-perk-toggle')]);
+  expect(byClass('pm-verdict')[0]!.textContent).toMatch(/^[\d,]+ weaker.*than your Boom Rocket/);
+  expect(byClass('pm-craft-result')[0]!.textContent).toBe('S: Up to 5 ice streams Find any 2 more tier A weapons');
+  press('perks');
+  expect(shown().length).toBeGreaterThan(6);
+});
+
+it('says before a merge what it gives and what it costs, and which stage it waits for', () => {
+  const gun = 'rook-0:1', { ctx } = menu({ stagesWon: STAGES.map(s => s.id), bag: { [gun]: 3 }, worn: { ...newSave().worn, gun } });
+  itemSheet(ctx, 'gun', gun).draw();
+  expect(byClass('pm-craft-result')[0]!.textContent).toMatch(/^C: .+ Equips now · Power \+\d/);
+  nodes.length = 0;
+  const early = menu({ stagesWon: [1], bag: { 'rook-glove:3': 2 } });
+  itemSheet(early.ctx, 'glove', 'rook-glove:3').draw();
+  expect(byClass('pm-craft-result')[0]!.textContent).toMatch(/^A: .+ Find any 1 more tier B glove · Opens after stage \d+$/);
+});
+
+it('forgets a previewed tier when the details close', () => {
+  const gun = 'rook-0:1', { ctx } = menu({ stagesWon: [1], bag: { [gun]: 1 }, worn: { ...newSave().worn, gun } });
+  const sheet = itemSheet(ctx, 'gun', gun);
+  sheet.head!();
+  sheet.draw();
+  press('perks');
+  sheet.draw();
+  press('tier-Mythic');
+  expect(byKey('tier-Mythic')!.getAttribute('aria-pressed')).toBe('true');
+  press('perks');
+  expect(byKey('tier-Mythic')!.getAttribute('aria-pressed')).toBe('false');
+});
+
 it('sells one safely, then asks before losing a ready merge and keeps the worn copy', () => {
   const core = 'rook-core:2';
   const { ctx, meta, ask, confirm } = menu({ stagesWon: [1, 2, 3], bag: { [core]: 4 }, worn: { ...newSave().worn, core } });
   const sheet = itemSheet(ctx, 'core', core);
+  sheet.draw();
+  expect(byKey('sell-one')).toBeUndefined();
+  press('perks');
   sheet.draw();
   expect(byKey('sell-one')!.textContent).toBe('Sell 1 · +15 coins');
   press('sell-one');
@@ -541,7 +580,6 @@ it('compares the worn item with its replacement, names its finish and cancels th
     const closed = vi.fn(), panel = createMoment(vi.fn(), closed);
     vi.spyOn(ctx, 'moment').mockImplementation(panel.show);
     itemSheet(ctx, 'gun', old).draw();
-    expect(byClass('pm-next-look')[0]!.textContent).toBe('Next: Gold trail and finishing hit');
     itemSheet(ctx, 'gun', item).draw();
     press('wear');
     expect(panel.el.textContent).toContain('Gold trail and finishing hit');
@@ -597,6 +635,5 @@ it('switches the large picture to the inspected finish without changing equipmen
   press('tier-Legendary');
   const next = current.replaceWith.mock.calls[0]![0] as ElementStub;
   expect((next.children[0] as ElementStub).dataset.edge).toBe('ember');
-  expect(byClass('pm-next-look').at(-1)?.textContent).toBe('Next: Orbiting stars and a starburst');
   expect(meta.save.worn.gun).toBe(gun);
 });

@@ -253,7 +253,6 @@ function mythicGoal(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>) {
 function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect: (item: ItemKey) => void) {
   const { limits } = ctx.meta.info;
   const opens = (tier: ItemTier) => `Opens after stage ${limits.opens[tier - 1]}`;
-  const line = (label: string, tier: ItemTier) => h('p', 'pm-tier-step', h('strong', '', label), h('span', '', tierText(v, tier)));
   const facts = h('div', 'pm-tier-facts');
   facts.setAttribute('aria-live', 'polite');
   const buttons = ITEM_TIERS.map(tier => {
@@ -261,9 +260,9 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect
     const el = keyed(button(`pm-tier${tier < v.tier && !locked ? ' filled' : ''}`, () => {
       ctx.sound('tap');
       preview(el.getAttribute('aria-pressed') === 'true' || (current && !locked) ? null : tier);
-    }, h('strong', '', name), locked ? symbol('lock', ICONS.padlock, 'pm-tier-lock') : null), `tier-${name}`);
+    }, h('strong', '', name), h('span', '', tierText(v, tier)), locked ? symbol('lock', ICONS.padlock, 'pm-tier-lock') : null), `tier-${name}`);
     el.dataset.tier = String(tier);
-    el.setAttribute('aria-label', [`Tier ${name}`, current && 'current', current && locked && 'sleeping', locked && opens(tier)].filter(Boolean).join(', '));
+    el.setAttribute('aria-label', [`Tier ${name}`, current && 'current', current && locked && 'sleeping', tierText(v, tier), locked && opens(tier)].filter(Boolean).join(', '));
     if (current) el.setAttribute('aria-current', 'step');
     return el;
   });
@@ -274,13 +273,10 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect
     inspect(selected ? itemKey((fallback ?? itemDef(key)).kind, selected) : key);
     const q = (fallback ?? itemDef(key)).quirk, focus = fallback?.focus ?? v.focus;
     const next = ITEM_TIERS.at(v.works);
-    facts.replaceChildren(line('Now', v.works));
-    if (selected) facts.append(line('Tier ' + tierName(selected), selected));
-    else if (next) { const step = line('Next', next); step.className += ' pm-more-only'; facts.append(step); }
+    // What each tier does stands in the list above, one line each.
+    facts.replaceChildren();
     // On armour the two lines above are its buff already.
     if (v.build !== null) facts.append(h('p', 'pm-tier-buff', h('strong', '', focus.word), h('span', '', focus.text[tier - 1]!)));
-    const future = ITEM_TIERS.at(selected ?? v.tier);
-    if (future) facts.append(h('div', 'pm-next-look', 'Next: ' + (v.slot === 'gun' ? FINISH[future].shot : FINISH[future].frame)));
     if (v.build !== null && v.tier >= PATTERN.tracer && tier < PATTERN.tracer && !selected) {
       facts.append(h('p', 'pm-tier-shot', h('strong', '', tierName(v.works) + ' active'),
         h('span', '', 'Gold tracers unlock after stage ' + limits.opens[PATTERN.tracer - 1] + '.')));
@@ -302,7 +298,7 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect
         h('strong', '', move), h('span', '', detail),
         upcoming && after ? h('small', '', 'Next · ' + tierName(after) + ' · ' + upcoming[0] +
           (after > limits.tier ? ' after stage ' + limits.opens[after - 1] : '') + ' — ' + upcoming[1]) : null,
-        h('small', 'pm-more-only', 'Six cards from one family cut special reloads from 4s to 3s.' +
+        h('small', '', 'Six cards from one family cut special reloads from 4s to 3s.' +
           (tier >= PATTERN.finish ? ' Counter a boss to reload.' : '')))));
     }
     if (v.slot === 'armour' && tier >= PATTERN.legendary) {
@@ -318,13 +314,12 @@ function ladder(ctx: Ctx, key: ItemKey, v: ReturnType<typeof pieceView>, inspect
     // A power works at once, even while the strength sleeps.
     for (const p of powersAt(key, selected ?? v.tier)) facts.append(h('p', 'pm-tier-power', h('strong', '', p.name), h('span', '', p.text)));
     const set = setLine(ctx, key);
-    set.className += ' pm-more-only';
     facts.append(set);
     if (selected && selected > limits.tier) facts.append(h('div', 'pm-tier-note', opens(selected)));
   }
   preview(null);
   const sleeping = v.works < v.tier ? h('div', 'pm-tier-note', sleepText(limits, v) + (powersAt(key).length ? ' Its power works now.' : '')) : null;
-  return h('div', 'pm-ladder', h('div', 'pm-tier-strip pm-more-only', ...buttons), sleeping, facts);
+  return { el: h('div', 'pm-ladder', h('div', 'pm-tier-list', ...buttons), sleeping, facts), reset: () => { preview(null); } };
 }
 
 function synergy(change: NonNullable<ReturnType<typeof gearPreview>>) {
@@ -334,15 +329,26 @@ function synergy(change: NonNullable<ReturnType<typeof gearPreview>>) {
   ];
 }
 
-function verdict(ctx: Ctx, slot: ItemSlot, key: ItemKey) {
+/** What a change does to his sets, one short line each. The whole effect is behind All upgrades. */
+function kits(change: NonNullable<ReturnType<typeof gearPreview>>) {
+  const brief = (lines: readonly string[], set: string, other: string) => [...new Set(lines.map(line => {
+    const name = /^(.+?) ×\d/.exec(line)?.[1];
+    return name ? `${set} your ${name} set` : `${other} ${line.split(' · ')[0]}`;
+  }))];
+  return [...brief(change.gained, 'Builds', 'Gain').map(text => h('span', 'pm-gain', text)),
+    ...brief(change.lost, 'Breaks', 'Lose').map(text => h('span', 'pm-loss', text))];
+}
+
+/** First thing to know: is it better than what he wears? */
+function verdict(ctx: Ctx, slot: ItemSlot, key: ItemKey, full: boolean) {
   const { info, save } = ctx.meta, change = gearPreview(ctx.meta, { kind: 'wear', slot, item: key });
   if (!change) return null;
   const { delta } = change, { item, now } = info.slots[slot];
   const after = slotBonus(info, slot, key, starsOf(save, key));
-  const text = (delta > 0 ? 'Stronger: ' : delta < 0 ? 'Weaker: ' : '') + powerChange(delta);
+  const text = delta ? `${amount(Math.abs(delta))} ${delta > 0 ? 'stronger' : 'weaker'}` : 'Just as strong';
   return h('p', `pm-verdict ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}`, h('strong', '', text),
-    h('span', '', item ? `Replaces ${itemName(item)} · ${tierName(tierOf(item), starsOf(save, item))}` : 'Fills empty slot'),
-    h('span', '', `${slotDef(slot).stat} ${now} → ${after}`), ...synergy(change));
+    h('span', '', item ? `than your ${itemName(item)}`.replace(/^than/, delta ? 'than' : 'as') : 'Fills an empty place'),
+    ...(full ? [h('span', '', `${slotDef(slot).stat} ${now} → ${after}`), ...synergy(change)] : kits(change)));
 }
 
 function perks(v: ReturnType<typeof pieceView>) {
@@ -352,7 +358,7 @@ function perks(v: ReturnType<typeof pieceView>) {
     h('strong', '', p.letter), h('span', '', p.text))));
 }
 
-export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
+export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean, full = true) {
   const { info, save } = ctx.meta, { level, max, refund, most } = info.slots[slot], { cost, gain, next, title } = levelView(info, slot);
   const { name } = slotDef(slot);
   const buy = cost === null ? (level === max ? null : levelGate(ctx, `level-${slot}`)) : buyButton(ctx, 'Raise', `Raise ${title}, ${gain}`, cost, () => {
@@ -368,15 +374,16 @@ export function levelPanel(ctx: Ctx, slot: ItemSlot, secondary: boolean) {
     : `${powerChange(raised - info.power)} · ${amount(save.coins - cost)} coins left`;
   const heading = h('div', 'pm-level-title', h('strong', '', `${name} · Level ${level}${level === max ? ' · Max' : ''}`));
   return h('section', 'pm-slot-info', h('div', '', heading, h('span', '', gain)), buy,
-    value ? h('p', raised === null ? 'pm-shortfall' : 'pm-gain', value) : null,
+    value && (full || raised === null) ? h('p', raised === null ? 'pm-shortfall' : 'pm-gain', value) : null,
     fill,
-    next ? h('p', next.level === level + 1 ? 'pm-unlock-next' : 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
-    h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.'),
-    reset === null ? null : h('p', 'pm-reset-cost', h('strong', '', `Level 1 · ${powerChange(reset - info.power)}`), 'Full refund · Gear stays'),
-    refundButton(ctx, { slot }, name, refund));
+    !full ? null : next ? h('p', next.level === level + 1 ? 'pm-unlock-next' : 'pm-dim', `Level ${next.level} · ${next.text}`) : null,
+    full ? h('p', 'pm-dim', 'Swapping gear keeps this slot’s levels.') : null,
+    !full || reset === null ? null : h('p', 'pm-reset-cost', h('strong', '', `Level 1 · ${powerChange(reset - info.power)}`), 'Full refund · Gear stays'),
+    full ? refundButton(ctx, { slot }, name, refund) : null);
 }
 
-function recipe(ctx: Ctx, key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>) {
+/** How he makes it better: three become one. */
+function recipe(ctx: Ctx, key: ItemKey, stars: number, plan: NonNullable<ReturnType<typeof mergeView>>, detailed: boolean) {
   const { save } = ctx.meta;
   const made = pieceView(plan.output, save.worn.gun, undefined, plan.resultStars);
   const change = plan.canMerge ? gearPreview(ctx.meta, { kind: 'merge', item: key, stars }) : null;
@@ -391,9 +398,18 @@ function recipe(ctx: Ctx, key: ItemKey, stars: number, plan: NonNullable<ReturnT
   const price = full ? 'Uses up ' + spent(plan.inputs.slice(1)) + ' · No coins'
     : `Need ${plan.need - plan.have} more · ${plan.resultStars ? 'Plain Mythic only' : 'Any set'}`;
   const preview = h('div', 'pm-recipe', ...sockets, pic(ICONS.right), itemArt(plan.output, false, plan.resultStars),
-    h('span', 'pm-merge-count', h('strong', '', count), full ? null : h('span', 'pm-dim', need)));
+    h('span', 'pm-merge-count', h('strong', '', count), full || !detailed ? null : h('span', 'pm-dim', need)));
   preview.setAttribute('role', 'img');
   preview.setAttribute('aria-label', full ? `${count}. ${plan.inputs.map(itemName).join(', ')} make ${made.tierName} ${made.name}` : `${count}. ${need}`);
+  const missing = plan.need - plan.have, place = slotDef(made.slot).name.toLowerCase();
+  const kind = made.slot === 'armour' ? (missing === 1 ? 'armour piece' : 'armour pieces') : missing === 1 ? place : place + 's';
+  if (!detailed) return h('div', 'pm-combine', preview, h('div', 'pm-craft-result',
+    // What the next tier brings, in the words of the whole list.
+    plan.resultStars ? null : h('strong', '', `${made.tierName}: ${tierText(made, made.tier)}`),
+    h('span', '', !full ? `Find any ${missing} more ${plan.resultStars ? 'plain Mythic' : `tier ${tierName(tierOf(key))}`} ${kind}${plan.opensAt !== null ? ` · Opens after stage ${plan.opensAt}` : ''}`
+      : plan.opensAt !== null ? `Merge opens after stage ${plan.opensAt}` : change ? `${equipped ? 'Equips now' : 'To bag'} · ${powerChange(change.delta)}` : 'Ready to merge'),
+    ...(change ? kits(change) : [])),
+    plan.warning ? h('strong', 'pm-warning', plan.warning) : null);
   return h('div', 'pm-combine', preview,
     h('div', 'pm-craft-result',
       h('strong', '', `${made.tierName} ${made.name} · ${made.bonus}`),
@@ -446,7 +462,7 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
     title: v ? v.name : def.name,
     head: () => ({
       art: (picture = artwork()),
-      line: h('p', 'pm-dim', v ? `${v.build === null ? kitName(v.set) + ' set' : `${v.type} · ${kitName(v.set)} set`} · Tier ${v.tierName} · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
+      line: h('p', 'pm-dim', v ? `${kitName(v.set)} set · ${v.bonus}` : def.text, hint ? fitBadge(hint) : null),
     }),
     draw() {
       const { item, better } = meta.info.slots[slot], target = key ?? better;
@@ -467,20 +483,24 @@ export function itemSheet(ctx: Ctx, slot: ItemSlot, key: ItemKey | null, back?: 
       const removal = off && gearPreview(meta, { kind: 'wear', slot, item: null });
       if (off && removal) off.append(h('small', '', powerChange(removal.delta),
         ...removal.lost.map(effect => h('span', '', 'Lose ' + effect.split(' · ')[0]))));
-      const more = key ? keyed(button('pm-perk-toggle', () => {
+      const more = key && v ? keyed(button('pm-perk-toggle', () => {
         expanded = !expanded;
+        // A previewed tier must not stay in the picture above the buttons.
+        if (!expanded && tiers) tiers.reset();
         ctx.sound('tap');
         ctx.refresh();
-        if (expanded) list?.scrollIntoView({ block: 'nearest' });
-      }, expanded ? 'Less' : 'More', pic(ICONS.right)), 'perks') : null;
+      }, expanded ? 'Less' : 'All upgrades', pic(ICONS.right)), 'perks') : null;
       more?.setAttribute('aria-expanded', String(expanded));
-      if (tiers) tiers.className = expanded ? 'pm-ladder' : 'pm-ladder brief';
+      // Three things at first: is it better, what does it do, how does it get better. The rest waits behind All upgrades.
+      const does = v && !expanded ? h('p', 'pm-does', v.build === null ? tierText(v, v.works) : setDef(v.set).builds[v.build === 2 && v.works < SPECIAL_FROM ? 0 : v.build].text,
+        v.works < v.tier ? h('small', '', sleepText(meta.info.limits, v)) : null) : null;
       return [
-        wear && target ? verdict(ctx, slot, target) : null,
-        tiers, goal,
-        key && plan ? recipe(ctx, key, stars, plan) : null,
-        wear || off || combine ? h('div', 'pm-two pm-item-actions', wear ?? off, combine) : null,
-        !loose || expanded ? levelPanel(ctx, slot, !!(wear || plan?.canMerge)) : null, key && sellButtons(ctx, key, stars), more, expanded ? list : null, back ?? null,
+        wear && target ? verdict(ctx, slot, target, expanded) : null,
+        does, expanded && tiers ? tiers.el : null, expanded ? goal : null,
+        key && plan ? recipe(ctx, key, stars, plan, expanded) : null,
+        !loose || expanded ? levelPanel(ctx, slot, !!(wear || plan?.canMerge), expanded || !v) : null,
+        wear || combine || (off && expanded) ? h('div', 'pm-two pm-item-actions', wear ?? (expanded ? off : null), combine) : null,
+        expanded && key ? sellButtons(ctx, key, stars) : null, expanded ? list : null, more, back ?? null,
       ];
     },
   };

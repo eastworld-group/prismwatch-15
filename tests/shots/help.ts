@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type Menu, type Meta, type RunResult, type Save, type SetId } from '../../src/contracts';
+import { SETS, SLOTS, type GunBuild, type ItemKey, type ItemSlot, type ItemTier, type Menu, type Meta, type RunResult, type Save, type SetId } from '../../src/contracts';
 import { SET_DEFS, STAGES, TIER_OPENS, gunId, itemKey } from '../../src/data';
+import { GOAL_KEY, setSeen } from '../../src/data/goal';
 import type { Session } from '../../src/game/session';
 import { toText } from '../../src/meta/save';
 
@@ -51,6 +52,9 @@ export const settled = (page: Page) => page.waitForTimeout(500);
 export const passStory = async (page: Page) => {
   const go = page.locator('.pm-chat:visible [data-key="skip"]');
   if (await go.count()) { await go.tap(); await page.waitForTimeout(100); }
+  // Between two worlds the map comes after the talk.
+  const map = page.locator('.pm-chat.mapping:visible [data-key="continue"]');
+  if (await map.count()) { await map.tap(); await page.waitForTimeout(100); }
 };
 export const tap = async (page: Page, key: string) => { await at(page, key).tap(); await settled(page); if (key === 'play') await passStory(page); };
 /** Two quick taps on the same spot of the screen, whatever lies there the second time. */
@@ -86,6 +90,8 @@ function campaign({ bag = {} }: Partial<Save>): Save['stagesWon'] {
 export const own = async (page: Page, change: Partial<Save>) => {
   const save = await saved(page), won = campaign(change);
   if (won.length && !change.stagesWon) change = { ...change, stagesWon: won };
+  // A full set is celebrated once, over everything else. These saves have seen that long ago, and have a goal.
+  change = { ...change, seen: [...(change.seen ?? save.seen), ...SETS.map(setSeen)], counts: { ...(change.counts ?? save.counts), [GOAL_KEY]: SETS.indexOf((change.worn ?? save.worn).gun?.split('-')[0] as SetId) + 1 } };
   expect(await page.evaluate((text) => {
     window.session.actions.setPaused(true);
     const done = window.meta.importText(text);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { at, open, ready, settled, shot, state, tap, passStory } from './help';
+import { at, kit, open, own, ready, settled, shot, state, tap, passStory } from './help';
 
 test('Home works before battle code arrives, with a visible wait on early Play', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'CPU throttling needs Chromium.');
@@ -101,7 +101,7 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) test(`sleep and
   await settled(page);
   await picture('choice');
   await page.locator('.pw-card').first().tap();
-  await expect.poll(async () => (await state(page)).cards).toBe(1);
+  await expect.poll(async () => (await state(page)).cards).toBe(2); // Every run starts with one.
   await page.evaluate(() => {
     const { actions } = window.session;
     actions.setPaused(true);
@@ -134,7 +134,13 @@ for (const [width, height] of [[390, 844], [320, 568]] as const) test(`sleep and
   await expect(page.locator('.pm-results')).toBeVisible({ timeout: 10000 });
   await sample(page, 'Results', false);
   await picture('results');
-  await page.getByRole('button', { name: 'Play again' }).tap();
+  // After his first battle a new player chooses a weapon. This one is past that.
+  await own(page, { runs: 3, ...kit('rook', 1) });
+  await settled(page);
+  await page.locator('.pm-ui [data-key="play"]').tap();
+  await settled(page);
+  await passStory(page);
+  await expect(page.locator('.pm-ui')).toBeHidden({ timeout: 12_000 });
   await expect(page.locator('.pw-pause')).toBeVisible();
   await sample(page, 'return', true);
   await picture('return');

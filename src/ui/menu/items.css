@@ -92,23 +92,17 @@
 /* Item inspection and a single merge. */
 .pm-item-sheet { --sheet: min(88cqh, 40em); }
 .pm-item-sheet .pm-sheet-head { flex: none; }
-.pm-item-sheet:not(:has(.pm-perk-toggle)) { height: auto; max-height: min(88cqh, 40em); }
-.pm-item-sheet:not(:has(.pm-perk-toggle)) .pm-scroll { flex: 0 1 auto; }
+.pm-item-sheet { height: auto; max-height: min(88cqh, 40em); }
+.pm-item-sheet .pm-scroll { flex: 0 1 auto; }
 .pm-item-sheet .pm-sheet-head > span { margin-right: .55em; }
 .pm-ladder { background: var(--deep); }
-/* Five and four, so the two long names have room. */
-.pm-tier-strip { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px 0; }
-.pm-tier-strip > * { grid-column: span 4; }
-.pm-tier-strip > :nth-child(n + 6) { grid-column: span 5; }
-.pm-tier-strip > :nth-child(n + 8) strong { font-size: max(12px, .84em); }
-.pm-ui .pm-tier {
-  display: grid; align-content: center; justify-items: center;
-  min-width: 44px; min-height: 44px; color: var(--dim); background: #172e35;
-  box-shadow: inset 0 0 0 1px #37535a;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-}
-.pm-ui .pm-tier.filled { background: linear-gradient(var(--t-deep), #172e35); color: #fff; box-shadow: inset 0 -3px var(--t); }
-.pm-ui .pm-tier[aria-current] { background: var(--t); color: var(--ink); box-shadow: inset 0 -4px #0005; }
+/* The whole way up at a glance: one line per tier. What he has is lit, the rest waits. */
+.pm-tier-list { display: grid; gap: 2px; }
+.pm-ui .pm-tier { display: grid; grid-template-columns: 5.6em minmax(0, 1fr) auto; align-items: center; gap: .6em; min-height: 44px; padding: .3em .6em; text-align: left; line-height: 1.2; color: #8fa3a8; background: #0f2129; }
+.pm-tier > span { font-weight: 500; }
+.pm-tier > strong { color: var(--t); opacity: .75; }
+.pm-ui .pm-tier.filled { color: var(--bone); background: #172e35; box-shadow: inset 3px 0 0 var(--t); } .pm-tier.filled > strong { opacity: 1; }
+.pm-ui .pm-tier[aria-current] { color: #fff; background: var(--t-deep); box-shadow: inset 0 0 0 2px var(--t); } .pm-tier[aria-current] > strong { opacity: 1; }
 .pm-tier-lock { --worn: #c4e4ef; font-size: max(14px, .9em); }
 .pm-ui .pm-tier[aria-current]:has(.pm-tier-lock) { background: #345567; color: white; box-shadow: inset 0 0 0 2px #c4e4ef; }
 .pm-tier-note { color: #c4e4ef; line-height: 1.25; }
@@ -119,16 +113,6 @@
 .pm-tier-facts p + p strong { color: #a1f3db; }
 .pm-tier-facts .pm-tier-power { display: block; padding: .45em .6em; background: linear-gradient(90deg, #7d183866, transparent); box-shadow: inset 3px 0 0 var(--tier-8); }
 .pm-tier-facts .pm-tier-power strong { display: block; color: var(--tier-8); }
-@container (max-width: 354px) {
-  .pm-tier-strip { gap: 1px; margin-inline: -.7em; }
-}
-@container (max-width: 318px) {
-  /* Four, three and two. */
-  .pm-tier-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 0; }
-  .pm-tier-strip > * { grid-column: span 3; }
-  .pm-tier-strip > :nth-child(n + 5) { grid-column: span 4; }
-  .pm-tier-strip > :nth-child(n + 8) { grid-column: span 6; }
-}
 .pm-perks, .pm-combine { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4em; }
 .pm-perks li { display: grid; grid-template-columns: 2.3em minmax(0, 1fr); gap: .6em; line-height: 1.25; align-items: baseline; }
 .pm-perks .pm-focus { grid-template-columns: minmax(0, 1fr); gap: .3em; }
@@ -213,8 +197,10 @@
 .pm-focus h3 { color: var(--lamp); font-size: 1.4em; letter-spacing: .04em; }
 .pm-focus .pm-dim { color: #b3cbcd; }
 .pm-warning { color: #ffac85; text-align: center; }
+/* Wear and Merge stay in sight, however long the sheet is. */
+.pm-item-sheet .pm-item-actions { position: sticky; bottom: 0; z-index: 2; flex: none; margin: 0 -.7em; padding: .45em .7em .3em; background: linear-gradient(transparent, #0a1626 .5em); }
 .pm-item-actions > button { min-height: 3em; font-size: 1.14em; }
-.pm-ui .pm-perk-toggle { display: flex; align-items: center; justify-content: space-between; padding: 0 .7em; background: #20404a; color: #ffe1a6; }
+.pm-ui .pm-perk-toggle { display: flex; align-items: center; justify-content: center; gap: .4em; min-height: 44px; padding: 0 .7em; background: none; color: #a1f3db; }
 .pm-perk-toggle > .pw-pic { rotate: 90deg; }
 .pm-perk-toggle[aria-expanded=true] > .pw-pic { rotate: -90deg; }
 .pm-item-sheet .pm-perks { gap: .75em; padding-bottom: .5em; }
@@ -233,9 +219,11 @@
 .pm-lamps i.on { background: var(--lamp); box-shadow: 0 0 4px #ffcb6966; }
 
 /* The window of a piece answers one question first. Everything else waits behind More. */
-.pm-ladder.brief .pm-more-only { display: none; }
+.pm-does { padding: .15em .2em; font-size: 1.14em; line-height: 1.3; text-wrap: pretty; }
+.pm-does small { display: block; margin-top: .2em; font-size: max(13px, .82em); color: #a3b2b5; }
+.pm-verdict > strong { font-size: 1.5em; line-height: 1.1; }
 .pm-verdict { display: grid; gap: .1em; margin: 0; padding: .55em .7em; background: #20333b; box-shadow: inset 4px 0 0 #7f949b; }
-.pm-verdict strong { font-size: 1.16em; } .pm-verdict.up { background: #15402f; box-shadow: inset 4px 0 0 #6be3a0; } .pm-verdict.up strong { color: #8df0b8; }
+.pm-verdict.up { background: #15402f; box-shadow: inset 4px 0 0 #6be3a0; } .pm-verdict.up strong { color: #8df0b8; }
 .pm-verdict.down { background: #45242a; box-shadow: inset 4px 0 0 #ff8d7a; } .pm-verdict.down strong { color: #ffb3a4; }
 
 .pm-slot-info .pm-refund {
@@ -295,6 +283,7 @@
 .pm-verdict :is(.pm-loss, .pm-gain), .pm-craft-result :is(.pm-loss, .pm-gain) {
   background: #08191e; padding: .25em .45em; margin-top: .15em; line-height: 1.25;
 }
+.pm-verdict > strong ~ :is(.pm-loss, .pm-gain):not(:nth-child(n + 4)) { background: none; padding: 0; }
 .pm-reset-cost { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15em .45em; padding-top: .4em; border-top: 1px solid var(--edge-dim); font-size: max(13px, .91em); }
 .pm-ui .pm-bag-title { display: grid; gap: .14em; line-height: 1.05; }
 .pm-bag-title::after { display: none; }

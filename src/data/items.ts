@@ -156,7 +156,7 @@ export const SET_DEFS: readonly SetDef[] = ([
   { id: 'rook', name: 'Rook', kit: 'Rocket', text: 'Huge blasts from a walking castle', shot: 'rocket', weapons: ['seeker-missiles', 'siege-rocket', 'arc-coil', 'gravity-charge'], pack: 'siege-rocket', bonuses: [
     { pieces: 2, text: 'Every blast is 25% wider', effect: stat('splash-radius', 0.25) },
     { pieces: 4, text: '+50% boss damage and +25% to all damage', effect: stat('boss-damage', 0.5), share: SHARE }], builds: [
-    { name: 'Rocket', gun: 'Boom Rocket', text: 'One heavy rocket with a huge explosion. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
+    { name: 'Rocket', gun: 'Boom Rocket', text: 'Heavy rockets with a huge explosion. The blast gets wider and wider', swap: true, steps: ROCKET, shape: 2 },
     { name: 'Boulder', gun: 'Boulder Thrower', text: 'A burning meteor that flies through everything, throws machines back and bounces off the sides', swap: true, steps: BOULDER, shape: 1 },
     { name: 'Volcano', gun: 'Volcano', text: 'Burning rocks with a huge blast roll through everything', swap: true, steps: VOLCANO, shape: 2 }] },
   { id: 'juno', name: 'Juno', kit: 'Laser', text: 'Fires fast and burns what comes close', shot: 'beam', weapons: ['lance-laser', 'scorch-jet', 'cryo-beam', 'gravity-charge'], pack: 'scorch-jet', bonuses: [

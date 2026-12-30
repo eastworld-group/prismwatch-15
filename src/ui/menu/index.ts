@@ -25,7 +25,7 @@ import { createGuide } from './guide';
 import { createHome } from './home';
 import { calls, groupOf, GROUPS, landing, mustChoose, openTabs, seenId, unexplained, waits, type Group, type Tab } from './logic';
 import { setSeen } from '../../data/goal';
-import { createMoment, firstSet } from './moment';
+import { createMoment, firstSet, isBig } from './moment';
 import { createOpening } from './opening';
 import { FLOAT_MS, amount, calm, coinPic, counter, fill, keyed, replay, type Ctx, type Screen } from './parts';
 import { framePixels } from './sprite';
@@ -123,7 +123,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       buzz(30);
       gain.hold();
       moment.show(m);
-      settle(m.change ? 0 : MOMENT_PAUSE);
+      settle(m.change && !isBig(m) ? 0 : MOMENT_PAUSE);
     },
     ask(question, run, not) {
       ask.heading.textContent = question.title;

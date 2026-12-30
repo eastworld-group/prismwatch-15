@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Save } from '../../src/contracts';
 import { STAGES } from '../../src/data';
+import { SETS } from '../../src/contracts';
+import { setSeen } from '../../src/data/goal';
 import { pack, unpack, newSave } from '../../src/meta/save';
 import { at, fights, kit, listen, lost, open, outside, over, own, ready, saved, settled, shot, tap, twice, merge } from './help';
 
@@ -53,6 +55,13 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) for (const [tie
     await tap(page, 'merge');
     await twice(page, at(page, 'confirm'));
     const scene = page.locator('.pm-moment[data-size=growth]');
+    if (tier < 3) {
+      // The first small steps pass by themselves, and quickly.
+      await expect(scene).toBeHidden({ timeout: 2000 });
+      await expect(page.locator('.pm-form-name')).toHaveText(`${name} Rocket Rusty`);
+      expect(await stored(page)).toMatchObject({ form: tier + 1, worn: { gun: `rook-0:${tier + 1}` } });
+      return;
+    }
     await expect(scene).toBeVisible();
     await expect(scene.locator('.pm-incoming .pm-item')).toHaveCount(3);
     await expect(scene.locator('.pm-merged .pm-item')).toHaveAttribute('data-tier', String(tier + 1));
@@ -118,7 +127,7 @@ test('a higher unmatched parent cannot be spent by mistake', async ({ page }) =>
 });
 
 test('the newest copy wins and a helper from the weapon set can fly', async ({ page }) => {
-  const current = { ...newSave(), ...kit('rook', 3), revision: 5, runs: 20, stagesWon: STAGES.slice(0, 11).map(s => s.id), heroes: { rook: 1 }, partner: 'rook' } as const;
+  const current = { ...newSave(), ...kit('rook', 3), revision: 5, runs: 20, stagesWon: STAGES.slice(0, 11).map(s => s.id), heroes: { rook: 1 }, partner: 'rook', seen: SETS.map(setSeen) } as const;
   await page.addInitScript(([a, b]) => {
     localStorage.setItem('prismwatch.v6.a', a);
     localStorage.setItem('prismwatch.v6.b', b);
@@ -207,7 +216,7 @@ test('375 × 667 weapon workshop from first pick to the special recipe', async (
     await tap(page, 'tab-rusty');
     await tap(page, 'page-items');
     await expect(page.locator('.pm-form-name')).toHaveText(tier === 1 ? 'Scrap Rocket Rusty' : 'Golden Rocket Rusty');
-    await expect(page.locator('.pm-identity p')).toHaveText(`Grows at weapon tier ${tier === 1 ? 'C' : 'SS'}`);
+    await expect(page.locator('.pm-identity p')).toHaveText(/^Power \d/);
     await expect(page.locator('.pm-bag .pm-can-merge')).toHaveCount(3);
     await expect(page.locator('.pm-bag')).toBeInViewport({ ratio: 1 });
     await capture(`items-${letter}`);
@@ -241,9 +250,11 @@ test('375 × 667 weapon workshop from first pick to the special recipe', async (
   await expect(at(page, 'crate-prime')).toContainText('One weapon inside');
   await expect(page.locator('.pm-weapon-odds')).toContainText('35%');
   for (const id of ['salvage', 'prime']) {
-    const odds = at(page, `crate-${id}`).locator('.pm-odds li');
-    const rows = await odds.evaluateAll(all => all.map(el => el.getBoundingClientRect().top));
-    expect(new Set(rows).size).toBe(1);
+    // Usual tiers in one line. Legendary and Mythic have a line of their own.
+    const lines = await at(page, `crate-${id}`).locator('.pm-odds').evaluateAll(all => all.map(list =>
+      new Set([...list.children].map(el => el.getBoundingClientRect().top)).size));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.every(n => n === 1)).toBe(true);
   }
   await capture('chests');
   await tap(page, 'open-prime');
@@ -262,7 +273,10 @@ test('375 × 667 weapon workshop from first pick to the special recipe', async (
   await tap(page, 'guide');
   await expect(at(page, 'chapter-items')).toHaveText('Weapons');
   await expect(page.locator('.pm-tier-scale li')).toHaveText(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Legendary', 'Mythic']);
-  await expect(page.locator('.pm-weapon-guide')).toBeInViewport({ ratio: 1 });
+  // The page scrolls. Its end can be reached.
+  await expect(page.locator('.pm-weapon-guide')).toBeInViewport({ ratio: 0.5 });
   await capture('guide');
+  await page.locator('.pm-weapon-guide > :last-child').scrollIntoViewIfNeeded();
+  await expect(page.locator('.pm-weapon-guide > :last-child')).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });

@@ -143,6 +143,9 @@ export function fuse(ctx: Ctx, special: SpecialInfo) {
     title: v.name, text: form.form > was ? `${form.name}. ${growthText(ctx.meta.info)}` : form.name, art: h('div', 'pm-fused', living(outfit)), button: 'Continue' });
 }
 
+/** Two weapons become a special one, or Rusty grows to tier A or better. The first small steps pass quickly. */
+export const isBig = (m: Moment) => m.size === 'special' || (m.size === 'growth' && (m.tier ?? 0) >= 4);
+
 export function createMoment(sound: () => void, closed: () => void) {
   const { el, heading } = dialog('pm-moment', 'pm-moment-title', '');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -172,8 +175,8 @@ export function createMoment(sound: () => void, closed: () => void) {
       const foot = h('div', 'pm-moment-foot', keyed(button('pw-plate pw-main', next, m.button), 'continue'));
       el.replaceChildren(stage, h('div', 'pm-moment-words', h('p', 'pm-eyebrow', m.eyebrow), heading, reveal?.caption ?? null, h('p', 'pm-moment-text', m.text)), foot);
       el.hidden = false;
-      // A Legendary or Mythic piece is rare: it stays until he has read it.
-      if (reveal && !isWonder(m.change!.item)) timer = setTimeout(() => { hide(); closed(); }, reveal.ms);
+      // A Legendary or Mythic piece is rare, and so is a big step: it stays until he has read it.
+      if (reveal && !isWonder(m.change!.item) && !isBig(m)) timer = setTimeout(() => { hide(); closed(); }, reveal.ms);
     },
     focus() { heading.focus({ preventScroll: true }); },
   };
