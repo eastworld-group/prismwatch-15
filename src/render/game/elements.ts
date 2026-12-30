@@ -107,11 +107,33 @@ export function thunderhead(l: Layers, a: Atlas, clock: number, strength: number
   }
 }
 
-/** A stream of ice along the way of the beam: crystals, then rows of spears, with hail and snow around them. */
+/** Cold breath pressed into a jet: white mist that rolls and opens, ribbons of frost winding through it, and solid crystals racing along. No hard bright core: that is what a laser looks like. Where it lands, ice grows out of the machine. */
 export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: number, y1: number, clock: number, rank: number, size: number, order: number, hail: boolean, light: number, hue = 0, dark = false): void {
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, turn = Math.atan2(dy, dx) + Math.PI / 2;
-  const lanes = order ? 1 : Math.min(3, rank), gap = (order ? 118 : 84) / (light < 0.8 ? 0.7 : 1), k = size * (order ? 0.72 : 1);
-  l.trails.line(a.soft, x0, y0, x1, y1, 15 * k, 32 * k, hue || 0x3fa0ff, 0.3 * light / (1 + order), 0.14 * light / (1 + order));
+  const lanes = order ? 1 : Math.min(3, rank), gap = (order ? 118 : 96) / (light < 0.8 ? 0.7 : 1), k = size * (order ? 0.72 : 1);
+  const cold = hue || 0x3fa0ff, share = light / (1 + order), mx = x0 + dx * 0.6, my = y0 + dy * 0.6;
+  l.trails.line(a.soft, x0, y0, x1, y1, 16 * k, 46 * k, cold, 0.55 * share, 0.3 * share);
+  l.fx.line(a.soft, x0, y0, mx, my, 9 * k, 24 * k, hue || 0x8fdcff, 0.7 * share, 0.34 * share);
+  l.fx.line(a.soft, mx, my, x1, y1, 24 * k, 30 * k, hue || 0x8fdcff, 0.34 * share, 0.3 * share);
+  if (!order) {
+    // Cold fog rolls along the jet and opens towards the end.
+    const puffs = clamp(Math.round(d / 48), 4, 13);
+    for (let i = 0; i < puffs; i++) {
+      const g = (clock * 1.5 + i / puffs) % 1, side = (noise(i * 7 + 3) - 0.5) * 26 * k * g, big = (0.11 + 0.23 * g) * k;
+      l.fx.sprite(a.blaze, x0 + dx * g - uy * side, y0 + dy * g + ux * side, big, big * 1.35, turn + i * 2.1 + clock * (i % 2 ? 1.4 : -1.4), hue ? (i % 2 ? hue : pale(hue)) : i % 3 ? 0x9fdcff : 0x4fa8ff, 0.62 * light * Math.min(1, g * 5, (1 - g) * 3));
+    }
+    // From the second level on, two ribbons of frost wind around it, with a glint where they cross in front.
+    const ribbons = rank > 1 ? 2 : 1, steps = clamp(Math.round(d / 34), 6, 22);
+    for (let j = 0; j < ribbons; j++) {
+      let px = x0, py = y0;
+      for (let i = 1; i <= steps; i++) {
+        const g = i / steps, phase = g * d * 0.034 - clock * 15 + j * Math.PI, wide = Math.sin(phase) * (7 + 8 * g) * k * Math.min(1, g * 6), front = 0.5 + 0.5 * Math.cos(phase);
+        const x = x0 + dx * g - uy * wide, y = y0 + dy * g + ux * wide;
+        l.fx.line(a.soft, px, py, x, y, 3.4 * k, 3.4 * k, j ? ICE : hue || 0xbfeeff, (0.12 + 0.5 * front) * light, (0.12 + 0.5 * front) * light);
+        px = x; py = y;
+      }
+    }
+  }
   for (let lane = 0; lane < lanes; lane++) {
     const off = (lane - (lanes - 1) / 2) * 17 * k, start = ((clock * 1050 + (lane % 2) * gap / 2 + order * 31) % gap + gap) % gap;
     for (let s = start, n = 0; s < d; s += gap, n++) {
@@ -120,16 +142,25 @@ export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: numbe
       const open = Math.min(1, s / 130), x = x0 + ux * s - uy * loose * open, y = y0 + uy * s + ux * loose * open, born = Math.min(1, s / 40);
       const chance = noise(row * 5 + lane * 11 + order), stone = hail && chance < 0.45, big = k * (stone ? 0.5 + 0.3 * chance : 0.6 + 0.08 * rank + 0.2 * chance) * born;
       l.trails.line(a.soft, x - ux * 46 * k, y - uy * 46 * k, x, y, 0, (stone ? 13 : 11) * k, hue || ICE, 0, 0.62 * light / (1 + 0.4 * order));
-      l.shots.sprite(stone ? a.hailstone : a.icicle, x, y, big, big, stone ? clock * 9 + n : turn, dark ? 0x6b5a4a : WHITE, 1);
+      l.shots.sprite(stone ? a.hailstone : a.icicle, x, y, big, big * (stone ? 1 : 1.18), stone ? clock * 9 + n : turn, dark ? 0x6b5a4a : WHITE, 1);
+      if (!order && !stone && chance > 0.6) l.fx.sprite(a.star, x + ux * 15 * k, y + uy * 15 * k, 0.42 * k, 0.42 * k, clock * 5 + n, WHITE, 0.9 * light * born);
     }
   }
-  if (!order) l.fx.sprite(a.glow, x0, y0, 0.42 * k, 0.42 * k, 0, hue || 0x7fd0ff, 0.8 * light);
+  if (!order) {
+    l.fx.sprite(a.glow, x0, y0, 0.42 * k, 0.42 * k, 0, hue || 0x7fd0ff, 0.8 * light);
+    l.fx.sprite(a.frost, x0, y0, 0.24 * k, 0.24 * k, clock * 1.8, hue ? pale(hue) : ICE, 0.75 * light);
+  }
   if (order > 2) return;
   // It bursts into splinters where it lands.
   const beat = (clock * 7 + order * 0.3) % 1;
   l.fx.sprite(a.glow, x1, y1, 0.62 * k, 0.62 * k, 0, hue || 0x6fc4ff, 0.8 * light);
   l.fx.sprite(a.frost, x1, y1, (0.12 + 0.2 * beat) * k, (0.12 + 0.2 * beat) * k, order + 0.4, ICE, 0.9 * (1 - beat) * light);
   if (order) return;
+  // Ice grows out of it to all sides, one spike after the other. It holds for a moment, then melts and starts again.
+  for (let i = 0; i < 5 + Math.min(2, rank); i++) {
+    const g = (clock * 1.3 + i * 0.37) % 1, at = turn + Math.PI + i * 2.399, grown = Math.min(1, g * 5), tall = (0.13 + 0.06 * noise(i * 13 + 5)) * k * grown;
+    l.fx.sprite(a.crystal, x1 + Math.sin(at) * 92 * tall, y1 - Math.cos(at) * 92 * tall, tall * 1.15, tall, at, hue || 0x9fe0ff, 0.95 * light * Math.min(1, (1 - g) * 3));
+  }
   for (let i = 0; i < 4; i++) {
     const at = turn + 0.6 + i * 0.65 + noise(i + Math.floor(clock * 7)) * 0.5, r = (8 + 30 * beat) * k;
     l.fx.sprite(a.shard, x1 + Math.cos(at) * r, y1 + Math.sin(at) * r, 0.5 * k, 0.6 * k, at + beat * 4, ICE, (1 - beat) * light);

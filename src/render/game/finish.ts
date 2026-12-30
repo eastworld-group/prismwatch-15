@@ -50,7 +50,7 @@ export class WeaponLight {
   private readonly dresses: Dress;
   /** What the tier of the main weapon does to its shot. */
   stage: Stage = 0;
-  /** Missiles are all the same size in the rules. Better ones are drawn a little larger, up to A. */
+  /** A better heavy rocket is drawn a little larger, up to A. Swarm missiles keep their size. */
   grow = 1;
   private palette: Palette = paletteOf(undefined);
   /** His gun fires the one big missile: its blast is an event, not a puff. */

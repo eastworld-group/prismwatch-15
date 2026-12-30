@@ -262,7 +262,7 @@ export class Shots {
         const heavy = v.kind === ROCKET, big = v.kind === QUEEN;
         // Wall guns have their own blasts and never inherit the handheld rocket's size.
         const wall = source && source[i]! >= WEAPONS.length;
-        const size = heavy && !wall ? rocketScale(width || this.splash) * grow : (v.kind === MINI ? 0.52 : big ? WORLD * 1.5 : WORLD) * grow;
+        const size = heavy && !wall ? rocketScale(width || this.splash) * grow : (v.kind === MINI ? 0.52 : big ? WORLD * 1.5 : WORLD);
         // The rocket of his own gun is the big one: a whole warhead, not a dart.
         const great = heavy && !wall && v.own && !(pool as SourcedPool).secondary?.[i], flame = size * flick * (great ? 1.5 : 1), back = size * (great ? 34 : 19);
         if (great) this.heavies.push(x, y);

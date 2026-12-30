@@ -4,6 +4,7 @@ import { FORM_NAMES } from '../../data/words';
 import { WEAPONS } from '../../data/weapons';
 import type { Atlas } from './atlas';
 import { AMBER, BLUE, GREEN, ICE, LIGHT, RED, WHITE, type Layers, type Painter, settings } from './paint';
+import { pale } from './dress';
 import { Lettering } from './text';
 
 const names = new Map(Object.entries(FORM_NAMES).map(([id, list]) => [id, list.map(name => name.toUpperCase())]));
@@ -248,17 +249,19 @@ export class Forms {
       const length = reach * (1 - Math.abs(side) * 0.08), dx = Math.cos(at) * length, dy = Math.sin(at) * length;
       const width = Math.min(62, length * half * (r === 1 ? 0.62 : r === 4 ? 0.4 : 0.36)), sx = -Math.sin(at), sy = Math.cos(at);
       const ember = hue || 0xff5a14, t = this.calm ? 0.3 : time;
+      // Whatever its colour, fire is hotter inside: gold in every red flame, near white in a blue one.
+      const hot = !hue || (hue >> 16) > (hue & 255) ? AMBER : pale(hue);
       // A pressed stream: narrow at the nozzle, dense all the way, with a white-hot rod inside.
       this.l.fx.line(this.a.soft, x, y, x + dx * 0.55, y + dy * 0.55, 12, width * 1.15, ember, alpha * 0.8, alpha * 0.7);
       this.l.fx.line(this.a.soft, x + dx * 0.55, y + dy * 0.55, x + dx, y + dy, width * 1.15, 2, ember, alpha * 0.7, 0);
-      this.l.fx.line(this.a.soft, x, y, x + dx * 0.5, y + dy * 0.5, 7, width * 0.52, hue || AMBER, alpha, alpha * 0.7);
-      this.l.fx.line(this.a.soft, x + dx * 0.5, y + dy * 0.5, x + dx * 0.88, y + dy * 0.88, width * 0.52, 1, hue || AMBER, alpha * 0.7, 0);
-      if (!molten) this.l.fx.line(this.a.soft, x, y, x + dx * 0.34, y + dy * 0.34, 6, width * 0.16, 0xfffbe6, alpha, 0);
+      this.l.fx.line(this.a.soft, x, y, x + dx * 0.5, y + dy * 0.5, 7, width * 0.52, hot, alpha, alpha * 0.8);
+      this.l.fx.line(this.a.soft, x + dx * 0.5, y + dy * 0.5, x + dx * 0.88, y + dy * 0.88, width * 0.52, 1, hot, alpha * 0.8, 0);
+      if (!molten) this.l.fx.line(this.a.soft, x, y, x + dx * 0.55, y + dy * 0.55, 6, width * 0.2, 0xfffbe6, alpha, 0);
       // Licks of flame race out along it and curl off at its edges.
       const licks = r === 1 ? 10 : r === 2 ? 6 : 4;
       for (let j = 0; j < licks; j++) {
         const g = (t * 2.3 + j / licks + i * 0.37) % 1, off = (j % 2 ? 1 : -1) * width * (0.12 + (j % 3) * 0.06 + 0.3 * g), big = width * (0.4 + 0.62 * g);
-        this.l.fx.sprite(this.a.flame, x + dx * g * 0.92 + sx * off, y + dy * g * 0.92 + sy * off, big / 32, big * 2.1 / 52, at + Math.PI / 2 + (j % 2 ? 0.34 : -0.34) * g, g > 0.55 ? ember : hue || 0xff9a2e, alpha * Math.min(1, g * 5, (1 - g) * 2.6));
+        this.l.fx.sprite(this.a.flame, x + dx * g * 0.92 + sx * off, y + dy * g * 0.92 + sy * off, big / 32, big * 2.1 / 52, at + Math.PI / 2 + (j % 2 ? 0.34 : -0.34) * g, g > 0.55 ? ember : hot === AMBER ? 0xff9a2e : hue, alpha * Math.min(1, g * 5, (1 - g) * 2.6));
       }
       // Dark, molten fire: two black veins roll up inside, and the glow is left at their edges.
       if (molten) for (let k = 0; k < 2; k++) {

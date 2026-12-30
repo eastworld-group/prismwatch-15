@@ -8,7 +8,7 @@ import { DOME, Folds, machineDeath } from './foeEffects';
 import { CLOSE, Fallers } from './fallers';
 import { grid, fine } from './pixels';
 import { bubbleOf, coatOf, fallerOf, looksOf, machineBody, machineOf, machinePicture, outline, pictureOf, scorch, slanted, ticked, type Machine } from './pixelFoes';
-import { AMBER, clamp, extent, FILL, ICE, type Layers, type Pic, RED, TINT, WHITE } from './paint';
+import { AMBER, clamp, extent, FILL, ICE, type Layers, noise, type Pic, RED, TINT, WHITE } from './paint';
 import { STAND_IN_FOE } from './standIns';
 import { TUNING } from '../../data/tuning';
 
@@ -54,6 +54,11 @@ export interface EnemyView {
   turn: number;
   /** 1 just after a hit, then falls to 0. */
   flash: number;
+  /** It glows in the colour of what hits it, from 1 down to 0. */
+  heat: number;
+  hot: number;
+  /** How deep in ice it stands, 0 to 1. It grows while something slows it and melts afterwards. */
+  chill: number;
   /** Eases towards the lock state, so brackets snap on without popping. */
   lock: number;
   /** It falls on the city by itself, and whether it is a dart. */
@@ -174,6 +179,7 @@ export class Enemies {
   }
 
   die(v: EnemyView, fx: Effects): void {
+    if (v.chill > 0.3) fx.thaw(v.x, v.y, v.size);
     const scale = this.scaleOf(v);
     // The folding parasol is an older drawing. All other endings fit the sprites as well.
     if ((!v.pixel || SHAPES[v.shape] !== 'parasol') && machineDeath(v, scale, fx, this.atlas, this.layers, this.folds) && !v.elite) return;
@@ -181,14 +187,14 @@ export class Enemies {
   }
 
   private meet(pool: EnemyPool, i: number, time: number, boss: boolean): EnemyView {
-    const v = this.spare.pop() ?? { id: 0, foe: 0, shape: 0, elite: false, boss: false, size: 0, x: 0, y: 0, turn: 0, flash: 0, lock: 0, falls: false, small: false, stone: 0, trailX: 0, trailY: 0, born: 0, fuse: 0, shield: 0, dead: false, seen: 0, body: this.bodies[0]![0]!, pixel: null, lean: 0, form: 0, shut: false, missing: 0 };
+    const v = this.spare.pop() ?? { id: 0, foe: 0, shape: 0, elite: false, boss: false, size: 0, x: 0, y: 0, turn: 0, flash: 0, chill: 0, heat: 0, hot: 0, lock: 0, falls: false, small: false, stone: 0, trailX: 0, trailY: 0, born: 0, fuse: 0, shield: 0, dead: false, seen: 0, body: this.bodies[0]![0]!, pixel: null, lean: 0, form: 0, shut: false, missing: 0 };
     const def = ENEMIES[pool.kind[i]!], falls = FALLS[pool.kind[i]!];
     v.seen = -1; v.id = pool.id[i]!; v.foe = pool.kind[i]!; v.elite = pool.elite[i] === 1; v.boss = boss; v.size = (def?.radius ?? 15) * (v.elite ? ELITE.radius : 1);
     // Anything without a drawing borrows the closest one by size.
     const named = SHAPES.indexOf((def && STAND_IN_FOE[def.id] ? STAND_IN_FOE[def.id] : def?.id) as EnemyShape);
     v.shape = named >= 0 ? named : v.size > 20 ? HULK : v.size < 11 ? SWARMER : SCOUT;
     v.falls = !!falls; v.small = v.shape === DART;
-    v.flash = v.lock = v.shield = 0; v.dead = false; v.fuse = v.shape === CARRIER ? -9 : time; v.trailX = v.trailY = 0;
+    v.flash = v.heat = v.chill = v.lock = v.shield = 0; v.dead = false; v.fuse = v.shape === CARRIER ? -9 : time; v.trailX = v.trailY = 0;
     v.turn = falls ? Math.atan2(-pool.vx[i]!, (def!.speed * falls[0]) / 60) : 0;
     v.pixel = null; v.shut = false; v.stone = 0;
     if (!boss) this.dress(v, pool, i);
@@ -276,6 +282,8 @@ export class Enemies {
       const share = v.falls ? clamp(y / TUNING.baseLine, 0, 1) : 0;
       if (v.falls) this.fallers.fly(v, share, vx, vy, time, frozen, calm ? 0 : this.clock);
       else if (drop > 4) layers.under.line(atlas.soft, x, y - Math.min(190, drop * 0.9) - v.size, x, y, v.size * 0.3, v.size * 1.5, look[2], 0, 0.75);
+      v.heat = Math.max(0, v.heat - dt * 3.4);
+      v.chill = clamp(v.chill + (cold ? dt * (frozen ? 6 : 1.8) : -dt * 1.5), 0, 1);
       if (v.pixel) this.stand(v, v.pixel, x, y, health, slow, wobble, share, flash, calm, crowded, pulse);
       if (s === PARASOL) layers.ground.sprite(atlas.canopy, x, y, DOME / 80, DOME / 80, time * 0.22, 0x74fff3, 0.42 + 0.12 * wobble);
       if (v.pixel) { /* Its light is part of `stand`. */ } else if (v.elite) {
@@ -399,7 +407,25 @@ export class Enemies {
     if (health < 0.7 && !crowded) scorch(bodies, atlas, px, py, first.w, first.h, v.id, health < 0.34 ? 4 : 2);
     if (cold) body(frozen ? 0xd6f4ff : 0x4fb4ff, frozen ? 0.62 : clamp(0.24 + (1 - slow) * 0.34, 0, 0.55), FILL);
     else if (share > CLOSE && v.stone !== 2) body(0xff3a22, 0.2, FILL);
+    if (v.heat > 0.03 && !crowded) {
+      body(v.hot, v.heat * (calm ? 0.2 : 0.42), FILL);
+      if (!calm) this.layers.foeLight.sprite(atlas.glow, x, y, v.size / 26, v.size / 26, 0, v.hot, 0.6 * v.heat);
+    }
     if (v.flash > 0.02) body(WHITE, v.flash * flash * 1.5, FILL);
+    if (v.chill > 0.08 && !crowded) this.ice(v, x, y);
+  }
+
+  /** Ice grows on the side the shots come from, one spike after the other, until it stands in a crust of it. */
+  private ice(v: EnemyView, x: number, y: number): void {
+    const { atlas, layers: { foes, foeLight } } = this, k = clamp(v.size / 24, 0.4, 1.5), spikes = v.size < 12 ? 3 : 6;
+    foeLight.sprite(atlas.glow, x, y, v.size / 34, v.size / 34, 0, ICE, 0.3 * v.chill);
+    for (let i = 0; i < spikes; i++) {
+      const grown = clamp(v.chill * (spikes + 1) - i, 0, 1);
+      if (!grown) break;
+      // From the bottom outwards to both sides, each a little different.
+      const at = Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.62 + (noise(v.id * 3 + i * 7) - 0.5) * 0.4, tall = k * (0.62 + 0.3 * noise(v.id + i * 5)) * (0.4 + 0.6 * grown), r = v.size * 0.72 + 6 * tall;
+      foes.sprite(atlas.icicle, x + Math.sin(at) * r, y - Math.cos(at) * r, tall, tall, at, WHITE, 0.95 * grown);
+    }
   }
 
   /** A pink line to the one it heals, with crosses running along it. The same choice as in the rules: the most health lost, within reach. */

@@ -25,6 +25,7 @@ import { Beams } from './beams';
 import { Boost } from './boost';
 import { Bosses, type Stage } from './bosses';
 import { paintCity } from './city';
+import { Daylight, lampOf } from './daylight';
 import { LIGHTS_TOP, LOOKS, OVERSCAN, PAINT_TOP, SKY_MAX, type LookName } from './skies';
 import { Effects } from './effects';
 import { Enemies } from './enemies';
@@ -151,6 +152,8 @@ export class BattleScene extends Phaser.Scene {
   private strength = 1;
   private washTint = WHITE;
   private next = 0;
+  /** The light of his shots on the city. */
+  private daylight!: Daylight;
   /** 0 to 1: how fast things are dying now. It lights the city. */
   private streak = 0;
   /** 0 to 3: how far the sky has turned. */
@@ -191,6 +194,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemies = new Enemies(atlas, layers);
     this.effects = new Effects(atlas, layers.fx, layers.ground, layers.marks);
     this.finish = new WeaponLight(atlas, layers);
+    this.daylight = new Daylight(atlas, layers);
     this.shots = new Shots(atlas, layers, this.effects, this.finish);
     this.boost = new Boost(atlas, layers, words, HEART);
     this.beams = new Beams(atlas, layers, this.effects, this.finish);
@@ -345,7 +349,7 @@ export class BattleScene extends Phaser.Scene {
 
   reset(): void {
     if (!this.running) return;
-    for (const part of [this.enemies, this.shots, this.finish, this.boost, this.effects, this.beams, this.scars, this.arcs, this.power, this.barrier, this.skills, this.cores, this.bosses, this.numbers, this.banner, this.robot]) part.clear();
+    for (const part of [this.daylight, this.enemies, this.shots, this.finish, this.boost, this.effects, this.beams, this.scars, this.arcs, this.power, this.barrier, this.skills, this.cores, this.bosses, this.numbers, this.banner, this.robot]) part.clear();
     this.waiting.length = 0;
     this.partner?.clear();
     this.partnerBeams.clear();
@@ -497,7 +501,7 @@ export class BattleScene extends Phaser.Scene {
     switch (e.kind) {
       case 'hit': {
         const v = this.enemies.find(e.target), tint = LIGHT[e.colour] ?? WHITE;
-        if (v) v.flash = this.calm ? 0.25 : 1;
+        if (v) { v.flash = this.calm ? 0.25 : 1; v.heat = 1; v.hot = tint; }
         this.finish.hit(e.x, e.y, e.colour);
         effects.hit(e.x, e.y, tint, e.focused, e.target);
         if (!state.boss?.attack) {
@@ -513,8 +517,11 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'splash':
         if (this.ground.atField(e.x, e.y)) { effects.slam(e.x, e.y, e.radius); break; }
-        if (this.finish.heavy && e.colour === 'red' && this.shots.landed(e.x, e.y)) effects.warhead(e.x, e.y, e.radius, this.finish.hue(0xff7a2c), this.finish.shine, this.finish.stage);
-        else effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
+        if (this.finish.heavy && e.colour === 'red' && this.shots.landed(e.x, e.y)) {
+          const tint = this.finish.hue(0xff7a2c);
+          effects.warhead(e.x, e.y, e.radius, tint, this.finish.shine, this.finish.stage);
+          this.daylight.ask(tint, 1, e.x);
+        } else effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         break;
       case 'tracer':
         if (e.relay) {
@@ -560,7 +567,11 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'fire':
-        if (e.slot === 0) this.firedAt = this.clock;
+        if (e.slot === 0) {
+          this.firedAt = this.clock;
+          const lamp = lampOf(e.weapon, state.config.robot === 'isla');
+          if (lamp && !state.boss?.attack) this.daylight.ask(this.finish.hue(lamp[0]), lamp[1], state.aim.x);
+        }
         if (robot instanceof PixelRusty && e.slot !== this.partnerSlot) {
           // Damage ticks of a steady beam are not repeated trigger pulls.
           if (e.slot === 0 && e.weapon !== 'lance-laser' && e.weapon !== 'cryo-beam' && e.weapon !== 'scorch-jet') {
@@ -781,6 +792,7 @@ export class BattleScene extends Phaser.Scene {
     this.barrier.draw(state.barrier, state.skill?.id === 'bulwark' && state.skill.active > 0, this.clock, dt);
     this.cores.draw(this.clock, dt);
     if (!this.bosses.ending) this.aftermath(state.phase, dt);
+    this.daylight.draw(dt, calm);
     effects.draw(quick, dt);
     // The banner waits behind a card choice, so it is not missed.
     if (combat) {

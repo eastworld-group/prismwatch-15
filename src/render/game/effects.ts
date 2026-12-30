@@ -1,5 +1,5 @@
 import { impactForm } from './forms';
-import { AMBER, FILL, GREEN, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
+import { AMBER, FILL, GREEN, ICE, clamp, lerp, type Painter, type Pic, settings, TINT, WHITE, WORLD } from './paint';
 import { drawBit } from './pixels';
 import type { Atlas } from './atlas';
 
@@ -44,6 +44,8 @@ export class Effects {
   }
   /** Full explosions left this frame. After that kills get a small one, so a wiped-out swarm is not one white blur. */
   private blasts = 0;
+  /** Frozen machines that may still break this frame. */
+  private breaks = 0;
   /** 0 to 1: how fast things are dying. A build that runs wild throws more sparks. */
   wild = 0;
 
@@ -68,6 +70,7 @@ export class Effects {
     this.patches = patches; this.calm = calm;
     this.pace = pace;
     this.blasts = this.quiet ? 3 : pace < 1.5 ? 8 : 4;
+    this.breaks = this.quiet ? 2 : 4;
     this.budget = this.quiet ? 3 : pace < 1.5 ? 12 : 9;
   }
 
@@ -283,6 +286,15 @@ export class Effects {
       this.fx.sprite(this.atlas.shock, b.x, b.y, size, size, 0, 0xffab48, a);
       this.front.sprite(this.atlas.disc, b.x, b.y, k * (1 - f), k * (1 - f), 0, 0xffefac, a * settings.effects);
     }
+  }
+
+  /** What was frozen breaks like glass: a flake of frost flashes up and splinters fly off. Its usual end follows. */
+  thaw(x: number, y: number, size: number): void {
+    if (this.calm || --this.breaks < 0) return;
+    const { atlas } = this, k = clamp(size / 24, 0.6, 1.5);
+    this.pop(atlas.frost, x, y, 0.16 * k, 0.5 * k, 0.34, ICE, 0.95, 0.25, this.fx, size);
+    this.pop(atlas.glow, x, y, 0.5 * k, 1.1 * k, 0.22, 0x8fdcff, 0.7, 0.2);
+    this.shatter(x, y, Math.round(5 + 3 * k), 150 + size * 5, 0.75 * k, ICE);
   }
 
   /** `size` is the enemy's radius. The white ghost, gone in a few frames, is what makes the kill land. */
