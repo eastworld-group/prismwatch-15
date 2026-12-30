@@ -1,5 +1,5 @@
 import { FAMILY_IDS, SETS, SLOTS, type ItemKey, type MetaAction, type Save } from '../contracts';
-import { ASCENSION, WISH_KEY, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
+import { ECONOMY, ASCENSION, WISH_KEY, chestLevel, CRATES, FIRST_GUNS, OPENING, itemKey, seenItem, SELL, slotCost, turretCost } from '../data';
 import { GOAL_KEY } from '../data/goal';
 import { changeStars, copies, starsOf } from './mythic';
 import { fillOrders } from './counts';
@@ -116,9 +116,10 @@ export function apply(save: Save, action: MetaAction): Save | null {
     }
     case 'claim-patrol': {
       if (!hasFeature(s, 'patrol') || !Number.isSafeInteger(action.now) || action.now <= 0) return null;
-      const { coins } = patrol(s, action.now);
-      if (!coins && s.patrolSince && action.now >= s.patrolSince) return null;
+      const { coins, battles } = patrol(s, action.now), back = action.now < s.patrolSince;
+      if (s.patrolSince && !back && (!coins || battles)) return null;
       s.coins += coins;
+      if (s.patrolSince) s.patrolRuns = Math.max(s.patrolRuns ?? 0, s.runs + (back ? ECONOMY.patrol.turnedBack : ECONOMY.patrol.battles));
       s.patrolSince = action.now;
       break;
     }

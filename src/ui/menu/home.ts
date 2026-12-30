@@ -44,6 +44,11 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   function offer(): HTMLElement | null {
     const { info, save } = meta;
     const first = mustChoose(meta), [fresh] = first ? [] : unseenGuns(meta);
+    // What is already his comes first: a chest to open is worth more than any plan.
+    const chests = info.features.crates ? Object.values(save.crates).reduce((n, have) => n + (have ?? 0), 0) : 0;
+    if (chests && !first) return keyed(button('pw-plate pw-side pm-offer', () => {
+      ctx.sound('tap'); ctx.go('crates');
+    }, h('strong', '', chests === 1 ? 'Open a chest' : `Open ${chests} chests`), pic(ICONS.right)), 'offer');
     // Until he has a goal of his own, merging has no aim. Later the button shows how far he is.
     const mine = chosenGoal(save), done = mine ? goalView(meta, mine).done : 0;
     const goalOffer = (text: string) => keyed(button('pw-plate pw-side pm-offer', () => {
@@ -57,11 +62,9 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
     if (fresh) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.weapons(fresh.gun);
     }, h('strong', '', `New weapon: ${fresh.name}`), pic(ICONS.right)), 'offer');
-    const chests = info.features.crates && Object.values(save.crates).some(Boolean);
     const robotReady = info.features.heroes && info.heroes.some(h => h.ready);
     const special = info.specials.find(s => s.wanted);
-    const open = first ? () => ctx.chooseWeapon() : chests ? () => ctx.go('crates')
-      : special ? () => ctx.weapons(special.gun) : info.next.now ? () => ctx.go('items') : robotReady ? () => ctx.go('robots') : null;
+    const open = first ? () => ctx.chooseWeapon() : special ? () => ctx.weapons(special.gun) : info.next.now ? () => ctx.go('items') : robotReady ? () => ctx.go('robots') : null;
     const goal = info.features.heroes && info.heroes.find(h => h.set === save.goal && h.needs !== null);
     if (!open && goal && goal.done > 0) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.go('robots');

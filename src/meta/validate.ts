@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, FAMILY_IDS, SAVE_VERSION, SETS, SLOTS, SPEEDS, TRACKS, type Form, type GunId, type HeroRank, type ItemKey, type ItemSlot, type ItemTier, type Save, type SetId, type Settings } from '../contracts';
-import { ACHIEVEMENTS, ASCENSION, CRATES, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
+import { ACHIEVEMENTS, ASCENSION, CRATES, CRATES_KEPT, ECONOMY, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
 import { cleanStars } from './mythic';
 import { pacedWave, TOUR } from '../data/tour';
 import { arsenal, outfit } from './config';
@@ -228,8 +228,10 @@ export function clean(v: unknown): Save | null {
   }
   cleanTurrets(s, fields(v.turrets), array(v.pads));
   inventory(v, s);
-  s.crates = { salvage: whole(fields(v.crates).salvage), prime: whole(fields(v.crates).prime) };
-  if (whole(fields(v.crates).star)) s.crates = { ...s.crates, star: whole(fields(v.crates).star) };
+  // More unopened chests than anybody can earn means the text was changed by hand.
+  const chests = (crate: string) => whole(fields(v.crates)[crate], CRATES_KEPT);
+  s.crates = { salvage: chests('salvage'), prime: chests('prime') };
+  if (chests('star')) s.crates = { ...s.crates, star: chests('star') };
   s.opened = whole(v.opened);
   if (record(v.rolls)) s.rolls = { salvage: whole(v.rolls.salvage, 0xffffffff), prime: whole(v.rolls.prime, 0xffffffff), ...(finite(v.rolls.star) && { star: whole(v.rolls.star, 0xffffffff) }) };
   for (const crate of ['salvage', 'prime', 'star'] as const) {
@@ -251,6 +253,7 @@ export function clean(v: unknown): Save | null {
   const valid = new Set(STAGES.flatMap(d => MILESTONES.map(m => `${d.id}:${m.wave}`)));
   s.milestones = [...new Set(array(v.milestones))].filter((id): id is string => typeof id === 'string' && valid.has(id));
   s.patrolSince = hasFeature(s, 'patrol') ? whole(v.patrolSince, Number.MAX_SAFE_INTEGER) : 0;
+  if (s.patrolSince && finite(v.patrolRuns)) s.patrolRuns = whole(v.patrolRuns, s.runs + ECONOMY.patrol.turnedBack);
   s.ordersDone = whole(v.ordersDone);
   const own = ownSet(s), guns = arsenal(outfit(s)).loadout;
   s.orders = array(v.orders).flatMap(o => {

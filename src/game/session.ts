@@ -273,8 +273,9 @@ export class Session {
 
   private complete(result: RunResult) {
     this.resultShown = true;
-    this.options.onSnapshot?.(null);
+    // Pay first. If the phone kills the page in between, the checkpoint is still there, and a run is never paid twice.
     this.options.onResult(result);
+    this.options.onSnapshot?.(null);
     this.remember(result);
   }
 

@@ -7,7 +7,7 @@ import { infoFor } from './info';
 import { finishRun, openCrate } from './rewards';
 import { generationOf } from './progression';
 import { PAID } from './validate';
-import { fromText, initialSave, newSave, readSave, storeSave, toText, type Box } from './save';
+import { fromText, initialSave, newSave, readSave, rescue, storeSave, toText, type Box } from './save';
 
 export { apply, finishRun, runConfig };
 
@@ -17,10 +17,15 @@ export function createMeta(box: Box): Meta {
   // If optional history filled the last of the quota, evict it and retry progress first.
   const persist = (value: Save) => storeSave(box, value) || (releaseHistory(box) && storeSave(box, value));
   const first = initialSave(box);
-  let save = first.save ?? newSave(), info = infoFor(save);
+  const damaged = first.save || !first.readable ? null : rescue(box);
+  let save = first.save ?? damaged?.save ?? newSave(), info = infoFor(save);
   let saved = first.readable;
   if (first.empty && first.save) {
     save = { ...save, revision: 1 };
+    saved = persist(save);
+  }
+  if (damaged?.save) {
+    save = { ...save, revision: save.revision + 1 };
     saved = persist(save);
   }
   let stored = saved ? save.revision : -1;
@@ -53,6 +58,7 @@ export function createMeta(box: Box): Meta {
     get save() { return save; },
     get info() { return info; },
     get saved() { return saved; },
+    trouble: damaged && (damaged.save ? 'rescued' : damaged.kept ? 'kept' : 'lost'),
     onChange: null,
     onReplaced: null,
     act(action) {

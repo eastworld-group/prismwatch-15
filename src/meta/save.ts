@@ -78,6 +78,49 @@ export function readSave(box: Box, keys: readonly string[] = KEYS) {
   return { save, readable, empty };
 }
 
+/** Where a damaged save is kept word for word before a new one takes its place. */
+export const DAMAGED = 'prismwatch.v6.damaged';
+
+/** The text up to its last whole field. A save is often cut off, not scrambled. */
+function wholeFields(body: string): string | null {
+  let depth = 0, quoted = false, end = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quoted) { if (c === '\\') i++; else if (c === '"') quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') depth--;
+    else if (c === ',' && depth === 1) end = i;
+  }
+  return end ? body.slice(0, end) + '}' : null;
+}
+
+function salvage(text: string): Save | null {
+  const body = text.slice(text.indexOf('{'));
+  for (const part of [body, wholeFields(body)]) {
+    if (!part?.startsWith('{')) continue;
+    try {
+      const v: unknown = JSON.parse(part), found = record(v) && v.version === SAVE_VERSION ? clean(v) : null;
+      if (found) return found;
+    } catch { /* Try the shorter part. */ }
+  }
+  return null;
+}
+
+/**
+ * Both copies are damaged, so nothing could be loaded. Keeps their text and takes out of it what is still readable.
+ * `kept` is false when the browser had no room for that copy. Null when nothing is damaged.
+ */
+export function rescue(box: Box): { save: Save | null; kept: boolean } | null {
+  let texts: string[];
+  try { texts = KEYS.map(key => box.getItem(key)).filter((text): text is string => !!text); } catch { return null; }
+  if (!texts.length || texts.some(currentCopy)) return null;
+  let kept = true;
+  try { box.setItem(DAMAGED, JSON.stringify(texts)); } catch { kept = false; }
+  const save = texts.map(salvage).reduce((best, found) => found && (!best || found.revision > best.revision) ? found : best, null);
+  return { save, kept };
+}
+
 export function initialSave(box: Box) {
   const state = readSave(box);
   if (state.empty && state.readable) {

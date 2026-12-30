@@ -40,7 +40,8 @@ export const ECONOMY = {
   /** Each wall gun supports a fraction of the main arsenal. */
   turretShare: 0.06,
   /** Coins gathered while away. It fills up and then waits, so nothing is ever missed by not coming back sooner. */
-  patrol: { hours: 8, perHour: 8, perStage: 4 },
+  // Moving the phone's clock would give endless coins. So each collection needs a finished battle, and a clock that was turned back needs more of them.
+  patrol: { hours: 8, perHour: 8, perStage: 4, battles: 1, turnedBack: 10 },
 } as const;
 
 export const OPENING = {

@@ -344,10 +344,27 @@ describe('a career', () => {
     const s = act(won, claim(hour)), { perHour, perStage, hours } = ECONOMY.patrol;
     expect(s.coins).toBe(won.coins);
     const rate = perHour + perStage * 2;
-    expect(infoFor(s).patrol(hour * 100)).toEqual({ full: true, coins: rate * hours, perHour: rate });
+    expect(infoFor(s).patrol(hour * 100)).toEqual({ full: true, coins: rate * hours, perHour: rate, battles: 0 });
     const earlier = act(s, claim(1000));
     expect(earlier.coins).toBe(s.coins);
-    expect(act(earlier, claim(hour + 1000)).coins).toBe(s.coins + rate);
+    // A clock that was turned back pays again only after real battles.
+    expect(apply(earlier, claim(hour + 1000))).toBeNull();
+    const played = { ...earlier, runs: earlier.runs + ECONOMY.patrol.turnedBack };
+    expect(act(played, claim(hour + 1000)).coins).toBe(s.coins + rate);
+  });
+
+  it('never pays a patrol twice for one battle, however far the clock is moved', () => {
+    const claim = (now: number) => ({ kind: 'claim-patrol', now }) as const, hour = 3600000;
+    let s = act(act(rich({ stagesWon: [1, 2] }), claim(hour)), claim(hour * 20));
+    const { coins } = s;
+    for (let day = 2; day < 40; day++) {
+      expect(apply(s, claim(hour * 24 * day))).toBeNull();
+      expect(infoFor(s).patrol(hour * 24 * day)).toMatchObject({ full: false });
+      expect(infoFor(s).patrol(hour * 24 * day).battles).toBeGreaterThan(0);
+      s = apply(s, claim(hour)) ?? s;
+    }
+    expect(s.coins).toBe(coins);
+    expect(clean(s)!.patrolRuns).toBe(s.patrolRuns);
   });
 });
 

@@ -466,6 +466,8 @@ export const CRATES: Readonly<Record<CrateId, CrateDef>> = {
   star: { id: 'star', name: 'Star chest', pieces: 3, cost: [1200, 2000, 3000, 4200, 5600, 7600], odds: [
     [0, 58, 36, 6, 0, 0, 0], [0, 58, 36, 6, 0, 0, 0], [0, 30, 50, 18, 2, 0, 0], [0, 0, 52, 38, 10, 0, 0], [0, 0, 24, 48, 24, 4, 0], [0, 0, 0, 46, 42, 12, 0]], pity: null },
 };
+/** The most unopened chests of one kind a save may hold. */
+export const CRATES_KEPT = 500;
 /** These always hold a weapon. */
 export const holdsGun = (crate: CrateId) => crate !== 'salvage';
 /** After `pity` prime chests without one, the next holds a piece of this tier, by chest level. */

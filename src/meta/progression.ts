@@ -55,7 +55,8 @@ export function patrol(s: Save, now: number) {
   const { perHour, perStage, hours } = ECONOMY.patrol;
   const rate = hasFeature(s, 'patrol') ? perHour + perStage * s.stagesWon.length : 0;
   const elapsed = rate && s.patrolSince && now > s.patrolSince ? (now - s.patrolSince) / HOUR : 0;
-  return { coins: Math.floor(Math.min(hours, elapsed) * rate), full: elapsed >= hours, perHour: rate };
+  const battles = s.patrolRuns === undefined ? 0 : Math.max(0, s.patrolRuns - s.runs);
+  return { coins: Math.floor(Math.min(hours, elapsed) * rate), full: elapsed >= hours && !battles, perHour: rate, battles };
 }
 
 export function spent(price: (to: number) => number, level: number) {

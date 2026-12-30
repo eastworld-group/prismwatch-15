@@ -158,6 +158,13 @@ function reachDraft(game: Game, choices: number) {
 }
 
 describe('continue', () => {
+  it('pays a finished run before its checkpoint goes', () => {
+    const order: string[] = [];
+    const session = new Session({ createSim: createFakeSim, newRun: () => ({ ...config, endless: true }), onSnapshot: run => order.push(run ? 'kept' : 'cleared'), settings: () => ({ speed: 4, autoAim: true }), onSettings() {}, onResult: () => order.push('paid'), onLeave() {} });
+    (session as unknown as { complete(r: object): void }).complete({});
+    expect(order.slice(-2)).toEqual(['paid', 'cleared']);
+  });
+
   it('clears a loss once and never snapshots the results screen', () => {
     const result = vi.fn();
     const game = play(4, cfg => {

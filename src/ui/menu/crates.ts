@@ -26,7 +26,7 @@ export function createCrates(ctx: Ctx): Screen {
     const odds = h('ul', 'pm-odds', ...def.odds[level]!.map(chance)), { wonder } = info;
     const wonders = canWonder || id === 'star' ? h('ul', 'pm-odds pm-wonder-odds', ...wonder.odds[id].map((share, i) => chance(share, WONDER_TIER - 1 + i))) : null;
     const [legend, myth] = save.starLuck ?? [0, 0], [most, rarest] = WONDER.starWithin;
-    const sure = id === 'star' ? h('p', 'pm-pity', `Legendary within ${most - legend}, Mythic within ${rarest - myth}`) : canWonder && def.pity !== null ? h('p', 'pm-pity', `Legendary within ${wonder.within[0]}, Mythic within ${wonder.within[1]}`) : null;
+    const sure = id === 'star' ? h('p', 'pm-pity', `Legendary or better within ${most - legend}, Mythic within ${rarest - myth}`) : canWonder && def.pity !== null ? h('p', 'pm-pity', `Legendary or better within ${wonder.within[0]}, Mythic within ${wonder.within[1]}`) : null;
     const open = have
       ? keyed(button(total === 1 ? 'pw-plate pw-main' : 'pw-plate pw-side', () => { ctx.sound('tap'); ctx.openCrates(Array<CrateId>(have).fill(id)); }, 'Open'), `open-${id}`)
       : id === 'star' && !canWonder ? stageButton(`buy-${id}`, `Opens at stage ${wonder.from}`)

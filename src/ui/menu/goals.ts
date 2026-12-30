@@ -17,10 +17,10 @@ export function createGoals(ctx: Ctx): Screen {
   function patrol(): HTMLElement | null {
     const { info, save } = meta;
     if (!info.features.patrol) return null;
-    const now = Date.now(), { coins, full, perHour } = info.patrol(now), out = save.patrolSince > 0, { hours } = ECONOMY.patrol;
+    const now = Date.now(), { coins, full, perHour, battles } = info.patrol(now), out = save.patrolSince > 0, { hours } = ECONOMY.patrol;
     const claim = keyed(button('pw-plate pw-main', () => { ctx.burst('patrol'); ctx.act({ kind: 'claim-patrol', now: Date.now() }, out ? 'buy' : 'tap'); }, out ? h('span', '', 'Collect') : 'Send it out', out ? price(coins, true) : null), 'claim');
-    claim.disabled = out && coins === 0 && now >= save.patrolSince;
-    return keyed(h('section', `pm-patrol ${full ? 'full' : ''}`, pic(PATROL), h('div', '', h('h2', '', 'Patrol'), h('p', 'pm-dim', full ? 'Back with a full bag. Nothing is lost by waiting' : `${amount(perHour)} coins an hour while you are away, for up to ${hours} hours`)),
+    claim.disabled = out && now >= save.patrolSince && (coins === 0 || battles > 0);
+    return keyed(h('section', `pm-patrol ${full ? 'full' : ''}`, pic(PATROL), h('div', '', h('h2', '', 'Patrol'), h('p', 'pm-dim', full ? 'Back with a full bag. Nothing is lost by waiting' : battles && coins ? `Finish ${battles === 1 ? 'a battle' : `${battles} battles`} to collect` : `${amount(perHour)} coins an hour while you are away, for up to ${hours} hours`)),
       meter(coins, perHour * hours), claim), 'patrol');
   }
 

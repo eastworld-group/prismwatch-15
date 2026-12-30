@@ -222,7 +222,8 @@ export interface MetaInfo {
   readonly pity: number;
   /** The very rare pulls. `open`: chests can hold them now, from stage `from` on. `odds`: chance of a Legendary and of a Mythic in one chest, in percent. `within`: Prime chests until each of them is certain. */
   readonly wonder: { readonly open: boolean; readonly from: StageId; readonly odds: Readonly<Record<CrateId, readonly [legendary: number, mythic: number]>>; readonly within: readonly [legendary: number, mythic: number] };
-  patrol(now: number): { readonly coins: number; readonly full: boolean; readonly perHour: number };
+  /** `battles`: how many must be finished before it can be collected again. */
+  patrol(now: number): { readonly coins: number; readonly full: boolean; readonly perHour: number; readonly battles: number };
   /** The crates a stage pays the first time each of these waves is cleared. */
   milestones(stage: StageId): readonly { readonly wave: number; readonly crate: CrateId; readonly done: boolean }[];
   readonly orders: readonly { readonly id: string; readonly text: string; readonly progress: number; readonly need: number; readonly coins: number }[];
@@ -238,6 +239,8 @@ export interface Meta {
   readonly info: MetaInfo;
   /** False when the last change could not be stored on this device. The game must say so. */
   readonly saved: boolean;
+  /** The saved game was damaged when the game started. `rescued`: most of it is back. `kept`: a new game began and the damaged text is kept. `lost`: there was no room to keep it. */
+  readonly trouble?: 'rescued' | 'kept' | 'lost' | null;
   /** False when it is not allowed or cannot be paid. Nothing changes then. */
   act(action: MetaAction): boolean;
   /** Opens one crate that is owned. Its items are in the save before this returns. Null when there is none. */

@@ -42,6 +42,11 @@ function notice(text: string, tap?: () => void): void {
 }
 const UNSAVED = 'This browser is not saving your progress. Copy your save in Settings.';
 const UNKEPT = 'This browser has no room to keep your run. Finish it before you close the game.';
+const TROUBLE = {
+  rescued: 'Your saved game was damaged. We got back what could still be read. Tap to go on.',
+  kept: 'Your saved game was damaged and could not be read, so a new one began. The old text is kept on this phone. Tap to go on.',
+  lost: 'Your saved game was damaged and could not be read, so a new one began. Tap to go on.',
+};
 const INCOMPATIBLE = 'This run can’t be continued. Your other progress is safe.';
 
 async function start(): Promise<void> {
@@ -63,7 +68,10 @@ async function start(): Promise<void> {
   let waiting = keeps ? loadRun(storage, () => { incompatible = true; clearRun(storage); }) : null;
   let starting = false, live = false, kept = true, outfit = meta.info.outfit;
   const forget = () => { waiting = null; if (keeps) clearRun(storage); };
-  const status = () => notice(!meta.saved ? UNSAVED : kept ? '' : UNKEPT);
+  let trouble = meta.trouble;
+  const status = () => trouble ? notice(TROUBLE[trouble], () => { trouble = null; notice(''); status(); }) : notice(!meta.saved ? UNSAVED : kept ? '' : UNKEPT);
+  /** This run is over. Another tab may have left a newer one there. Without room to store this one, what lies there is an old one. */
+  const ended = () => { if (!kept || loadRun(storage)?.config.seed === waiting?.config.seed) forget(); else waiting = loadRun(storage); };
   let setViewSettings: typeof import('./render/game').setViewSettings | undefined;
   const picture = () => {
     const s = meta.save.settings, calm = mobile && reducedMotion.matches;
@@ -118,8 +126,7 @@ async function start(): Promise<void> {
       onSettings: (settings) => { meta.act({ kind: 'settings', settings }); },
       onSnapshot: (run) => {
         if (!live || !keeps) return;
-        // Another tab may have left a newer run there. Without room to store this one, what lies there is an old one.
-        if (!run) { if (!kept || loadRun(storage)?.config.seed === waiting?.config.seed) forget(); else waiting = loadRun(storage); return; }
+        if (!run) { ended(); return; }
         waiting = { ...run, outfit };
         // The list of old runs gives way to the one that can still be played.
         kept = storeRun(storage, waiting) || (releaseHistory(storage) && storeRun(storage, waiting));
@@ -150,6 +157,9 @@ async function start(): Promise<void> {
         live = false;
         // Paid once, whatever happens in other tabs. Test pages repeat one seed.
         const rewards = meta.finish(result, test ? undefined : result.config.seed);
+        // Only a stored reward takes the place of its checkpoint.
+        if (!meta.saved) waiting = null;
+        else if (keeps) ended();
         remaining = result.won ? WIN_SECONDS : 2.7;
         const show = () => {
           view.hide(); quiet();

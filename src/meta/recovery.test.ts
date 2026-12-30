@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { Save } from '../contracts';
+import { CRATES_KEPT } from '../data';
 import { createMeta } from './index';
-import { clean, fromText, initialSave, loadSave, newSave, pack, readSave, storeSave, toText, unpack } from './save';
+import { clean, DAMAGED, fromText, initialSave, loadSave, newSave, pack, readSave, storeSave, toText, unpack } from './save';
 
 const a = 'prismwatch.v6.a', b = 'prismwatch.v6.b';
 const old = 'prismwatch.v2.b';
@@ -115,4 +116,44 @@ it('does not overwrite a concurrent edit while seeding a second copy', () => {
   };
   expect(storeSave(box, { ...newSave(), revision: 1 })).toBe(true);
   expect(loadSave(box)).toEqual(newer);
+});
+
+it('gets back what is still readable when both copies are damaged, and says so', () => {
+  const box = memory(), meta = createMeta(box);
+  expect(meta.trouble).toBeNull();
+  meta.importText(toText({ ...newSave(), coins: 500, runs: 12, stagesWon: [1, 2], bag: { 'rook-0:3': 2 }, worn: { ...newSave().worn, gun: 'rook-0:3' } }));
+  const whole = box.data.get(a)!, one = whole.replace(/^[^.]*/, 'wrong');
+  box.setItem(a, one); box.setItem(b, 'broken');
+  const again = createMeta(box);
+  expect(again.trouble).toBe('rescued');
+  expect(again.saved).toBe(true);
+  expect(again.save).toMatchObject({ coins: 500, runs: 12, stagesWon: [1, 2], bag: { 'rook-0:3': 2 } });
+  expect(JSON.parse(box.data.get(DAMAGED)!)).toEqual([one, 'broken']);
+  // The next start finds two whole copies and has nothing to say.
+  expect(createMeta(box).trouble).toBeNull();
+  // Cut off anywhere after its weapons: everything before the cut comes back.
+  const cut = whole.slice(0, whole.indexOf('"crates"') + 14);
+  box.setItem(a, cut); box.setItem(b, cut.slice(0, 60));
+  const half = createMeta(box);
+  expect(half.trouble).toBe('rescued');
+  expect(half.save).toMatchObject({ coins: 500, stagesWon: [1, 2], bag: { 'rook-0:3': 2 }, worn: { gun: 'rook-0:3' } });
+});
+
+it('starts anew only after it has kept a text nobody can read', () => {
+  const box = memory();
+  box.setItem(a, 'broken'); box.setItem(b, '{"version":6,"coins":9');
+  const meta = createMeta(box);
+  expect(meta.trouble).toBe('kept');
+  expect(meta.save.coins).toBe(0);
+  meta.act({ kind: 'seen', id: 'x' });
+  expect(JSON.parse(box.data.get(DAMAGED)!)).toEqual(['broken', '{"version":6,"coins":9']);
+  const full = memory();
+  full.setItem(a, 'broken');
+  full.setItem = () => { throw Error('full'); };
+  expect(createMeta(full).trouble).toBe('lost');
+});
+
+it('does not believe a save that claims a billion chests', () => {
+  const found = fromText(toText({ ...newSave(), crates: { salvage: 1e9, prime: 1e9, star: 1e9 } }));
+  expect(found!.crates).toEqual({ salvage: CRATES_KEPT, prime: CRATES_KEPT, star: CRATES_KEPT });
 });

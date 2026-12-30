@@ -86,6 +86,8 @@ export interface SaveV6 {
   readonly milestones: readonly string[];
   /** When the patrol was last emptied, in milliseconds, or 0 before it opens. */
   readonly patrolSince: number;
+  /** The patrol can be collected once more runs than this are finished. */
+  readonly patrolRuns?: number;
   readonly orders: readonly OrderState[];
   readonly ordersDone: number;
   /** One-time goals already paid. */
