@@ -127,7 +127,7 @@ export function iceStream(l: Layers, a: Atlas, x0: number, y0: number, x1: numbe
     for (let j = 0; j < ribbons; j++) {
       let px = x0, py = y0;
       for (let i = 1; i <= steps; i++) {
-        const g = i / steps, phase = g * d * 0.034 - clock * 15 + j * Math.PI, wide = Math.sin(phase) * (7 + 8 * g) * k * Math.min(1, g * 6), front = 0.5 + 0.5 * Math.cos(phase);
+        const g = i / steps, phase = g * d * 0.034 - clock * 11 + j * Math.PI, wide = Math.sin(phase) * (7 + 8 * g) * k * Math.min(1, g * 6), front = 0.5 + 0.5 * Math.cos(phase);
         const x = x0 + dx * g - uy * wide, y = y0 + dy * g + ux * wide;
         l.fx.line(a.soft, px, py, x, y, 3.4 * k, 3.4 * k, j ? ICE : hue || 0xbfeeff, (0.12 + 0.5 * front) * light, (0.12 + 0.5 * front) * light);
         px = x; py = y;

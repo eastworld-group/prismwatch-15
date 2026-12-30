@@ -351,7 +351,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
 
   // ---------- In and out ----------
   /** The battle below must not hear keys or taps while the menu covers it. */
-  const cover = (on: boolean) => { for (const el of parent.children) if (el !== root && el instanceof HTMLElement) el.inert = on; };
+  const cover = (on: boolean) => { for (const el of parent.children) if (el !== root && el.id !== 'notice' && el instanceof HTMLElement) el.inert = on; };
   function show(): void { root.hidden = false; cover(true); }
   function clear(): void {
     results.stop();

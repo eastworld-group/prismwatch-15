@@ -95,13 +95,13 @@ function wholeFields(body: string): string | null {
   return end ? body.slice(0, end) + '}' : null;
 }
 
-function salvage(text: string): Save | null {
+function salvage(text: string): { save: Save; whole: boolean } | null {
   const body = text.slice(text.indexOf('{'));
   for (const part of [body, wholeFields(body)]) {
     if (!part?.startsWith('{')) continue;
     try {
       const v: unknown = JSON.parse(part), found = record(v) && v.version === SAVE_VERSION ? clean(v) : null;
-      if (found) return found;
+      if (found) return { save: found, whole: part === body };
     } catch { /* Try the shorter part. */ }
   }
   return null;
@@ -117,8 +117,12 @@ export function rescue(box: Box): { save: Save | null; kept: boolean } | null {
   if (!texts.length || texts.some(currentCopy)) return null;
   let kept = true;
   try { box.setItem(DAMAGED, JSON.stringify(texts)); } catch { kept = false; }
-  const save = texts.map(salvage).reduce((best, found) => found && (!best || found.revision > best.revision) ? found : best, null);
-  return { save, kept };
+  // Nothing from before a reset. Then a whole copy is worth more than a slightly newer piece of one.
+  const [best, ...others] = texts.flatMap(text => salvage(text) ?? [])
+    .sort((x, y) => generationOf(y.save) - generationOf(x.save) || Number(y.whole) - Number(x.whole) || y.save.revision - x.save.revision);
+  if (!best) return { save: null, kept };
+  // A run that any copy has paid stays paid.
+  return { save: { ...best.save, paid: [...new Set([...best.save.paid, ...others.flatMap(o => o.save.paid)])] }, kept };
 }
 
 export function initialSave(box: Box) {

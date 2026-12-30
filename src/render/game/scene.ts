@@ -520,7 +520,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.finish.heavy && e.colour === 'red' && this.shots.landed(e.x, e.y)) {
           const tint = this.finish.hue(0xff7a2c);
           effects.warhead(e.x, e.y, e.radius, tint, this.finish.shine, this.finish.stage);
-          this.daylight.ask(tint, 1, e.x);
+          if (!state.boss?.attack) this.daylight.ask(tint, 1, e.x);
         } else effects.splash(e.x, e.y, e.radius, LIGHT[e.colour] ?? WHITE);
         break;
       case 'tracer':
@@ -776,6 +776,7 @@ export class BattleScene extends Phaser.Scene {
     const shots = robot instanceof PixelRusty ? robot.launches.shots(state.projectiles) : state.projectiles;
     this.shots.draw(shots, frame.alpha, quick, this.launched, shots === state.projectiles ? robot.muzzle : undefined, this.partnerSlot, launch, state.weapons[this.partnerSlot]?.weapon, dt);
     if (combat) {
+      this.beams.quiet = !!warning;
       this.beams.draw(state.weapons, this.enemies, robot.muzzle, this.clock, dt, this.partnerSlot);
       if (this.partner) this.partnerBeams.draw(state.weapons, this.enemies, this.partner.muzzle, this.clock, dt, this.partnerSlot, true);
     } else this.beams.heat = this.partnerBeams.heat = 0;
@@ -792,7 +793,7 @@ export class BattleScene extends Phaser.Scene {
     this.barrier.draw(state.barrier, state.skill?.id === 'bulwark' && state.skill.active > 0, this.clock, dt);
     this.cores.draw(this.clock, dt);
     if (!this.bosses.ending) this.aftermath(state.phase, dt);
-    this.daylight.draw(dt, calm);
+    this.daylight.draw(dt, calm, !!warning);
     effects.draw(quick, dt);
     // The banner waits behind a card choice, so it is not missed.
     if (combat) {

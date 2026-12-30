@@ -32,6 +32,8 @@ export class Beams {
   private main = false;
   private fireMain = false;
   private sparkIn = 0;
+  /** A boss is about to strike: ice stays a thin row of crystals. */
+  quiet = false;
   /** How hard the gun is burning, for its light. */
   heat = 0;
   /** The flames: 0 out, 1 burning, and where each points. */
@@ -251,7 +253,7 @@ export class Beams {
     // Ice as a second weapon stays a thin row of crystals, so that the main weapon is what you see.
     const order = this.streams++;
     if (!order) this.forms.fire(weapon, this.rank, gun.x, gun.y);
-    iceStream(this.layers, this.atlas, gun.x, gun.y, x, y, this.calm ? 0 : time, this.rank, clamp(size, 0.8, 1.2), this.main || this.first ? order : order + 1, weapon === 'cryo-beam' || this.rank > 2, this.calm || this.streams > 6 ? 0.7 : 1, this.hue, this.main && this.light?.stage === 5);
+    iceStream(this.layers, this.atlas, gun.x, gun.y, x, y, this.calm ? 0 : time, this.rank, clamp(size, 0.8, 1.2), (this.main || this.first) && !this.quiet ? order : order + 1, weapon === 'cryo-beam' || this.rank > 2, this.calm || this.streams > 6 ? 0.7 : 1, this.hue, this.main && this.light?.stage === 5);
     if (!order && this.main) this.light?.along(gun.x, gun.y, x, y, 16, ICE, 1, false);
     if (spark && !this.calm && order < 3) this.effects.burst(x, y, 1, 120, 0.36, 2.8, ICE);
   }

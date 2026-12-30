@@ -70,8 +70,11 @@ async function start(): Promise<void> {
   const forget = () => { waiting = null; if (keeps) clearRun(storage); };
   let trouble = meta.trouble;
   const status = () => trouble ? notice(TROUBLE[trouble], () => { trouble = null; notice(''); status(); }) : notice(!meta.saved ? UNSAVED : kept ? '' : UNKEPT);
-  /** This run is over. Another tab may have left a newer one there. Without room to store this one, what lies there is an old one. */
-  const ended = () => { if (!kept || loadRun(storage)?.config.seed === waiting?.config.seed) forget(); else waiting = loadRun(storage); };
+  /** This run is over. What another tab has left there stays. */
+  const ended = (seed: number | undefined) => {
+    const there = keeps ? loadRun(storage) : null;
+    if (there && there.config.seed !== seed) waiting = there; else forget();
+  };
   let setViewSettings: typeof import('./render/game').setViewSettings | undefined;
   const picture = () => {
     const s = meta.save.settings, calm = mobile && reducedMotion.matches;
@@ -126,7 +129,7 @@ async function start(): Promise<void> {
       onSettings: (settings) => { meta.act({ kind: 'settings', settings }); },
       onSnapshot: (run) => {
         if (!live || !keeps) return;
-        if (!run) { ended(); return; }
+        if (!run) { ended(waiting?.config.seed); return; }
         waiting = { ...run, outfit };
         // The list of old runs gives way to the one that can still be played.
         kept = storeRun(storage, waiting) || (releaseHistory(storage) && storeRun(storage, waiting));
@@ -159,7 +162,7 @@ async function start(): Promise<void> {
         const rewards = meta.finish(result, test ? undefined : result.config.seed);
         // Only a stored reward takes the place of its checkpoint.
         if (!meta.saved) waiting = null;
-        else if (keeps) ended();
+        else ended(result.config.seed);
         remaining = result.won ? WIN_SECONDS : 2.7;
         const show = () => {
           view.hide(); quiet();

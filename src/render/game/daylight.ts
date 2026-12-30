@@ -11,7 +11,7 @@ const LAMP: Partial<Record<WeaponId, readonly [tint: number, force: number]>> = 
 export const lampOf = (id: WeaponId | undefined, icy: boolean) => id === 'lance-laser' && icy ? LAMP['cryo-beam'] : id && LAMP[id];
 
 /** How long the light holds after a shot, in real seconds, before it goes. Any quick gun keeps it steady, so the houses never flicker. */
-const HOLD = 0.3;
+const HOLD = 0.62;
 
 /** The smoke, the houses and the deck take the colour of his shots. It comes softly, glides to where they land, and goes slowly. */
 export class Daylight {
@@ -34,9 +34,10 @@ export class Daylight {
     if (x !== undefined) this.to = clamp(x, 60, 480);
   }
 
-  draw(dt: number, calm: boolean): void {
+  /** `warning`: a boss is about to strike. Nothing may compete with that. */
+  draw(dt: number, calm: boolean, warning: boolean): void {
     if (calm) { this.clear(); return; }
-    this.left -= dt;
+    this.left = warning ? 0 : this.left - dt;
     if (this.left <= 0) this.goal = 0;
     this.power += (this.goal - this.power) * (1 - Math.exp(-(this.goal > this.power ? 9 : 2.6) * dt));
     if (this.power < 0.02) return;

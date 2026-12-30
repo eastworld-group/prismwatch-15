@@ -1,4 +1,5 @@
 import type { Meta, Save } from '../contracts';
+import { CRATES_KEPT } from '../data';
 import { apply } from './actions';
 import { runConfig } from './config';
 import { payAchievements } from './counts';
@@ -17,7 +18,9 @@ export function createMeta(box: Box): Meta {
   // If optional history filled the last of the quota, evict it and retry progress first.
   const persist = (value: Save) => storeSave(box, value) || (releaseHistory(box) && storeSave(box, value));
   const first = initialSave(box);
-  const damaged = first.save || !first.readable ? null : rescue(box);
+  let damaged = first.save || !first.readable ? null : rescue(box);
+  // The list of old runs gives way to the damaged text.
+  if (damaged && !damaged.kept && releaseHistory(box)) damaged = rescue(box);
   let save = first.save ?? damaged?.save ?? newSave(), info = infoFor(save);
   let saved = first.readable;
   if (first.empty && first.save) {
@@ -90,7 +93,9 @@ export function createMeta(box: Box): Meta {
       const done = !!found && !!commit(from => {
         // Restoring a backup must not undo a reset in this browser.
         const generation = Math.max(generationOf(from), generationOf(found));
-        return { save: generation ? { ...found, generation } : found, value: true };
+        // More unopened chests than anybody has means the text was changed by hand.
+        const crates = Object.fromEntries(Object.entries(found.crates).map(([crate, n]) => [crate, Math.min(CRATES_KEPT, n)])) as Save['crates'];
+        return { save: { ...found, crates, ...(generation && { generation }) }, value: true };
       });
       if (done) meta.onReplaced?.();
       return done;

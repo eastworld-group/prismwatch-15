@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, FAMILY_IDS, SAVE_VERSION, SETS, SLOTS, SPEEDS, TRACKS, type Form, type GunId, type HeroRank, type ItemKey, type ItemSlot, type ItemTier, type Save, type SetId, type Settings } from '../contracts';
-import { ACHIEVEMENTS, ASCENSION, CRATES, CRATES_KEPT, ECONOMY, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
+import { ACHIEVEMENTS, ASCENSION, CRATES, ECONOMY, FORMS, gunId, GUN_STAGES, HERO, MILESTONES, ORDERS, SCAR, SLOT_MAX, STAGES, STAR_GOALS, WEAPONS, WONDER } from '../data';
 import { cleanStars } from './mythic';
 import { pacedWave, TOUR } from '../data/tour';
 import { arsenal, outfit } from './config';
@@ -228,10 +228,8 @@ export function clean(v: unknown): Save | null {
   }
   cleanTurrets(s, fields(v.turrets), array(v.pads));
   inventory(v, s);
-  // More unopened chests than anybody can earn means the text was changed by hand.
-  const chests = (crate: string) => whole(fields(v.crates)[crate], CRATES_KEPT);
-  s.crates = { salvage: chests('salvage'), prime: chests('prime') };
-  if (chests('star')) s.crates = { ...s.crates, star: chests('star') };
+  s.crates = { salvage: whole(fields(v.crates).salvage), prime: whole(fields(v.crates).prime) };
+  if (whole(fields(v.crates).star)) s.crates = { ...s.crates, star: whole(fields(v.crates).star) };
   s.opened = whole(v.opened);
   if (record(v.rolls)) s.rolls = { salvage: whole(v.rolls.salvage, 0xffffffff), prime: whole(v.rolls.prime, 0xffffffff), ...(finite(v.rolls.star) && { star: whole(v.rolls.star, 0xffffffff) }) };
   for (const crate of ['salvage', 'prime', 'star'] as const) {

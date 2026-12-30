@@ -282,7 +282,7 @@ export class Enemies {
       const share = v.falls ? clamp(y / TUNING.baseLine, 0, 1) : 0;
       if (v.falls) this.fallers.fly(v, share, vx, vy, time, frozen, calm ? 0 : this.clock);
       else if (drop > 4) layers.under.line(atlas.soft, x, y - Math.min(190, drop * 0.9) - v.size, x, y, v.size * 0.3, v.size * 1.5, look[2], 0, 0.75);
-      v.heat = Math.max(0, v.heat - dt * 3.4);
+      v.heat = Math.max(0, v.heat - dt * 2);
       v.chill = clamp(v.chill + (cold ? dt * (frozen ? 6 : 1.8) : -dt * 1.5), 0, 1);
       if (v.pixel) this.stand(v, v.pixel, x, y, health, slow, wobble, share, flash, calm, crowded, pulse);
       if (s === PARASOL) layers.ground.sprite(atlas.canopy, x, y, DOME / 80, DOME / 80, time * 0.22, 0x74fff3, 0.42 + 0.12 * wobble);

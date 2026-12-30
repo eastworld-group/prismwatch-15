@@ -154,6 +154,18 @@ it('starts anew only after it has kept a text nobody can read', () => {
 });
 
 it('does not believe a save that claims a billion chests', () => {
-  const found = fromText(toText({ ...newSave(), crates: { salvage: 1e9, prime: 1e9, star: 1e9 } }));
-  expect(found!.crates).toEqual({ salvage: CRATES_KEPT, prime: CRATES_KEPT, star: CRATES_KEPT });
+  const box = memory(), meta = createMeta(box);
+  expect(meta.importText(toText({ ...newSave(), crates: { salvage: 1e9, prime: 1e9, star: 1e9 } }))).toBe(true);
+  expect(meta.save.crates).toEqual({ salvage: CRATES_KEPT, prime: CRATES_KEPT, star: CRATES_KEPT });
+});
+
+it('prefers a whole copy to a newer piece, and forgets no paid run', () => {
+  const box = memory(), save = { ...newSave(), revision: 100, coins: 70, bag: { 'rook-0:3': 4 }, worn: { ...newSave().worn, gun: 'rook-0:3' }, paid: [5] } as Save;
+  const newer = pack({ ...save, revision: 101, coins: 90 });
+  box.setItem(b, newer.slice(0, newer.indexOf('"bag"')));
+  box.setItem(a, pack(save).replace(/^[^.]*/, 'wrong'));
+  expect(createMeta(box).save).toMatchObject({ coins: 70, bag: { 'rook-0:3': 4 }, paid: [5] });
+  box.setItem(b, pack({ ...save, revision: 101, paid: [6, 5] }).replace(/^[^.]*/, 'wrong'));
+  box.setItem(a, pack({ ...save, paid: [5, 4] }).replace(/^[^.]*/, 'wrong'));
+  expect(createMeta(box).save.paid).toEqual([6, 5, 4]);
 });
