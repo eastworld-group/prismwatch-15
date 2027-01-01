@@ -1,3 +1,4 @@
+import { bossFocus } from '../../src/data/bosses';
 import { TICKS_PER_SECOND } from '../../src/contracts';
 import type { CardId, CommandBody, CreateSim, RunConfig, RunResult, SimEvent, SimState, Speed } from '../../src/contracts';
 import { Rng } from '../../src/sim/rng';
@@ -50,7 +51,7 @@ export function simulate(createSim: CreateSim, bot: Bot, config: RunConfig, spee
           pending = undefined;
         }
       }
-      elapsed += s.boss?.attack ? 4 : 4 / speed;
+      elapsed += bossFocus(s) ? 4 : 4 / speed;
     }
     sim.step();
     events.length = 0;

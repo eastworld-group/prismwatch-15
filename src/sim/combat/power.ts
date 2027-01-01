@@ -62,7 +62,7 @@ export function blastAll(run: Battle, x: number, y: number, radius: number, amou
 }
 
 function breakMarks(run: Battle, x: number, y: number, reach: number) {
-  const marks = run.state.boss?.attack?.marks;
+  const marks = run.state.boss?.duel ? undefined : run.state.boss?.attack?.marks;
   let broke = false;
   if (marks) for (let i = 0; i < marks.length; i++) {
     const at = markTargetX(run, i), mark = marks[i]!, r = mark.radius + reach;
@@ -118,7 +118,7 @@ function beam(run: Battle, dx: number, dy: number, radius: number, amount: numbe
     if (along < near) { near = along; first = i; }
     kills += strike(run, i, amount, true);
   }
-  const marks = s.boss?.attack?.marks;
+  const marks = s.boss?.duel ? undefined : s.boss?.attack?.marks;
   if (marks) for (let i = 0; i < marks.length; i++) {
     const at = markTargetX(run, i), mark = marks[i]!;
     if (at === null) continue;

@@ -1,3 +1,4 @@
+import { jawBody } from './jaw';
 import type Phaser from 'phaser';
 import { SPRITES } from '../../art/pixel/manifest';
 import type { PixelSprite } from '../../art/pixel/types';
@@ -174,6 +175,7 @@ export function paintPixelBoss(id: string, r: Rig, p: Pose, calm: boolean, pictu
   const [bx, by, w, h] = s.box as [number, number, number, number], [px, py] = s.pivot as [number, number];
   const flip = p.turn < 0, left = snap(r.x) - (flip ? w - px : px) * unit, top = snap(r.y) - py * unit;
   if (r.apart > 0) { shatter(r, s, left, top, flip); return true; }
+  if (p.jaw && first) { jawBody(r, first, p.jaw, calm); return true; }
   // It lives in whole pixels and in steps: it breathes, rears up while it threatens and drops when it strikes.
   const t = ticked(p.beat), pace = (p.heavy ? 1.7 : 2.3) * (p.second > 0.5 ? 1.4 : 1), sway = calm ? 0 : small ? 2 : 3;
   const breath = calm ? 0 : Math.round((small ? 1 : 2) * (1 + Math.sin(t * pace))), rear = Math.round(p.wind * (small ? 2 : 4)), lunge = Math.round(p.strike * 3) * (small ? 1 : 3) - Math.round(p.sunk * 2);

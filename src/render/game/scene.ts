@@ -622,12 +622,12 @@ export class BattleScene extends Phaser.Scene {
         effects.pop(atlas.star, STAND.x, STAND.y - 55, 1, this.calm ? 1 : 2.4, 0.55, AMBER, 1, 0.2, this.layers.marks);
         if (!this.calm) effects.jet(STAND.x, STAND.y - 55, 9, 420, 0.55, 5, AMBER, -Math.PI / 2, 2.6);
         break;
-      case 'boss-warning': bosses.warning(); break;
+      case 'boss-warning': bosses.warning(!!state.boss?.duel); break;
       case 'boss-attack': bosses.struck(e.attack, e.stopped, e.x, e.y, this.steady, e.counter); break;
-      case 'boss-second': bosses.half(); break;
+      case 'boss-second': if (!state.boss?.duel) bosses.half(); break;
       case 'boss-tap': bosses.tap(e, this.calm); break;
       case 'boss-combo': bosses.combo(e.step); break;
-      case 'boss-last': bosses.overheat(); break;
+      case 'boss-last': if (!state.boss?.duel) bosses.overheat(); break;
       case 'boss-leave': bosses.leave(e.boss, e.x, e.y); this.banner.clear(); this.roadAge = 9; break;
       case 'boss-death': bosses.die(e.x, e.y); this.streak = 1; break;
       case 'fusion': {

@@ -38,6 +38,7 @@ export function createTips(memory?: TipMemory) {
       if (line === FAMILY) line = '';
       if (state.phase !== 'combat') return '';
       if (state.boss) {
+        if (state.boss.duel) return state.boss.attack && state.boss.duel.round === 1 ? 'Auto targets the valve. Tap on teal to help.' : '';
         if (state.boss.attack?.focus !== undefined) {
           if (state.boss.attack.focus >= 0) return '';
           if (!known('tip-weak')) return say('tip-weak', 'Tap a weak point. Rusty aims there.', now);

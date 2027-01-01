@@ -8,6 +8,7 @@ export interface Pose {
   attack: string | null;
   /** How far the warning has run. */
   wind: number;
+  jaw?: import('../../contracts').BossState;
   /** 1 at the moment an attack lands, then falls. */
   strike: number;
   stun: number;

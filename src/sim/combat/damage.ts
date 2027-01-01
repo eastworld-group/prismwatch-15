@@ -1,3 +1,4 @@
+import { hullHit } from '../foes/duel';
 import { Q } from '../../data/quirks';
 import type { Colour, FusionColour } from '../../contracts';
 import { ELITE, ENEMIES, FOES, THREATS, TUNING } from '../../data';
@@ -74,7 +75,8 @@ export function damage(run: Battle, source: number, i: number, base: number, sec
   const ambush = hooks.get('ambush'), { struck } = run.combat.progress;
   const bite = ambush && !boss && !shared && !struck.has(e.id[i]!) ? ambush.params.share! * e.maxHp[i]! * shelter : 0;
   if (bite) struck.add(e.id[i]!);
-  const after = before - (hit - absorbed) - bite;
+  const loss = boss && state.boss?.duel && !plain ? hullHit(state.boss, hit - absorbed, e.maxHp[i]!) : hit - absorbed;
+  const after = before - loss - bite;
   const execute = Math.max(hooks.get('execute')?.params.share ?? 0, local.execute ?? 0);
   // A boss up in the air comes down before he breaks, so everybody sees it.
   e.hp[i] = !boss && after < execute * e.maxHp[i]! ? 0 : Math.max(boss && airborne(run) ? Math.min(before, 1) : 0, after);

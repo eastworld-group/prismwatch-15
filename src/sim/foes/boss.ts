@@ -1,3 +1,4 @@
+import { stormTicks, tickDuel } from './duel';
 import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
 import { TAPS, BOSS, BOSSES, bossFor, movesOf, NEVER_SMALL, restingBoss, restingTrait, STAGES, summit, SUMMIT, TUNING } from '../../data';
@@ -83,6 +84,9 @@ export function startBoss(run: Battle) {
   // What earlier tries broke stays broken. Full health does not change, so the bar shows it.
   if (final && !mini) { s.enemies.hp[i]! *= 1 - scarOf(run); run.metBoss = true; }
   s.boss = { id, boss: def.id, attack: null, stunned: 0, second: false, mini, ...restingBoss(), trait: restingTrait() };
+  if (s.config.revision28 && stage === 1 && !s.config.endless && !s.config.ascension && final && !mini && def.id === 'rivetmaw') {
+    s.boss.duel = { round: 0, raw: 0, dive: 0, rest: 0, tapped: false };
+  }
   const clock = run.bossClock;
   clock.start = s.tick;
   clock.traits = undefined;
@@ -178,7 +182,7 @@ function resolve(run: Battle, i: number, def: BossDef, stopped: boolean, hitBase
 // No fight lasts forever. A stopped attack buys time, so nobody loses to a boss that lies still.
 function tickFury(run: Battle, i: number, hitBase: HitBase) {
   const { boss, enemies } = run.state, clock = run.bossClock, step = BOSS.rageDamage;
-  const fury = boss!.fury ??= { in: run.rules.overtime + BOSS.rage - BOSS.arrival, hit: step * hitGrowth(run) };
+  const fury = boss!.fury ??= { in: (boss!.duel ? stormTicks : run.rules.overtime + BOSS.rage) - BOSS.arrival, hit: step * hitGrowth(run) };
   if (boss!.stunned || --fury.in > 0) return;
   const blow = step * ++clock.blows;
   fury.in = BOSS.escortInterval;
@@ -286,6 +290,10 @@ export function tickBoss(run: Battle, hitBase: HitBase) {
   if (age < BOSS.arrival) return;
   if (!boss.mini) tickFury(run, i, hitBase);
 
+  if (boss.duel) {
+    if (e.hp[i]! > 0) tickDuel(run, i, def.y, hitBase);
+    return;
+  }
   const overtime = boss.mini ? -1 : age - run.rules.overtime;
   const warning = boss.attack;
   const aimed = !!warning && warning.marks.every((m, j) =>

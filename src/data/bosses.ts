@@ -1,3 +1,4 @@
+import { JAW } from './duel';
 import type { BossAttackDef, BossDef, BossId, BossState, SimState, StageId } from '../contracts';
 import { TUNING } from './tuning';
 import { both, hold, LATE_BOSSES, order, slide, wheel } from './lateBosses';
@@ -30,8 +31,9 @@ export const BOSS = {
   },
 } as const;
 
-/** Keep the final entrance and every input window at real time, even on fast-forward. */
+/** The duel slows only its last charge. Earlier rules also slow the entrance and every warning. */
 export function bossFocus(s: Pick<SimState, 'boss' | 'wave' | 'waveTick'>) {
+  if (s.boss?.duel) return !!s.boss.attack && s.boss.duel.round === JAW.valves.length;
   return !!s.boss && (!!s.boss.attack || (!s.boss.mini && s.wave % TUNING.waves === 0 && s.waveTick < BOSS.arrival));
 }
 

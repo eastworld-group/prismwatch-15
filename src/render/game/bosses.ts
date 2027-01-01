@@ -1,3 +1,4 @@
+import { jawWarning } from './jaw';
 import type { BossAttackDef, BossDef } from '../../contracts/content';
 import type { SimEvent } from '../../contracts/events';
 import { FIELD_H, FIELD_W, type BossId, type EntityId } from '../../contracts/ids';
@@ -167,6 +168,7 @@ export class Bosses {
     this.traits.reset(small ? undefined : def?.traits);
     this.size = small ? BOSS.miniSize : 1; this.radius = (def?.radius ?? 90) * this.size;
     Object.assign(this.pose, { attack: null, wind: 0, strike: 0, stun: 0, second: 0, flip: 1, health: 1, shut: 0, sunk: 0, count: 0, turn: 1, drift: 0, lean: 0, heavy: !small && this.radius >= HEAVY });
+    this.pose.jaw = undefined;
     this.step = -1;
     this.rig.apart = this.rig.heat = this.rig.flash = this.rig.rotation = 0;
     this.rig.scale = this.size; this.rig.begin(); this.rig.x = 270; this.rig.y = y; this.rig.shade = WHITE;
@@ -200,10 +202,11 @@ export class Bosses {
     this.card = 0; this.posing = true;
   }
 
-  warning(): void {
+  warning(duel = false): void {
     this.card = CARD;
     this.shout.clear();
     this.posing = false;
+    if (duel) return;
     this.effects.pop(this.atlas.ring, this.rig.x, this.rig.y, 2.6, 1.2, 0.4, 0xff7a1e, 0.9, 0.2);
   }
 
@@ -246,6 +249,17 @@ export class Bosses {
   struck(id: string, stopped: boolean, x: number, y: number, calm = false, counter = false): void {
     const { effects, atlas, rig, stage } = this, at = this.warnings.centre() ?? { x, y };
     this.posing = false;
+    if (this.pose.jaw) {
+      const tint = stopped ? 0x6effd4 : 0xff872d, atY = stopped ? y + 44 : 860;
+      this.caption = stopped ? 0.72 : 0;
+      this.counter = false;
+      if (!calm) {
+        effects.pop(atlas.glow, x, atY, 1, 3, 0.42, tint, 0.82, 0.1);
+        effects.jet(x, atY, 18, 430, 0.56, 5, tint, -Math.PI / 2, 2.5);
+        effects.scrap(x, atY, 9, 330, 1.2);
+      }
+      return;
+    }
     if (stopped) {
       this.pose.strike = 0;
       this.ruin();
@@ -345,6 +359,7 @@ export class Bosses {
       const attack = now.attack, stunned = now.stunned > 0;
       if (attack && attack.id !== this.attackId) { this.attack = (attackOf(now.boss, attack.id)?.name ?? words(attack.id)).toUpperCase(); const side = facing(now, slot < 0 ? position.x : pool.x[slot]!, slot < 0 ? position.y : pool.y[slot]!); this.faces = side === this.side || dt === 0 || sprite(`boss/${now.boss}`) ? 0 : 1; this.side = side; }
       if (attack) { this.card = CARD; this.last = attack; this.posing = false; }
+      pose.jaw = now.duel ? now : undefined;
       this.attackId = attack?.id ?? null;
       pose.attack = this.attackId; pose.wind = attack ? clamp(attack.tick / attack.warnTicks, 0, 1) : ease(pose.wind, 0, dt, 9);
       pose.strike = Math.max(0, pose.strike - dt * 2.2); pose.stun = ease(pose.stun, stunned ? 1 : 0, dt, 8); pose.health = share;
@@ -363,7 +378,8 @@ export class Bosses {
       this.jerk = Math.max(0, this.jerk - dt * 7);
       const lean = calm ? 0 : pose.drift * (this.move === 'dash' ? 0.2 : 0.11) + clamp(this.vy * 0.018, -0.08, 0.08);
       const tilt = lean + this.roll * 0.24 + pose.stun * Math.sin(own * 2.6) * 0.05;
-      if (pixel) this.stand(x, y, dx, dy, tilt);
+      if (now.duel) { rig.x = x; rig.y = y; rig.rotation = 0; rig.scale = 1; }
+      else if (pixel) this.stand(x, y, dx, dy, tilt);
       else { rig.x = x + dx; rig.y = y + dy; rig.rotation = tilt; rig.scale = this.size * (1 + this.knock * 0.05); }
       rig.flash = Math.max(position.flash * (attack ? 0.14 : 0.3), this.jerk);
       rig.shade = pose.stun > 0.5 ? 0xb9c0da : cold ? 0xc4e6ff : WHITE;
@@ -381,11 +397,12 @@ export class Bosses {
       this.wounds(now.last ? 0 : share, time, dt);
       if (pose.stun > 0.05) this.stars(time, pose.stun);
       if (this.caption > 0 && !attack) {
-        this.text.write(this.layers.marks, this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + 26, labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
+        this.text.write(this.layers.marks, now.duel ? 'BACKFIRE!' : this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + (now.duel ? 74 : 26), labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
       }
       this.lastX = x - px; this.lastY = y - py;
       if (this.small) this.tag(share, dt); else this.bar(share, stunned, !!attack && (!attack.tap || attack.tap.open), time, dt, now.trait.learned, calm, now.last);
-      this.warnings.draw(now, state.aim, rig.x, rig.y, this.radius, x, x - px, y - py, time, dt, calm);
+      if (now.duel) jawWarning(rig, this.text, now);
+      else this.warnings.draw(now, state.aim, rig.x, rig.y, this.radius, x, x - px, y - py, time, dt, calm);
     } else if (this.end >= 0 && known) this.finale(known, dt, calm);
     else if (!now) { this.boss = null; this.id = 0; }
     if (now || this.ending) this.taps.draw(this.layers.warn, now?.combo, rig.x, rig.y + this.radius + 70, dt, calm);
@@ -548,7 +565,7 @@ export class Bosses {
     const tint = stunned ? 0xffd24a : this.pose.second > 0.5 ? 0xe8283c : 0xe8632a;
     warn.sprite(solid, 270, y, (width + 6) / 8, (high + 6) / 8, 0, 0x05070d, 0.92 * a); warn.sprite(solid, 270, y, width / 8, high / 8, 0, 0x3a2029, a);
     const strip = (part: number, colour: number, alpha: number) => { const w = fill * part; if (w > 0.5) warn.sprite(solid, 270 - width / 2 + w / 2, y, w / 8, high / 8, 0, colour, alpha); };
-    strip(this.trail, 0xffe9c8, a); strip(share, stunned && calm ? BRIGHT_RED : stunned && Math.sin(time * 20) > 0 ? WHITE : tint, a);
+    strip(this.trail, 0xffe9c8, a); strip(share, this.pose.jaw ? tint : stunned && calm ? BRIGHT_RED : stunned && Math.sin(time * 20) > 0 ? WHITE : tint, a);
     warn.sprite(solid, 270, y, 2.4 / 8, (high + 6) / 8, 0, 0x05070d, a);
     if (hot) {
       const edge = 270 - width / 2, burn = fill * share;
@@ -559,7 +576,7 @@ export class Bosses {
       }
     }
     if (learned) this.traits.badge(learned, y, a);
-    const note = warned ? this.attack : stunned ? 'STAGGERED' : '', colour = warned ? 0xffe3b8 : WHITE;
+    const note = warned ? this.attack : stunned ? this.pose.jaw ? 'EXPOSED' : 'STAGGERED' : '', colour = warned ? 0xffe3b8 : WHITE;
     if (warned) {
       const left = 1 - this.pose.wind, w = Math.round(((width + 6) * left) / 4) * 4, line = y + high / 2 + 8;
       warn.sprite(solid, 270, line, (width + 6) / 8, 8 / 8, 0, 0x05070d, 0.92 * a);
