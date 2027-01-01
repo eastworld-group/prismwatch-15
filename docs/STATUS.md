@@ -1,5 +1,7 @@
 # Status
 
+> **On branch `v3`, read `docs/V3.md` first.** It has the decisions, the rules and the open tasks for version 3.
+
 > **Read `docs/V25-PASS.md` first.** It has the current state, the audit and the open tasks. The live game is revision 25. The text below is from version 11.
 
 **The eleventh version: weapons start small and grow in front of the player, and bosses can be touched.** Rules: `docs/ITEMS.md` and `docs/GDD.md`.
