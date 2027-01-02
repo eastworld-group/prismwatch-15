@@ -83,7 +83,7 @@ export class Beams {
 
   clear(): void { this.heat = 0; this.ray?.clear(); for (const c of this.coal) c.life = 0; for (const cone of this.cones) cone.flame = 0; }
 
-  draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
+  draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false, boss?: SimState['boss']): void {
     this.heat = this.roots = this.splits = this.colours = this.streams = 0;
     if (this.calm) time = 0;
     this.step = dt;
@@ -137,12 +137,46 @@ export class Beams {
         }
       }
     }
+    const main = weapons[0];
+    // The sim targets a distant boss only when the main jet has no nearby
+    // prey. Read that decision directly. No extra projectile or splash hits.
+    if (!partner && boss && main?.weapon === 'scorch-jet' && main.targets[0] === boss.id) {
+      const enemy = enemies.find(boss.id);
+      if (enemy && !enemy.dead) {
+        const mark = boss.duel && boss.attack?.marks.find(m => m.lit < m.need);
+        this.fireballs(gun,mark || enemy,time,spark);
+      }
+    }
     if (this.calm) this.ray?.clear();
     else this.ray?.after(dt);
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
       if (cone.flame > 0) this.scorch(gun, time, cone.flame, cone.at);
     }
+  }
+
+  /** Split away from the last third of the cone. An impact and a trail at
+   * the same time read as sustained fire even on a phone dropping frames. */
+  private fireballs(gun: Muzzle, target: Muzzle, time: number, spark: boolean) {
+    const dx = target.x-gun.x, dy = target.y-gun.y, distance = Math.hypot(dx,dy);
+    const reach = JET_REACH + this.far;
+    if (distance <= reach) return;
+    const start = reach*.68/distance, turn = Math.atan2(dy,dx);
+    const tint = this.tier >= 8 ? 0x39baff : this.tier >= 5 ? 0xff490c : 0xff921e;
+    const { fx } = this.layers, { flame, glow, soft } = this.atlas;
+    const count = Math.min(6,Math.ceil((distance-reach*.68)/90));
+    for (let i=0;i<count;i++) {
+      const phase = (i + (this.calm ? .5 : (time*4)%1))/count;
+      const f = start+(1-start)*phase;
+      const x = gun.x+dx*f, y = gun.y+dy*f;
+      const tail = 39/distance;
+      fx.line(soft,x-dx*tail,y-dy*tail,x,y,1,13,tint,0,.8);
+      fx.sprite(glow,x,y,.85,.85,0,tint,.75);
+      fx.sprite(flame,x,y,.58,.84,turn-Math.PI/2,tint,.95);
+      fx.sprite(glow,x,y,.33,.33,0,0xfff7c4,1);
+    }
+    fx.sprite(glow,target.x,target.y,1.12,1.12,0,tint,.6);
+    if (spark) this.effects.burst(target.x,target.y,2,115,.32,2.3,tint);
   }
 
   /** The sim lists each primary target followed by everyone inside its cone. */

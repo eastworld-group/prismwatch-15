@@ -163,7 +163,7 @@ export const SET_DEFS: readonly SetDef[] = ([
     { pieces: 2, text: 'All weapons fire 20% faster', effect: stat('fire-rate', 0.2) },
     { pieces: 4, text: '+35% red damage and +25% to all damage', effect: stat('damage-red', 0.35), share: SHARE }], builds: [
     { name: 'Laser', gun: 'Lance Laser', text: 'One beam that heats up and goes through machines', steps: LASER, shape: 1 },
-    { name: 'Fire', gun: 'Flamethrower', text: 'Burns everything in front of it, and reaches farther and farther', swap: true, steps: FIRE, shape: 2 },
+    { name: 'Fire', gun: 'Flamethrower', text: 'Burns nearby enemies. When the lane clears, fires embers at a distant boss', swap: true, steps: FIRE, shape: 2 },
     { name: 'Comet', gun: 'Comet', text: 'A piercing beam, and a flamethrower beside it', steps: COMET, shape: 2 }] },
   { id: 'nix', name: 'Nix', kit: 'Blade', text: 'One more card to choose from, and black holes', shot: 'disc', weapons: ['buzz-blade', 'gravity-charge', 'rail-driver', 'arc-coil'], pack: 'gravity-charge', bonuses: [
     { pieces: 2, text: 'Finishes machines below 10% health', effect: hook('execute', { share: 0.1 }) },

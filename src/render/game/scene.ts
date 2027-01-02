@@ -759,7 +759,7 @@ export class BattleScene extends Phaser.Scene {
     this.shots.draw(shots, frame.alpha, quick, this.launched, shots === state.projectiles ? robot.muzzle : undefined, this.partnerSlot, launch, state.weapons[this.partnerSlot]?.weapon, dt);
     if (combat) {
       this.beams.quiet = !!warning;
-      this.beams.draw(state.weapons, this.enemies, robot.muzzle, this.clock, dt, this.partnerSlot);
+      this.beams.draw(state.weapons, this.enemies, robot.muzzle, this.clock, dt, this.partnerSlot, false, state.boss);
       if (this.partner) this.partnerBeams.draw(state.weapons, this.enemies, this.partner.muzzle, this.clock, dt, this.partnerSlot, true);
     } else this.beams.heat = this.partnerBeams.heat = 0;
     this.turrets.draw(state.turrets, state.config, this.enemies, state.phase, this.clock, quick);

@@ -149,3 +149,21 @@ it('Volcano leaves burning ground at its first tier', () => {
   for (let i = 0; i < 300 && !run.state.ground.count; i++) step(run);
   expect(run.state.ground.count).toBeGreaterThan(0);
 });
+
+it.each([1,2,3,4,5])('fire reaches the stage %i duel without igniting distant escorts', stage => {
+  const run = createBattle({ ...config, stage, revision28:true, revision30:true, loadout:['scorch-jet'] },stub);
+  run.empty = run.quiet = true;
+  const s = run.state;
+  s.wave = TUNING.waves;
+  startBoss(run);
+  for (let t=0;t<100;t++) step(run);
+  const boss = s.boss!;
+  expect(boss.duel).toBeDefined();
+  addEnemy(run,gun.x,320,1e6);
+  for (let t=0;t<22;t++) step(run);
+  expect(s.weapons[0]!.targets).toEqual([boss.id]);
+  expect(boss.attack!.marks[0]!.lit).toBeGreaterThan(0);
+  addEnemy(run,gun.x,600,1e6);
+  step(run);
+  expect(s.weapons[0]!.targets).not.toContain(boss.id);
+});
