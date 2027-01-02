@@ -1,6 +1,6 @@
 import type { Outfit } from '../../contracts/view';
 import { drawing, poses, ROCKET_SHEET, ROCKET_START } from '../../art/pixel/rocketStart';
-import { accentsFor, dressed, dressRocket, needsRocketSuit, tailor } from '../../art/pixel/wardrobe';
+import { accentsFor, dressRocket, needsRocketSuit, tailor } from '../../art/pixel/wardrobe';
 import { SCARF, knotOf } from '../../art/pixel/scarf';
 import { animate } from './motion';
 import { idle } from './idle';
@@ -123,19 +123,19 @@ export function pixelRusty(name: string, className: string, instead: () => HTMLE
   const canvas = h('canvas', ''), el = h('span', `pm-living pm-pixel ${className}`, canvas);
   el.setAttribute('aria-hidden', 'true');
   el.dataset['look'] = name;
-  const doll: Doll = { el, canvas, name, shimmers, lights: new Map(), suits: new Map(), sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
+  const doll: Doll = { el, canvas, name: gear ? ROCKET_START : name, shimmers, lights: new Map(), suits: new Map(), sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
   const wanted = new Set([name, `${name}@menu`].flatMap((n) => { const s = SPRITES[n]; return s ? [s.sheet, ...(s.scarf ? [SCARF] : [])] : []; }));
-  if (name === ROCKET_START) {
+  if (gear || name === ROCKET_START) {
     wanted.clear();
     wanted.add(ROCKET_SHEET);
   }
-  if (gear && (name === ROCKET_START ? needsRocketSuit(gear) : dressed(gear))) wanted.add('menu-items');
+  if (gear && (name !== ROCKET_START || needsRocketSuit(gear))) wanted.add('menu-items');
   Promise.all([...wanted].map(async (sheet) => { doll.sheets.set(sheet, await picture(sheetFile(sheet)!)); })).then(() => {
     const icons = doll.sheets.get('menu-items');
-    if (name === ROCKET_START && gear && icons) {
-      doll.sheets.set(ROCKET_SHEET, dressRocket(doll.sheets.get(ROCKET_SHEET) as HTMLImageElement, icons as HTMLImageElement, gear));
+    if (gear && icons) {
+      doll.sheets.set(ROCKET_SHEET, dressRocket(doll.sheets.get(ROCKET_SHEET) as HTMLImageElement, icons as HTMLImageElement, gear, name));
     }
-    if (name !== ROCKET_START) for (const key of [name, `${name}@menu`]) {
+    if (!gear && name !== ROCKET_START) for (const key of [name, `${name}@menu`]) {
       const s = SPRITES[key];
       if (!s) continue;
       doll.lights.set(s, accentsFor(s, gear));

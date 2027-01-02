@@ -43,8 +43,8 @@ interface Pictures {
 }
 
 /** All the battle sheets, including any loose scarves. */
-export function sheetsOf(name: string | null): string[] {
-  if (name === ROCKET_START) return [ROCKET_SHEET];
+export function sheetsOf(name: string | null, gear?: Outfit['items']): string[] {
+  if (name === ROCKET_START || (name && gear)) return [ROCKET_SHEET];
   const sheets = new Set<string>();
   if (name) for (const suffix of ['', '!', '^', '^!']) {
     const look = SPRITES[name + suffix];
@@ -55,12 +55,12 @@ export function sheetsOf(name: string | null): string[] {
 }
 
 // Gear is baked once into the active suit, retaining the five different masks.
-async function rocketSuit(scene: Phaser.Scene, gear: Outfit['items']): Promise<string> {
-  if (typeof document === 'undefined' || !needsRocketSuit(gear)) return ROCKET_SHEET;
+async function rocketSuit(scene: Phaser.Scene, name: string, gear: Outfit['items']): Promise<string> {
+  if (typeof document === 'undefined' || (name === ROCKET_START && !needsRocketSuit(gear))) return ROCKET_SHEET;
   const sheet = scene.textures.exists(sheetKey('rocket-a')) ? 'rocket-b' : 'rocket-a';
   const [source, icons] = await Promise.all([picture(sheetFile(ROCKET_SHEET)!), picture(sheetFile('menu-items')!)]).catch(() => []);
   if (!source || !icons || scene.textures.exists(sheetKey(sheet))) return ROCKET_SHEET;
-  const canvas = dressRocket(source, icons, gear);
+  const canvas = dressRocket(source, icons, gear, name);
   registerCanvas(scene, sheetKey(sheet), canvas).setFilter(1);
   setSheet(sheet, canvas.width, canvas.height);
   return sheet;
@@ -260,13 +260,13 @@ export class PixelRusty {
   private release?: () => void;
 
   static async load(scene: Phaser.Scene, name: string, atlas: Atlas, atlasKey: string, calm: () => boolean, shimmers = false, gear?: Outfit['items']): Promise<PixelRusty | null> {
-    const sheets = sheetsOf(name);
+    const sheets = sheetsOf(name, gear);
     const loaded = await Promise.all(sheets.map((sheet) => loadSheet(scene, sheet)));
-    if (name === ROCKET_START) {
+    if (name === ROCKET_START || (name && gear)) {
       if (!loaded[0]) return null;
-      const sheet = gear ? await rocketSuit(scene, gear) : ROCKET_SHEET;
+      const sheet = gear ? await rocketSuit(scene, name, gear) : ROCKET_SHEET;
       const pictures = { rest: SPRITES[name]!, fire: null, raised: null, follow: null };
-      const actor = new PixelRusty(scene, 0, pictures, false, false, atlas, atlasKey, calm, false, sheet);
+      const actor = new PixelRusty(scene, 0, pictures, false, false, atlas, atlasKey, calm, shimmers, sheet);
       if (sheet !== ROCKET_SHEET) actor.release = () => scene.textures.remove(sheetKey(sheet));
       return actor;
     }
@@ -583,7 +583,7 @@ export class PixelRusty {
     this.spin = Math.min(1, this.spin + dt / SPIN);
     const t = this.spin, turn = 2 * t * t * (3 - 2 * t) - 1;
     // Seen from the edge he would be thinner than paper, so that moment is left out.
-    this.side = this.facing * (Math.abs(turn) < 0.55 ? 0.55 * (turn < 0 ? -1 : 1) : turn);
+    this.side = this.facing * (turn < 0 ? -1 : 1);
     this.sweep = this.facing * turn;
   }
   private clock = 0;
