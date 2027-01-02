@@ -143,3 +143,5 @@
 .pm-build-list .pm-order { grid-template-columns: 2em minmax(0, 1fr) auto; box-shadow: inset 2px 0 0 var(--edge-dim); --f: #6b7f86; } .pm-build-list .pm-order.made { --f: var(--tone); box-shadow: inset 2px 0 0 var(--tone); }
 .pm-build-list .pw-pic { font-size: 1.5em; } .pm-build-state { color: var(--dim); font-size: .92em; } .pm-build-list .made .pm-build-state { color: var(--tone); }
 .pm-build-pick { min-height: 2.75em; max-width: 6.5em; white-space: nowrap; padding: .3em .6em; color: var(--lamp); text-align: right; line-height: 1.2; } .pm-build-pick[aria-pressed=true] { color: #8ff0a4; }
+
+.pm-patrol .pm-funding { grid-column: 1 / -1; color: #92f6d5; text-align: center; }

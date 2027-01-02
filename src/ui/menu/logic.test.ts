@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { type ItemKey, type MetaInfo, type Save } from '../../contracts';
 import { ITEMS, itemKey, nameAt, SCAR, STAGES, tiersOf, TIER_NAMES } from '../../data';
 import { bagGains, bagRows, betterFind, fitHint, huntStage, levelView, mergeView, newParts, pieceView, saleView, setBonuses, specialRecipe, suggestion, tierText } from './inventory';
-import { beatenBy, bossProgress, crateQueue, frontier, landing, openTabs, runHeading, seenId, stageBoss, stageBossTraits, stageName, tierOpened, unseenGuns, waits, type Known } from './logic';
+import { beatenBy, bossProgress, crateQueue, frontier, landing, openTabs, patrolOffer, runHeading, seenId, stageBoss, stageBossTraits, stageName, tierOpened, unseenGuns, waits, type Known } from './logic';
 
 const save = newSave(), empty = save.worn;
 const features = { crates: false, gun: false, orders: false, heroes: false, turrets: false, patrol: false, endless: false, colour: false, ascension: false };
@@ -315,4 +315,16 @@ describe('what beat the player', () => {
     expect((['spring-box', 'triplets', 'nest-egg'] as const).map(id => beatenBy({ hurtBy: { [id]: 9 } })!.name)).toEqual(['Spring Boxes', 'Triplets', 'Nest Eggs']);
     expect([beatenBy({ hurtBy: {} }), beatenBy({})]).toEqual([null, null]);
   });
+});
+
+it('shows only claimable patrol returns and uses the actual upgrade price', () => {
+  const offer = (coins: number, battles = 0, cost: number | null = 25) => patrolOffer(known({
+    features: { ...features, patrol: true },
+    slots: { ...slots, gun: { ...max, level: 2, cost } },
+    patrol: () => ({ coins, battles, full: false, perHour: 12 }),
+  }, { patrolSince: 1, worn: { ...empty, gun: 'rook-0:1' }, coins: 20 }), 500);
+  expect(offer(4)).toBeNull();
+  expect(offer(5)).toEqual({ coins: 5, upgrade: { level: 3, cost: 25 } });
+  expect(offer(12, 1)).toBeNull();
+  expect(offer(12, 0, null)).toEqual({ coins: 12, upgrade: null });
 });

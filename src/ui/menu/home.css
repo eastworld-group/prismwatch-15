@@ -109,3 +109,6 @@
 
 .pm-ui .pm-play:has(.pm-rematch-health) { display: grid; gap: .08em; justify-items: center; padding-block: .22em .38em; }
 .pm-rematch-health { font: 700 max(13px,.58em)/1.1 system-ui, sans-serif; }
+
+.pm-return strong, .pm-return small { display: block; }
+.pm-return small { font: 600 max(13px,.88em)/1.2 system-ui, sans-serif; color: #92f6d5; }

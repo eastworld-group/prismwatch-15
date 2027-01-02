@@ -124,3 +124,15 @@ export function beatenBy({ hurtBy = {} }: Pick<RunResult, 'hurtBy'>) {
   const name = foe ? foe.name + (/s$/.test(foe.name) ? '' : /x$/.test(foe.name) ? 'es' : 's') : { bolt: 'Bomber shots', bomb: 'Bombs', boss: 'Boss attacks' }[key]!;
   return { name, percent: Math.round(100 * most / total), helps: data.ANSWERS[key as keyof typeof data.ANSWERS] };
 }
+
+/** Surface a real return, never a countdown. Let other Home offers through
+ * until Patrol has an hour's earnings or can cover the missing coins. */
+export function patrolOffer({ save, info }: Known, now: number) {
+  if (!info.features.patrol || !save.patrolSince || !save.worn.gun) return null;
+  const { coins, perHour, battles } = info.patrol(now);
+  if (!coins || battles) return null;
+  const { cost, level } = info.slots.gun;
+  const unlocks = cost !== null && save.coins < cost && save.coins + coins >= cost;
+  if (!unlocks && coins < perHour) return null;
+  return { coins, upgrade: unlocks ? { level: level + 1, cost } : null };
+}

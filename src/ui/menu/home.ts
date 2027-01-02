@@ -10,7 +10,7 @@ import { ICONS } from '../game/icons';
 import { flying, living, pointsRight } from './art';
 import { goalSheet } from './goal';
 import { goalView, kitName, setDef, suggestion, tierOf } from './inventory';
-import { mustChoose, stageLook, unseenGuns } from './logic';
+import { mustChoose, patrolOffer, stageLook, unseenGuns } from './logic';
 import { FLOAT_MS, amount, goalBar, keyed, replay, type Ctx, type Screen } from './parts';
 import { sky, type Stages } from './stage';
 
@@ -45,7 +45,11 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   function offer(): HTMLElement | null {
     const { info, save } = meta;
     const first = mustChoose(meta), [fresh] = first ? [] : unseenGuns(meta);
-    // What is already his comes first: a chest to open is worth more than any plan.
+    const patrol = first || ctx.waiting() ? null : patrolOffer(meta, Date.now());
+    if (patrol) return keyed(button('pw-plate pw-side pm-offer pm-return', () => {
+      ctx.sound('tap'); ctx.go('goals');
+    }, h('span', '', h('strong', '', `Patrol · +${amount(patrol.coins)} coins`),
+      patrol.upgrade ? h('small', '', `Enough for weapon level ${patrol.upgrade.level}`) : null), pic(ICONS.right)), 'offer');
     const chests = info.features.crates ? Object.values(save.crates).reduce((n, have) => n + (have ?? 0), 0) : 0;
     if (chests && !first) return keyed(button('pw-plate pw-side pm-offer', () => {
       ctx.sound('tap'); ctx.go('crates');
