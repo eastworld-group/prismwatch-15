@@ -148,3 +148,8 @@
   48% { transform: translate(2.75em,-.45em) rotate(.5turn); }
   100% { opacity: 0; transform: rotate(1turn); }
 }
+
+.pm-copy-count { display: grid; grid-template-columns: auto repeat(3, minmax(.5em,1fr)); gap: .3em; align-items: center; color: #fae1a8; }
+.pm-copy-count i { height: .45em; background: #293341; border-radius: .15em; }
+.pm-copy-count .on { background: var(--accent); }
+.pm-next-weapon { display: block; color: var(--accent); font-size: .86em; padding: .45em .8em; }

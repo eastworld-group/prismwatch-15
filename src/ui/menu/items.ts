@@ -56,7 +56,7 @@ function sleepNote(ctx: Ctx) {
   return h('div', 'pm-sleep-note', h('p', '', note), close);
 }
 
-function raise(ctx: Ctx, slot: ItemSlot, most = false) {
+export function raise(ctx: Ctx, slot: ItemSlot, most = false) {
   ctx.burst(`slot-${slot}`);
   ctx.act({ kind: 'level-slot', slot, ...(most && { most }) }, 'level-up');
 }
