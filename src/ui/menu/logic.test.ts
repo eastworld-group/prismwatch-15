@@ -301,10 +301,10 @@ describe('stages', () => {
     const run = { won: false, wavesCleared: 14, config: { stage: 1, endless: false } };
     expect(runHeading({ ...run, wavesCleared: 4 }).title).toBe('Wave 5');
     expect(runHeading({ ...run, bossLeft: null }).title).toBe('Wave 15');
-    expect(runHeading({ ...run, bossLeft: .38 })).toEqual({ title: 'The city fell', line: 'Rivetmaw is still standing at 38%' });
+    expect(runHeading({ ...run, bossLeft: .38 })).toEqual({ title: 'The city fell', line: 'Ironjaw is still standing at 38%' });
     expect(runHeading({ ...run, bossLeft: .001 }).line).toContain('at 1%');
     expect(runHeading({ ...run, config: { stage: 1, endless: true }, wavesCleared: 29 }).title).toBe('Wave 30');
-    expect(runHeading({ ...run, won: true, wavesCleared: 15 })).toEqual({ title: 'City saved', line: 'Rivetmaw destroyed' });
+    expect(runHeading({ ...run, won: true, wavesCleared: 15 })).toEqual({ title: 'City saved', line: 'Ironjaw destroyed' });
   });
 });
 

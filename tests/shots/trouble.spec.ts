@@ -68,3 +68,23 @@ test('a narrow phone keeps the 4× controls clear and saves on pagehide without 
   expect(await page.evaluate(() => localStorage.getItem('prismwatch.run') ?? localStorage.getItem('prismwatch.run.v15'))).toContain(`"tick":${tick},`);
   expect(errors).toEqual([]);
 });
+
+test('Prismwatch V3 shows the correct counter and earned speed on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await ready(page);
+  await settled(page);
+  await expect(page).toHaveTitle(/Prismwatch V3/);
+  await expect(page.locator('.pm-wordmark:visible')).toHaveAccessibleName('Prismwatch V3');
+  await tap(page, 'settings');
+  await expect(at(page, 'set-Speed-4')).toHaveCount(0);
+  await expect(page.getByText('Win stage 3 to unlock ×4.')).toBeVisible();
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  await tap(page, 'map');
+  const hint = page.getByText(/Break it to stop the slam/);
+  if (!await hint.isVisible()) await tap(page, 'stage-1');
+  await expect(hint).toBeVisible();
+  await expect(page.getByText(/Fill the rings/)).toHaveCount(0);
+});

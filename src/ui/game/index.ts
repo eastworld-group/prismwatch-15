@@ -2,6 +2,7 @@ import './game-ui.css';
 import type { GameUi, Meta, UiActions, UiInfo } from '../../contracts';
 import { h, memo, setInert, setShown, setText, watchSafeArea } from './dom';
 import { createGamble } from './gamble';
+import { speedsFor } from '../../meta/speed';
 import { createHud } from './hud';
 import { createTips } from './tips';
 import { createUnlock } from './unlock';
@@ -13,7 +14,7 @@ import { wireBattle, wirePresses } from './presses';
 export type Memory = Pick<Meta, 'save' | 'act'>;
 
 export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: Memory): GameUi & { interrupt(away: boolean): void } {
-  const hud = createHud(actions), picker = createPicker(actions), menu = createPauseMenu(actions, () => presses.rearm());
+  const hud = createHud(actions, () => speedsFor(memory?.save)), picker = createPicker(actions), menu = createPauseMenu(actions, () => presses.rearm());
   const tip = h('p', 'pw-tip');
   tip.setAttribute('role', 'status');
   const unlock = createUnlock(), gamble = createGamble();

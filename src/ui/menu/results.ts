@@ -5,7 +5,7 @@ import { buildReport, showBuilds } from './builds';
 import { GUN_MASTERY, gunRecord } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
-import { PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { OPENING, PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -176,7 +176,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       coach?.setAttribute('aria-pressed', 'false');
       robot = living(meta.info.outfit, result.won || result.cashedOut ? 'cheer' : 'slump');
       const finalWave = !endless && !result.won && result.wavesCleared === WAVES - 1;
-      const bossHint = finalWave ? finalBoss(stage) : null;
+      const bossHint = finalWave ? finalBoss(stage, !!config.revision28 && !config.ascension) : null;
       const assist = lesson ? retryAssist(stage, meta.save.losses[stage]) : 0;
       const progress = !result.won && !endless ? rewards.boss : null;
       // On short screens keep the breakdown available without pushing rewards below the fold, and say that there is news in it.
@@ -190,6 +190,8 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
       const scroll = h('div', 'pm-scroll',
+        meta.save.earnSpeed && opened && stage === OPENING.fastAfter && !config.ascension && !endless
+          ? h('p', 'pm-prize new', '×4 unlocked · Tap speed in battle to switch.') : null,
         rewards.mastery ? gunReport(rewards.mastery) : null,
         mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
         buildReport(ctx, endless || config.ascension ? undefined : stage, rewards.build),

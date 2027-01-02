@@ -121,7 +121,7 @@ export function boostPill() {
   } };
 }
 
-export function createHud(actions: UiActions): Hud {
+export function createHud(actions: UiActions, speeds = () => SPEEDS): Hud {
   const wave = h('span', 'pw-label'), track = waveTrack();
   const chip = h('span', 'pw-road-chip');
   const setRoad = memo((id: NonNullable<SimState['road']>['id'] | undefined) => {
@@ -183,7 +183,10 @@ export function createHud(actions: UiActions): Hud {
   const ranks = new Map<WeaponId, (rank: number) => void>();
   let speedNow: UiInfo['speed'] = 1, ready = false;
   const speedText = h('strong'), speedPips = SPEEDS.map(() => h('i'));
-  const speed = button('pw-plate pw-tool', () => actions.setSpeed(SPEEDS[(SPEEDS.indexOf(speedNow) + 1) % SPEEDS.length]!), speedText, h('span', 'pw-pips', ...speedPips));
+  const speed = button('pw-plate pw-tool', () => {
+    const available = speeds();
+    actions.setSpeed(available[(available.indexOf(speedNow) + 1) % available.length]!);
+  }, speedText, h('span', 'pw-pips', ...speedPips));
   const realTime = h('span', 'pw-realtime', '1×');
   speed.append(realTime);
   const showRealTime = memo((on: boolean) => {
@@ -231,6 +234,7 @@ export function createHud(actions: UiActions): Hud {
     coins.textContent = shortNumber(n);
     coins.setAttribute('aria-label', `${n} coins`);
   });
+  const showFast = memo((on: boolean) => { speedPips[2]!.hidden = !on; });
   const setSpeed = memo((v: UiInfo['speed']) => {
     speedNow = v;
     speedText.textContent = `x${v}`;
@@ -291,6 +295,7 @@ export function createHud(actions: UiActions): Hud {
         skill.setReady(ready);
         skill.setUses(`${state.skill.uses}/${state.skill.usesMax}`);
       }
+      showFast(speeds().includes(4));
       setSpeed(info.speed);
       showRealTime(info.speed !== 1 && bossFocus(state));
       setAim(state.aim.auto);

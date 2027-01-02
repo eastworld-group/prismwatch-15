@@ -60,7 +60,7 @@ export function createEnding(sound: () => void, known: () => Known, changed: () 
       return li;
     });
     const roll = h('div', 'pm-credits-roll',
-      h('strong', 'pm-end-logo', 'Prismwatch'), h('p', '', 'The machines'),
+      h('strong', 'pm-end-logo', 'Prismwatch V3'), h('p', '', 'The machines'),
       h('ul', 'pm-end-cast', ...cast),
       h('strong', 'pm-end-part', 'Your journey'),
       line('Runs', amount(save.runs)), line('Machines scrapped', amount(counts.kills ?? 0)), line('Builds you won with', `${builds} of 7`),

@@ -1,4 +1,6 @@
-import { SPEEDS, type Settings, type Track } from '../../contracts';
+import type { Settings, Track } from '../../contracts';
+import { speedsFor } from '../../meta/speed';
+import { OPENING } from '../../data';
 import { loadHistory, releaseHistory, report, summary } from '../../meta/history';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
@@ -141,19 +143,20 @@ export function createSettings(ctx: Ctx, onReset: () => void): Screen {
     enter() { copied = imported = ''; },
     draw() {
       const { settings } = meta.save;
+      const speeds = speedsFor(meta.save);
       return {
         body: [
           keyed(button('pw-plate pw-side pm-help', () => { ctx.sound('tap'); ctx.guide('items'); }, pic(ICONS.guide), 'How to play'), 'guide'),
           group('Battle',
-            choice('Speed', settings.speed, SPEEDS.map((v) => [v, `x${v}`] as const), (speed) => set({ speed })),
+            choice('Speed', settings.speed, speeds.map((v) => [v, `x${v}`] as const), (speed) => set({ speed }), speeds.includes(4) ? '' : `Win stage ${OPENING.fastAfter} to unlock ×4.`),
             choice('Aim', settings.autoAim, [[true, 'Auto'], [false, 'By hand']], autoAim => set({ autoAim }), 'By hand, Rusty shoots where you touch.')),
           group('Sound', slider('sound', 'Sounds', 0, 100), slider('music', 'Music', 0, 100), choice('Soundtrack', settings.track, TRACK_NAMES, (track) => set({ track })), toggle('vibration', 'Vibration')),
-          group('Picture', h('p', 'pm-dim', 'Version 25 · The camera never moves'), slider('effects', 'Weapon effects', 30, 100, 'Lower makes warnings stand out'), toggle('flashes', 'Flashes'), toggle('steady', 'Steady picture')),
+          group('Picture', h('p', 'pm-dim', 'Prismwatch V3 · The camera never moves'), slider('effects', 'Weapon effects', 30, 100, 'Lower makes warnings stand out'), toggle('flashes', 'Flashes'), toggle('steady', 'Steady picture')),
           group('Comfort',
             choice('Text size', settings.textSize, [['normal', 'Normal'], ['large', 'Large']] as const, (textSize) => set({ textSize })),
             choice('Skill button', settings.leftHanded ? 'left' : 'right', [['left', 'Left'], ['right', 'Right']] as const, (side) => set({ leftHanded: side === 'left' }))),
           runsRow(), saveBox(), resetBox(),
-          h('p', 'pm-credits', pic(ICONS.energy), 'Prismwatch. Built with Phaser (MIT licence). All art and sound is made in code.'),
+          h('p', 'pm-credits', pic(ICONS.energy), 'Prismwatch V3. Built with Phaser (MIT licence). All art and sound is made in code.'),
         ],
       };
     },

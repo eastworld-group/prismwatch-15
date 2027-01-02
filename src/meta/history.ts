@@ -141,10 +141,10 @@ export function summary(history: History) {
 
 export function report(history: History): string {
   const s = summary(history);
-  if (!s.runs) return 'Prismwatch · No runs yet.';
+  if (!s.runs) return 'Prismwatch V3 · No runs yet.';
   const latest = history.at(-1)!;
   const lines = [
-    `Prismwatch · ${s.runs} ${s.runs === 1 ? 'run' : 'runs'} · ${s.wins} won · ${s.left} left early`,
+    `Prismwatch V3 · ${s.runs} ${s.runs === 1 ? 'run' : 'runs'} · ${s.wins} won · ${s.left} left early`,
     `Average ${s.averageSeconds}s · Best win streak ${s.bestStreak}`,
   ];
   if (s.favourites.length) lines.push('Top picks / offers · ' + s.favourites.map(f => {

@@ -62,9 +62,11 @@ export const WAVES = data.TUNING.waves;
 const stageDef = (id: StageId): StageDef | undefined => data.STAGES.find((s) => s.id === id);
 export const stageName = (id: StageId): string => stageDef(id)?.name ?? `Stage ${id}`;
 export const stageLook = (id: StageId): StageDef['look'] => stageDef(id)?.look ?? 'night';
-export function finalBoss(id: StageId) {
+export function finalBoss(id: StageId, duel = true) {
   const boss = [...(stageDef(id)?.waves ?? [])].reverse().find((w) => w.boss)?.boss;
-  return boss && { ...data.bossFor(id, boss), text: 'Tap a weak point to aim. Fill the rings to stun.' };
+  return boss && { ...data.bossFor(id, boss), text: duel && id === 1 && boss === 'rivetmaw'
+    ? 'Auto aims at the valve. Break it to stop the slam. Tap on teal to help.'
+    : 'Tap a weak point to aim. Fill the rings to stun.' };
 }
 
 export function stageBoss(id: StageId): string | null {

@@ -280,6 +280,7 @@ export function clean(v: unknown): Save | null {
   }
   s.paid = array(v.paid).filter((n): n is number => Number.isSafeInteger(n)).slice(0, PAID);
   s.seen = [...new Set(array(v.seen))].filter((x): x is string => typeof x === 'string').slice(0, 800);
+  if (v.earnSpeed === true) s.earnSpeed = true;
   s.settings = cleanSettings(v.settings);
   return s;
 }

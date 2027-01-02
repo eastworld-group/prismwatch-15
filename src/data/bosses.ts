@@ -88,7 +88,7 @@ const lamps = [1, 2, 3, 4, 5].map(n => ({
 
 const CITY_BOSSES: readonly BossDef[] = [
   {
-    id: 'rivetmaw', name: 'Rivetmaw', text: 'Hold the piston. Trace the jaws to counter the clamp.',
+    id: 'rivetmaw', name: 'Ironjaw', text: 'Hold the piston. Trace the jaws to counter the clamp.',
     hp: 3010, armour: 0, radius: 92, y: 210, sway: 28,
     attacks: [
       attack('pile-driver', 'Pile-driver', 120, 120, [hold(mark(-129, 50, 24))], { damage: 12 }),

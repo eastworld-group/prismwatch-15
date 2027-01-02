@@ -225,7 +225,7 @@ export function createStages(ctx: Ctx): Stages {
             const traits = stageBossTraits(s.id);
             const scar = save.scars[s.id];
             const progress = scar === undefined || Math.round(100 * scar) < 1 ? [] : [bossBar(s.id, { scar, left: 1 - scar, before: save.bossLeft[s.id] ?? null }, true)];
-            const cue = s.open && !s.won ? finalBoss(s.id)?.text : null;
+            const cue = s.open && !s.won ? finalBoss(s.id, !save.ascension)?.text : null;
             const detail = h('div', 'pm-place-detail',
               traits.length ? h('div', 'pm-boss-traits', h('strong', '', boss),
                 ...traits.map((t) => h('p', 'pm-dim', h('b', '', t.name), ' · ', t.text))) : null,

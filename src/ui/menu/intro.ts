@@ -12,7 +12,7 @@ const SWARM: readonly (readonly [BossId, number, number, number])[] = [['rivetma
 
 /** The first half minute of the game: one place, six short lines, and his name. Shown once, and again from the first chapter on the map. */
 export function createIntro(sound: () => void, blip: () => void) {
-  const { el, heading } = dialog('pm-story pm-intro', 'pm-intro-title', 'Prismwatch');
+  const { el, heading } = dialog('pm-story pm-intro', 'pm-intro-title', 'Prismwatch V3');
   let at = -1, timer = 0, line: ReturnType<typeof typing> | null = null, done: ((skipped: boolean) => void) | null = null, word = 'Start';
   const stop = () => { window.clearTimeout(timer); line?.stop(); line = null; };
   const hide = () => { stop(); el.hidden = true; el.replaceChildren(); done = null; };
@@ -40,8 +40,8 @@ export function createIntro(sound: () => void, blip: () => void) {
       hide();
       at = -1; done = after; word = start;
       heading.hidden = true;
-      heading.replaceChildren(...[...'Prismwatch'].map((letter, i) => { const one = h('span', '', letter); one.style.setProperty('--i', String(i)); return one; }));
-      heading.setAttribute('aria-label', 'Prismwatch');
+      heading.replaceChildren(...[...'Prismwatch\u00a0V3'].map((letter, i) => { const one = h('span', '', letter); one.style.setProperty('--i', String(i)); return one; }));
+      heading.setAttribute('aria-label', 'Prismwatch V3');
       const swarm = h('div', 'pm-intro-swarm', ...SWARM.map(([id, x, y, size], i) => {
         const one = still(`boss/${id}`, 'pm-intro-foe', () => h('span'));
         one.style.cssText = `left:${x}%;top:${y}%;--size:${size}em;--i:${i}`;

@@ -106,6 +106,8 @@ export interface SaveV6 {
   readonly paid: readonly number[];
   /** Hints and unlock notices already shown. */
   readonly seen: readonly string[];
+  /** Omitted on pre-V3 profiles, which retain every speed. */
+  readonly earnSpeed?: true;
   readonly settings: Settings;
 }
 

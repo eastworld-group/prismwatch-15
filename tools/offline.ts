@@ -18,13 +18,17 @@ export function offline(): Plugin {
     name: 'prismwatch-offline',
     apply: 'build',
     configResolved(config) { base = config.base; trial = config.mode === 'trial'; },
+    transformIndexHtml(html) {
+      // A local package must never advertise the live game as its own address.
+      if (trial) return html.replace(/^.*<meta property="og:(url|image[^"]*)".*\n/gm, '');
+    },
     // After writing, so the page is hashed exactly as it will be served.
     writeBundle({ dir }, bundle) {
       const out = dir ?? 'dist', hash = createHash('sha256');
       if (trial) {
         const file = join(out, 'manifest.webmanifest');
         const app = JSON.parse(readFileSync(file, 'utf8'));
-        writeFileSync(file, JSON.stringify({ ...app, name: 'Prismwatch Playtest', short_name: 'Playtest', id: base, start_url: base, scope: base }, null, 2));
+        writeFileSync(file, JSON.stringify({ ...app, name: 'Prismwatch V3 Playtest', short_name: 'Prismwatch V3', id: base, start_url: base, scope: base }, null, 2));
       }
       const drawn = (what: RegExp) => Object.values(bundle).filter((file) => file.type === 'asset' && file.originalFileNames.some((name) => what.test(name))).map((file) => file.fileName);
       const later = drawn(LATER), [first] = drawn(FIRST);

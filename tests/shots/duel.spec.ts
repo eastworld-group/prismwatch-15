@@ -5,7 +5,7 @@ import { planOf, spend } from '../../tools/bots/career';
 import { simulate, type Trace } from '../../tools/bots/play';
 import { open, shot } from './help';
 
-test('Rivetmaw auto at x4 breaks a valve and takes a slam without taps', async ({ page }, info) => {
+test('Ironjaw auto at x4 breaks a valve and takes a slam without taps', async ({ page }, info) => {
   test.setTimeout(90_000);
   // Earn the first weapon and choose the same cards as the hands-free bot.
   const box = new Map<string, string>();

@@ -145,7 +145,7 @@ export function apply(save: Save, action: MetaAction): Save | null {
       s.seen = [...s.seen, action.id];
       break;
     case 'reset':
-      return Object.assign(newSave(), { revision: save.revision, settings: save.settings, generation: (s.generation ?? 0) + 1 });
+      return Object.assign(newSave(), { revision: save.revision, earnSpeed: save.earnSpeed, settings: save.earnSpeed ? { ...save.settings, speed: 1 } : save.settings, generation: (s.generation ?? 0) + 1 });
     default: return null;
   }
   // Consuming a skin in the forge or removing the base item restores its normal look.

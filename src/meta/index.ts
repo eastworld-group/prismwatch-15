@@ -21,7 +21,7 @@ export function createMeta(box: Box): Meta {
   let damaged = first.save || !first.readable ? null : rescue(box);
   // The list of old runs gives way to the damaged text.
   if (damaged && !damaged.kept && releaseHistory(box)) damaged = rescue(box);
-  let save = first.save ?? damaged?.save ?? newSave(), info = infoFor(save);
+  let save = first.save ?? damaged?.save ?? { ...newSave(), earnSpeed: true as const }, info = infoFor(save);
   let saved = first.readable;
   if (first.empty && first.save) {
     save = { ...save, revision: 1 };
