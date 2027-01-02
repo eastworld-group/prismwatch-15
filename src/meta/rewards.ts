@@ -5,7 +5,7 @@ import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY, pacedWave } from '../data/tour'
 import { BUILD_PAY, BUILD_STEPS, buildWonKey, madeKey, WISH_KEY } from '../data/builds';
 import { FAMILY_IDS } from '../contracts/content';
 import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
-import { chosenGoal } from '../data/goal';
+import { chosenGoal, slotOpen } from '../data/goal';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
 import { openTier } from './awake';
@@ -31,6 +31,13 @@ function drop(rng: Rng, s: Save, set: SetId, tier: ItemTier, place?: ItemSlot): 
   // Leave the last recipe to earn. Even a saved pile of chests cannot
   // finish the whole tier on opening day. Keep the rolled tier and set.
   const slot = rolled === 'glove' && s.stagesWon.length < MERGE_OPENS.glove[tier - 1]! ? 'core' : rolled;
+  // Keep the rolled slot and rank, including chest odds. Leave owned gear alone.
+  if (!slotOpen(set, slot, s.stagesWon.length)) {
+    const eligible = setsAt(s.stagesWon.length + 1).filter(id => slot === 'pack'
+      ? id !== chosenGoal(s) && id !== heldGun(s)?.split('-')[0]
+      : slotOpen(id, slot, s.stagesWon.length));
+    if (eligible.length) set = eligible[rng.int(eligible.length)]!;
+  }
   if (slot !== 'gun') return itemKey(`${set}-${slot}` as ItemKind, tier);
   // Special weapons are only made, never found.
   const held = heldGun(s), own = rng.int(100) < CHEST_GUN.held, build = rng.int(2) as 0 | 1;
@@ -110,7 +117,9 @@ export function openCrate(save: Draft, crate: CrateId) {
 /** The first find of a battle belongs to the set he builds towards, for a place that has none of it yet. */
 function goalPiece(rng: Rng, s: Save, set: SetId, tier: ItemTier): ItemKey {
   const has = new Set((Object.keys(s.bag) as ItemKey[]).map(key => pieces.get(key)!).filter(p => p.set === set).map(p => p.slot));
-  const missing = places(s).filter(slot => !has.has(slot)), slot = missing.length ? missing[rng.int(missing.length)]! : behind(s);
+  const open = places(s).filter(slot => slotOpen(set, slot, s.stagesWon.length));
+  const missing = open.filter(slot => !has.has(slot)), weakest = behind(s);
+  const slot = missing.length ? missing[rng.int(missing.length)]! : open.includes(weakest) ? weakest : open[rng.int(open.length)]!;
   return slot === 'gun' ? itemKey(gunId(set, rng.int(2) as 0 | 1), tier) : drop(rng, s, set, tier, slot);
 }
 
