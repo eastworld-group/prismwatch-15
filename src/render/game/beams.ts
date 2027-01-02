@@ -46,6 +46,7 @@ export class Beams {
   tier = 0;
   private rank = 1;
   private fireRank = 1;
+  private readonly coal = Array.from({length: 4}, () => ({x:0, y:0, life:0, tint:0}));
   private laser = 0;
   /** Half the width of the giant beam at the first level, or 0. */
   private wide = 0;
@@ -80,13 +81,21 @@ export class Beams {
     this.jets = Math.max(1, weaponNumber(state, 'scorch-jet', 'beams'));
   }
 
-  clear(): void { this.heat = 0; this.ray?.clear(); for (const cone of this.cones) cone.flame = 0; }
+  clear(): void { this.heat = 0; this.ray?.clear(); for (const c of this.coal) c.life = 0; for (const cone of this.cones) cone.flame = 0; }
 
   draw(weapons: readonly WeaponState[], enemies: Enemies, gun: Muzzle, time: number, dt: number, partnerSlot = -1, partner = false): void {
     this.heat = this.roots = this.splits = this.colours = this.streams = 0;
     if (this.calm) time = 0;
     this.step = dt;
     this.sparkIn -= dt;
+    for (const c of this.coal) {
+      if (c.life <= 0) continue;
+      const fade = c.life / .52;
+      c.life -= dt;
+      this.layers.ground.sprite(this.atlas.glow,c.x,c.y,.9,.26,0,c.tint,fade*.8);
+      this.layers.fx.sprite(this.atlas.flame,c.x,c.y-9*fade,.4,.5*fade,0,c.tint,fade);
+      if (!this.calm) this.layers.ground.sprite(this.atlas.smoke,c.x,c.y-38*(1-fade),.68,.8,0,0x6f5c62,fade*.6);
+    }
     for (const cone of this.cones) cone.lit = false;
     const spark = !this.calm && this.sparkIn <= 0;
     if (spark) this.sparkIn = 0.05;
@@ -97,7 +106,7 @@ export class Beams {
       this.main = !!this.light?.owns(i);
       this.first = !i && !partner;
       this.rank = w.rank;
-      if (w.weapon === 'scorch-jet') { this.fireMain = this.main; this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt); continue; }
+      if (w.weapon === 'scorch-jet') { this.fireMain = this.main; this.fireRank = w.rank; if (w.targets.length) this.point(w, enemies, dt, spark); continue; }
       if (w.weapon !== 'lance-laser' && w.weapon !== 'cryo-beam') continue;
       // A beam from his back or his hip stays thin, so the main gun is what you see.
       const damage = w.weapon === 'lance-laser' ? this.laser : this.frost;
@@ -128,7 +137,7 @@ export class Beams {
         }
       }
     }
-    if (this.calm) this.ray?.clear();
+    if (this.calm) this.ray?.clear(); for (const c of this.coal) c.life = 0;
     else this.ray?.after(dt);
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
@@ -137,7 +146,7 @@ export class Beams {
   }
 
   /** The sim lists each primary target followed by everyone inside its cone. */
-  private point(w: WeaponState, enemies: Enemies, dt: number): void {
+  private point(w: WeaponState, enemies: Enemies, dt: number, spark: boolean): void {
     for (let n = 0; n < this.cones.length; n++) {
       const cone = this.cones[n]!;
       let at = cone.at;
@@ -145,7 +154,14 @@ export class Beams {
         const e = enemies.find(id);
         if (!e || e.dead) continue;
         const dx = e.x - TUNING.gun.x, dy = e.y - TUNING.gun.y, a = Math.atan2(dy, dx);
-        if (!this.covered(n, a)) { cone.lit = true; at = a; break; }
+        if (this.covered(n, a)) continue;
+        cone.lit = true;
+        at = a;
+        const tint = this.fireMain && this.tier >= 8 ? 0x53dfff : 0xff7621;
+        const c = this.coal[n];
+        if (c) { c.x = e.x; c.y = e.y + 12; c.tint = tint; c.life = .52; }
+        if (spark && n < 2) this.effects.burst(e.x,e.y,2,90,.28,2,tint);
+        break;
       }
       if (!cone.lit) break;
       cone.target = at;
@@ -163,14 +179,15 @@ export class Beams {
   // The faint fan shows where it burns. The fire itself is one tight stream down the middle.
   private scorch(gun: Muzzle, time: number, burn: number, jet: number): void {
     const reach = JET_REACH + this.far;
-    const hue = this.fireMain && this.light && this.light.stage >= 2 ? this.light.hue(0, jet) : 0;
-    this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.13 * burn);
+    const tier = this.fireMain ? this.tier : 0;
+    const hue = tier >= 9 ? 0x348cff : tier >= 8 ? 0x32baff : tier >= 6 ? 0xff4010 : tier >= 4 ? 0xff8420 : 0;
+    this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.05 * burn);
     if (this.fireMain) {
       const d = reach * .56;
       this.light?.trail(gun.x + Math.cos(jet) * d, gun.y + Math.sin(jet) * d, jet + Math.PI / 2, d, burn);
       this.light?.along(gun.x, gun.y, gun.x + Math.cos(jet) * reach * 0.9, gun.y + Math.sin(jet) * reach * 0.9, 24, 0xffc070, burn, false);
     }
-    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time, hue, this.fireMain && this.light?.stage === 5);
+    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time, hue, tier >= 6 && tier < 8);
   }
 
   private wedge(gun: Muzzle, jet: number, half: number, reach: number, tint: number, alpha: number): void {
