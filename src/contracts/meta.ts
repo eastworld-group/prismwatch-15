@@ -69,6 +69,8 @@ export interface Rewards {
   readonly crates: readonly { readonly crate: CrateId; readonly why: string }[];
   readonly unlocks: readonly Unlock[];
   readonly newBest: boolean;
+  /** Highest campaign medal newly earned in this battle. Cosmetic only. */
+  readonly medal?: { readonly gun: GunId; readonly level: number };
   /** Endless clears for the gun brought into battle. Mastery coins are included in parts. */
   readonly mastery?: {
     readonly gun: GunId;

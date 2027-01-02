@@ -413,3 +413,5 @@
 .pm-results .pm-scroll:has(.pm-build-try[aria-pressed=true]) .pm-repeat { display: none; }
 .pm-results .pm-repeat { width: 100%; min-height: 44px; border: 1px solid #47747c; color: #b7eff4; background: #112e38; }
 .pm-results .pm-repeat[aria-pressed=true] { color: #88ffe5; border-color: currentColor; }
+
+.pm-earned strong { display: block; color: #ffe1a6; }

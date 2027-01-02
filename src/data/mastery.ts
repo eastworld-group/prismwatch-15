@@ -1,4 +1,5 @@
-import type { GunId, Save } from '../contracts';
+import type { GunId, RunResult, Save } from '../contracts';
+import { CHAPTERS } from './stages';
 import { TUNING } from './tuning';
 
 /** One payment per gun at each full boss clear. Longer runs can earn several at once. */
@@ -19,4 +20,19 @@ export function gunRecord(save: Save, gun: GunId) {
   const best = save.counts[bestKey(gun)] ?? 0;
   const level = Math.min(GUN_MASTERY.length, save.counts[masteryKey(gun)] ?? 0);
   return { best, level };
+}
+
+/** Cosmetic campaign medals use the existing lifetime counters. They never
+ * pay coins, change stats or replace the separate Endless records. */
+export const MEDALS = [
+  { name: 'Bronze', goal: 'Hold 8 waves' },
+  { name: 'Silver', goal: 'Win a stage' },
+  { name: 'Gold', goal: 'Beat a chapter boss' },
+] as const;
+export const medalKey = (gun: GunId) => `campaignMedal:${gun}`;
+export const medalLevel = (save: Save, gun: GunId) => Math.min(MEDALS.length, save.counts[medalKey(gun)] ?? 0);
+export function campaignLevel({ config, won, wavesCleared }: Pick<RunResult, 'config' | 'won' | 'wavesCleared'>) {
+  if (config.endless || !config.gunTier || config.robot === 'rusty' || config.gunBuild === undefined) return 0;
+  if (won) return CHAPTERS.some(chapter => chapter.last === config.stage) ? 3 : 2;
+  return wavesCleared >= 8 ? 1 : 0;
 }

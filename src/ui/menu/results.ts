@@ -2,7 +2,7 @@ import { HAIL_TEXT } from '../../data/runSkills';
 import type { CrateId, Goal, GunInfo, ItemKey, Rewards, RunResult, StageId, TurretId, Unlock, WeaponId } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
 import { buildReport, showBuilds } from './builds';
-import { GUN_MASTERY, gunRecord } from '../../data/mastery';
+import { GUN_MASTERY, gunRecord, MEDALS } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
 import { wishOf, PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
@@ -207,7 +207,12 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       }, closed);
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
+      const medal = rewards.medal;
+      const medalGun = medal && meta.info.guns.find(g => g.gun === medal.gun);
       const scroll = h('div', 'pm-scroll',
+        medal && medalGun ? h('p', 'pm-prize pm-essential pm-mastered pm-earned', pic(ICONS.goals),
+          h('span', '', h('strong', '', medalGun.type + ' · ' + MEDALS[medal.level - 1]!.name + ' medal'),
+            h('span', '', MEDALS[medal.level] ? 'Next · ' + MEDALS[medal.level]!.goal : 'Campaign mastered'))) : null,
         rewards.mastery ? gunReport(rewards.mastery) : null,
         mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
         buildReport(ctx, endless || config.ascension ? undefined : stage, rewards.build),
