@@ -106,3 +106,6 @@
 .pm-starter > span, .pm-starter > span > span { display: grid; gap: .15em; }
 .pm-starter b { color: var(--f, var(--lamp)); font-size: .85em; }
 .pm-starter .pm-dim { font-size: max(13px, .85em); line-height: 1.25; }
+
+.pm-ui .pm-play:has(.pm-rematch-health) { display: grid; gap: .08em; justify-items: center; padding-block: .22em .38em; }
+.pm-rematch-health { font: 700 max(13px,.58em)/1.1 system-ui, sans-serif; }

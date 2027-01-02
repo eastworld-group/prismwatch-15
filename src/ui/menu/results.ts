@@ -5,7 +5,7 @@ import { buildReport, showBuilds } from './builds';
 import { GUN_MASTERY, gunRecord } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
-import { PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { wishOf, PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -163,6 +163,21 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const goalPair = recipes.find(c => !result.cards.includes(c.id) && c.needs!.weapons!.includes(config.loadout[0]!))
         ?? recipes.find(c => !result.cards.includes(c.id));
       const found = recipes.filter(c => result.cards.includes(c.id));
+      const retry = !endless && !config.ascension && !result.won && !mustChoose(meta) && !wantsColour(meta);
+      const best = meta.save.bestWave[stage] ?? 0;
+      const chase = retry && best > 0 && best < WAVES - 1;
+      // Only repeat a family the player actually built. Leave a saved wish in charge.
+      const favourite = retry && config.plans && !wishOf(meta.save)
+        ? FAMILIES.filter(f => counts[f.id] >= 2).sort((a, b) => counts[b.id] - counts[a.id])[0] : undefined;
+      let reserve = false;
+      const repeat = favourite ? keyed(button('pw-plate pw-side pm-retry pm-repeat pm-essential', () => {
+        ctx.sound('tap');
+        reserve = !reserve;
+        scroll.classList.toggle('reserved', reserve);
+        repeat!.setAttribute('aria-pressed', String(reserve));
+        repeat!.textContent = reserve ? `✓ ${favourite.name} in first draft · Undo` : `Offer ${favourite.name} again`;
+      }, `Offer ${favourite.name} again`), 'repeat-build') : null;
+      repeat?.setAttribute('aria-pressed', 'false');
       const idea = !endless && !config.ascension && fell && fell.helps.find(f => counts[f] < 6);
       const family = idea && FAMILIES.find(f => f.id === idea);
       const swap = family && meta.save.colour && meta.save.colour !== family.id && meta.save.stagesWon.includes(10);
@@ -171,6 +186,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         const on = coach!.getAttribute('aria-pressed') !== 'true';
         ctx.sound('tap');
         flagRetry(stage, on ? family.id : null);
+        if (repeat) repeat.hidden = on || !!wishOf(meta.save);
         coach!.setAttribute('aria-pressed', String(on));
         coach!.textContent = on ? '✓ ' + family.name + (swap ? ' next run' : ' marked') + ' · Undo' : offer;
       }, offer), 'retry-family') : null;
@@ -185,6 +201,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const more = button('pw-plate pw-side pm-report-toggle', () => {
         finish?.();
         const expanded = scroll.classList.toggle('expanded');
+        if (repeat) repeat.hidden = !!wishOf(meta.save) || coach?.getAttribute('aria-pressed') === 'true';
         more.setAttribute('aria-expanded', String(expanded));
         more.textContent = expanded ? 'Hide details' : closed;
       }, closed);
@@ -205,6 +222,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         fell ? h('section', bossHint ? 'pm-fell secondary' : 'pm-fell', h('span', '', h('span', 'pm-dim', 'What broke through'), h('strong', '', fell.name), h('span', 'pm-dim', `${fell.percent}% of the damage to the city`)), h('span', 'pm-helps', h('span', 'pm-dim', 'Try'), ...fell.helps.slice(0,1).map(id => h('span', 'pm-help-family', sign(id), h('strong', '', FAMILIES.find(f => f.id === id)!.name)))))
           : rewards.stars.length ? starGoals(rewards.stars) : null,
         !fell && !result.won && !endless && !bossHint ? h('p','pm-fell', 'The city fell on wave ' + (result.wavesCleared+1) + '. ' + (mustChoose(meta) ? 'Pick a starter weapon.' : 'Try a damage card early.')) : null,
+        repeat,
         coach,
         crateRow || items.length ? h('ul', 'pm-found-list', ...items, crateRow) : null,
         lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && lesson > lessonOf(meta.save.losses[stage]! - 1, stage) ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
@@ -230,9 +248,12 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       scroll.setAttribute('role', 'region');
       scroll.setAttribute('aria-label', 'Run report');
       el.className = `pm-results ${endless ? 'endless' : 'campaign'} ${result.won ? 'won' : 'lost'}`;
-      const again = mustChoose(meta) ? keyed(button('pw-plate pw-main', choose, 'Choose your first weapon'), 'first-gun') : wantsColour(meta) ? button('pw-plate pw-main', leave(() => { onHome(); ctx.chooseColour(); }), meta.save.stagesWon.includes(20) ? 'Pick free cards' : 'Pick free card') : target ? button('pw-plate pw-main', leave(() => onPlay(target, false)), `Play stage ${target}`) : opened ? button('pw-plate pw-main', leave(() => onPlay(Number(opened.id), false)), 'Next stage') : button('pw-plate pw-main', leave(() => onPlay(stage, endless)), 'Play again');
+      const again = mustChoose(meta) ? keyed(button('pw-plate pw-main', choose, 'Choose your first weapon'), 'first-gun') : wantsColour(meta) ? button('pw-plate pw-main', leave(() => { onHome(); ctx.chooseColour(); }), meta.save.stagesWon.includes(20) ? 'Pick free cards' : 'Pick free card') : target ? button('pw-plate pw-main', leave(() => onPlay(target, false)), `Play stage ${target}`) : opened ? button('pw-plate pw-main', leave(() => onPlay(Number(opened.id), false)), 'Next stage') : button('pw-plate pw-main', leave(() => {
+        if (reserve && favourite) flagRetry(stage, favourite.id, true);
+        onPlay(stage, endless);
+      }), progress ? 'Rematch' : 'Play again');
       el.replaceChildren(
-        h('header', 'pm-result-head', sky(stageLook(stage), 0.7, stage), robot, h('div', '', h('p', 'pm-eyebrow', endless ? 'Endless' : `Stage ${stage}, ${stageName(stage)}`), heading, h('p', '', line), result.kills ? h('p', 'pm-kill-line', h('strong', '', amount(result.kills)), ' kills') : null, rewards.newBest && !progress ? h('span', 'pm-new', 'New best') : null)),
+        h('header', 'pm-result-head', sky(stageLook(stage), 0.7, stage), robot, h('div', '', h('p', 'pm-eyebrow', endless ? 'Endless' : `Stage ${stage}, ${stageName(stage)}`), heading, h('p', '', chase ? `${result.wavesCleared} held · Aim for ${best + 1}` : line), result.kills ? h('p', 'pm-kill-line', h('strong', '', amount(result.kills)), ' kills') : null, rewards.newBest && !progress ? h('span', 'pm-new', 'New best') : null)),
         scroll, advice, h('div', 'pm-foot-row pm-ways', button('pw-plate pw-side', leave(onHome), 'Home'), again));
       advise();
       el.hidden = false;

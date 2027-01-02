@@ -25,3 +25,13 @@ it('swaps only unlocked starters once without changing the save, another mode or
   expect(takeRetry(run)).toBe('ice');
   expect(retryStart(run).start).toEqual(['burn-rounds', 'power-burn']);
 });
+
+it('a voluntary opening offer leaves starter cards and the saved preference alone', () => {
+  const config = { stage: 5, plans: true, endless: false, ascension: 0, seed: 32, robot: 'rook', gunTier: 1, loadout: [], turrets: [], effects: [], start: ['burn-rounds'], wish: 'ice' } as const;
+  flagRetry(5, 'blast', true);
+  expect(retryStart({ ...config, endless: true }).wish).toBe('ice');
+  expect(retryStart({ ...config, stage: 4 }).wish).toBe('ice');
+  expect(retryStart(config)).toEqual({ ...config, wish: 'blast' });
+  expect(takeRetry(config)).toBe('blast');
+  expect(retryStart(config)).toBe(config);
+});

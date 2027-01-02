@@ -80,7 +80,14 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   /** A run that was left in the middle comes first. */
   function playButtons(): HTMLElement {
     const run = ctx.waiting();
-    if (!run) return h('div', '', keyed(button('pw-plate pw-main pm-play', () => ctx.play(), 'Play'), 'play'));
+    if (!run) {
+      const { save } = meta, stage = stages.stage;
+      const scar = stages.endless || save.ascension || save.stagesWon.includes(stage) ? 0 : save.scars[stage] ?? 0;
+      const left = Math.round(100 * (1 - scar));
+      const rematch = left < 100 && !mustChoose(meta);
+      return h('div', '', keyed(button('pw-plate pw-main pm-play', () => ctx.play(),
+        rematch ? h('strong', '', 'Rematch') : 'Play', rematch ? h('span', 'pm-rematch-health', `Boss starts at ${left}%`) : null), 'play'));
+    }
     return h('div', 'pm-play-two', keyed(button('pw-plate pw-side pm-play', () => ctx.play(), 'New run'), 'new-run'), keyed(button('pw-plate pw-main pm-play', () => ctx.resume(), h('strong', '', 'Continue'), h('span', '', `Stage ${run.stage}, wave ${run.wave}`)), 'play'));
   }
 
