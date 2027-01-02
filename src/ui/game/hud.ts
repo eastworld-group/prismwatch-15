@@ -7,7 +7,7 @@ import { bossFocus, ROADS, ROBOTS, TUNING } from '../../data';
 import { bar, button, h, memo, pic, setClass, setShown, setText } from './dom';
 import { ICONS, planIcon, shapeSvg, skillIcon, weaponIcon } from './icons';
 import { roadIcon } from './pictures';
-import { barSteps, cityIsLow, displayName, furyText, nextWorth, planOf, shortNumber, shownHp, skillView, waveMarks, weaponDef } from './logic';
+import { barSteps, cityIsLow, displayName, furyText, nextWorth, planOf, shortNumber, shownHp, skillView, waveMarks, waveRecord, weaponDef } from './logic';
 
 export interface Hud {
   readonly top: HTMLElement;
@@ -38,9 +38,19 @@ function weaponSlot(id: WeaponId): { el: HTMLElement; setRank: (rank: number) =>
 
 function waveTrack() {
   const el = h('span', 'pw-ticks');
-  let last: SimState['stops'] | undefined, previous = 0;
-  const setWave = (stops: SimState['stops'], wave: number) => {
-    if (last === stops && previous === wave) return;
+  const label = h('span', 'pw-best');
+  label.setAttribute('role', 'status');
+  label.hidden = true;
+  let last: SimState['stops'] | undefined, previous = 0, record = -1;
+  const setWave = (stops: SimState['stops'], wave: number, best: number) => {
+    if (last === stops && previous === wave && record === best) return;
+    record = best;
+    const chase = waveRecord(best, wave);
+    label.hidden = !chase;
+    if (chase) {
+      label.textContent = chase.improved ? `New best ${chase.held}` : `Best ${best}`;
+      label.classList.toggle('lit', chase.improved);
+    }
     last = stops;
     previous = wave;
     const index = (wave - 1) % TUNING.waves, start = wave - index;
@@ -50,13 +60,19 @@ function waveTrack() {
         tick.setAttribute('role', 'img');
         tick.setAttribute('aria-label', `Wave ${start + i}, ${mark}`);
       }
+      if (chase && start + i === best) {
+        tick.classList.add('pw-record');
+        tick.classList.toggle('lit', chase.improved);
+        tick.setAttribute('role', 'img');
+        tick.setAttribute('aria-label', `Previous best, ${best} waves held${mark ? ', ' + mark : ''}`);
+      }
       tick.classList.toggle('done', i < index);
       tick.classList.toggle('current', i === index);
       return tick;
     }));
   };
   const setProgress = memo((value: number) => el.style.setProperty('--progress', `${value * 100}%`));
-  return { el, setWave, setProgress };
+  return { el, label, setWave, setProgress };
 }
 
 const RING = 2 * Math.PI * 28;
@@ -122,7 +138,7 @@ export function boostPill() {
   } };
 }
 
-export function createHud(actions: UiActions): Hud {
+export function createHud(actions: UiActions, bestFor: (stage: SimState['config']['stage']) => number = () => 0): Hud {
   const wave = h('span', 'pw-label'), track = waveTrack();
   const chip = h('span', 'pw-road-chip');
   const setRoad = memo((id: NonNullable<SimState['road']>['id'] | undefined) => {
@@ -144,7 +160,7 @@ export function createHud(actions: UiActions): Hud {
   const coins = h('span');
   coins.setAttribute('role', 'img');
   const consoleBox = h('div', 'pw-console pw-plate',
-    h('div', 'pw-wave', wave, track.el, chip, fury),
+    h('div', 'pw-wave', wave, track.el, track.label, chip, fury),
     h('div', 'pw-city', h('span', 'pw-label', h('span', 'pw-city-name', 'City '), hp, shield), city.el),
     h('div', 'pw-energy', h('span', 'pw-label', picks, core), energy.el),
     h('div', 'pw-coins', still('small/coin', '', () => pic(ICONS.coins)), coins));
@@ -245,7 +261,7 @@ export function createHud(actions: UiActions): Hud {
     update(state, info) {
       boost.update(state.boost);
       setWave(`${state.boss && !state.boss.mini ? 'Boss' : 'Wave'} ${state.wave}`);
-      track.setWave(state.stops, state.wave);
+      track.setWave(state.stops, state.wave, state.config.endless || state.config.ascension ? 0 : bestFor(state.config.stage));
       setPlan(state.plan);
       setScar(state.boss && !state.boss.mini && !state.config.endless && state.phase === 'combat' && !info.paused ? state.config.bossScar ?? 0 : 0);
       track.setProgress(barSteps(state.waveTick, TUNING.waveTicks, 20));

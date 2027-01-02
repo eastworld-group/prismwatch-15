@@ -13,7 +13,7 @@ import { wireBattle, wirePresses } from './presses';
 export type Memory = Pick<Meta, 'save' | 'act'>;
 
 export function createGameUi(parent: HTMLElement, actions: UiActions, memory?: Memory): GameUi & { interrupt(away: boolean): void } {
-  const hud = createHud(actions), picker = createPicker(actions), menu = createPauseMenu(actions, () => presses.rearm());
+  const hud = createHud(actions, stage => memory?.save.bestWave[stage] ?? 0), picker = createPicker(actions), menu = createPauseMenu(actions, () => presses.rearm());
   const tip = h('p', 'pw-tip');
   tip.setAttribute('role', 'status');
   const unlock = createUnlock(), gamble = createGamble();

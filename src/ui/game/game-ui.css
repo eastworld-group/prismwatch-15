@@ -503,3 +503,11 @@
 .pw-ui .pw-card .pw-duet img { position: absolute; width: 100%; height: 64%; object-fit: cover; inset: 0 0 auto; margin: 0; clip-path: polygon(0 0,100% 0,100% 59%,0 94%); }
 .pw-ui .pw-card .pw-duet img + img { inset: auto 0 0; clip-path: polygon(0 41%,100% 6%,100% 100%,0 100%); }
 .pw-duet::after { content: '+'; position: absolute; display: grid; place-items: center; width: 1.1em; height: 1.1em; border: 2px solid #ffd470; border-radius: 50%; background: #132035; color: #ffd470; font-weight: 800; }
+
+/* A brass flag marks the last cleared wave. The windows light up on a new best. */
+.pw-ticks .pw-record { position: relative; color: #ffca68; }
+.pw-record::after { content: ""; position: absolute; right: 0; top: 50%; height: 1.22em; width: .46em; background: currentColor; transform: translateY(-53%); clip-path: polygon(0 0,100% 0,100% 100%,68% 100%,68% 34%,0 34%,26% 17%); }
+.pw-best { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; font-size: .91em; font-weight: 700; color: #ffca68; }
+.pw-best.lit, .pw-ticks .pw-record.lit { color: #83ffdf; }
+.pw-best.lit::before { content: ""; width: .27em; height: .27em; margin: 0 .42em .4em 0; background: currentColor; box-shadow: .4em 0, 0 .4em, .4em .4em; }
+.pw-wave:has(.pw-road-chip:not([hidden])) .pw-best { display: none; }
