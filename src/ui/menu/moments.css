@@ -408,3 +408,8 @@
 .pm-results.campaign .pm-scroll:not(.expanded) > :not(.pm-essential,.pm-pay,.pm-fell,.pm-boss-bar,.pm-new-weapon),
 .pm-results.campaign .pm-scroll:not(.expanded) :is(.pm-fell.secondary,.pm-parts) { display: none; }
 .pm-results.campaign.lost .pm-ways > .pw-side { background: none; box-shadow: none; font-size: 1em; }
+
+.pm-results .pm-scroll.reserved :is(.pm-build-next, .pm-retry:not(.pm-repeat)),
+.pm-results .pm-scroll:has(.pm-build-try[aria-pressed=true]) .pm-repeat { display: none; }
+.pm-results .pm-repeat { width: 100%; min-height: 44px; border: 1px solid #47747c; color: #b7eff4; background: #112e38; }
+.pm-results .pm-repeat[aria-pressed=true] { color: #88ffe5; border-color: currentColor; }
