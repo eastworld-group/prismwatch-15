@@ -90,9 +90,18 @@ describe('the worker', () => {
   }
   const art = (w: ReturnType<typeof worker>) => [...w.stores.get('pw:/g/:art')?.keys() ?? []];
 
+  it.each(['js','css'])('rejects 200 HTML masquerading as a .%s asset', async ext => {
+    const asset = '/g/missing.' + ext;
+    const w = worker({ '/g/': () => answer(HTML), [asset]: () => new Response('<html>fallback</html>', {
+      headers: { 'content-type': ext === 'js' ? 'text/javascript' : 'text/css' },
+    }) }, [asset]);
+    await expect(w.send('install')).rejects.toThrow('Invalid offline asset');
+    expect(w.stores.has('pw:/g/:v')).toBe(false);
+  });
+
   it('updates a cached install without redownloading unchanged art or reusing old scripts', async () => {
     const image = '/g/assets/city-12345678.webp', js = '/g/assets/game-12345678.js';
-    const w = worker({ '/g/': () => answer(HTML), [js]: () => answer([2]) }, [image, js]);
+    const w = worker({ '/g/': () => answer(HTML), [js]: () => new Response(Uint8Array.of(2), { headers: { 'content-type': 'application/javascript' } }) }, [image, js]);
     const old = await w.open('pw:/g/:old');
     await old.put(image, new Response(Uint8Array.of(1), { headers: { 'content-type': 'image/webp' } }));
     await old.put(js, answer([1]));

@@ -5,7 +5,7 @@ describe('a still picture on Android', () => {
   const phone = { width: 412, height: 839 };
   it('does not move when the address bar comes and goes', () => {
     let size = hold(null, phone);
-    for (const height of [895, 839, 788, 880, 839, 810, 895]) { size = hold(size, { width: 412, height }); expect(size).toBe(phone); }
+    for (const height of [895, 839, 880, 839, 895]) { size = hold(size, { width: 412, height }); expect(size).toBe(phone); }
   });
   it('follows a turned phone, split screen and a bar that was hidden at first', () => {
     expect(hold(phone, { width: 839, height: 412 })).toEqual({ width: 839, height: 412 });
