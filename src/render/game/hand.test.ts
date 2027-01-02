@@ -285,7 +285,7 @@ it('leaves the winding picture on the release frame, even with a long charge', a
 });
 
 it('starts rockets, blades and beams on the visible Rocket starter barrel at ×4 in five directions', async () => {
-  setSheet('rocket-start', 400, 410);
+  setSheet('rocket-start', 400, 800);
   const rusty = await load('rusty/plain-rook-rocket');
   const fx = { line: vi.fn<Painter['line']>(), sprite: vi.fn<Painter['sprite']>() };
   const beams = new Beams(atlas, { fx, under: fx } as unknown as Layers, {} as Effects);
@@ -293,6 +293,7 @@ it('starts rockets, blades and beams on the visible Rocket starter barrel at ×4
   const pair = (n = 0) => new Float64Array([n, n]);
   for (const [i, angle] of [-1, -.4, 0, .4, 1].entries()) {
     rusty.clear();
+    for (let step = 0; step < 4; step++) rusty.draw(step / 12, 1 / 12, angle, 0, 'combat');
     rusty.prepare(w, 4, false);
     rusty.main(); rusty.launch(true);
     rusty.draw(1 / 12, 1 / 12, angle, 1, 'combat');

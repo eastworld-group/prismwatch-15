@@ -259,21 +259,20 @@ describe('Rusty', () => {
     }
   });
 
-  it('gives every part the style of the weapon, including D and C', () => {
-    for (const robot of SETS) for (const tier of ITEM_TIERS) {
-      const base = suit(robot, tier);
-      const own = { ...base, form: tier, build: tier >= 5 ? 0 as const : null };
-      const parts = getOutfitArt(own).parts;
-      for (const other of SETS) {
-        const changed = { ...own, items: suit(other, tier).items };
-        expect(outfitKey(changed)).toBe(outfitKey(own));
-        expect(getOutfitArt(changed).parts).toEqual(parts);
+  it('keeps equipped pieces and their skins independent of the weapon in the fallback art', () => {
+    for (const robot of SETS) {
+      const own = suit(robot, 6), other = suit(robot === 'rook' ? 'juno' : 'rook', 6);
+      const base = getOutfitArt(own);
+      for (const [slot, name] of [['helmet', 'head'], ['pack', 'back'], ['armour', 'legs'], ['glove', 'armFront'], ['core', 'body']] as const) {
+        const mixed = { ...own.items, [slot]: other.items[slot] };
+        for (const o of [{ ...own, items: mixed }, { ...own, skins: mixed }]) {
+          const changed = getOutfitArt(o);
+          expect(changed.id).not.toBe(base.id);
+          expect(part(changed, name).replaceAll(changed.id, base.id)).not.toBe(part(base, name));
+          expect(fitting(o).suit!.gun(6, 0)).toBe(fitting(own).suit!.gun(6, 0));
+        }
       }
     }
-    const a = { ...suit('rook', 1), robot: null };
-    const b = { ...a, items: suit('isla', 1).items };
-    expect(outfitKey(a)).not.toBe(outfitKey(b));
-    expect(outline(part(check(a), 'head'))).not.toBe(outline(part(check(b), 'head')));
   });
 
   it.each(SETS)('%s fits large, small and empty places on the same joints', robot => {

@@ -1,3 +1,4 @@
+import { visibleGear } from '../../art/equipment';
 import { atmosphere } from './atmosphere';
 import { greet } from './pixelRusty';
 import { worldOf } from '../../art/pixel/looks';
@@ -92,7 +93,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
       floats.replaceChildren(text);
     },
     draw() {
-      const { info } = meta, partner = info.outfit.partner, key = `${meta.save.worn.gun}-${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(info.outfit.skins ?? info.outfit.items)}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
+      const { info } = meta, partner = info.outfit.partner, key = `${meta.save.worn.gun}-${info.form.name}-${info.outfit.form}-${outfitKey(info.outfit)}-${wardrobeKey(visibleGear(info.outfit))}`, beside = partner ? `${partner.set}-${partner.rank}` : '', look = stageLook(stages.stage);
       if (key !== wears) {
         wears = key;
         robot.replaceChildren(living(info.outfit, 'pm-home-rusty', meta.save.worn.gun ? tierOf(meta.save.worn.gun) : undefined));

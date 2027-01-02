@@ -1,5 +1,6 @@
 import type { Outfit } from '../../contracts/view';
-import { accentsFor, dressed, tailor } from '../../art/pixel/wardrobe';
+import { drawing, poses, ROCKET_SHEET, ROCKET_START } from '../../art/pixel/rocketStart';
+import { accentsFor, dressed, dressRocket, needsRocketSuit, tailor } from '../../art/pixel/wardrobe';
 import { SCARF, knotOf } from '../../art/pixel/scarf';
 import { animate } from './motion';
 import { idle } from './idle';
@@ -41,6 +42,7 @@ function fit(d: Doll, still: boolean): void {
   const room = d.home ? d.el.closest<HTMLElement>('.pm-hero')?.clientWidth ?? wide : wide;
   let best = 0;
   for (const [name, size] of [[`${d.name}@menu`, 2], [d.name, 1]] as const) {
+    if (d.name === ROCKET_START && size === 2) continue;
     const look = SPRITES[name];
     if (!look) continue;
     const [, , w, high] = look.box as [number, number, number, number], px = look.pivot[0]!, tail = look.scarf;
@@ -77,6 +79,16 @@ function paint(d: Doll, time: number, calm: boolean): void {
   move.cheer = el.classList.contains('cheer') ? 1 : 0; move.slump = el.classList.contains('slump') ? calm ? 1 : Math.min(1, time * 1.6) : 0;
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.imageSmoothingEnabled = false;
+  const rocket = d.sheets.get(ROCKET_SHEET);
+  if (rocket) {
+    const salute = move.cheer || time - d.tap < .75;
+    const action = move.slump ? poses.lose : salute ? poses.win : poses.idle;
+    const at = move.slump || move.cheer ? time : time - d.tap;
+    const index = action === poses.idle ? Math.floor(time * 4) % 4 : Math.min(action.length - 1, Math.floor(at * 10));
+    const frame = drawing(action[calm ? action.length - 1 : index]!, 1, 1);
+    for (const p of frame.layers) c.drawImage(rocket, p.x, p.y, p.w, p.h, d.x + p.dx, d.y + p.dy, p.w, p.h);
+    return;
+  }
   shown = d; pen = c;
   const home = !move.cheer && !move.slump && !calm ? idle(look, d.size, time, d.tap) : undefined;
   if (!d.home) trail(look, move, d.size, dot);
@@ -113,10 +125,17 @@ export function pixelRusty(name: string, className: string, instead: () => HTMLE
   el.dataset['look'] = name;
   const doll: Doll = { el, canvas, name, shimmers, lights: new Map(), suits: new Map(), sheets: new Map(), parts: [], home: className === 'pm-home-rusty', tap: -10, time: 0, look: null, size: 1, cell: 1, x: 0, y: 0 };
   const wanted = new Set([name, `${name}@menu`].flatMap((n) => { const s = SPRITES[n]; return s ? [s.sheet, ...(s.scarf ? [SCARF] : [])] : []; }));
-  if (gear && dressed(gear)) wanted.add('menu-items');
+  if (name === ROCKET_START) {
+    wanted.clear();
+    wanted.add(ROCKET_SHEET);
+  }
+  if (gear && (name === ROCKET_START ? needsRocketSuit(gear) : dressed(gear))) wanted.add('menu-items');
   Promise.all([...wanted].map(async (sheet) => { doll.sheets.set(sheet, await picture(sheetFile(sheet)!)); })).then(() => {
     const icons = doll.sheets.get('menu-items');
-    for (const key of [name, `${name}@menu`]) {
+    if (name === ROCKET_START && gear && icons) {
+      doll.sheets.set(ROCKET_SHEET, dressRocket(doll.sheets.get(ROCKET_SHEET) as HTMLImageElement, icons as HTMLImageElement, gear));
+    }
+    if (name !== ROCKET_START) for (const key of [name, `${name}@menu`]) {
       const s = SPRITES[key];
       if (!s) continue;
       doll.lights.set(s, accentsFor(s, gear));

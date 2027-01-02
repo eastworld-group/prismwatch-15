@@ -46,7 +46,11 @@ No knights, no fantasy, no magic, no chrome fins of the 1950s.
 ## The body plan
 About 4.5 heads tall, helmet included. The figure is about 100 real pixels high. Shoulders about 1.7 heads wide, compact torso, belt just below the middle, legs about 42%, wide firm stance, small feet, simple strong hands. Three-quarter view. Not human proportions, not a child, no visible joints: clothes run across them.
 
-Sizes: 128 pixel frame for menus, 64 for battle, 32 for icons, each cleaned up for its size. In battle one drawing moves through a soft net (`src/art/pixel/rig.ts`): head, barrel, chest, knees and coat glide by a few pixels, metal stays straight, boots stay planted. Nothing trembles. The drawn poses stay the base, and no picture is redrawn for it.
+Target sizes are 128 pixels for menu art, 64 for battle and 32 for icons. Clean up each size separately.
+
+**Prismwatch V3 keeps the 16-bit look.** The approved Rocket stance carries the launcher against the shoulder with both elbows bent. Keep the mask visible, feet planted and the support glove under the barrel. Show the gear the player equipped in each slot. Match these points on Home, in the rack and in battle.
+
+Hold whole-pixel drawings for at least 80 ms even at ×4. Use distinct angles and a drawn turn. Keep the motion of the projectiles and light smooth. The earlier mesh animation remains on looks waiting for their own frames. See `docs/V3.md` for the rollout.
 
 ## Outfits
 | Set | Who | Helmet | Weapon |

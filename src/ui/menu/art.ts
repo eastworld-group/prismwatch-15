@@ -1,3 +1,4 @@
+import { visibleGear } from '../../art/equipment';
 import { FINISH } from '../../render/game/finish';
 import { MOODS, type CharacterArt, type Mood } from '../../contracts/art';
 import type { GunId, HeroRank, ItemKey, ItemTier, Outfit, SetId } from '../../contracts';
@@ -96,7 +97,7 @@ export function living(outfit: Outfit, className = '', tier = outfit.costume ?? 
     return el;
   }
   const older = () => surround(moving(getOutfitArt(outfit), className));
-  return look ? surround(pixelRusty(look, className, older, opalOf(outfit, look), outfit.skins ?? outfit.items)) : older();
+  return look ? surround(pixelRusty(look, className, older, opalOf(outfit, look), visibleGear(outfit))) : older();
 }
 
 /** Whether he holds his weapon to the right. */

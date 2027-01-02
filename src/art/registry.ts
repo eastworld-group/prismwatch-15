@@ -3,6 +3,7 @@ import type { HeroRank, Outfit } from '../contracts/view';
 import { ITEM_TIERS, SETS, SLOTS, type ItemKey, type ItemSlot, type ItemTier, type SetId } from '../contracts/ids';
 import { SET_DEFS } from '../data/items';
 import { WEAPONS } from '../data/weapons';
+import { visibleGear } from './equipment';
 import { SOCKETS } from './kit';
 import { armour, glove, helmet, layers, type OutfitArt, type Tiers } from './steam/base';
 import type { Suit, Tier } from './steam/contract';
@@ -23,30 +24,30 @@ const suits: Readonly<Record<SetId, Suit>> = { rook, hive, juno, isla, nix, bram
 const complete = (items: Outfit['items']) => !!items.gun && SLOTS.every(slot => items[slot]?.set === items.gun!.set);
 
 // Short namespaces matter here: every paint reference repeats the key.
-export function outfitKey({ items, weapons, form, robot, build }: Outfit): string {
+export function outfitKey(o: Outfit): string {
+  const { weapons, form, robot, build } = o, items = visibleGear(o);
   // Mixed radix: an unbound slot is empty or one of all sets x tiers.
   const tiers = ITEM_TIERS.length;
   const gear = SLOTS.reduce((key, slot) => {
     const item = items[slot];
-    const code = item ? (robot ? 0 : SETS.indexOf(item.set) * tiers) + item.tier : 0;
-    return key * (robot ? tiers + 1 : SETS.length * tiers + 1) + code;
+    const code = item ? SETS.indexOf(item.set) * tiers + item.tier : 0;
+    return key * (SETS.length * tiers + 1) + code;
   }, 0);
   const look = (form * (SETS.length + 1) + (robot ? SETS.indexOf(robot) + 1 : 0)) * 4 + (build ?? 3);
   const guns = weapons.map(w => (WEAPONS.findIndex(d => d.id === w) + 1).toString(36)).join('');
-  return 'r' + look.toString(36).padStart(2, '0') + gear.toString(36) + '-' + guns + (complete(items) ? '-full' : '');
+  return 'r' + look.toString(36).padStart(2, '0') + gear.toString(36) + '-' + guns + (complete(o.items) ? '-full' : '');
 }
 /** Stand-in until Legendary and Mythic have pictures of their own: they look like SSS. */
 const drawn = (tier: number) => Math.min(7, tier) as Tier;
 const third = ({ x, y }: Point) => ({ x: round(x / 3), y: round(y / 3) });
 const definition = (set: SetId) => SET_DEFS.find(s => s.id === set)!;
 
-// With bare hands every piece keeps the style of its own set. A weapon gives them all one style.
-function tailor({ robot, items }: Outfit): Suit | null {
-  if (robot) return suits[robot];
-  const first = items.armour ?? items.gun ?? items.pack ?? items.helmet ?? items.glove ?? items.core;
+// A weapon determines the grip. Other slots keep their own designs.
+function tailor(robot: Outfit['robot'], items: Outfit['items']): Suit | null {
+  const first = items.armour?.set ?? robot ?? items.gun?.set ?? items.pack?.set ?? items.helmet?.set ?? items.glove?.set ?? items.core?.set;
   if (!first) return null;
-  const donor = (slot: ItemSlot) => suits[items[slot]?.set ?? first.set];
-  const body = suits[first.set], gun = donor('gun'), pack = donor('pack');
+  const donor = (slot: ItemSlot) => suits[items[slot]?.set ?? first];
+  const body = suits[first], gun = robot ? suits[robot] : donor('gun'), pack = donor('pack');
   return {
     ...body,
     stand: { ...body.stand, aim: gun.stand.aim },
@@ -63,9 +64,10 @@ function tailor({ robot, items }: Outfit): Suit | null {
 }
 
 export function fitting(o: Outfit): OutfitArt {
+  const items = visibleGear(o);
   return {
-    suit: tailor(o),
-    tiers: Object.fromEntries(SLOTS.map(slot => [slot, drawn(o.items[slot]?.tier ?? 0)])) as Tiers,
+    suit: tailor(o.robot, items),
+    tiers: Object.fromEntries(SLOTS.map(slot => [slot, drawn(items[slot]?.tier ?? 0)])) as Tiers,
     gunBuild: o.build, build: o.form >= 5 ? o.build : null,
     flying: o.form >= 4, wingTier: drawn(o.form),
   };
