@@ -1,5 +1,5 @@
 import { SETS, type GunId, type GunInfo, type SetId, type SpecialInfo } from '../../contracts';
-import { GUN_MASTERY, gunRecord } from '../../data/mastery';
+import { GUN_MASTERY, gunRecord, MEDALS, medalLevel } from '../../data/mastery';
 import { starsOf } from '../../meta/mythic';
 import { keepsBoth, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
@@ -77,6 +77,12 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
     const art = g.best ? itemArt(g.best, sleeping, starsOf(meta.save, g.best)) : gunArt(g.gun, special ? SPECIAL_FROM : 1);
     const { best, level } = gunRecord(meta.save, g.gun), next = GUN_MASTERY[level];
     const showRecord = features.endless && g.found;
+    const earned = medalLevel(meta.save, g.gun);
+    const goal = MEDALS[earned]?.goal ?? 'Campaign mastered';
+    const medal = g.found ? h('span', 'pm-medal', ...MEDALS.map((_, i) =>
+      h('i', i < earned ? 'earned' : '')), h('span', '', goal)) : null;
+    const badge = earned ? MEDALS[earned - 1]!.name + ' medal' : '';
+    if (medal) medal.title = [badge, goal].filter(Boolean).join(' · ');
     const record = showRecord ? h('span', 'pm-gun-mastery',
       h('span', '', `Best ${best} · ${level}/${GUN_MASTERY.length}`),
       next ? h('span', '', `Wave ${next.wave} `, price(next.coins, true)) : h('strong', '', 'Mastered')) : null;
@@ -105,9 +111,9 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
       h('em', '', [(special ? setDef(g.set).builds.slice(0, 2).map(b => b.name).join(' + ') : g.type).toUpperCase(), grade, sleeping ? 'Sleeping' : ''].filter(Boolean).join(' · ')),
       h('span', 'pm-attack', attack),
       note && (!special || g.found) ? h('span', 'pm-source', g.held ? pic(ICONS.check) : null, note) : null,
-      progress, record)), `gun-${g.gun}`);
+      progress, medal, record)), `gun-${g.gun}`);
     if (highlight === g.gun) el.classList.add('highlight');
-    el.setAttribute('aria-label', [g.name, g.type, g.word, grade, note, sleeping ? 'sleeping' : '', attack, status, spoken].filter(Boolean).join(', '));
+    el.setAttribute('aria-label', [g.name, g.type, g.word, grade, note, sleeping ? 'sleeping' : '', attack, status, badge, medal ? goal : null, spoken].filter(Boolean).join(', '));
     return el;
   }
   function recipe(s: SpecialInfo) {
@@ -140,9 +146,10 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
     id: 'weapons', title: 'Weapons',
     head() {
       const { guns, features } = meta.info, found = guns.filter(g => g.found);
+      const gold = guns.filter(g => medalLevel(meta.save, g.gun) === MEDALS.length).length;
       const mastered = found.filter(g => gunRecord(meta.save, g.gun).level === GUN_MASTERY.length).length;
-      return { art: h('span'), line: h('p', 'pm-dim', `${found.length}/${guns.length} found`,
-        features.endless ? h('span', 'pm-rack-mastery', ` · ${mastered}/${guns.length} mastered`) : null) };
+      return { art: h('span'), line: h('p', 'pm-dim', `${found.length}/${guns.length} found · ${gold} gold`,
+        features.endless ? h('span', 'pm-rack-mastery', ` · ${mastered} Endless masters`) : null) };
     },
     draw() {
       const held = equipped(), worn = meta.save.worn.gun;

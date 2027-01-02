@@ -4,7 +4,7 @@ import { countRun, fillOrders, orderById, orderPay, payAchievements, waveReached
 import { endlessPay, ENDLESS_GOALS, ENDLESS_PAY, pacedWave } from '../data/tour';
 import { BUILD_PAY, BUILD_STEPS, buildWonKey, madeKey, WISH_KEY } from '../data/builds';
 import { FAMILY_IDS } from '../contracts/content';
-import { bestKey, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
+import { bestKey, campaignLevel, medalKey, medalLevel, GUN_MASTERY, gunRecord, masteryKey } from '../data/mastery';
 import { chosenGoal, slotOpen } from '../data/goal';
 import { tourWin } from './tour';
 import { Rng } from '../sim/rng';
@@ -288,6 +288,15 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const counts = countRun(r), life = { ...s.counts };
   for (const [key, value] of Object.entries(counts)) life[key] = (life[key] ?? 0) + value;
   const mastery = gunMastery(save, r, life), finished = finishBuild(r, life);
+  const level = campaignLevel(r), { robot, gunBuild } = r.config;
+  let medal: Rewards['medal'];
+  if (level && robot !== 'rusty' && gunBuild !== undefined) {
+    const id = gunId(robot, gunBuild);
+    if (RACK.includes(id) && level > medalLevel(save, id)) {
+      life[medalKey(id)] = level;
+      medal = { gun: id, level };
+    }
+  }
   if (mastery?.coins) add('Gun mastery', mastery.coins);
   if (finished?.made) add('New build', BUILD_PAY.made * scale);
   if (finished?.won) add('First win with it', BUILD_PAY.won * scale);
@@ -315,5 +324,5 @@ export function finishRun(save: Save, r: RunResult): { save: Save; rewards: Rewa
   const done = payAchievements(s);
   add('Achievements', done.reduce((sum, a) => sum + a.coins, 0));
   for (const a of done) unlocks.push({ kind: 'achievement', id: a.id, title: a.name, text: a.text });
-  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, ...(mastery && { mastery }), ...(finished && { build: finished }), next: nextGoal(s) } };
+  return { save: s, rewards: { coins: s.coins - save.coins, parts, items, crates, unlocks, stars, newBest, boss, gun, ...(medal && { medal }), ...(mastery && { mastery }), ...(finished && { build: finished }), next: nextGoal(s) } };
 }

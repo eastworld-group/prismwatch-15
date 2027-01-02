@@ -89,3 +89,20 @@ describe('Endless gun mastery', () => {
     }
   });
 });
+
+it('awards each campaign medal once to the actual weapon and retains it through export', () => {
+  const fight = (waves: number, stage = 3): RunResult => ({
+    ...run(waves), config: runConfig(start, { stage, endless: false, seed: 27 }), won: waves === 15,
+  });
+  const bronze = finishRun(equipped('rook-1'), fight(8));
+  expect(bronze.rewards.medal).toEqual({ gun: 'rook-0', level: 1 });
+  expect(finishRun(bronze.save, fight(9)).rewards.medal).toBeUndefined();
+  const silver = finishRun(bronze.save, fight(15));
+  expect(silver.rewards.medal?.level).toBe(2);
+  const gold = finishRun(silver.save, fight(15, 5));
+  expect(gold.rewards.medal?.level).toBe(3);
+  expect(finishRun(gold.save, fight(15, 5)).rewards.medal).toBeUndefined();
+  expect(finishRun(start, fight(7)).rewards.medal).toBeUndefined();
+  expect(finishRun(start, run(15)).rewards.medal).toBeUndefined();
+  expect(fromText(toText(gold.save))?.counts['campaignMedal:rook-0']).toBe(3);
+});

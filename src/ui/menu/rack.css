@@ -153,3 +153,10 @@
 .pm-copy-count i { height: .45em; background: #293341; border-radius: .15em; }
 .pm-copy-count .on { background: var(--accent); }
 .pm-next-weapon { display: block; color: var(--accent); font-size: .86em; padding: .45em .8em; }
+
+.pm-medal { display: flex; gap: .3em; align-items: center; color: #c0d8df; line-height: 1.3; }
+.pm-medal i { flex: none; width: .8em; height: 1em; background: #415762; clip-path: polygon(0 0,100% 0,100% 74%,50% 100%,0 74%); }
+.pm-medal i.earned { background: linear-gradient(#ffe2b6 0 18%, #de9052 18%); }
+.pm-medal i.earned:nth-child(2) { background: linear-gradient(#fff 0 18%, #bbd5e9 18%); }
+.pm-medal i.earned:nth-child(3) { background: linear-gradient(#fffbc3 0 18%, #ffc34e 18%); }
+.pm-medal span { margin-left: .25em; }
