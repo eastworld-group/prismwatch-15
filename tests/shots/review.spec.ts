@@ -48,6 +48,7 @@ test('old Android preferences cannot shake or vibrate during a boss warning',asy
 test('Home play after the first loss always opens starter selection',async({page})=>{
  const errors=await open(page);
  await lost(page);
+ await settled(page); // Results guard against carry-over taps for 450 ms.
  await page.locator('.pm-results .pm-ways').getByRole('button',{name:'Home',exact:true}).tap();
  await settled(page);
  await tap(page,'play');
