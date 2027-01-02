@@ -63,6 +63,7 @@ export function startBoss(run: Battle) {
       if (s.config.revision21 && stage === TUNING.mirrorCirrus.stage) hp *= TUNING.mirrorCirrus.boss;
       if (s.config.revision24) hp *= TUNING.middleBoss[stage] ?? 1;
       if (s.config.revision25) hp *= (TUNING.grade[stage] ?? 1) * (s.config.revision27 ? TUNING.rise[Math.floor((stage - 1) / 10)] ?? 1 : 1);
+      if (s.config.revision29) hp *= TUNING.chapterOne[stage] ?? 1;
       if (s.config.revision20) hp *= TUNING.pathBoss[stage] ?? 1;
       if (s.config.mobileRevision) hp *= TUNING.mobileBoss[stage] ?? 1;
     }

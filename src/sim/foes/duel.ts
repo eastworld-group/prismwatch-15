@@ -40,7 +40,9 @@ export function tickDuel(run: Battle, i: number, home: number, hitBase: HitBase)
   }
   if (!b.attack) {
     if (d.round === JAW.valves.length) return;
-    const need = JAW.valves[d.round++]!;
+    const { config } = run.state;
+    const scale = config.revision29 ? JAW.strength[config.loadout[0]!] ?? 1 : 1;
+    const need = JAW.valves[d.round++]! * scale;
     d.raw = 0;
     d.tapped = false;
     b.attack = { id: 'jaw', tick: 0, warnTicks: JAW.charge, rule: 'all', real: 0, focus: -1,

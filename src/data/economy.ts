@@ -46,13 +46,14 @@ export const ECONOMY = {
 
 export const OPENING = {
   fastAfter: 3,
-  firstCard: 'rank-popgun', through: 10, retryStep: 0.5, retryMax: 1,
+  firstCard: 'rank-popgun', through: 10, retryStep: 0.5, retryMax: 1, chapterEnd: 5, extraAfter: 3, extraMax: 2,
   grades: { 1: 2, 3: 3, 6: 4 } as Readonly<Partial<Record<number, 2 | 3 | 4>>>,
 } as const;
 
-/** Additional base damage on the third and fourth attempts, on top of lessons. */
+/** Additional damage from attempt three. The first chapter has two extra steps for long losing streaks. */
 export function retryAssist(stage: number, losses = 0) {
-  return stage <= OPENING.through ? Math.min(OPENING.retryMax, Math.max(0, losses - 1) * OPENING.retryStep) : 0;
+  const cap = stage <= OPENING.chapterEnd && losses > OPENING.extraAfter ? OPENING.extraMax : OPENING.retryMax;
+  return stage <= OPENING.through ? Math.min(cap, Math.max(0, losses - 1) * OPENING.retryStep) : 0;
 }
 
 /** Every lost try makes the robot stronger on that stage, until it is won, and each one more than the last: a hard stage stays hard, but it is never a wall. A try counts from this wave on. */

@@ -1,7 +1,10 @@
-import { TICKS_PER_SECOND } from '../contracts';
+import { TICKS_PER_SECOND, type WeaponId } from '../contracts';
 
 /** One valve strength per slam. Valve strength is measured in damage before hull armour. */
 export const JAW = {
+  // Match the sustained damage a basic weapon delivers in a five-second opening.
+  // These change only valve strength. Hull damage and the overall firing rate stay the same.
+  strength: { 'lance-laser': 0.44, 'buzz-blade': 1.32 } as Readonly<Partial<Record<WeaponId, number>>>,
   valves: [65000, 185000, 300000, 100000, 210000],
   hold: 136, charge: 300, dive: 72, impact: 24, return: 132, rest: 240, open: 4 * TICKS_PER_SECOND,
   drop: 530, x: 9, y: 44, radius: 32,

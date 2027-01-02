@@ -10,8 +10,8 @@ import { step } from '../core/step';
 import { startBoss } from './boss';
 import { tapBoss } from './taps';
 
-function fight(revision28 = true, stage = 1) {
-  const r = createBattle({ ...config, stage, revision28, weakPoints: true, loadout: ['popgun'] }, stub);
+function fight(revision28 = true, stage = 1, weapon: typeof config.loadout[number] = 'popgun', revision29 = false) {
+  const r = createBattle({ ...config, stage, revision28, revision29, weakPoints: true, loadout: [weapon] }, stub);
   r.empty = r.quiet = true;
   const s = r.state;
   s.wave = TUNING.waves;
@@ -75,6 +75,29 @@ it('allows a single late assist and slows only the last warning', () => {
 it('cancels a pending slam when the killing shot lands on the deadline', () => {
   const r = fight(), s = r.state;
   s.boss!.attack!.tick = JAW.charge - 1;
+  s.enemies.hp[0] = 1;
+  damage(r, 0, 0, 10000, false);
+  step(r);
+  expect(s.boss).toBeNull();
+  expect(s.hp).toBe(1000);
+  expect(r.events.some(e => e.kind === 'boss-attack')).toBe(false);
+});
+
+it('keeps the original valve on older replays and calibrates new starter weapons', () => {
+  const first = (weapon: typeof config.loadout[number], latest: boolean) =>
+    fight(true, 1, weapon, latest).state.boss!.attack!.marks[0]!.need;
+  const base = JAW.valves[0]!;
+  expect(first('lance-laser', false)).toBe(base);
+  expect(first('buzz-blade', false)).toBe(base);
+  expect(first('siege-rocket', true)).toBe(base);
+  expect(first('lance-laser', true)).toBeLessThan(base);
+  expect(first('buzz-blade', true)).toBeGreaterThan(base);
+});
+
+it('a killing shot during the dive cancels the hit before it reaches the city', () => {
+  const r = fight(true, 1, 'siege-rocket', true), s = r.state;
+  for (let i = 0; i < JAW.charge + JAW.dive - 1; i++) step(r);
+  expect(s.boss!.duel!.dive).toBe(1);
   s.enemies.hp[0] = 1;
   damage(r, 0, 0, 10000, false);
   step(r);

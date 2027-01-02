@@ -1,5 +1,6 @@
 /** Every balance number that is not a weapon, enemy, card or wave. Bots correct these. */
 export const TUNING = {
+  chapterOne: { 2: 0.97, 3: 1.08, 4: 1.12, 5: 1.55 } as Readonly<Partial<Record<number, number>>>,
   waveTicks: 1200,
   /** Spawning stops this long before the wave ends. */
   spawnTicks: 960,
