@@ -511,3 +511,10 @@
 .pw-best.lit, .pw-ticks .pw-record.lit { color: #83ffdf; }
 .pw-best.lit::before { content: ""; width: .27em; height: .27em; margin: 0 .42em .4em 0; background: currentColor; box-shadow: .4em 0, 0 .4em, .4em .4em; }
 .pw-wave:has(.pw-road-chip:not([hidden])) .pw-best { display: none; }
+
+.pw-unlock:not(.build) { width: max-content; max-width: 82%; border-left: 3px solid var(--f); padding: .45em .72em; }
+.pw-unlock:not(.build) .pw-pic { font-size: 2em; }
+.pw-unlock:not(.build) strong { display: block; font-size: 1.1em; }
+.pw-unlock small { display: block; font: 600 max(13px,.88em)/1.22 system-ui, sans-serif; color: #fff1d9; }
+.pw-card:has(.pw-fam.unlocks) { box-shadow: inset 4px 0 var(--f), inset 0 0 1.5em color-mix(in srgb, var(--f) 14%, transparent); }
+.pw-ui[data-flashes=false] .pw-unlock { animation: none; }

@@ -1,6 +1,7 @@
 import { district } from '../../data/tour';
 import { wardrobeKey } from '../../art/pixel/wardrobe';
 import { WeaponLight } from './finish';
+import { drawEvolution, evolution } from './evolution';
 import { drawMuzzle } from './muzzle';
 import { SIGNATURES } from '../../data/signatures';
 import { registerCanvas } from '../artTextures';
@@ -107,6 +108,8 @@ export class BattleScene extends Phaser.Scene {
   private numbers!: DamageNumbers;
   /** Cards and ranks at the last look at the build. */
   private counted = -1;
+  private evolved: ReturnType<typeof evolution> = null;
+  private lastPicks = -1;
   private words!: Lettering;
   private roadAge = 9;
   private roadName = '';
@@ -348,7 +351,8 @@ export class BattleScene extends Phaser.Scene {
     for (const part of [this.daylight, this.enemies, this.shots, this.finish, this.boost, this.effects, this.beams, this.scars, this.arcs, this.power, this.barrier, this.skills, this.cores, this.bosses, this.numbers, this.banner, this.robot]) part.clear();
     this.partner?.clear();
     this.partnerBeams.clear();
-    this.counted = -1;
+    this.counted = this.lastPicks = -1;
+    this.evolved = null;
     this.barrel = -1;
     this.partnerSlot = -1;
     this.partnerTarget = this.partnerCooldown = this.entrance = 0;
@@ -734,6 +738,13 @@ export class BattleScene extends Phaser.Scene {
     // Write first on the body layer so no number can cover a machine.
     // A normal blend preserves the gold edges even against a white beam core.
     if (combat && !warning && !frame.paused) {
+      const picks = state.cards.length * 2 + Number(!!state.plan);
+      if (this.lastPicks !== picks) {
+        this.evolved = evolution(state);
+        this.lastPicks = picks;
+      }
+      if (this.evolved && !effects.quiet) drawEvolution(layers.bodies, atlas, this.evolved,
+        robot.muzzle.x, robot.muzzle.y, robot.turn, this.clock, calm, layers.fx.strength);
       this.finish.flash(robot.muzzle.x, robot.muzzle.y, robot.turn, beam ? 0 : this.clock - this.firedAt);
       drawMuzzle(layers.bodies, atlas, state.config, robot.muzzle.x, robot.muzzle.y, robot.turn,
         beam ? 0 : this.clock - this.firedAt, this.clock, calm || settings.effects < 0.5, this.arcs.tracerHead, layers.fx.strength);
