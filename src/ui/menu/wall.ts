@@ -7,7 +7,7 @@ import { ICONS } from '../game/icons';
 import { still, symbol } from './sprite';
 import { powerChange } from './inventory';
 import { mark, stageName, turretDef, unexplained } from './logic';
-import { buyButton, introLine, keyed, levelGate, levelTrack, refundButton, type Ctx, type Screen, type Sheet } from './parts';
+import { disclosure, buyButton, introLine, keyed, levelGate, levelTrack, refundButton, type Ctx, type Screen, type Sheet } from './parts';
 
 /** The gun as in battle: one more lamp at its foot with every step of its look. */
 function art(id: TurretId, level: number, className = ''): HTMLElement {
@@ -19,17 +19,26 @@ export const turretPic = (id: TurretId, level = 1) => art(id, level);
 
 /** Four places on the city wall, two on each side of the robot, as in battle. */
 export function createWall(ctx: Ctx): Screen {
+  const details = disclosure(ctx, 'All wall positions');
   let intro: ReturnType<typeof unexplained> = null;
   return {
     title: 'Wall guns',
-    enter() { intro = unexplained(ctx.meta, 'wall'); },
-    draw: () => ({ body: [introLine(intro), h('p', 'pm-dim', 'Tap a place to buy or change its gun.'), wallPads(ctx)] }),
+    enter() { details.reset(); intro = unexplained(ctx.meta, 'wall'); },
+    draw() {
+      const { pads, affordable } = ctx.meta.info;
+      const next = pads.find(p => p.opensAt !== null);
+      const summary = affordable.turrets.length ? 'A gun upgrade is ready' : 'Wall guns fire automatically';
+      return { body: [introLine(intro), h('h3','',summary),
+        h('p','pm-dim', next ? `Win stage ${next.opensAt} to unlock another position.` : 'Tap a position to buy or upgrade a gun.'),
+        wallPads(ctx, details.open), next ? details.control() : null] };
+    },
   };
 }
 
-function wallPads(ctx: Ctx): HTMLElement {
+function wallPads(ctx: Ctx, showLocked = true): HTMLElement {
   const { info } = ctx.meta;
   const pads = info.pads.map(({ turret, opensAt }, i) => {
+    if (!showLocked && opensAt !== null) return null;
     const level = info.turrets.find((t) => t.id === turret)?.level ?? 1, ready = opensAt === null && (turret ? info.affordable.turrets.includes(turret) : info.affordable.turrets.length > 0 || info.turrets.some((t) => t.level && t.pad === null));
     const el = keyed(button(`pm-wall-pad ${ready ? 'ready' : ''} ${opensAt === null ? '' : 'closed'}`, () => { ctx.sound('tap'); ctx.sheet(wallSheet(ctx, i)); },
       turret && opensAt === null ? art(turret, level) : opensAt === null ? pic(ICONS.skip) : symbol('lock', ICONS.padlock), h('span', '', opensAt !== null ? `Win stage ${opensAt}` : turret ? h('strong', '', turretDef(turret).name) : 'Add a gun', opensAt === null && turret ? h('span', 'pm-dim', mark(level)) : null)), `pad-${i}`);

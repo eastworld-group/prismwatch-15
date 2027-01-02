@@ -193,3 +193,21 @@ export function cratePic(id: CrateId, className = ''): HTMLElement {
 }
 /** A chest in a line of text or on the wave line. */
 export const chestMark = (id: CrateId): HTMLElement => still(`chest/${CHEST_LOOK[id]}-closed`, 'pm-chest-mark', () => pic(CRATE_ART[id]));
+
+/** Keep the toggle in the same place while the page redraws after a purchase. */
+export function disclosure(ctx: Ctx, label: string) {
+  let open = false;
+  return {
+    reset() { open = false; },
+    get open() { return open; },
+    control() {
+      const toggle = keyed(button('pm-quiet pm-details', () => {
+        open = !open;
+        ctx.sound('tap');
+        ctx.refresh();
+      }, open ? 'Hide details' : label), 'details');
+      toggle.setAttribute('aria-expanded',String(open));
+      return toggle;
+    },
+  };
+}

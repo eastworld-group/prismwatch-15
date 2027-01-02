@@ -4,12 +4,13 @@ import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { PATROL } from './icons';
 import { unexplained } from './logic';
-import { amount, group, introLine, keyed, meter, price, type Ctx, type Screen } from './parts';
+import { disclosure, amount, group, introLine, keyed, meter, price, type Ctx, type Screen } from './parts';
 
 /** How many unfinished achievements show before "Show all". */
 const CLOSE = 5;
 
 export function createGoals(ctx: Ctx): Screen {
+  const details = disclosure(ctx, 'Achievements and builds');
   const { meta } = ctx;
   let intro: ReturnType<typeof unexplained> = null, all = false;
   const count = (have: number, need: number) => h('span', 'pm-goal-count', `${amount(have)} / ${amount(need)}`);
@@ -26,7 +27,7 @@ export function createGoals(ctx: Ctx): Screen {
 
   return {
     title: 'Missions',
-    enter() { all = false; intro = unexplained(meta, 'goals'); },
+    enter() { details.reset(); all = false; intro = unexplained(meta, 'goals'); },
     draw() {
       const { info } = meta;
       const orders = info.orders.map((o) => h('li', 'pm-order', h('span', 'pm-order-text', o.text), price(o.coins, true), meter(o.progress, o.need), count(o.progress, o.need)));
@@ -37,8 +38,9 @@ export function createGoals(ctx: Ctx): Screen {
         body: [
           introLine(intro), patrol(),
           orders.length ? group('Missions', h('ul', 'pm-orders', ...orders)) : null,
-          showBuilds(ctx) ? group(`Builds, won with ${buildLog(meta.save).filter(b => b.won).length} of 7`, buildList(ctx)) : null,
-          group(`Achievements, ${done.length} of ${info.achievements.length}`, h('ul', 'pm-orders', ...(all ? [...left, ...done] : left.slice(0, CLOSE)).map(goal)), more),
+          details.control(),
+          details.open && showBuilds(ctx) ? group(`Builds, won with ${buildLog(meta.save).filter(b => b.won).length} of 7`, buildList(ctx)) : null,
+          details.open ? group(`Achievements, ${done.length} of ${info.achievements.length}`, h('ul', 'pm-orders', ...(all ? [...left, ...done] : left.slice(0, CLOSE)).map(goal)), more) : null,
         ],
       };
     },

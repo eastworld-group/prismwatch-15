@@ -399,3 +399,12 @@
 .pm-ui .pm-intro-words h2 { font-size: min(10cqw, 2.8em); line-height: 1; outline: none; color: var(--lamp); text-shadow: 0 4px 0 #07161a; } .pm-intro-words h2 span, .pm-wordmark.lit span { display: inline-block; animation: pm-letter .3s calc(.25s + var(--i) * .09s) steps(3) both; } @keyframes pm-letter { from { color: #2a3c42; text-shadow: none; } 60% { color: #fff6e2; text-shadow: 0 0 .6em var(--lamp); } }
 .pm-intro-sub { color: var(--bone); } .pm-intro-skip { justify-self: end; min-height: 3.2em; padding: .4em 1em; }
 @media (prefers-reduced-motion: reduce) { .pm-chat *, .pm-chat *::after, .pm-intro *, .pm-intro *::after, .pm-wordmark span { animation: none !important; transition: none !important; } [data-scene=sky] .pm-intro-foe { opacity: 1; } .pm-ui .pm-chat-figure.falls { display: none; } }
+
+.pm-details { min-height: 44px; color: #8ae6d2; }
+.pm-portrait { display: grid; justify-items: center; height: 10em; }
+.pm-portrait .pm-stand { width: 10em; height: 100%; grid-area: auto; }
+.pm-results.campaign .pm-report-toggle { display: block; }
+.pm-results.campaign .pm-pay .pm-parts { grid-column: 1 / -1; }
+.pm-results.campaign .pm-scroll:not(.expanded) > :not(.pm-essential,.pm-pay,.pm-fell,.pm-boss-bar,.pm-new-weapon),
+.pm-results.campaign .pm-scroll:not(.expanded) :is(.pm-fell.secondary,.pm-parts) { display: none; }
+.pm-results.campaign.lost .pm-ways > .pw-side { background: none; box-shadow: none; font-size: 1em; }
