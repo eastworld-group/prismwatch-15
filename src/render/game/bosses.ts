@@ -5,7 +5,7 @@ import { FIELD_H, FIELD_W, type BossId, type EntityId } from '../../contracts/id
 import type { BossState, SimState } from '../../contracts/sim';
 import { BOSSES, movesOf } from '../../data';
 import { TUNING } from '../../data/tuning';
-import { BOSS } from '../../data/bosses';
+import { BOSS, bossName } from '../../data/bosses';
 import { angleTo } from './aim';
 import type { Arcs } from './arcs';
 import { STATIC, STRIKE } from './arcs';
@@ -160,7 +160,7 @@ export class Bosses {
   }
 
   private meet(boss: BossId, id: EntityId, y: number, small: boolean): void {
-    this.boss = boss; this.id = id; this.name = words(boss); this.end = -1; this.trail = 0; this.barIn = 0; this.knock = this.roll = this.caption = 0; this.sinceStop = 9; this.smoke = 0; this.attackId = null; this.faces = 0; this.side = 1; this.posing = false;
+    this.boss = boss; this.id = id; this.name = bossName(boss).toUpperCase(); this.end = -1; this.trail = 0; this.barIn = 0; this.knock = this.roll = this.caption = 0; this.sinceStop = 9; this.smoke = 0; this.attackId = null; this.faces = 0; this.side = 1; this.posing = false;
     const def = bossDefs.find(d => d.id === boss);
     this.card = 9; this.escape = -1; this.move = def?.move; this.vx = this.vy = 0;
     this.under = this.measure(); this.broken.length = 0;
