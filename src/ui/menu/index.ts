@@ -212,7 +212,10 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     if (coins !== earned) { earned = coins; draw(); }
   };
   setInterval(patrolled, PATROL_LOOK);
-  document.addEventListener('visibilitychange', patrolled);
+  document.addEventListener('visibilitychange', () => {
+    if (place !== 'home') { patrolled(); return; }
+    if (!root.hidden && !document.hidden && !frame.hidden && !frame.inert && !sheet.id && !presses.anyHeld) draw();
+  });
   // Safari gives a tapped button no focus, so the key is heard anywhere.
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.hidden) { e.preventDefault(); step(true); } });
 
