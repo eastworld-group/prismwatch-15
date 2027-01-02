@@ -197,12 +197,13 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey) : null,
         progress ? bossBar(stage, progress) : null,
-        bossHint ? h('p', 'pm-prize', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
+        bossHint ? h('p', 'pm-prize pm-essential', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
         assist ? h('p', 'pm-prize new', `Retry bonus · +${Math.round(assist * 100)}% base damage here until you win`) : null,
         h('section', 'pm-pay', h('div', 'pm-total', coinPic(), total, h('span', '', 'coins')), endless ? null : more, h('ul', 'pm-parts', ...parts)),
         // A lost run says what broke through and what to try. The stars can wait for a win.
-        fell ? h('section', 'pm-fell', h('span', '', h('span', 'pm-dim', 'What broke through'), h('strong', '', fell.name), h('span', 'pm-dim', `${fell.percent}% of the damage to the city`)), h('span', 'pm-helps', h('span', 'pm-dim', 'Try'), ...fell.helps.map(id => h('span', 'pm-help-family', sign(id), h('strong', '', FAMILIES.find(f => f.id === id)!.name)))))
+        fell ? h('section', bossHint ? 'pm-fell secondary' : 'pm-fell', h('span', '', h('span', 'pm-dim', 'What broke through'), h('strong', '', fell.name), h('span', 'pm-dim', `${fell.percent}% of the damage to the city`)), h('span', 'pm-helps', h('span', 'pm-dim', 'Try'), ...fell.helps.slice(0,1).map(id => h('span', 'pm-help-family', sign(id), h('strong', '', FAMILIES.find(f => f.id === id)!.name)))))
           : rewards.stars.length ? starGoals(rewards.stars) : null,
+        !fell && !result.won && !endless && !bossHint ? h('p','pm-fell', 'The city fell on wave ' + (result.wavesCleared+1) + '. ' + (mustChoose(meta) ? 'Pick a starter weapon.' : 'Try a damage card early.')) : null,
         coach,
         crateRow || items.length ? h('ul', 'pm-found-list', ...items, crateRow) : null,
         lesson ? h('p', 'pm-prize new', pic(ICONS.battle), h('span', '', h('strong', '', result.wavesCleared >= LESSON.fromWave && lesson > lessonOf(meta.save.losses[stage]! - 1, stage) ? 'Lesson learned' : 'Lessons'), `+${Math.round(lesson * 100)}% damage on this stage until you win`)) : null,
@@ -219,6 +220,11 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
           li.style.setProperty('--bar', String(d.bar));
           return li;
         }))) : null);
+      if (!endless) {
+        const reason = scroll.querySelector('.pm-fell');
+        if (reason && !bossHint) scroll.prepend(reason);
+        scroll.querySelector('.pm-found-list')?.classList.toggle('pm-essential',result.won);
+      }
       scroll.tabIndex = 0;
       scroll.setAttribute('role', 'region');
       scroll.setAttribute('aria-label', 'Run report');
