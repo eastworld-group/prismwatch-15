@@ -1,3 +1,4 @@
+import { drawing, poses as rocketPoses } from '../../art/pixel/rocketStart';
 import type Phaser from 'phaser';
 import { JOIN } from './aim';
 import { expect, it, vi } from 'vitest';
@@ -280,5 +281,33 @@ it('leaves the winding picture on the release frame, even with a long charge', a
         if (i === 0) expect(picture).toBe('^!');
       }
     }
+  }
+});
+
+it('starts rockets, blades and beams on the visible Rocket starter barrel at ×4 in five directions', async () => {
+  setSheet('rocket-start', 400, 410);
+  const rusty = await load('rusty/plain-rook-rocket');
+  const fx = { line: vi.fn<Painter['line']>(), sprite: vi.fn<Painter['sprite']>() };
+  const beams = new Beams(atlas, { fx, under: fx } as unknown as Layers, {} as Effects);
+  const w = { weapon: 'lance-laser' as const, end: { x: 270, y: 0 }, cooldown: 0, rank: 1, ramp: .6, targets: [] };
+  const pair = (n = 0) => new Float64Array([n, n]);
+  for (const [i, angle] of [-1, -.4, 0, .4, 1].entries()) {
+    rusty.clear();
+    rusty.prepare(w, 4, false);
+    rusty.main(); rusty.launch(true);
+    rusty.draw(1 / 12, 1 / 12, angle, 1, 'combat');
+    expect(new Set(stamped)).toEqual(new Set(['px-rocket-start']));
+    const [mx, my] = drawing(rocketPoses.shoot[1]!, 2 + Math.sign(angle) * Number(Math.abs(angle) > .5), i).muzzle;
+    const x = snap(STAND.x) + (mx + .5) * grid.unit, y = snap(STAND.y) + (my + .5) * grid.unit;
+    const shots = rusty.launches.shots({
+      count: 2, capacity: 2, id: new Uint32Array([1, 2]), kind: new Uint16Array([ROCKET, BLADE]),
+      x: pair(TUNING.gun.x), y: pair(TUNING.gun.y - 8), prevX: pair(TUNING.gun.x), prevY: pair(TUNING.gun.y),
+      source: new Uint16Array(2), size: pair(1), vx: pair(), vy: pair(-8), target: new Uint32Array(2), damage: pair(),
+    });
+    for (let j = 0; j < 2; j++) expect(Math.hypot(shots.x[j]! - x, shots.y[j]! - y)).toBeLessThan(2);
+    fx.line.mockClear();
+    beams.draw([w], {} as Enemies, rusty.muzzle, 1 / 12, 1 / 12);
+    expect(fx.line.mock.calls.length).toBeGreaterThanOrEqual(3);
+    for (const line of fx.line.mock.calls.slice(0, 3)) expect(Math.hypot(line[1] - x, line[2] - y)).toBeLessThan(2);
   }
 });
