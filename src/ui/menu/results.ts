@@ -174,6 +174,8 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         ctx.sound('tap');
         reserve = !reserve;
         scroll.classList.toggle('reserved', reserve);
+        const hint = scroll.querySelector<HTMLElement>('.pm-helps');
+        if (hint) hint.hidden = reserve;
         repeat!.setAttribute('aria-pressed', String(reserve));
         repeat!.textContent = reserve ? `✓ ${favourite.name} in first draft · Undo` : `Offer ${favourite.name} again`;
       }, `Offer ${favourite.name} again`), 'repeat-build') : null;
@@ -220,7 +222,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
         gun && prizeKey ? prize(gun, prizeKey, 1+extra) : null,
         progress ? bossBar(stage, progress) : null,
-        bossHint ? h('p', 'pm-prize pm-essential', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
+        bossHint ? h('p', 'pm-prize pm-essential', h('span', '', h('strong', '', progress ? 'Next try' : bossHint.name), ' · ', bossHint.text)) : null,
         assist ? h('p', 'pm-prize new', `Retry bonus · +${Math.round(assist * 100)}% base damage here until you win`) : null,
         h('section', 'pm-pay', h('div', 'pm-total', coinPic(), total, h('span', '', 'coins')), endless ? null : more, h('ul', 'pm-parts', ...parts)),
         // A lost run says what broke through and what to try. The stars can wait for a win.
@@ -258,7 +260,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         onPlay(stage, endless);
       }), progress ? 'Rematch' : 'Play again');
       el.replaceChildren(
-        h('header', 'pm-result-head', sky(stageLook(stage), 0.7, stage), robot, h('div', '', h('p', 'pm-eyebrow', endless ? 'Endless' : `Stage ${stage}, ${stageName(stage)}`), heading, h('p', '', chase ? `${result.wavesCleared} held · Aim for ${best + 1}` : line), result.kills ? h('p', 'pm-kill-line', h('strong', '', amount(result.kills)), ' kills') : null, rewards.newBest && !progress ? h('span', 'pm-new', 'New best') : null)),
+        h('header', 'pm-result-head', sky(stageLook(stage), 0.7, stage), robot, h('div', '', h('p', 'pm-eyebrow', endless ? 'Endless' : `Stage ${stage}, ${stageName(stage)}`), heading, h('p', '', progress ? `${result.wavesCleared} waves held · ${result.blocked} blocked` : chase ? `${result.wavesCleared} held · Aim for ${best + 1}` : line), result.kills ? h('p', 'pm-kill-line', h('strong', '', amount(result.kills)), ' kills') : null, rewards.newBest && !progress ? h('span', 'pm-new', 'New best') : null)),
         scroll, advice, h('div', 'pm-foot-row pm-ways', button('pw-plate pw-side', leave(onHome), 'Home'), again));
       advise();
       el.hidden = false;
