@@ -1,5 +1,11 @@
 /** Every balance number that is not a weapon, enemy, card or wave. Bots correct these. */
 export const TUNING = {
+  // Tiers 2 and 3 have very different crowd coverage before the second weapon.
+  earlyWaves: {
+    'lance-laser': [1, 1, 1.10, .975, 1.03, 1.05],
+    'siege-rocket': [1, 1, 1.65, 1.18, 1.17, 1.12],
+    'buzz-blade': [1, 1, 1.17, .94, .99, 1.025],
+  } as Readonly<Record<string, readonly number[]>>,
   chapterOne: { 2: 0.97, 3: 1.08, 4: 1.12, 5: 1.48 } as Readonly<Partial<Record<number, number>>>,
   waveTicks: 1200,
   /** Spawning stops this long before the wave ends. */

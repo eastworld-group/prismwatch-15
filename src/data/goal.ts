@@ -6,3 +6,13 @@ export const GOAL_KEY = 'set:goal';
 export const chosenGoal = ({ counts }: Pick<Save, 'counts'>): SetId | null => SETS[(counts[GOAL_KEY] ?? 0) - 1] ?? null;
 /** Remembers that he has worn all six pieces of a set. */
 export const setSeen = (set: SetId) => `full-set:${set}`;
+
+/** Earn the two armour bonuses first. The pack completes the six-piece suit.
+ * Rotate the order by set so every slot can drop in the opening chapter. */
+const clothing = ['armour', 'helmet', 'glove', 'core'] as const;
+const unlocked = [0, 4, 6, 10] as const;
+export function slotOpen(set: SetId, slot: keyof Save['worn'], wins: number) {
+  if (slot === 'gun') return true;
+  if (slot === 'pack') return wins >= 16;
+  return wins >= unlocked[(clothing.indexOf(slot) + SETS.indexOf(set)) % clothing.length]!;
+}
