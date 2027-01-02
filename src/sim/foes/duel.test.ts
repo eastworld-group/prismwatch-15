@@ -10,8 +10,8 @@ import { step } from '../core/step';
 import { startBoss } from './boss';
 import { tapBoss } from './taps';
 
-function fight(revision28 = true, stage = 1, weapon: typeof config.loadout[number] = 'popgun', revision29 = false) {
-  const r = createBattle({ ...config, stage, revision28, revision29, weakPoints: true, loadout: [weapon] }, stub);
+function fight(revision28 = true, stage = 1, weapon: typeof config.loadout[number] = 'popgun', revision29 = false, revision30 = false) {
+  const r = createBattle({ ...config, stage, revision28, revision29, revision30, weakPoints: true, loadout: [weapon] }, stub);
   r.empty = r.quiet = true;
   const s = r.state;
   s.wave = TUNING.waves;
@@ -104,4 +104,18 @@ it('a killing shot during the dive cancels the hit before it reaches the city', 
   expect(s.boss).toBeNull();
   expect(s.hp).toBe(1000);
   expect(r.events.some(e => e.kind === 'boss-attack')).toBe(false);
+});
+
+it.each([[2,3],[3,1],[4,1],[5,2]] as const)('stage %i can break all targets or take a city hit', (stage, count) => {
+  const make = () => fight(true,stage,'siege-rocket',true,true);
+  const r = make(), b = r.state.boss!;
+  expect(b.attack!.marks).toHaveLength(count);
+  damage(r,0,0,1e7,false);
+  for (let n=0;n<JAW.hold;n++) step(r);
+  expect(r.blocked).toBe(1);
+  expect(r.state.hp).toBe(1000);
+  const miss = make();
+  for (let n=0;n<JAW.charge+JAW.dive;n++) step(miss);
+  expect(miss.state.hp).toBeLessThan(750);
+  if (stage === 5) expect(miss.bossClock.jamUntil).toBeGreaterThan(miss.state.tick);
 });

@@ -1,3 +1,4 @@
+import { signal } from './duels';
 import type { PixelSprite } from '../../art/pixel/types';
 import type { BossState } from '../../contracts';
 import { JAW } from '../../data/duel';
@@ -52,6 +53,7 @@ export function jawWarning(r: Rig, text: Lettering, b: BossState) {
     text.write(warn, String(seconds), x, y, 1.15, 0xffefd0, 1, true);
     text.write(warn, 'STORM', x, y + 41, 0.77, colour, 1, true);
   }
+  if (b.boss !== 'rivetmaw') return signal(r, b);
   const a = b.attack;
   if (!a) return;
   const m = a.marks[0]!, { x, y } = m, light = clamp(a.tick / 70, 0, 1);
