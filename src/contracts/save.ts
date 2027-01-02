@@ -106,7 +106,7 @@ export interface SaveV6 {
   readonly paid: readonly number[];
   /** Hints and unlock notices already shown. */
   readonly seen: readonly string[];
-  /** Omitted on pre-V3 profiles, which retain every speed. */
+  /** Legacy marker retained for compatibility. All speeds are available. */
   readonly earnSpeed?: true;
   readonly settings: Settings;
 }
@@ -114,5 +114,5 @@ export interface SaveV6 {
 export type Save = SaveV6;
 
 export const DEFAULT_SETTINGS: Settings = {
-  speed: 1, sound: 0.8, music: 0.6, track: 'march', vibration: true, steady: false, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
+  speed: 4, sound: 0.8, music: 0.6, track: 'march', vibration: true, steady: false, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
 };

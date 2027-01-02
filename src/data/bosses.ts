@@ -221,6 +221,7 @@ const CITY_BOSSES: readonly BossDef[] = [
 export const BOSSES: readonly BossDef[] = [...CITY_BOSSES, ...LATE_BOSSES, ...SKY_BOSSES];
 
 const byId = new Map(BOSSES.map(b => [b.id, b]));
+export const bossName = (id: BossId) => byId.get(id)!.name;
 const again = new Map(Object.entries(REMATCHES).map(([stage, change]) => [Number(stage), { ...byId.get(change.id)!, ...change }]));
 /** A boss as it fights on this stage. A few come back once and have changed. */
 export const bossFor = (stage: StageId, id: BossId): BossDef => again.get(stage)?.id === id ? again.get(stage)! : byId.get(id)!;

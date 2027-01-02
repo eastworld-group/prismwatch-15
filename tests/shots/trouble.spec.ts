@@ -69,7 +69,7 @@ test('a narrow phone keeps the 4× controls clear and saves on pagehide without 
   expect(errors).toEqual([]);
 });
 
-test('Prismwatch V3 shows the correct counter and earned speed on a small phone', async ({ page }) => {
+test('Prismwatch V3 shows the correct counter and free speed on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./');
   await ready(page);
@@ -79,8 +79,13 @@ test('Prismwatch V3 shows the correct counter and earned speed on a small phone'
   await expect(title).toHaveAccessibleName('Prismwatch V3');
   expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5)).toBe(true);
   await tap(page, 'settings');
-  await expect(at(page, 'set-Speed-4')).toHaveCount(0);
-  await expect(page.getByText('Win stage 3 to unlock ×4.')).toBeVisible();
+  await expect(at(page, 'set-Speed-4')).toHaveAttribute('aria-pressed', 'true');
+  await tap(page, 'set-Speed-2');
+  await page.reload();
+  await ready(page);
+  await settled(page);
+  await tap(page, 'settings');
+  await expect(at(page, 'set-Speed-2')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await ready(page);
   await settled(page);
@@ -90,3 +95,17 @@ test('Prismwatch V3 shows the correct counter and earned speed on a small phone'
   await expect(hint).toBeVisible();
   await expect(page.getByText(/Fill the rings/)).toHaveCount(0);
 });
+
+for (const legacy of [false, true]) {
+  test(`first battle starts at ×4 with a ${legacy ? 'legacy' : 'fresh'} save`, async ({ page }) => {
+    if (legacy) {
+      const { pack, newSave } = await import('../../src/meta/save');
+      await page.addInitScript(value => localStorage.setItem('prismwatch.v6.a', value),
+        pack({ ...newSave(), revision: 2, earnSpeed: true }));
+    }
+    const errors = await open(page);
+    await expect(page.getByRole('button', { name: 'Speed x4' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.session.state.aim.speed)).toBe(4);
+    expect(errors).toEqual([]);
+  });
+}

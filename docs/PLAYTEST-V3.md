@@ -10,7 +10,7 @@ The game opens at http://127.0.0.1:4312/prismwatch-playtest/ on that computer. R
 
 1. Play with Auto. Pick the cards you want. Record the starter weapon, attempts per stage and time from opening the game to beating stage 5.
 2. During the Jaw Slam, watch the valve. Afterward, describe what stopped the hit or why it landed. Try a tap when the valve turns teal on a later run.
-3. Check that ×4 becomes available after beating stage 3. Existing profiles have access from the start.
+3. Start at ×4, change to ×2 and reopen. The chosen speed should persist.
 4. Pause and reopen mid-battle. Check that the wave, cards and health return. Report any slowdown, heat, missed taps, confusing instructions or missing progress.
 
 ## Reproducing the checks

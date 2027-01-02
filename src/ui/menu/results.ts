@@ -5,7 +5,7 @@ import { buildReport, showBuilds } from './builds';
 import { GUN_MASTERY, gunRecord } from '../../data/mastery';
 import { nextChest } from '../../data/tour';
 import { flagRetry } from '../game/retry';
-import { OPENING, PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
+import { PAIRS, DRAFT, WEAPONS, familySteps, CHAPTERS, STAR_GOALS, retryAssist, CRATES, FAMILIES, LESSON, lessonOf, STAGES } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { symbol } from './sprite';
@@ -190,8 +190,6 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       more.setAttribute('aria-expanded', 'false');
       const tier = result.won && !endless ? tierOpened(meta, rewards.unlocks) : null;
       const scroll = h('div', 'pm-scroll',
-        meta.save.earnSpeed && opened && stage === OPENING.fastAfter && !config.ascension && !endless
-          ? h('p', 'pm-prize new', '×4 unlocked · Tap speed in battle to switch.') : null,
         rewards.mastery ? gunReport(rewards.mastery) : null,
         mastered && chapter ? h('p', 'pm-prize new pm-mastered', pic(ICONS.goals), h('strong', '', chapter.name + ' mastered · All stars')) : null,
         buildReport(ctx, endless || config.ascension ? undefined : stage, rewards.build),

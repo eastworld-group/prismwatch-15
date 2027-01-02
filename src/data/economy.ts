@@ -45,7 +45,6 @@ export const ECONOMY = {
 } as const;
 
 export const OPENING = {
-  fastAfter: 3,
   firstCard: 'rank-popgun', through: 10, retryStep: 0.5, retryMax: 1, chapterEnd: 5, extraAfter: 3, extraMax: 2,
   grades: { 1: 2, 3: 3, 6: 4 } as Readonly<Partial<Record<number, 2 | 3 | 4>>>,
 } as const;
