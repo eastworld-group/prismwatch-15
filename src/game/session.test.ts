@@ -53,6 +53,20 @@ describe('Session', () => {
     expect(copy.hash()).toBe(session.hash);
   });
 
+  it('holds a duel offscreen for its warning before spending any attack time at x4', () => {
+    const { session, frames } = play(4, createSim, { ...config, revision28:true, revision30:true });
+    const state = session.state as SimState;
+    state.wave = 15;
+    frames(1);
+    expect(state.boss?.duel).toBeDefined();
+    const started = state.waveTick;
+    frames(95);
+    expect(state.waveTick).toBe(started);
+    expect(state.boss!.attack).toBeNull();
+    frames(8);
+    expect(state.waveTick).toBeGreaterThan(started);
+  });
+
   it('keeps a complete entrance at x4 then returns to fast play', () => {
     const { session, frames } = play(4, createSim), state = session.state as SimState;
     state.wave = 15;

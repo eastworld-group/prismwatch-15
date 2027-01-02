@@ -14,5 +14,5 @@ export default defineConfig({
     // The closest thing here to Safari on an iPhone.
     { name: 'webkit-iphone', use: { browserName: 'webkit', viewport: { width: 390, height: 844 } } },
   ],
-  ...(process.env['SHOTS_URL'] ? {} : { webServer: { command: 'npm run build && npm run preview', url, reuseExistingServer: false } }),
+  ...(process.env['SHOTS_URL'] ? {} : { webServer: { command: 'npx vite build --mode qa && npm run preview', url, reuseExistingServer: false } }),
 });

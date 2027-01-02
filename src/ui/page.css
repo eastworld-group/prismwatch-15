@@ -38,3 +38,4 @@ html[style*='--hold-h'] #stage { --screen-h: var(--hold-h); }
   }
   #notice button { min-height: 48px; }
 }
+#notice button.dismiss::after { content: " ×"; color: #ffd78a; }

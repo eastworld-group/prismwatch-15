@@ -20,7 +20,13 @@ const stage = document.querySelector<HTMLElement>('#stage')!;
 const message = document.querySelector<HTMLElement>('#message')!;
 
 /** Private browsing can refuse storage, even by throwing when it is named. The save handles that and says so. */
-const storage: Box = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) };
+// Local saves keep their existing keys. On the separate phone origin give
+// every storage access, including import probes and history, a private prefix.
+const prefix = import.meta.env.MODE === 'trial' && import.meta.env['VITE_TRIAL_ORIGIN'] ? 'pw-phone.' : '';
+const storage: Box = {
+  getItem: k => localStorage.getItem(prefix + k),
+  setItem: (k,v) => localStorage.setItem(prefix + k,v),
+};
 
 /** A line over everything. An empty text takes it away. With `tap` it can be pressed. */
 function notice(text: string, tap?: () => void): void {
@@ -33,7 +39,15 @@ function notice(text: string, tap?: () => void): void {
     stage.append(note);
   }
   if (note.textContent === text) return;
-  if (!tap) { note.textContent = text; return; }
+  if (!tap) {
+    const close = document.createElement('button');
+    close.textContent = text;
+    close.className = 'dismiss';
+    close.setAttribute('aria-label', text + ' Dismiss');
+    close.onclick = () => note?.remove();
+    note.replaceChildren(close);
+    return;
+  }
   const button = document.createElement('button');
   button.textContent = text;
   button.addEventListener('click', tap);
@@ -50,13 +64,13 @@ const INCOMPATIBLE = 'This version can’t continue the battle. It’s saved for
 
 async function start(): Promise<void> {
   // Changing a path alone does not isolate browser storage. Refuse misplaced packages before reading a save.
-  if (import.meta.env.MODE === 'trial' && (location.origin !== 'http://127.0.0.1:4312' || !location.pathname.startsWith(import.meta.env.BASE_URL))) {
-    message.textContent = 'Open this playtest on its dedicated local server. No saved games were opened.';
+  if (import.meta.env.MODE === 'trial' && (location.origin !== (import.meta.env['VITE_TRIAL_ORIGIN'] || 'http://127.0.0.1:4312') || !location.pathname.startsWith(import.meta.env.BASE_URL))) {
+    message.textContent = 'Open this playtest at its dedicated address. No saved games were opened.';
     return;
   }
   const meta = createMeta(storage), audio = createAudio();
   if (isAndroid()) holdHeight();
-  const test = params.has('test');
+  const test = (import.meta.env.DEV || import.meta.env.MODE === 'qa') && params.has('test');
   const mobile = matchMedia('(pointer: coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let where: { stage: StageId; endless: boolean } = { stage: 1, endless: false };
@@ -125,7 +139,7 @@ async function start(): Promise<void> {
     try { await view.ready; } catch (error) { graphics = false; view.destroy(); throw error; }
     let reveal: (() => void) | undefined, remaining = 0;
     const session = new Session({
-      mobile, createSim, newRun, settings: () => meta.save.settings,
+      mobile, storage, createSim, newRun, settings: () => meta.save.settings,
       onSettings: (settings) => { meta.act({ kind: 'settings', settings }); },
       onSnapshot: (run) => {
         if (!live || !keeps) return;
@@ -195,7 +209,6 @@ async function start(): Promise<void> {
     if (starting || (!run && (!meta.info.stages.some(s => s.id === next && s.open) || (endless && !meta.info.features.endless)))) return;
     if (!run && incompatible) {
       if (!window.confirm('Starting over will replace the saved battle from another version. Start a new battle?')) return;
-      forget();
     }
     starting = true;
     // A call can begin and end while the art is loading, before there is a live run.
@@ -237,6 +250,7 @@ async function start(): Promise<void> {
       } else {
         live = true;
         session.actions.restart();
+        incompatible = false;
         if (interruptedStart || away()) session.actions.setPaused(true);
       }
       ready.controls.inert = false; // Continue focuses the pause title on the first frame.

@@ -10,7 +10,7 @@ export function hold(old: Size | null, now: Size, typing = false): Size {
   if (!old || old.width !== now.width) return now;
   if (typing && now.height < old.height) return old;
   const grown = now.height - old.height;
-  return grown > 0 && grown <= BAR || !grown ? old : now;
+  return Math.abs(grown) <= BAR ? old : now;
 }
 
 /** Sets --hold-h, which src/ui/page.css uses in place of the height that follows the address bar. */

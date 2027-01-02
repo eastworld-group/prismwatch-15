@@ -109,6 +109,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     go,
     guide(chapter) { guide.open(chapter); go('guide'); },
     play() {
+      if (mustChoose(meta)) { ctx.chooseWeapon(); return; }
       const run = actions.waiting(), begin = () => start(stages.stage, stages.endless);
       if (run) ctx.ask({ title: 'Start a new run?', text: `The one waiting at wave ${run.wave} would be lost.`, yes: 'New run', no: 'Keep it' }, begin); else begin();
     },

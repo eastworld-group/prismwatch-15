@@ -85,3 +85,10 @@ it('prefers the newer active battle over a recovery copy', () => {
   box.setItem('prismwatch.run', '');
   expect(loadRun(box)).toBeNull();
 });
+
+it('recovers a damaged nonempty primary checkpoint', () => {
+  const box = storage(), original = { ...run, config: { ...run.config, revision28:true }, commands: [] };
+  expect(storeRun(box, original)).toBe(true);
+  box.setItem('prismwatch.run','truncated');
+  expect(loadRun(box)).toEqual(original);
+});

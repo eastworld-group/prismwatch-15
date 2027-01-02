@@ -67,7 +67,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
     row.dataset['tier'] = String(v.tier);
   }
 
-  function prize(gun: GunInfo, item: ItemKey) {
+  function prize(gun: GunInfo, item: ItemKey, copies: number) {
     const use = keyed(button('pw-plate pw-main', () => {
       finish?.();
       // A chest opened on this page may already have upgraded the prize.
@@ -84,7 +84,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
     };
     refreshPrize();
     const card = h('section', 'pm-new-weapon', itemArt(item),
-      h('div', '', h('strong', 'pm-eyebrow', `New weapon · ${gun.type}`), h('h2', '', gun.name),
+      h('div', '', h('strong', 'pm-eyebrow', `New weapon · ${gun.type}`), h('h2', '', gun.name), copies > 1 ? h('span','pm-dim',copies+' copies') : null,
         h('strong', 'pm-focus-word', gun.word.toUpperCase()), h('p', '', gun.text)), use);
     card.dataset.set = gun.set;
     return card;
@@ -145,7 +145,8 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
       const prizeIndex = gun ? rewards.items.length - 1 : -1;
       const prizeKey = rewards.items[prizeIndex];
       finds = rewards.items.filter((_, i) => i !== prizeIndex);
-      const items = finds.map((key, i) => {
+      const extra = finds.filter(key => key === prizeKey).length;
+      const items = finds.filter(key => key !== prizeKey).map((key, i) => {
         const boss = !gun && result.won && !endless && i === finds.length - 1;
         const li = h('li', `pm-find wait${boss ? ' boss' : ''}`);
         drawFind(li, key);
@@ -195,7 +196,7 @@ export function createResults(ctx: Ctx, onHome: () => void, onPlay: (stage: Stag
         buildReport(ctx, endless || config.ascension ? undefined : stage, rewards.build),
         campaignClear ? h('p', 'pm-prize new', 'Ascension is open. Beat each world’s last stage for a Prime chest.') : null,
         tier ? h('p', 'pm-prize new', pic(ICONS.check), h('strong', '', tier)) : null,
-        gun && prizeKey ? prize(gun, prizeKey) : null,
+        gun && prizeKey ? prize(gun, prizeKey, 1+extra) : null,
         progress ? bossBar(stage, progress) : null,
         bossHint ? h('p', 'pm-prize pm-essential', h('span', '', h('strong', '', bossHint.name), ' · ', bossHint.text)) : null,
         assist ? h('p', 'pm-prize new', `Retry bonus · +${Math.round(assist * 100)}% base damage here until you win`) : null,

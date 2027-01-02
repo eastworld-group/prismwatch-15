@@ -251,7 +251,7 @@ export class Session {
     this.sim.step();
     this.sim.drainEvents(this.events);
     if (state.wave !== wave || phase === 'draft' || state.phase === 'draft') this.snapshot();
-    if (!boss && state.boss && !state.boss.mini && !this.restoring) {
+    if (!boss && state.boss?.duel && !state.boss.mini && !this.restoring) {
       this.warning = BOSS_NOTICE;
       return false;
     }

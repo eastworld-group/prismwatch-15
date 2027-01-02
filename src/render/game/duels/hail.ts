@@ -18,6 +18,9 @@ export function cabinet(r: Rig, s: PixelSprite, b: BossState, gap: number, top: 
   const glow = deep ? 0x3871ff : 0x4eccff;
   under.sprite(r.atlas.glow,x,r.y,6,5,0,glow,deep ? .72 : .41);
   for (const side of [-1,1]) {
+    // Give the signal lamps a stem when the shutters are extended.
+    block(side*(36+gap),28,5,30,0x291729);
+    block(side*(36+gap),28,2,28,0xffcb86);
     for (const y of [44,72]) {
       block(side*47,y,50,10,0x26182e);
       block(side*47,y-1,50,5,0x97604d);
