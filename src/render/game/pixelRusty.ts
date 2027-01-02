@@ -1,10 +1,10 @@
 import type { Outfit } from '../../contracts/view';
-import { accentsFor, dressed, tailor } from '../../art/pixel/wardrobe';
+import { accentsFor, dressed, dressRocket, needsRocketSuit, tailor } from '../../art/pixel/wardrobe';
 import { picture, sheetFile } from '../../art/pixel/files';
 import { registerCanvas } from '../artTextures';
 import { knotOf, SCARF } from '../../art/pixel/scarf';
 import type Phaser from 'phaser';
-import { bodies, RocketMotion, ROCKET_SHEET, ROCKET_START } from '../../art/pixel/rocketStart';
+import { RocketMotion, ROCKET_SHEET, ROCKET_START } from '../../art/pixel/rocketStart';
 import { SPRITES } from '../../art/pixel/manifest';
 import { gripOf, strikes, throwsIt } from '../../art/pixel/looks';
 import { gripWidth, lenses, mouth, opalAt, OPAL_LIGHT, pieces, POSES, REST, posture, trail, type Move, type Piece } from '../../art/pixel/pose';
@@ -56,21 +56,11 @@ export function sheetsOf(name: string | null): string[] {
 
 // Gear is baked once into the active suit, retaining the five different masks.
 async function rocketSuit(scene: Phaser.Scene, gear: Outfit['items']): Promise<string> {
-  if (typeof document === 'undefined' || !(gear.helmet || gear.pack || gear.armour || gear.glove || gear.core)) return ROCKET_SHEET;
+  if (typeof document === 'undefined' || !needsRocketSuit(gear)) return ROCKET_SHEET;
   const sheet = scene.textures.exists(sheetKey('rocket-a')) ? 'rocket-b' : 'rocket-a';
   const [source, icons] = await Promise.all([picture(sheetFile(ROCKET_SHEET)!), picture(sheetFile('menu-items')!)]).catch(() => []);
   if (!source || !icons || scene.textures.exists(sheetKey(sheet))) return ROCKET_SHEET;
-  const canvas = document.createElement('canvas');
-  canvas.width = source.width;
-  canvas.height = source.height;
-  const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(source, 0, 0);
-  bodies.forEach(({ lens, belt, glove }, i) => {
-    const x = i % 5 * 80, y = Math.floor(i / 5) * 80;
-    const part = tailor({ sheet, box: [x, y, 80, 80], pivot: [40, 80], lens, belt }, source, icons, gear, glove);
-    ctx.clearRect(x, y, 80, 80);
-    ctx.drawImage(part, x, y);
-  });
+  const canvas = dressRocket(source, icons, gear);
   registerCanvas(scene, sheetKey(sheet), canvas).setFilter(1);
   setSheet(sheet, canvas.width, canvas.height);
   return sheet;

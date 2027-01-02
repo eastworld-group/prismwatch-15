@@ -4,30 +4,32 @@ export const ROCKET_START = 'rusty/plain-rook-rocket';
 export const ROCKET_SHEET = 'rocket-start';
 
 type Point = readonly [x: number, y: number];
-interface Body {
-  hand: Point;
-  lens: Point;
-  glove: Point;
-  belt: number;
-}
-const body = (hand: Point, lens: Point, glove: Point, belt: number): Body => ({ hand, lens, glove, belt });
-/** In each 80px cell, from the upper left. Weapon hand, lenses, free glove and belt. */
+const cell = (muzzle: Point, hand: Point, glove: Point, lens: Point, belt: number) =>
+  ({ muzzle, hand, glove, lens, belt });
+/** Each 80 × 90 body has a matching launcher and two bent arms 360 rows below.
+ * Both gloves are registered separately. Coordinates are local to the cell. */
 export const bodies = [
-  body([25,28],[33,15],[53,49],47), body([23,28],[37,14],[53,49],47),
-  body([23,27],[40,11],[53,49],47), body([24,28],[43,14],[53,49],47),
-  body([25,29],[47,15],[53,49],47),
-  body([24,28],[36,21],[53,51],49), body([23,29],[38,26],[53,52],53),
-  body([23,32],[38,34],[54,54],56), body([21,29],[36,19],[55,50],47),
-  body([27,17],[38,32],[53,53],55),
-  body([26,45],[31,35],[51,56],57), body([24,38],[38,38],[52,55],58),
-  body([28,37],[54,34],[55,51],57), body([22,46],[37,51],[50,60],64),
-  body([22,48],[34,46],[46,70],63),
-  body([25,25],[43,13],[51,47],46), body([27,5],[42,14],[51,51],47),
-  body([31,28],[46,19],[55,51],50), body([16,33],[31,16],[53,50],50),
-  body([24,38],[37,40],[47,61],60),
+  cell([11,21],[23,40],[33,38],[42,24],56),
+  cell([19,11],[25,34],[35,37],[45,24],56),
+  cell([30,10],[27,37],[35,37],[43,24],56),
+  cell([60,11],[45,37],[54,34],[35,24],56),
+  cell([71,21],[46,39],[56,39],[38,24],56),
+  cell([14,29],[27,48],[36,46],[48,35],63),
+  cell([21,20],[27,43],[36,45],[49,34],63),
+  cell([31,19],[27,46],[37,46],[46,34],63),
+  cell([58,20],[42,47],[51,42],[32,35],63),
+  cell([68,29],[44,48],[53,48],[35,35],63),
+  cell([17,37],[25,56],[34,57],[41,48],68),
+  cell([17,24],[25,41],[34,40],[44,26],54),
+  cell([23,13],[24,30],[34,31],[49,24],52),
+  cell([19,11],[16,27],[35,28],[52,27],56),
+  cell([18,20],[23,38],[47,49],[42,26],54),
+  cell([15,26],[23,43],[35,45],[40,38],57),
+  cell([16,42],[26,58],[36,58],[38,46],63),
+  cell([13,50],[21,66],[34,66],[35,49],70),
+  cell([16,72],[33,72],[39,85],[38,53],73),
+  cell([15,76],[33,75],[43,86],[36,57],74),
 ];
-/** The hot and cold barrels share a grip at (25,36) in each 50 × 45 cell. */
-const tips: Point[] = [[11,17],[18,11],[28,5],[32,12],[39,17]];
 interface Layer { x: number; y: number; w: number; h: number; dx: number; dy: number }
 export interface Drawing {
   layers: Layer[];
@@ -45,39 +47,38 @@ interface Pose {
   steam?: number;
   slide?: boolean;
 }
-/** Cell omitted means keep the current head direction, even while firing. */
+
 export const poses = {
   idle: [{ tail: 0, down: 2 }, { tail: 1, down: 1, steam: 1 }, { tail: 2, steam: 2 }, { tail: 3, down: 1, steam: 3 }],
-  shoot: [{ tail: 2, kick: -1 }, { tail: 4, hot: true }, { tail: 3, kick: 4, down: 3 }, { tail: 1, kick: 1, down: 1 }],
-  big: [{ cell: 6 }, { cell: 7 }, { cell: 8, hot: true }, { slide: true, kick: 3 }, { cell: 5 }],
-  turn: [{ cell: 1, tail: 1 }, { cell: 2, tail: 3 }, { cell: 3, tail: 4 }],
-  duck: [{ cell: 11 }, { cell: 13 }],
-  win: [{ cell: 6 }, { cell: 5 }, { cell: 15 }, { cell: 9 }, { cell: 16, kick: -2 }, { cell: 16 }],
-  lose: [{ cell: 5 }, { cell: 19 }, { cell: 10 }, { cell: 14 }],
+  shoot: [{ tail: 2, down: 1 }, { tail: 4, hot: true }, { tail: 3, kick: 2, down: 3 }, { tail: 1, kick: 1, down: 1 }],
+  big: [{ down: 2 }, { down: 5 }, { hot: true }, { slide: true }, { down: 4, kick: 1 }],
+  turn: [{ tail: 1 }, { tail: 3 }, { tail: 4 }],
+  duck: [{ cell: 15 }, { cell: 16 }],
+  win: [{ cell: 10 }, { cell: 11 }, { cell: 12 }, { cell: 13 }, { cell: 12 }, { cell: 14 }],
+  lose: [{ cell: 16 }, { cell: 17 }, { cell: 18 }, { cell: 19 }],
 } satisfies Record<string, Pose[]>;
 
-/** All offsets measured from the soles. The scarf goes behind the shoulder.
- * When aiming across his face he raises the same arm above his visor. */
 export function drawing(pose: Pose, face: number, aim: number): Drawing {
-  const cell = pose.slide ? (aim < 2 ? 17 : 18) : pose.cell ?? face;
-  const { hand: [hx, hy] } = bodies[cell]!;
-  const x = cell % 5 * 80, y = Math.floor(cell / 5) * 80;
-  const down = pose.down ?? 0, dx = -40 + (pose.slide ? (aim < 2 ? 4 : -4) : 0);
+  const angle = aim;
+  const index = pose.cell ?? (pose.slide ? 5 : 0) + angle;
+  const { muzzle: [mx, my], hand: [hx, hy] } = bodies[index]!;
+  const x = index % 5 * 80, y = Math.floor(index / 5) * 90;
+  const back = Math.sign(2 - angle), down = pose.down ?? 0;
+  const dx = -40 + back * (pose.slide ? 4 : pose.kick ?? 0), dy = -90 + down;
   const layers: Layer[] = [];
-  if (cell < 5) layers.push({ x: 250 + (pose.tail ?? 0) * 30, y: 320, w: 30, h: 16, dx: 5, dy: down - 66 });
-  // Slide the coat over the trousers by up to three rows. Boots never float.
-  if (down) layers.push({ x, y: y + 47, w: 80, h: 33, dx, dy: -33 });
-  layers.push({ x, y, w: 80, h: down ? 47 : 80, dx, dy: down - 80 });
-  const reach = aim > 2 && cell !== 16 && cell !== 9 ? 18 : 0;
-  const kick = pose.kick ?? 0;
-  const gx = dx + hx + (reach ? -3 : Math.round((2 - aim) * kick / 2));
-  const gy = hy - 80 + down - reach + kick;
-  if (reach) layers.push({ x: 250, y: 342, w: 16, h: 42, dx: dx + hx - 10, dy: gy - 8 });
-  const left = gx - 25, top = gy - 36, [mx, my] = tips[aim]!;
-  const gun = { x: aim * 50, y: pose.hot ? 365 : 320, w: 50, h: 45, dx: left, dy: top };
-  if (aim < 3 && cell !== 16) layers.unshift(gun);
-  else layers.push(gun);
-  return { layers, hand: [gx, gy], muzzle: [left + mx, top + my], steam: pose.steam ?? 0 };
+  if (index < 5) {
+    // Feet and hips stay planted between turns. The shoulder follows the
+    // arms under the load. The sleeve overlaps the top of the vest.
+    layers.push({ x: 30 * (pose.tail ?? 0), y: 720, w: 30, h: 16, dx: dx + 45, dy: dy + 24 });
+    layers.push({ x: face * 80, y: 48, w: 80, h: 42, dx: -40, dy: -42 });
+    layers.push({ x, y, w: 80, h: 48, dx, dy });
+  } else layers.push({ x, y, w: 80, h: 90, dx, dy });
+  layers.push({ x, y: y + 360, w: 80, h: 90, dx, dy });
+  if (pose.hot) {
+    const [bx, by] = bodies[angle + 5]!.muzzle;
+    layers.push({ x: x + bx - 8, y: 450 + by - 8, w: 16, h: 16, dx: dx + mx - 8, dy: dy + my - 8 });
+  }
+  return { layers, hand: [dx + hx, dy + hy], muzzle: [dx + mx, dy + my], steam: pose.steam ?? 0 };
 }
 
 export function direction(angle: number): number {
@@ -92,6 +93,8 @@ export class RocketMotion {
   private held = drawing(poses.idle[0]!, 2, 2);
   private elapsed = 0;
   private face = 2;
+  private arm = 2;
+  private idleBeat = 0;
   private goal = 2;
   private sinceTurn = 1;
   private action: Action = 'idle';
@@ -132,7 +135,9 @@ export class RocketMotion {
     this.pending = 0;
     this.hit = false;
     const pose = poses[this.action][this.index]!;
-    return this.held = drawing(pose, this.face, target);
+    // Walk the launcher across the chest even when a shot interrupts a turn.
+    this.arm = calm ? target : this.arm + Math.sign(target - this.arm);
+    return this.held = drawing(pose, this.face, this.arm);
   }
 
   private advance(ready: boolean, charge: boolean): void {
@@ -146,6 +151,9 @@ export class RocketMotion {
     else if (charge) this.start('big', action === 'big' && index < 2 ? 1 : 0);
     else if (ready) this.start('shoot');
     else if (this.face !== this.goal) this.start('turn', this.face - 1);
-    else this.start('idle', action === 'idle' ? (index + 1) % 4 : 0);
+    else {
+      this.idleBeat = action === 'idle' ? (this.idleBeat + 1) % 12 : 0;
+      this.start('idle', Math.floor(this.idleBeat / 3));
+    }
   }
 }

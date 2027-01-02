@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_TIERS, SETS, SLOTS } from '../../contracts/ids';
 import type { Outfit } from '../../contracts/view';
+import { visibleGear } from '../equipment';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
 import { accentsFor, clearCrumbs, dressed, fullSet, gloveAt, wardrobeKey } from './wardrobe';
@@ -10,6 +11,22 @@ const slots = SLOTS.filter(slot => slot !== 'gun');
 const piece = { set: 'rook', tier: 4 } as const;
 
 describe('Rusty’s wardrobe', () => {
+  it('shows mixed skins without lighting a false set or hiding an equipped bonus', () => {
+    const own = { ...bare, gun: piece, helmet: piece, armour: piece, core: piece, glove: piece };
+    const mixed = { ...own, core: { ...piece, set: 'nix' as const } };
+    const outfit = { robot: 'rook', form: 4, build: 0, partner: null, weapons: [] } as const;
+    const fake = visibleGear({ ...outfit, items: mixed, skins: own });
+    const real = visibleGear({ ...outfit, items: own, skins: mixed });
+    expect(fake.bonus).toBeNull();
+    expect(real.bonus).toBe('rook');
+    expect(real.core).toEqual(mixed.core);
+    expect(wardrobeKey(fake)).not.toBe(wardrobeKey(own));
+    expect(wardrobeKey(real)).not.toBe(wardrobeKey(mixed));
+    const removed = visibleGear({ ...outfit, items: bare, skins: own });
+    expect(dressed(removed)).toBe(false);
+    expect(removed.bonus).toBeNull();
+  });
+
   it('distinguishes the five slots even with the same set and tier', () => {
     const keys = slots.map(slot => wardrobeKey({ ...bare, [slot]: piece }));
     expect(new Set(keys).size).toBe(slots.length);
@@ -22,11 +39,12 @@ describe('Rusty’s wardrobe', () => {
     expect(key).not.toBe(wardrobeKey({ ...bare, [slot]: { ...piece, set: 'juno' } }));
   });
 
-  it('counts a gun alone as dressed but keeps it out of the wardrobe key', () => {
+  it('updates the weapon finish even when an upgrade shares the same base drawing', () => {
     const armed = { ...bare, gun: piece };
     expect(dressed(bare)).toBe(false);
     expect(dressed(armed)).toBe(true);
-    expect(wardrobeKey(armed)).toBe(wardrobeKey(bare));
+    expect(wardrobeKey(armed)).not.toBe(wardrobeKey(bare));
+    expect(wardrobeKey(armed)).not.toBe(wardrobeKey({ ...armed, gun: { ...piece, tier: 5 } }));
   });
 
   it.each(slots)('counts a %s alone as dressed', slot => {
@@ -70,7 +88,7 @@ describe('Rusty’s wardrobe', () => {
     expect(new Set(keys).size).toBe(ITEM_TIERS.length);
   });
 
-  it.each(['helmet', 'core', 'pack', 'glove'])('has the %s sprite for every set and tier without fallback', slot => {
+  it.each(['helmet', 'core', 'pack', 'glove', 'armour'])('has the %s sprite for every set and tier without fallback', slot => {
     for (const set of SETS) for (const tier of ITEM_TIERS) {
       const kind = `${set}-${slot}`;
       const group = tier <= 3 ? 'icon-plain' : tier <= 6 ? 'icon' : 'icon-grand';

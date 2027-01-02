@@ -1,17 +1,20 @@
-import type { Outfit } from '../../contracts/view';
+import { fullSet, type Gear } from '../equipment';
+import { bodies, ROCKET_SHEET } from './rocketStart';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
 import { POSES, type Dot, type Piece } from './pose';
 import type { PixelSprite } from './types';
+export { fullSet } from '../equipment';
 
-type Gear = Outfit['items'];
 const colours = {
   hive: [166, 130, 56], juno: [31, 163, 167], isla: [129, 164, 214], bram: [157, 83, 46],
   rook: [192, 54, 34], nix: [188, 47, 139], cosmo: [133, 94, 214],
 };
-const slots = ['helmet', 'pack', 'armour', 'glove', 'core'] as const;
-export const wardrobeKey = (gear: Gear) => slots.map(k => gear[k] ? gear[k].set + gear[k].tier : '-').join('.');
-export const dressed = (gear: Gear) => !!gear.gun || slots.some(k => gear[k]);
+const slots = ['gun', 'helmet', 'pack', 'armour', 'glove', 'core'] as const;
+const setLight = (gear: Gear) => gear.bonus === undefined ? fullSet(gear) : gear.bonus;
+export const wardrobeKey = (gear: Gear) => slots.map(k => gear[k] ? gear[k].set + gear[k].tier : '-').join('.') +
+  '/' + (setLight(gear) ?? '-');
+export const dressed = (gear: Gear) => slots.some(k => gear[k]);
 
 /** The free hand, measured from the eyes in battle pixels. The same drawing
  * at menu resolution shares the rest anchor. Several throws swap hands and
@@ -71,11 +74,6 @@ export function gloveAt(s: PixelSprite): Hand | undefined {
   return [Math.round(s.lens[0]! + hand[0] * u), Math.round(s.lens[1]! + hand[1] * u)];
 }
 
-export function fullSet({ helmet, armour, glove, core }: Gear) {
-  const set = armour?.set;
-  return set && helmet?.set === set && glove?.set === set && core?.set === set ? set : null;
-}
-
 function buckleAt(s: PixelSprite, hand: Hand | undefined) {
   const x = s.lens![0]!, waist = s.pivot[0]!, belt = s.belt!, u = (s.box[3]! - belt) / 29;
   // Keep the buckle clear of a hand crossing the waist.
@@ -99,7 +97,7 @@ export function accentsFor(s: PixelSprite, gear?: Gear) {
   const u = (s.box[3]! - s.belt) / 29;
   const x = Math.round(s.lens[0]! - 4 * u), y = Math.max(1, Math.round(s.lens[1]! - 5 * u));
   const cx = Math.round(buckleAt(s, gloveAt(s))), cy = Math.round(s.belt - 5 * u);
-  const core = gear?.core && !isFinished(s) && lamps[gear.core.set];
+  const core = gear?.core && lamps[gear.core.set];
   const rim = gear?.helmet ? lamps[gear.helmet.set] : 0xbdfaff;
   return (body: Piece, time: number, dot: Dot) => {
     const frame = Math.floor(time * POSES + 1e-6);
@@ -129,7 +127,7 @@ const finish = [
   [-16, -6, 16], [30, 14, -10], [16, 42, 54],
 ] as const;
 
-/** A Mythic costume is one finished picture, mask and crown included. It is never dyed and no other piece is laid over it. */
+/** Retain a Mythic costume’s colours and crown under the actual fittings. */
 const finished = new Set(Object.keys(SPRITES).filter(k => k.startsWith('rusty/mythic-')).map(k => SPRITES[k]!));
 export const isFinished = (s: PixelSprite) => finished.has(s);
 
@@ -154,7 +152,7 @@ export function clearCrumbs(image: { width: number; height: number; data: Uint8C
 }
 
 /** Bake once per pose, shared by the rack, home and battle. */
-export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear, freeHand?: Hand) {
+export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear, mount?: { layer: 'body' | 'arms'; glove: Hand }) {
   const [sx, sy, w, h] = s.box as [number, number, number, number];
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
@@ -162,9 +160,9 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   c.imageSmoothingEnabled = false;
   c.drawImage(source, sx, sy, w, h, 0, 0, w, h);
   if (!s.lens || !s.belt) return canvas;
-  const whole = isFinished(s);
+  const whole = isFinished(s), arms = mount?.layer === 'arms', body = mount?.layer === 'body';
   const [x, y] = s.lens as [number, number], side = s.faces ?? -1, belt = s.belt;
-  const u = (h - belt) / 29, waist = s.pivot[0]!, hand = freeHand ?? gloveAt(s);
+  const u = mount ? 1 : (h - belt) / 29, waist = s.pivot[0]!, hand = mount?.glove ?? gloveAt(s);
   const image = c.getImageData(0, 0, w, h), pixels = image.data;
   const armour = gear.armour, cloth = armour ? colours[armour.set] : [145, 133, 116];
   const trim = finish[armour?.tier ?? 0];
@@ -174,6 +172,14 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     const i = (row * w + col) * 4;
     if (!pixels[i + 3]) continue;
     const r = pixels[i]!, g = pixels[i + 1]!, b = pixels[i + 2]!, v = (r * 3 + g * 5 + b * 2) / 10;
+    // Dark, burnished and brass finishes distinguish ranks sharing a gun.
+    if (gear.gun && (arms || (s.muzzle && Math.hypot(col - s.muzzle[0]!, row - s.muzzle[1]!) < 12 * u))) {
+      const tone = finish[gear.gun.tier];
+      if (gear.gun.tier > 1 && v > 32 && v < 220 && (!arms || row < hand![1] - 5))
+        for (let j = 0; j < 3; j++) pixels[i + j]! += tone[j]!;
+      continue;
+    }
+    if (arms || (body && !gear.armour)) continue;
     const dx = (col - x) * side / u, dy = (row - y) / u, hip = (col - waist) * side / u;
     const head = Math.abs(dx) < 10 && dy > -12 && dy < 7;
     // Leave the scarf, red weapon hand, outlines and forward barrel intact.
@@ -192,9 +198,9 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   c.putImageData(image, 0, 0);
   const layer = document.createElement('canvas');
   const ink = layer.getContext('2d', { willReadFrequently: true })!;
-  function attach(slot: 'helmet' | 'pack' | 'core' | 'glove', cx: number, cy: number, size: number) {
+  function attach(slot: Exclude<keyof Gear, 'bonus' | 'gun'>, cx: number, cy: number, size: number) {
     const part = gear[slot];
-    if (!part || whole) return;
+    if (!part || (arms && slot !== 'glove') || (body && slot === 'glove')) return;
     const art = SPRITES[iconOf(part.set + '-' + slot, part.tier) ?? ''];
     if (!art) return;
     const [a, b, iw, ih] = art.box as [number, number, number, number], ratio = size * u / Math.max(iw, ih);
@@ -214,26 +220,28 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.save();
     c.translate(left, top);
     if (slot === 'helmet' && side > 0) { c.translate(width, 0); c.scale(-1, 1); }
-    if (slot === 'glove' && !freeHand) {
+    if (slot === 'glove' && !mount) {
       // Turn the icon's cuff back towards the sleeve.
       const cuffRight = part.set === 'rook' || part.set === 'isla' || part.set === 'cosmo';
       const cuffUp = part.set === 'rook' || part.set === 'isla' || part.set === 'bram';
       if (cuffRight !== (cx < x)) { c.translate(width, 0); c.scale(-1, 1); }
       if (cuffUp !== (cy > y + 19 * u)) { c.translate(0, height); c.scale(1, -1); }
     }
-    c.drawImage(layer, 0, 0);
+    if (slot === 'helmet' && (mount || whole)) {
+      // Use the crown and brow only. Keep the directional visor and jaw.
+      const rows = Math.max(1, Math.min(height, Math.round(y - 2 * u) - top));
+      c.drawImage(layer, 0, 0, width, rows, 0, 0, width, rows);
+    } else c.drawImage(layer, 0, 0);
     c.restore();
   }
   c.globalCompositeOperation = 'destination-over';
-  attach('pack', x - side * 17 * u, y + 13 * u, 26);
+  attach('pack', waist - side * (mount ? 12 : 17) * u, y + (mount ? 17 : 13) * u, mount ? 22 : 26);
   c.globalCompositeOperation = 'source-over';
-  if (gear.helmet && freeHand) {
-    // The starter already has a directional mask. Fit the upgrade at the temple.
-    attach('helmet', x + (x > waist ? -7 : 7), y - 4, 11);
-  } else if (gear.helmet) {
+  if (gear.helmet) {
     const aerial = gear.helmet.set === 'hive' || gear.helmet.set === 'cosmo';
-    attach('helmet', x, y - (aerial ? 4.5 : 2.5) * u, aerial ? 23 : 20);
-  } else if (!whole && !freeHand) {
+    const centre = mount ? x + (x < waist ? -1 : 1) : x;
+    attach('helmet', centre, y - (aerial ? 4.5 : 2.5) * u, aerial ? 23 : 20);
+  } else if (!whole && !mount) {
     const base = SPRITES[s.sheet === 'menu' ? 'rusty/d@menu' : 'rusty/d']!;
     const [bx, by, bw, bh] = base.box as [number, number, number, number], scale = (bh - base.belt!) / 29;
     const [lx, ly] = base.lens as [number, number];
@@ -241,18 +249,21 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.drawImage(source, bx + lx - Math.floor(width / 2), by, width, height,
       Math.round(x - width / 2), Math.round(y - ly), width, height);
   }
-  if (gear.helmet && !whole && !freeHand) {
+  if (gear.helmet && !whole && !mount) {
     const tidy = c.getImageData(0, 0, w, h);
     clearCrumbs(tidy, x - 18 * u, x + 18 * u, y + 7 * u, 40 * u * u);
     c.putImageData(tidy, 0, 0);
   }
-  attach('core', buckleAt(s, hand), belt - 5 * u, 10);
+  // Keep the chest plate under the weapon arm and the buckle below it.
+  const centre = mount ? waist : buckleAt(s, hand);
+  attach('armour', (x + centre) / 2, belt - 15 * u, 14);
+  attach('core', centre, belt - 5 * u, 10);
   if (hand) attach('glove', hand[0], hand[1], 11);
 
   // Four matching pieces energise the outline. Keep the dark keyline and
   // the original pixels, including the weapon, above both bands of light.
-  const set = fullSet(gear);
-  if (set) {
+  const set = setLight(gear);
+  if (set && !arms) {
     layer.width = w; layer.height = h;
     ink.drawImage(canvas, 0, 0);
     ink.globalCompositeOperation = 'source-in';
@@ -269,5 +280,27 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     }
     c.globalCompositeOperation = 'source-over';
   }
+  return canvas;
+}
+
+export const needsRocketSuit = (gear: Gear) => !!(gear.helmet || gear.pack || gear.armour || gear.glove || gear.core || (gear.gun && gear.gun.tier > 1));
+
+/** One paired body and weapon sheet for the current outfit, shared by Home
+ * and battle. Bake the glove onto the moving support hand, above the gun. */
+export function dressRocket(source: HTMLImageElement, icons: HTMLImageElement, gear: Gear) {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(source, 0, 0);
+  bodies.forEach(({ lens, belt, glove }, i) => {
+    for (const layer of ['body', 'arms'] as const) {
+      const x = i % 5 * 80, y = Math.floor(i / 5) * 90 + (layer === 'arms' ? 360 : 0);
+      const s = { sheet: ROCKET_SHEET, box: [x, y, 80, 90], pivot: [40, 90], lens, belt };
+      const part = tailor(s, source, icons, gear, { layer, glove });
+      ctx.clearRect(x, y, 80, 90);
+      ctx.drawImage(part, x, y);
+    }
+  });
   return canvas;
 }
