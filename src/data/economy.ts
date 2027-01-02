@@ -50,9 +50,9 @@ export const OPENING = {
   grades: { 1: 2, 3: 3, 6: 4 } as Readonly<Partial<Record<number, 2 | 3 | 4>>>,
 } as const;
 
-/** Additional damage from attempt three. The first chapter has two extra steps for long losing streaks. */
+/** Additional damage from attempt three. The first chapter finale has two extra steps for long losing streaks. */
 export function retryAssist(stage: number, losses = 0) {
-  const cap = stage <= OPENING.chapterEnd && losses > OPENING.extraAfter ? OPENING.extraMax : OPENING.retryMax;
+  const cap = stage === OPENING.chapterEnd && losses > OPENING.extraAfter ? OPENING.extraMax : OPENING.retryMax;
   return stage <= OPENING.through ? Math.min(cap, Math.max(0, losses - 1) * OPENING.retryStep) : 0;
 }
 

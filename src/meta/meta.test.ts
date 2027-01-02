@@ -311,6 +311,7 @@ describe('a career', () => {
     // Each try helps more than the one before.
     for (let n = 1; n < LESSON.most; n++) expect(lessonOf(n + 1) - lessonOf(n)).toBeGreaterThan(lessonOf(n) - lessonOf(n - 1));
     expect(damage(twice, 1)).toBeCloseTo(damage(start, 1));
+    expect(damage({ ...start, losses: { 5: 4 } }, 5)).toBeCloseTo(damage(start, 5) * (1 + lessonOf(4)) + 1.5);
     expect(damage({ ...start, losses: { 2: 500 } })).toBeCloseTo(damage(start) * (1 + lessonOf(LESSON.most)) + 1);
     expect(clean(JSON.parse(JSON.stringify(twice)))!.losses).toEqual({ 2: 2 });
     expect(finishRun(twice, { ...result(twice, 15, { won: true }), config: runConfig(twice, { ...options, stage: 2 }) }).save.losses).toEqual({});

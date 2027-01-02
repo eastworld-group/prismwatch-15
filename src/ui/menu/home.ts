@@ -34,7 +34,7 @@ export function createHome(ctx: Ctx, stages: Stages): Home {
   // The robot stays on the page between draws, so it never stops breathing.
   const robot = keyed(button('pm-robot', () => { ctx.sound('tap'); if (!greet(robot)) ctx.go('items'); }), 'robot'), floats = h('span', 'pm-floats');
   // Once each time the game is opened, a spark runs along and lights his name.
-  const name = h('strong', 'pm-wordmark lit', ...[...'Prismwatch\u00a0V3'].map((letter, i) => { const one = h('span', '', letter); one.style.setProperty('--i', String(i)); return one; }));
+  const name = h('h2', 'pm-wordmark lit', ...[...'Prismwatch\u00a0V3'].map((letter, i) => { const one = h('span', '', letter); one.style.setProperty('--i', String(i)); return one; }));
   name.setAttribute('aria-label', 'Prismwatch V3');
   setTimeout(() => name.classList.remove('lit'), 2600);
   // His helper hovers at his side, with its name. A tap opens the crew.

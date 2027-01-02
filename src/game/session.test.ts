@@ -236,8 +236,8 @@ describe('continue', () => {
     expect(snapshots.at(-1)).toBeNull();
     expect(game.results[0]?.won).toBe(true);
     for (const run of [midWave, draft, warning]) {
-      let text = '';
-      const box = { getItem: () => text, setItem: (_: string, v: string) => { text = v; } };
+      const slots = new Map<string, string>();
+      const box = { getItem: (key: string) => slots.get(key) ?? null, setItem: (key: string, value: string) => { slots.set(key, value); } };
       storeRun(box, run);
       const copy = play(speed, createSim, config, true);
       expect(await copy.session.resume(loadRun(box)!)).toBe(true);

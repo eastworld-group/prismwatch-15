@@ -75,7 +75,9 @@ test('Prismwatch V3 shows the correct counter and earned speed on a small phone'
   await ready(page);
   await settled(page);
   await expect(page).toHaveTitle(/Prismwatch V3/);
-  await expect(page.locator('.pm-wordmark:visible')).toHaveAccessibleName('Prismwatch V3');
+  const title = page.locator('.pm-wordmark:visible');
+  await expect(title).toHaveAccessibleName('Prismwatch V3');
+  expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5)).toBe(true);
   await tap(page, 'settings');
   await expect(at(page, 'set-Speed-4')).toHaveCount(0);
   await expect(page.getByText('Win stage 3 to unlock ×4.')).toBeVisible();

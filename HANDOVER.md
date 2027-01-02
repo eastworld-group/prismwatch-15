@@ -1,4 +1,4 @@
-> Current work: `docs/V25-PASS.md`.
+> Current playtest instructions are in [Prismwatch V3](docs/PLAYTEST-V3.md).
 
 # Prismwatch: handover for ChatGPT / Codex
 
@@ -16,7 +16,7 @@ A portrait missile defense game for the phone browser, with roguelite cards and 
 - **Never run `npm run deploy`** and never push to `eastworld-group/prismwatch`. That is version 10. Its `version.txt` must stay `dd47671`.
 - No personal details in code, docs or commits: the repository is public. Commit with the GitHub noreply address.
 - No downloaded assets, nothing copied from other games, no package installs without asking. Do not name other games in prompts or files.
-- Do not change save keys or raise `SAVE_VERSION`. New save fields are optional. Raise `REPLAY_VERSION` in `src/meta/run.ts` (now 8) when battle rules change: paused battles then end, items stay.
+- Do not change save keys or raise `SAVE_VERSION`. New save fields are optional. Gate new battle rules on a run configuration revision so saved battles keep their rules.
 - `src/sim`, `src/data`, `src/contracts` stay pure and deterministic. All balance numbers live in `src/data`.
 
 ## Start

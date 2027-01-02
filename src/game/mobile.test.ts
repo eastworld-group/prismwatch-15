@@ -32,8 +32,8 @@ it('saves before a missed lifecycle event can spend combat ticks and waits for R
   expect(snapshots).toHaveLength(2);
   expect(snapshots[1]).toMatchObject({ tick, hash });
 
-  let text = '';
-  const box = { getItem: () => text, setItem: (_: string, value: string) => { text = value; } };
+  const slots = new Map<string, string>();
+  const box = { getItem: (key: string) => slots.get(key) ?? null, setItem: (key: string, value: string) => { slots.set(key, value); } };
   expect(storeRun(box, snapshots[1]!)).toBe(true);
   const copy = phone();
   expect(await copy.session.resume(loadRun(box)!)).toBe(true);
