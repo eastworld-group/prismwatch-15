@@ -4,6 +4,7 @@ import { picture, sheetFile } from '../../art/pixel/files';
 import { registerCanvas } from '../artTextures';
 import { knotOf, SCARF } from '../../art/pixel/scarf';
 import type Phaser from 'phaser';
+import { bodies, RocketMotion, ROCKET_SHEET, ROCKET_START } from '../../art/pixel/rocketStart';
 import { SPRITES } from '../../art/pixel/manifest';
 import { gripOf, strikes, throwsIt } from '../../art/pixel/looks';
 import { gripWidth, lenses, mouth, opalAt, OPAL_LIGHT, pieces, POSES, REST, posture, trail, type Move, type Piece } from '../../art/pixel/pose';
@@ -14,7 +15,7 @@ import { JOIN } from './aim';
 import { clothOf, MOST, Rig, STILL, type Bend, type Spot } from '../../art/pixel/rig';
 import type { Atlas } from './atlas';
 import { AMBER, BLUE, FILL, GREEN, ICE, RED, TINT, WHITE, type Layers, type Pic } from './paint';
-import { grid, loadSheet, setSheet, sheetKey, slice, snap, sprite } from './pixels';
+import { grid, loadSheet, setSheet, sheetKey, slice, snap, sprite, stamp } from './pixels';
 import { QuadLayer } from './quads';
 import { type Robot, STAND } from './robot';
 import { BLADE, BOULDER, CHARGE, MISSILE, QUEEN, RING, ROCKET, SLUG, WAVE } from './shots';
@@ -43,6 +44,7 @@ interface Pictures {
 
 /** All the battle sheets, including any loose scarves. */
 export function sheetsOf(name: string | null): string[] {
+  if (name === ROCKET_START) return [ROCKET_SHEET];
   const sheets = new Set<string>();
   if (name) for (const suffix of ['', '!', '^', '^!']) {
     const look = SPRITES[name + suffix];
@@ -50,6 +52,28 @@ export function sheetsOf(name: string | null): string[] {
     if (look?.scarf) sheets.add(SCARF);
   }
   return [...sheets];
+}
+
+// Gear is baked once into the active suit, retaining the five different masks.
+async function rocketSuit(scene: Phaser.Scene, gear: Outfit['items']): Promise<string> {
+  if (typeof document === 'undefined' || !(gear.helmet || gear.pack || gear.armour || gear.glove || gear.core)) return ROCKET_SHEET;
+  const sheet = scene.textures.exists(sheetKey('rocket-a')) ? 'rocket-b' : 'rocket-a';
+  const [source, icons] = await Promise.all([picture(sheetFile(ROCKET_SHEET)!), picture(sheetFile('menu-items')!)]).catch(() => []);
+  if (!source || !icons || scene.textures.exists(sheetKey(sheet))) return ROCKET_SHEET;
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(source, 0, 0);
+  bodies.forEach(({ lens, belt, glove }, i) => {
+    const x = i % 5 * 80, y = Math.floor(i / 5) * 80;
+    const part = tailor({ sheet, box: [x, y, 80, 80], pivot: [40, 80], lens, belt }, source, icons, gear, glove);
+    ctx.clearRect(x, y, 80, 80);
+    ctx.drawImage(part, x, y);
+  });
+  registerCanvas(scene, sheetKey(sheet), canvas).setFilter(1);
+  setSheet(sheet, canvas.width, canvas.height);
+  return sheet;
 }
 
 /** Only the first stretch of a shot is displaced. Remember the barrel at release, so turning
@@ -238,12 +262,24 @@ export class PixelRusty {
   private side = 1;
   private spin = 1;
 
+  get stepped(): boolean { return !!this.rocket; }
+  private rocket?: RocketMotion;
+  private steam = 0;
+
   private readonly lights = new Map<PixelSprite, ReturnType<typeof accentsFor>>();
   private release?: () => void;
 
   static async load(scene: Phaser.Scene, name: string, atlas: Atlas, atlasKey: string, calm: () => boolean, shimmers = false, gear?: Outfit['items']): Promise<PixelRusty | null> {
     const sheets = sheetsOf(name);
     const loaded = await Promise.all(sheets.map((sheet) => loadSheet(scene, sheet)));
+    if (name === ROCKET_START) {
+      if (!loaded[0]) return null;
+      const sheet = gear ? await rocketSuit(scene, gear) : ROCKET_SHEET;
+      const pictures = { rest: SPRITES[name]!, fire: null, raised: null, follow: null };
+      const actor = new PixelRusty(scene, 0, pictures, false, false, atlas, atlasKey, calm, false, sheet);
+      if (sheet !== ROCKET_SHEET) actor.release = () => scene.textures.remove(sheetKey(sheet));
+      return actor;
+    }
     const have = (sheet: string) => loaded[sheets.indexOf(sheet)];
     const get = (suffix: string) => {
       if (TORN.has(name + suffix)) return null;
@@ -288,8 +324,9 @@ export class PixelRusty {
     return actor;
   }
 
-  private constructor(scene: Phaser.Scene, private readonly cloth: 0 | 1 | 2, private readonly pictures: Pictures, private readonly throws: boolean, private readonly strikes: boolean, private readonly atlas: Atlas, atlasKey: string, private readonly calm: () => boolean, private readonly shimmers: boolean) {
-    this.layer = new QuadLayer(scene, atlasKey, 1200, 6, false);
+  private constructor(scene: Phaser.Scene, private readonly cloth: 0 | 1 | 2, private readonly pictures: Pictures, private readonly throws: boolean, private readonly strikes: boolean, private readonly atlas: Atlas, atlasKey: string, private readonly calm: () => boolean, private readonly shimmers: boolean, private readonly rocketSheet?: string) {
+    if (rocketSheet) this.rocket = new RocketMotion();
+    this.layer = new QuadLayer(scene, atlasKey, rocketSheet ? 8 : 1200, 6, false);
     this.draw(0, 0, 0, 0, 'combat');
     this.settled = false;
     this.raised = null;
@@ -299,6 +336,7 @@ export class PixelRusty {
   destroy(): void { this.layer.destroy(); this.release?.(); }
   clear(): void {
     this.launches.clear();
+    if (this.rocket) this.rocket = new RocketMotion();
     const { move } = this;
     this.turn = this.lit = this.empty = 0;
     this.beat = this.gap = this.blink = 9;
@@ -335,6 +373,7 @@ export class PixelRusty {
     if (move.since > 0.05 || force > move.force) move.force = force;
     move.since = 0;
     this.fired = true;
+    this.rocket?.fire(force > 2.4);
     this.lit = this.strong < 0.34 ? Math.max(this.lit, 0.52) : 1;
     this.flash = 0;
     if (this.strong >= 0.34 && (force >= 1.5 || move.action === 'launcher')) this.strong = 0;
@@ -348,7 +387,7 @@ export class PixelRusty {
     this.shoot(2.8);
     if (jump) { move.leap = 0; move.skill = true; }
   }
-  flinch(force: number): void { this.move.hurt = Math.max(this.move.hurt, 0.75 + force * 0.25); }
+  flinch(force: number): void { this.rocket?.duck(); this.move.hurt = Math.max(this.move.hurt, 0.75 + force * 0.25); }
 
   /** Select once per frame. Recoil, light and the muzzle all use this same picture. */
   private picture(aim: number, phase: Phase, move: Move): PixelSprite {
@@ -430,6 +469,21 @@ export class PixelRusty {
     this.charge = Math.min(1, live.winding * 6);
     live.hurt *= Math.exp(-6 * dt);
     this.lit = live.calm ? 0 : Math.max(heat * .65, this.lit * Math.exp(-9 * dt), this.charge * .45);
+    if (this.rocket && this.rocketSheet) {
+      this.phase = phase;
+      this.turn = aim;
+      const frame = this.rocket.sample(dt, aim, phase, live.ready, !!live.charging, live.calm);
+      const { unit } = grid, x = this.x0 = snap(STAND.x), y = this.y0 = snap(STAND.y);
+      layer.clear();
+      for (const part of frame.layers) {
+        const pic = this.cut(this.rocketSheet, part.x, part.y, part.w, part.h);
+        stamp(layer, pic, x + part.dx * unit, y + part.dy * unit, this.shade);
+      }
+      this.steam = frame.steam;
+      this.muzzle.x = x + (frame.muzzle[0] + .5) * unit;
+      this.muzzle.y = y + (frame.muzzle[1] + .5) * unit;
+      return;
+    }
     this.untilPose -= dt;
     this.held += dt;
     this.sideAge += dt;
@@ -594,6 +648,11 @@ export class PixelRusty {
     if (this.move.calm) return;
     const { glow, ring, soft, flare } = this.atlas, { x, y } = this.muzzle, colour = this.colour;
     const a = this.turn, dx = Math.sin(a), dy = -Math.cos(a), kind = this.move.action;
+    if (this.steam) {
+      const t = this.steam, size = .055 + .024 * t;
+      under.sprite(glow, this.x0 + (20 + t * 3) * grid.unit, this.y0 - (49 + t * 5) * grid.unit,
+        size, size, 0, WHITE, .42 - .1 * t);
+    }
     if (this.lit > 0.01) under.sprite(glow, this.x0 + dx * 12, this.y0, 1.55, 0.34, 0, colour, this.lit * 0.57);
     if (this.landed < 0.28) {
       const t = this.landed / 0.28;

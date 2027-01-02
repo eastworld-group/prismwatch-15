@@ -50,6 +50,8 @@ import { Lettering } from './text';
 import { Turrets } from './turrets';
 
 const HEART = { x: STAND.x, y: STAND.y - 45 };
+// Leave the raised launcher and its muzzle clear of the charge arc.
+const RAISED = { x: STAND.x, y: STAND.y - 79 };
 const ATLAS = 'battle-atlas';
 /** How long the picture is held when an elite dies. */
 const HIT_STOP = 0.06;
@@ -583,6 +585,7 @@ export class BattleScene extends Phaser.Scene {
         break;
       case 'base-hit': {
         const force = clamp(e.amount / Math.max(1, state.maxHp) * 6, 0.15, 1);
+        if (robot instanceof PixelRusty && robot.stepped) robot.flinch(force);
         this.alarm = Math.min(1, Math.max(this.alarm, 0.45 + force * 0.55));
         this.wall = 1;
         if (!e.enemy) { effects.sting(e.x, TUNING.baseLine); break; }
@@ -784,7 +787,7 @@ export class BattleScene extends Phaser.Scene {
     // While Rusty cheers over a small boss, the wave around him is only holding its breath.
     if (combat || frame.cheer) {
       const power = robot instanceof PixelRusty ? robot.launches.power(state.power) : state.power;
-      this.power.draw(power, state.threats, robot.muzzle, HEART, frame.alpha, field, quick);
+      this.power.draw(power, state.threats, robot.muzzle, robot instanceof PixelRusty && robot.stepped ? RAISED : HEART, frame.alpha, field, quick);
       this.boost.draw(state.boost, this.clock, dt, calm, !!state.boss);
     }
     this.finish.drawHits(dt);

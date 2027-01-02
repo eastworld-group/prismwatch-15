@@ -154,7 +154,7 @@ export function clearCrumbs(image: { width: number; height: number; data: Uint8C
 }
 
 /** Bake once per pose, shared by the rack, home and battle. */
-export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear) {
+export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasImageSource, gear: Gear, freeHand?: Hand) {
   const [sx, sy, w, h] = s.box as [number, number, number, number];
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
@@ -164,7 +164,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   if (!s.lens || !s.belt) return canvas;
   const whole = isFinished(s);
   const [x, y] = s.lens as [number, number], side = s.faces ?? -1, belt = s.belt;
-  const u = (h - belt) / 29, waist = s.pivot[0]!, hand = gloveAt(s);
+  const u = (h - belt) / 29, waist = s.pivot[0]!, hand = freeHand ?? gloveAt(s);
   const image = c.getImageData(0, 0, w, h), pixels = image.data;
   const armour = gear.armour, cloth = armour ? colours[armour.set] : [145, 133, 116];
   const trim = finish[armour?.tier ?? 0];
@@ -214,7 +214,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.save();
     c.translate(left, top);
     if (slot === 'helmet' && side > 0) { c.translate(width, 0); c.scale(-1, 1); }
-    if (slot === 'glove') {
+    if (slot === 'glove' && !freeHand) {
       // Turn the icon's cuff back towards the sleeve.
       const cuffRight = part.set === 'rook' || part.set === 'isla' || part.set === 'cosmo';
       const cuffUp = part.set === 'rook' || part.set === 'isla' || part.set === 'bram';
@@ -227,10 +227,13 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
   c.globalCompositeOperation = 'destination-over';
   attach('pack', x - side * 17 * u, y + 13 * u, 26);
   c.globalCompositeOperation = 'source-over';
-  if (gear.helmet) {
+  if (gear.helmet && freeHand) {
+    // The starter already has a directional mask. Fit the upgrade at the temple.
+    attach('helmet', x + (x > waist ? -7 : 7), y - 4, 11);
+  } else if (gear.helmet) {
     const aerial = gear.helmet.set === 'hive' || gear.helmet.set === 'cosmo';
     attach('helmet', x, y - (aerial ? 4.5 : 2.5) * u, aerial ? 23 : 20);
-  } else if (!whole) {
+  } else if (!whole && !freeHand) {
     const base = SPRITES[s.sheet === 'menu' ? 'rusty/d@menu' : 'rusty/d']!;
     const [bx, by, bw, bh] = base.box as [number, number, number, number], scale = (bh - base.belt!) / 29;
     const [lx, ly] = base.lens as [number, number];
@@ -238,7 +241,7 @@ export function tailor(s: PixelSprite, source: CanvasImageSource, icons: CanvasI
     c.drawImage(source, bx + lx - Math.floor(width / 2), by, width, height,
       Math.round(x - width / 2), Math.round(y - ly), width, height);
   }
-  if (gear.helmet && !whole) {
+  if (gear.helmet && !whole && !freeHand) {
     const tidy = c.getImageData(0, 0, w, h);
     clearCrumbs(tidy, x - 18 * u, x + 18 * u, y + 7 * u, 40 * u * u);
     c.putImageData(tidy, 0, 0);
