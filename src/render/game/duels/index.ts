@@ -4,7 +4,7 @@ import { JAW } from '../../../data/duel';
 import { arc } from '../paint';
 import { grid, piece, snap, stamp } from '../pixels';
 import type { Rig } from '../rig';
-import { hail } from './hail';
+import { cabinet, hail } from './hail';
 import { kiln } from './kiln';
 import { spindle } from './spindle';
 import { split } from './split';
@@ -22,6 +22,7 @@ export function duelBody(r: Rig, s: PixelSprite, b: BossState, calm: boolean) {
   const gap = Math.round(spread * (calm ? .5 : 1)), left = snap(r.x) - s.pivot[0]! * unit;
   const top = snap(r.y) + (Math.round(rear * (calm ? .4 : 1)) - s.pivot[1]!) * unit;
   const tint = b.stunned && b.boss === 'hail-cabinet' ? 0x89ddff : r.shade;
+  if (b.boss === 'hail-cabinet') return cabinet(r,s,b,gap,top,tint);
   if (!gap) return stamp(bodies, piece(s.sheet,x,y,w,h),left,top,tint);
   const half = Math.floor(w / 2);
   if (gap > 0) {
@@ -53,7 +54,7 @@ export function signal(r: Rig, b: BossState) {
   for (const m of a.marks) {
     const { x,y } = m, filled = m.lit / m.need;
     const rim = t >= JAW.tapFrom && !d.tapped ? 0x76fff3 : 0xffce62;
-    const radius = egg ? 14 + 12*t : 24;
+    const radius = cold ? 27 : egg ? 14 + 12*t : 24;
     const ring = (lo: number,hi: number,c: number,angle = tau) =>
       arc(warn,solid,x,y,lo,hi,-tau/4,angle-tau/4,28,c,1);
     if (a.id === 'transfer') {
@@ -66,11 +67,14 @@ export function signal(r: Rig, b: BossState) {
     ring(0,radius+3,ink);
     ring(0,radius,rim);
     ring(0,radius-3,cold ? 0x18587f : egg ? 0xd68033 : 0xb53418);
-    if (cold) {
+    if (cold && m !== a.marks[2]) {
       for (let i = 0; i < 5; i++) {
         const angle = tau * (i/5 + t*t*1.5);
         warn.sprite(solid,x+Math.cos(angle)*11,y+Math.sin(angle)*11,1.9,.78,angle+.4,0xcffaff,1);
       }
+     } else if (cold) {
+      ring(0,16,0x41bfff);
+      ring(0,9,0xffffff);
     } else if (egg) {
       ring(0,radius-6,0xffdf94);
       line(x-5,y-radius+3,x+4,y,3,ink);

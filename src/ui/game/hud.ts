@@ -269,7 +269,7 @@ export function createHud(actions: UiActions): Hud {
       showFury(!!warning);
       const attack = state.boss?.attack;
       const gesture = attack?.marks.find(m => m.open && m.lit < m.need)?.gesture;
-      const cue = state.boss?.duel && attack ? (state.boss.duel.tapped ? 'BOOSTED' : duelOf(state.boss.boss)!.part.toUpperCase()) : attack?.focus !== undefined ? (attack.focus >= 0 ? 'LOCKED ON' : attack.rule === 'true-one' ? 'FIND REAL' : 'WEAK POINTS')
+      const cue = state.boss?.duel && attack ? (state.boss.duel.tapped ? 'BOOSTED' : state.boss.boss === 'hail-cabinet' && attack.marks.length === 3 ? 'FANS + CORE' : duelOf(state.boss.boss)!.part.toUpperCase()) : attack?.focus !== undefined ? (attack.focus >= 0 ? 'LOCKED ON' : attack.rule === 'true-one' ? 'FIND REAL' : 'WEAK POINTS')
         : attack?.tap ? (attack.tap.open ? `TAP ×${attack.tap.need - attack.tap.lit}` : 'BLOCKED') : gesture === 'hold' ? 'HOLD' : gesture === 'slide' ? 'TRACE' : gesture === 'order' ? 'IN ORDER'
         : gesture === 'tap' ? (attack?.rule === 'true-one' ? 'TWO MARKS' : 'TAP') : '';
       const finale = !state.config.endless && state.wave === TUNING.waves;

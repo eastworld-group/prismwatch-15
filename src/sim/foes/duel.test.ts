@@ -119,3 +119,12 @@ it.each([[2,3],[3,1],[4,1],[5,2]] as const)('stage %i can break all targets or t
   expect(miss.state.hp).toBeLessThan(750);
   if (stage === 5) expect(miss.bossClock.jamUntil).toBeGreaterThan(miss.state.tick);
 });
+
+it('reveals the ice core on the next warning after half health', () => {
+  const r = fight(true,5,'siege-rocket',true,true), b = r.state.boss!;
+  r.state.enemies.hp[0] = r.state.enemies.maxHp[0]! * .4;
+  step(r);
+  expect(b.attack!.marks).toHaveLength(2);
+  for (let n=0;n<JAW.charge+JAW.dive+JAW.rest;n++) step(r);
+  expect(b.attack!.marks).toHaveLength(3);
+});
