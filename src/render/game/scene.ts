@@ -234,7 +234,7 @@ export class BattleScene extends Phaser.Scene {
   dress(next: Costume, early = false, again = false): Promise<void> {
     this.asked = next;
     const change = async () => {
-      const sheets = ['battle', ...sheetsOf(next.rusty)];
+      const sheets = ['battle', ...sheetsOf(next.rusty, next.gear)];
       // All at once, so a bad connection costs the wait once.
       const [ready] = await Promise.all(sheets.map((sheet) => loadSheet(this, sheet)));
       if (next.look !== this.worn.look) { loadEnemies(next.look); this.worn.look = next.look; }

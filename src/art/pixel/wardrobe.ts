@@ -1,5 +1,6 @@
 import { fullSet, type Gear } from '../equipment';
-import { bodies, ROCKET_SHEET } from './rocketStart';
+import { barrelOf, mountBarrel } from './arsenal';
+import { bodies, ROCKET_SHEET, ROCKET_START } from './rocketStart';
 import { iconOf } from './looks';
 import { SPRITES } from './manifest';
 import { POSES, type Dot, type Piece } from './pose';
@@ -287,7 +288,7 @@ export const needsRocketSuit = (gear: Gear) => !!(gear.helmet || gear.pack || ge
 
 /** One paired body and weapon sheet for the current outfit, shared by Home
  * and battle. Bake the glove onto the moving support hand, above the gun. */
-export function dressRocket(source: HTMLImageElement, icons: HTMLImageElement, gear: Gear) {
+export function dressRocket(source: HTMLImageElement, icons: HTMLImageElement, gear: Gear, name: string = ROCKET_START) {
   const canvas = document.createElement('canvas');
   canvas.width = source.width;
   canvas.height = source.height;
@@ -297,7 +298,8 @@ export function dressRocket(source: HTMLImageElement, icons: HTMLImageElement, g
     for (const layer of ['body', 'arms'] as const) {
       const x = i % 5 * 80, y = Math.floor(i / 5) * 90 + (layer === 'arms' ? 360 : 0);
       const s = { sheet: ROCKET_SHEET, box: [x, y, 80, 90], pivot: [40, 90], lens, belt };
-      const part = tailor(s, source, icons, gear, { layer, glove });
+      const part = tailor({ ...s, faces: lens[0] < 40 && i < 10 ? 1 : -1 }, source, icons, gear, { layer, glove });
+      if (layer === 'arms') mountBarrel(part.getContext('2d')!, i, barrelOf(name), gear.gun?.tier ?? 0);
       ctx.clearRect(x, y, 80, 90);
       ctx.drawImage(part, x, y);
     }
