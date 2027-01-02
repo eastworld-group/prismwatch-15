@@ -37,7 +37,9 @@ it.each([1, 2, 4] as const)('delays the human turn by 0.2 real seconds at x%i', 
   expect(turns.some((tick, i) => i && tick - turns[i - 1]! === interval)).toBe(true);
 });
 
-it('gives every player a favourite of the twelve weapons, records the timing and compares campaigns by weapon', () => {
+// This report runs four complete three-run careers alongside the build.
+// The separate simulation speed gate measures throughput in isolation.
+it('gives every player a favourite of the twelve weapons, records the timing and compares campaigns by weapon', { timeout: 15_000 }, () => {
   const players = Array.from({ length: 4 }, (_, i) => career(createSim, i + 1, 3, 'lazy'));
   expect(new Set(players.map(p => p.plan.gun)).size).toBe(4);
   expect(new Set(Array.from({ length: 24 }, (_, i) => planOf(i + 1).gun)).size).toBe(12);

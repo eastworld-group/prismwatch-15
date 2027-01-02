@@ -26,16 +26,16 @@ function rollTier(rng: Rng, odds: readonly number[]): ItemTier {
 
 /** Before he has chosen a weapon he finds neither another one nor a backpack: he starts bare. */
 const places = (s: Save) => SLOTS.filter(slot => s.worn.gun || (slot !== 'gun' && slot !== 'pack'));
-function drop(rng: Rng, s: Save, set: SetId, tier: ItemTier, place?: ItemSlot): ItemKey {
+function drop(rng: Rng, s: Save, set: SetId, tier: ItemTier, place?: ItemSlot, wins = Math.max(0, ...s.stagesWon)): ItemKey {
   const open = places(s), rolled = place ?? open[rng.int(open.length)]!;
   // Leave the last recipe to earn. Even a saved pile of chests cannot
   // finish the whole tier on opening day. Keep the rolled tier and set.
-  const slot = rolled === 'glove' && s.stagesWon.length < MERGE_OPENS.glove[tier - 1]! ? 'core' : rolled;
+  const slot = rolled === 'glove' && wins < MERGE_OPENS.glove[tier - 1]! ? 'core' : rolled;
   // Keep the rolled slot and rank, including chest odds. Leave owned gear alone.
-  if (!slotOpen(set, slot, Math.max(0, ...s.stagesWon))) {
-    const eligible = setsAt(s.stagesWon.length + 1).filter(id => slot === 'pack'
+  if (!slotOpen(set, slot, wins)) {
+    const eligible = setsAt(wins + 1).filter(id => slot === 'pack'
       ? id !== chosenGoal(s) && id !== heldGun(s)?.split('-')[0]
-      : slotOpen(id, slot, Math.max(0, ...s.stagesWon)));
+      : slotOpen(id, slot, wins));
     if (eligible.length) set = eligible[rng.int(eligible.length)]!;
   }
   if (slot !== 'gun') return itemKey(`${set}-${slot}` as ItemKind, tier);
@@ -60,9 +60,9 @@ function behind(s: Save) {
   return places(s).reduce((a, b) => worth[b] < worth[a] ? b : a);
 }
 
-function wonderDrop(luck: Rng, save: Save, tier: 8 | 9, sets = setsAt(save.stagesWon.length + 1)) {
+function wonderDrop(luck: Rng, save: Save, tier: 8 | 9, sets = setsAt(save.stagesWon.length + 1), wins = save.stagesWon.length) {
   const weapon = luck.int(100) < WONDER.weapon, others = places(save).filter(slot => slot !== 'gun');
-  const item = drop(luck, save, sets[luck.int(sets.length)]!, tier, weapon ? 'gun' : others[luck.int(others.length)]!);
+  const item = drop(luck, save, sets[luck.int(sets.length)]!, tier, weapon ? 'gun' : others[luck.int(others.length)]!, wins);
   return { weapon, item };
 }
 
@@ -76,7 +76,7 @@ export function openCrate(save: Draft, crate: CrateId) {
   for (let i = 0; i < def.pieces; i++) {
     let tier = rollTier(rng, def.odds[level]!);
     if (forced && i === def.pieces - 1 && !drops.some(key => tierOf(key) >= best)) tier = Math.max(tier, best) as ItemTier;
-    drops.push(drop(rng, save, sets[rng.int(sets.length)]!, tier, holdsGun(crate) && !i ? 'gun' : undefined));
+    drops.push(drop(rng, save, sets[rng.int(sets.length)]!, tier, holdsGun(crate) && !i ? 'gun' : undefined, wins));
   }
   if (canWonder) {
     const [legend, myth] = WONDER.odds[crate], luck = new Rng((save.luck ^ Math.imul(seed + 1, 0x9e3779b1)) >>> 0), roll = luck.float() * 100;
@@ -86,7 +86,7 @@ export function openCrate(save: Draft, crate: CrateId) {
     const tier = roll < myth || due(1) ? 9 : roll < myth + legend || due(0) ? 8 : null;
     if (tier) {
       // A prime chest keeps its one weapon: a wonder of another kind takes the last place instead.
-      const { weapon, item } = wonderDrop(luck, save, tier, sets);
+      const { weapon, item } = wonderDrop(luck, save, tier, sets, wins);
       drops[weapon && holdsGun(crate) ? 0 : drops.length - 1] = item;
     }
   }

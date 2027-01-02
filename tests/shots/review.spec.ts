@@ -31,6 +31,7 @@ test('old Android preferences cannot shake or vibrate during a boss warning',asy
  await page.evaluate(()=>{
   const {session,meta}=window;
   meta.act({kind:'settings',settings:{steady:false,vibration:true,shake:true}});
+  session.actions.setPaused(false);
   session.actions.setSpeed(4);
   Object.assign(session.state,{wave:15,waveTick:0});
  });
@@ -41,5 +42,15 @@ test('old Android preferences cannot shake or vibrate during a boss warning',asy
  await page.screenshot({path:'shots/'+info.project.name+'-warning.png'});
  await page.waitForFunction(()=>!!window.session.state.boss?.attack);
  await expect(page.locator('html')).not.toHaveAttribute('data-vibrated','yes');
+ expect(errors).toEqual([]);
+});
+
+test('Home play after the first loss always opens starter selection',async({page})=>{
+ const errors=await open(page);
+ await lost(page);
+ await page.locator('.pm-results .pm-ways').getByRole('button',{name:'Home',exact:true}).tap();
+ await settled(page);
+ await tap(page,'play');
+ await expect(page.locator('.pm-choices .pm-first-card')).toHaveCount(3);
  expect(errors).toEqual([]);
 });

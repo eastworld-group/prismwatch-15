@@ -131,7 +131,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
   function group(s: SpecialInfo) {
     const [one, two, special] = meta.info.guns.filter(g => g.set === s.set);
     const row = h('section', 'pm-gun-row', family === 'all' ? h('h3', '', kitName(s.set) + ' weapons') : null,
-      tile(one!), tile(two!), h('div', 'pm-special', h('strong','pm-next-weapon','Next weapon'), tile(special!, true), s.ready ? recipe(s) : null));
+      tile(one!), tile(two!), h('div', 'pm-special', h('strong','pm-next-weapon','Next weapon'), tile(special!, true), recipe(s)));
     row.dataset.set = s.set;
     return row;
   }

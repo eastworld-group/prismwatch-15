@@ -1,7 +1,8 @@
-// Runs the four independent checks side by side, then the speed test alone, since it measures time. Fails if any of them fails.
+// Long campaign fixtures can hit their wall-clock timeout when compilation
+// competes for the same cores. Run the test suite and speed gate separately.
 import { spawn } from 'node:child_process';
 
-const names = ['types', 'lint', 'test', 'build'];
+const names = ['types', 'lint', 'build'];
 const run = (name) =>
   new Promise((resolve) => {
     const started = Date.now();
@@ -14,6 +15,7 @@ const run = (name) =>
   });
 
 const results = await Promise.all(names.map(run));
+results.push(await run('test'));
 results.push(await run('speed'));
 for (const r of results) {
   console.log(`\n=== ${r.name}: ${r.code === 0 ? 'PASS' : 'FAIL'} (${(r.ms / 1000).toFixed(1)}s)`);
