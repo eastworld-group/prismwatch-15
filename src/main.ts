@@ -9,9 +9,8 @@ import { canUpdate, clearRun, loadRun, storeRun, type StoredRun } from './meta/r
 import { broke, recovery, watch, watchInterruptions } from './recover';
 import { startOffline } from './offline';
 import type { Box } from './meta/save';
-import { holdHeight, isAndroid, STEADY_SEEN } from './steady';
+import { holdHeight, isAndroid } from './steady';
 import { turns } from './turn';
-import { buzz } from './ui/buzz';
 import { retryStart } from './ui/game/retry';
 import { createMenu } from './ui/menu';
 import { frontier } from './ui/menu/logic';
@@ -56,11 +55,7 @@ async function start(): Promise<void> {
     return;
   }
   const meta = createMeta(storage), audio = createAudio();
-  if (isAndroid()) {
-    holdHeight();
-    // Only Android browsers can shake the phone, and that made people dizzy. Off once, also for old saves. Whoever turns it on again keeps it.
-    if (!meta.save.seen.includes(STEADY_SEEN)) { meta.act({ kind: 'settings', settings: { vibration: false, steady: true } }); meta.act({ kind: 'seen', id: STEADY_SEEN }); }
-  }
+  if (isAndroid()) holdHeight();
   const test = params.has('test');
   const mobile = matchMedia('(pointer: coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,7 +80,7 @@ async function start(): Promise<void> {
     const s = meta.save.settings, calm = mobile && reducedMotion.matches;
     // Only tone down the picture. Keep the player's saved settings for later.
     setViewSettings?.({ flashes: !calm && s.flashes,
-      effects: calm ? 0.3 : s.effects, steady: s.steady, largeText: s.textSize === 'large' });
+      effects: calm ? 0.3 : s.effects, steady: true, largeText: s.textSize === 'large' });
   };
   if (mobile) reducedMotion.addEventListener('change', picture);
   const settings = () => {
@@ -147,14 +142,6 @@ async function start(): Promise<void> {
           reveal = undefined;
           show();
           return;
-        }
-        if (meta.save.settings.vibration && !(mobile && (frame.paused || away()))) {
-          let force = 0;
-          for (const e of frame.events) {
-            if (e.kind === 'boss-tap') force = Math.max(force, e.on === 'spot' ? 22 : 10);
-            if (e.kind === 'boss-combo') force = 32 + e.step * 12;
-          }
-          if (force) buzz(force);
         }
         try {
           audio.frame(frame);

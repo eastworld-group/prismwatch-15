@@ -1,3 +1,4 @@
+import { BOSS_NOTICE } from '../data/arrival';
 import type { Command, CommandBody, CreateSim, GameUi, GameView, RenderFrame, Replay, RunConfig, RunResult, Sim, SimEvent, SimState, Speed, UiActions } from '../contracts';
 import { endlessPay, heldWaves } from '../data/tour';
 import { bossFocus } from '../data';
@@ -45,6 +46,7 @@ export class Session {
   private speed: Speed = 1;
   private autoAim = true;
   private paused = false;
+  private warning = 0;
   private interlude: { left: number; field: Readonly<SimState>; canvas: Readonly<SimState> } | null = null;
   private defeat: Readonly<SimState> | null = null;
   private seq = 0;
@@ -197,7 +199,7 @@ export class Session {
       this.seq = (this.commands.at(-1)?.seq ?? -1) + 1;
       this.speed = speed;
       this.autoAim = autoAim;
-      this.interlude = this.defeat = null;
+      this.warning = 0; this.interlude = this.defeat = null;
       this.paused = true;
       this.left = false;
       this.resultShown = false;
@@ -217,7 +219,7 @@ export class Session {
   private begin(): void {
     this.left = false;
     this.restoring = null;
-    this.interlude = this.defeat = null;
+    this.warning = 0; this.interlude = this.defeat = null;
     ({ speed: this.speed, autoAim: this.autoAim = true } = this.options.settings());
     this.sim = this.options.createSim(this.options.newRun());
     this.launchGear();
@@ -249,6 +251,10 @@ export class Session {
     this.sim.step();
     this.sim.drainEvents(this.events);
     if (state.wave !== wave || phase === 'draft' || state.phase === 'draft') this.snapshot();
+    if (!boss && state.boss && !state.boss.mini && !this.restoring) {
+      this.warning = BOSS_NOTICE;
+      return false;
+    }
     return state.phase === 'combat' && (!boss || !!state.boss) && (warned || !bossFocus(state));
   }
 
@@ -308,7 +314,8 @@ export class Session {
     if (this.options.mobile && seconds >= 2 && !this.paused && !this.resultShown && state.phase === 'combat') this.pause();
     const elapsed = this.paused ? 0 : Math.min(seconds, 0.05);
     if (this.interlude && (this.interlude.left -= elapsed) <= 0) this.interlude = null;
-    if (!this.paused && !this.interlude && state.phase === 'combat') {
+    this.warning = Math.max(0, this.warning - elapsed);
+    if (!this.paused && !this.interlude && !this.warning && state.phase === 'combat') {
       // Leave time for gestures even at x4.
       const boss = state.boss;
       this.clock.speed = bossFocus(state) ? 1 : this.speed;

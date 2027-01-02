@@ -376,8 +376,8 @@ describe('storage', () => {
   it('keeps the camera steady on fresh and upgraded saves at ×4', () => {
     const box = memory(), m = createMeta(box);
     expect(m.save.settings.shake).toBe(false);
-    m.act({ kind: 'settings', settings: { speed: 4, shake: true, flashes: true } });
-    expect(createMeta(box).save.settings).toMatchObject({ speed: 4, shake: false, flashes: true });
+    m.act({ kind: 'settings', settings: { speed: 4, shake: true, vibration: true, steady: false, flashes: true } });
+    expect(createMeta(box).save.settings).toMatchObject({ speed: 4, shake: false, steady: true, vibration: false, flashes: true });
   });
 
   it('migrates settings once from the higher legacy revision and never touches the old copies', () => {

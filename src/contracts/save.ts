@@ -114,5 +114,5 @@ export interface SaveV6 {
 export type Save = SaveV6;
 
 export const DEFAULT_SETTINGS: Settings = {
-  speed: 4, sound: 0.8, music: 0.6, track: 'march', vibration: true, steady: false, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
+  speed: 4, sound: 0.8, music: 0.6, track: 'march', vibration: false, steady: true, shake: false, flashes: true, effects: 1, textSize: 'normal', leftHanded: false, autoAim: true,
 };
