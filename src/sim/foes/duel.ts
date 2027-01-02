@@ -63,13 +63,16 @@ export function tickDuel(run: Battle, i: number, home: number, hitBase: HitBase)
     const need = JAW.valves[d.round++]! * scale;
     d.raw = 0;
     d.tapped = false;
+    // In phase two the fans shield the central compressor. Never add a
+    // fresh target mid-warning or increase the total damage needed.
+    const points = move.id === 'blizzard' && b.second ? [...move.points, DUEL_RULES.core] : move.points;
     b.attack = { id: move.id, tick: 0, warnTicks: JAW.charge, rule: 'all', real: 0, focus: -1,
-      marks: move.points.map(([dx, dy]) => ({ x: x + dx, y: home + dy, radius: JAW.radius,
-        need: need / move.points.length, lit: 0, open: true, gesture: 'tap', path: null })) };
+      marks: points.map(([dx, dy]) => ({ x: x + dx, y: home + dy, radius: JAW.radius,
+        need: need / points.length, lit: 0, open: true, gesture: 'tap', path: null })) };
     run.emit({ tick, kind: 'boss-warning', attack: move.id, ticks: JAW.charge });
     return;
   }
-  for (const [j, mark] of b.attack.marks.entries()) mark.x = x + move.points[j]![0];
+  for (const [j, mark] of b.attack.marks.entries()) mark.x = x + (move.points[j] ?? DUEL_RULES.core)[0];
   const stopped = b.attack.marks.every(mark => mark.lit >= mark.need);
   // A burst can break it on the first frame. Finish opening the jaw before the recoil.
   b.attack.tick++;

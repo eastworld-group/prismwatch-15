@@ -361,6 +361,10 @@ export class Bosses {
       if (attack && attack.id !== this.attackId) { this.attack = (attackOf(now.boss, attack.id)?.name ?? words(attack.id)).toUpperCase(); const side = facing(now, slot < 0 ? position.x : pool.x[slot]!, slot < 0 ? position.y : pool.y[slot]!); this.faces = side === this.side || dt === 0 || sprite(`boss/${now.boss}`) ? 0 : 1; this.side = side; }
       if (attack) { this.card = CARD; this.last = attack; this.posing = false; }
       pose.jaw = now.duel ? now : undefined;
+      if (now.duel && now.boss === 'hail-cabinet') {
+        this.name = now.second ? 'HAIL CABINET  II' : 'HAIL CABINET';
+        if (attack?.marks.length === 3) this.attack = 'WHITEOUT';
+      }
       this.attackId = attack?.id ?? null;
       pose.attack = this.attackId; pose.wind = attack ? clamp(attack.tick / attack.warnTicks, 0, 1) : ease(pose.wind, 0, dt, 9);
       pose.strike = Math.max(0, pose.strike - dt * 2.2); pose.stun = ease(pose.stun, stunned ? 1 : 0, dt, 8); pose.health = share;
@@ -389,7 +393,7 @@ export class Bosses {
       if (now.last) {
         const heat = calm ? 0.8 : 0.8 + 0.2 * Math.sin(time * 7);
         rig.heat = heat * 0.16;
-        this.layers.ground.sprite(this.atlas.solid, 270, (FIELD_H - extent.sky) / 2, 76, (FIELD_H + extent.sky + 48) / 8, 0, 0x9a110f, heat * 0.34);
+        this.layers.ground.sprite(this.atlas.solid, 270, (FIELD_H - extent.sky) / 2, 76, (FIELD_H + extent.sky + 48) / 8, 0, now.duel && now.boss === 'hail-cabinet' ? 0x113890 : 0x9a110f, heat * 0.34);
         this.layers.under.sprite(this.atlas.glow, rig.x, rig.y, 3.5, 3.1, 0, 0xff4818, heat * 0.64);
       }
       this.layers.under.sprite(this.atlas.glow, rig.x, rig.y, this.radius / 21, this.radius / 26, 0, pose.stun > 0.5 ? AMBER : tint, (pixel ? 0.1 : 0.4) + pose.second * 0.2 + pose.stun * 0.3);

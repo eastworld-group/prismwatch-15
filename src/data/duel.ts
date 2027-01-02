@@ -21,11 +21,11 @@ export const DUELS = {
   'spindle-nest': { id: 'swarm', part: 'eggs', points: [[-70,48],[0,66],[70,48]], drop: 25, loss: .34, strength: 3.2, blocked: 'RACK BROKEN' },
   kilnback: { id: 'flame', part: 'vent', points: [[0,30]], drop: 40, loss: .37, strength: 4.3, blocked: 'BACKFIRE!' },
   splitjaw: { id: 'transfer', part: 'cable', points: [[0,12]], drop: 52, loss: .39, strength: 6.4, blocked: 'SHORT CIRCUIT' },
-  'hail-cabinet': { id: 'blizzard', part: 'fans', points: [[-52,12],[52,12]], drop: 18, loss: .43, strength: 9.2, blocked: 'FROZEN!' },
+  'hail-cabinet': { id: 'blizzard', part: 'fans', points: [[-96,-46],[96,-46]], drop: 18, loss: .43, strength: 9.2, blocked: 'FROZEN!' },
 } as const;
 export const duelOf = (id: string) => Object.hasOwn(DUELS, id) ? DUELS[id as keyof typeof DUELS] : undefined;
 export const DUEL_RULES = {
-  swarm: 5, freeze: 120,
+  swarm: 5, freeze: 120, core: [0,8] as const,
   sustained: { 'lance-laser': 1.2, 'buzz-blade': .71 } as Partial<Record<WeaponId, number>>,
   weapon: { popgun: 1, 'lance-laser': .44, 'buzz-blade': 1.32, 'siege-rocket': 1, 'scorch-jet': .65,
     'ray-gun': .83, 'sonic-horn': .8, 'seeker-missiles': .95, 'rail-driver': 1.08, 'arc-coil': .88,
