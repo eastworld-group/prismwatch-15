@@ -47,7 +47,7 @@ const TROUBLE = {
   kept: 'Your saved game was damaged and could not be read, so a new one began. The old text is kept on this phone. Tap to go on.',
   lost: 'Your saved game was damaged and could not be read, so a new one began. Tap to go on.',
 };
-const INCOMPATIBLE = 'This run can’t be continued. Your other progress is safe.';
+const INCOMPATIBLE = 'This version can’t continue the battle. It’s saved for its original version.';
 
 async function start(): Promise<void> {
   // Changing a path alone does not isolate browser storage. Refuse misplaced packages before reading a save.
@@ -70,9 +70,9 @@ async function start(): Promise<void> {
   // Test pages keep no run, so each starts clean. `keep` turns it on.
   const keeps = !test || params.has('keep');
   let incompatible = false;
-  let waiting = keeps ? loadRun(storage, () => { incompatible = true; clearRun(storage); }) : null;
+  let waiting = keeps ? loadRun(storage, () => { incompatible = true; }) : null;
   let starting = false, live = false, kept = true, outfit = meta.info.outfit;
-  const forget = () => { waiting = null; if (keeps) clearRun(storage); };
+  const forget = () => { incompatible = false; waiting = null; if (keeps) clearRun(storage); };
   let trouble = meta.trouble;
   const status = () => trouble ? notice(TROUBLE[trouble], () => { trouble = null; notice(''); status(); }) : notice(!meta.saved ? UNSAVED : kept ? '' : UNKEPT);
   /** This run is over. What another tab has left there stays. */
@@ -206,6 +206,10 @@ async function start(): Promise<void> {
   let battle = painted.then(loadBattle).catch(() => null);
   async function enter(next: StageId, endless: boolean, run?: StoredRun) {
     if (starting || (!run && (!meta.info.stages.some(s => s.id === next && s.open) || (endless && !meta.info.features.endless)))) return;
+    if (!run && incompatible) {
+      if (!window.confirm('Starting over will replace the saved battle from another version. Start a new battle?')) return;
+      forget();
+    }
     starting = true;
     // A call can begin and end while the art is loading, before there is a live run.
     interruptedStart = mobile && away();
@@ -241,7 +245,7 @@ async function start(): Promise<void> {
       outfit = run?.outfit ?? meta.info.outfit;
       await view.prepare(outfit, STAGES.find(s => s.id === next)?.look ?? 'night', next);
       if (run) {
-        if (!await session.resume(run)) { forget(); menu.showHome(); notice(INCOMPATIBLE); return; }
+        if (!await session.resume(run)) { incompatible = true; waiting = null; menu.showHome(); notice(INCOMPATIBLE); return; }
         live = true;
       } else {
         live = true;

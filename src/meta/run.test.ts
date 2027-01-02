@@ -8,8 +8,8 @@ const run: StoredRun = {
 };
 
 function storage() {
-  let text = '';
-  return { getItem: () => text, setItem: (_key: string, value: string) => { text = value; } };
+  const values = new Map<string, string>();
+  return { getItem: (key = 'prismwatch.run') => values.get(key) ?? '', setItem: (key: string, value: string) => { values.set(key, value); } };
 }
 
 describe('stored runs', () => {
@@ -34,7 +34,7 @@ describe('stored runs', () => {
   it('rejects corruption, invalid metadata and other replay versions', () => {
     const box = storage();
     storeRun(box, run);
-    box.setItem('', box.getItem().replace('321', '322'));
+    box.setItem('prismwatch.run', box.getItem().replace('321', '322'));
     expect(loadRun(box)).toBeNull();
     for (const change of [{ version: REPLAY_VERSION + 1 }, { tick: -1 }, { wave: 0 }, { hash: NaN }]) {
       storeRun(box, { ...run, commands: [], ...change });
@@ -63,4 +63,25 @@ describe('stored runs', () => {
     expect(loadRun(box)).toBeNull();
     expect(() => clearRun(box)).not.toThrow();
   });
+});
+
+it('recovers a duel after rollback clears the primary slot, until deliberately ended', () => {
+  const box = storage();
+  const duel = { ...run, commands: [], config: { ...run.config, revision28: true, endless: false } };
+  expect(storeRun(box, duel)).toBe(true);
+  box.setItem('prismwatch.run', '');
+  expect(canUpdate(box, null)).toBe(false);
+  expect(loadRun(box)).toEqual(duel);
+  clearRun(box);
+  expect(loadRun(box)).toBeNull();
+  expect(canUpdate(box, null)).toBe(true);
+});
+
+it('prefers the newer active battle over a recovery copy', () => {
+  const box = storage();
+  storeRun(box, { ...run, commands: [], config: { ...run.config, revision28: true } });
+  storeRun(box, { ...run, tick: 800, commands: [] });
+  expect(loadRun(box)?.tick).toBe(800);
+  box.setItem('prismwatch.run', '');
+  expect(loadRun(box)).toBeNull();
 });

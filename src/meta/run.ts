@@ -5,6 +5,10 @@ import type { Box } from './save';
 export const REPLAY_VERSION = 11;
 const KEY = import.meta.env?.MODE === 'trial' ? 'prismwatch.run.v15' : 'prismwatch.run';
 
+// The previous client can clear KEY after failing to replay a newer battle.
+// Mirror new checkpoints until the player finishes, leaves permanently or resets.
+const RECOVERY = KEY + '.recovery';
+
 export interface StoredRun {
   readonly version: number;
   readonly config: RunConfig;
@@ -27,7 +31,10 @@ export function storeRun(box: Box, run: StoredRun): boolean {
     // Only aim is frequent. Its sequence number is its position in the log.
     const commands = run.commands.map((c, i) => c.kind === 'aim' && c.seq === i ? [c.tick, c.x, c.y] : c);
     const body = JSON.stringify({ ...run, commands });
-    box.setItem(KEY, `${sum(body)}.${body}`);
+    const checkpoint = `${sum(body)}.${body}`;
+    box.setItem(KEY, checkpoint);
+    if (run.config.revision28) box.setItem(RECOVERY, checkpoint);
+    else if (box.getItem(RECOVERY)) box.setItem(RECOVERY, '');
     return true;
   } catch { return false; }
 }
@@ -47,12 +54,12 @@ function validCommand(c: Command) {
 
 /** Another tab can suspend a battle after this page opened. */
 export function canUpdate(box: Box, waiting: StoredRun | null): boolean {
-  try { return !waiting && !box.getItem(KEY); } catch { return false; }
+  try { return !waiting && !box.getItem(KEY) && !box.getItem(RECOVERY); } catch { return false; }
 }
 
 export function loadRun(box: Box, onInvalid?: () => void): StoredRun | null {
   let text;
-  try { text = box.getItem(KEY); } catch { return null; }
+  try { text = box.getItem(KEY) || box.getItem(RECOVERY); } catch { return null; }
   if (!text) return null;
   const run = decode(text);
   if (!run) onInvalid?.();
@@ -112,5 +119,5 @@ function decode(text: string): StoredRun | null {
 }
 
 export function clearRun(box: Box): void {
-  try { box.setItem(KEY, ''); } catch { /* Storage unavailable. */ }
+  try { box.setItem(RECOVERY, ''); box.setItem(KEY, ''); } catch { /* Storage unavailable. */ }
 }
