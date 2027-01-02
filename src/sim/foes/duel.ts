@@ -1,16 +1,24 @@
 import type { BossState } from '../../contracts';
 import { BOSS } from '../../data/bosses';
-import { JAW } from '../../data/duel';
+import { DUEL_RULES, duelOf, JAW } from '../../data/duel';
 import { damage } from '../combat/damage';
 import type { Battle } from '../core/battle';
-import type { HitBase } from './bossTraits';
+import { escorts, type HitBase } from './bossTraits';
 
 /** A burst and the same damage split across pellets eat exactly as much steel.
  * The valve takes the full hit. The thicker steel behind it gives less and less. */
 export function hullHit(boss: BossState, hit: number, max: number) {
   const d = boss.duel!, valve = boss.attack?.marks[0];
   if (!valve && d.round === JAW.valves.length && !d.rest && !d.dive) return hit;
-  if (valve) valve.lit = Math.min(valve.need, valve.lit + hit);
+  if (boss.attack) {
+    let remaining = hit;
+    for (const mark of boss.attack.marks) {
+      const used = Math.min(remaining, mark.need - mark.lit);
+      mark.lit += used;
+      remaining -= used;
+      if (!remaining) break;
+    }
+  }
   const share = !d.round ? JAW.arriving : valve ? JAW.charging : JAW.recovering;
   const before = d.raw;
   d.raw += hit;
@@ -19,15 +27,23 @@ export function hullHit(boss: BossState, hit: number, max: number) {
 
 export function tickDuel(run: Battle, i: number, home: number, hitBase: HitBase) {
   const { boss, tick, enemies: e } = run.state, b = boss!, d = b.duel!;
-  const x = e.x[i]!;
+  const x = e.x[i]!, move = duelOf(b.boss)!;
+  if (move.id !== 'jaw') e.y[i] = home;
   if (b.stunned) b.stunned--;
   if (d.dive) {
     d.dive--;
     const fall = 1 - d.dive / JAW.dive;
-    e.y[i] = home + JAW.drop * fall * fall;
+    e.y[i] = home + move.drop * fall * fall;
     if (!d.dive) {
-      run.emit({ tick, kind: 'boss-attack', attack: 'jaw', stopped: false, x, y: e.y[i]! });
-      hitBase(run, JAW.hit * run.rules.bossDamage, x, 'boss');
+      run.emit({ tick, kind: 'boss-attack', attack: move.id, stopped: false, x, y: e.y[i]! });
+      if (move.id === 'swarm') escorts(run, i, 'swarmer', DUEL_RULES.swarm);
+      if (move.id === 'blizzard') {
+        run.bossClock.jamSlot = 0;
+        run.bossClock.jamUntil = tick + 1 + DUEL_RULES.freeze;
+        run.state.weapons[0]!.targets.length = 0;
+      }
+      const blow = move.loss ? run.state.maxHp * move.loss : JAW.hit;
+      hitBase(run, blow * run.rules.bossDamage, x, 'boss');
       d.rest = JAW.rest;
     }
     return;
@@ -35,24 +51,26 @@ export function tickDuel(run: Battle, i: number, home: number, hitBase: HitBase)
   if (d.rest) {
     d.rest--;
     const up = Math.max(0, 1 - Math.max(0, JAW.rest - d.rest - JAW.impact) / JAW.return);
-    if (!b.stunned) e.y[i] = home + JAW.drop * up * up;
+    if (!b.stunned) e.y[i] = home + move.drop * up * up;
     if (d.rest) return;
   }
   if (!b.attack) {
     if (d.round === JAW.valves.length) return;
     const { config } = run.state;
-    const scale = config.revision29 ? JAW.strength[config.loadout[0]!] ?? 1 : 1;
+    const scale = config.revision30 ? DUEL_RULES.weapon[config.loadout[0]!] * move.strength * DUEL_RULES.tier[config.gunTier]! *
+      (move.id === 'jaw' ? 1 : DUEL_RULES.sustained[config.loadout[0]!] ?? 1) :
+      config.revision29 ? JAW.strength[config.loadout[0]!] ?? 1 : 1;
     const need = JAW.valves[d.round++]! * scale;
     d.raw = 0;
     d.tapped = false;
-    b.attack = { id: 'jaw', tick: 0, warnTicks: JAW.charge, rule: 'all', real: 0, focus: -1,
-      marks: [{ x: x + JAW.x, y: home + JAW.y, radius: JAW.radius, need, lit: 0, open: true, gesture: 'tap', path: null }] };
-    run.emit({ tick, kind: 'boss-warning', attack: 'jaw', ticks: JAW.charge });
+    b.attack = { id: move.id, tick: 0, warnTicks: JAW.charge, rule: 'all', real: 0, focus: -1,
+      marks: move.points.map(([dx, dy]) => ({ x: x + dx, y: home + dy, radius: JAW.radius,
+        need: need / move.points.length, lit: 0, open: true, gesture: 'tap', path: null })) };
+    run.emit({ tick, kind: 'boss-warning', attack: move.id, ticks: JAW.charge });
     return;
   }
-  const valve = b.attack.marks[0]!;
-  valve.x = x + JAW.x;
-  const stopped = valve.lit >= valve.need;
+  for (const [j, mark] of b.attack.marks.entries()) mark.x = x + move.points[j]![0];
+  const stopped = b.attack.marks.every(mark => mark.lit >= mark.need);
   // A burst can break it on the first frame. Finish opening the jaw before the recoil.
   b.attack.tick++;
   if (b.attack.tick < (stopped ? JAW.hold : JAW.charge)) return;
@@ -60,7 +78,7 @@ export function tickDuel(run: Battle, i: number, home: number, hitBase: HitBase)
   d.raw = 0;
   if (!stopped) { d.dive = JAW.dive; return; }
   run.blocked++;
-  run.emit({ tick, kind: 'boss-attack', attack: 'jaw', stopped, x, y: e.y[i]! });
+  run.emit({ tick, kind: 'boss-attack', attack: move.id, stopped, x, y: e.y[i]! });
   damage(run, 0, i, e.maxHp[i]! * JAW.backfire, true, undefined, true);
   b.stunned = d.rest = JAW.open;
 }

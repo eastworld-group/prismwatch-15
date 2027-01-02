@@ -1,3 +1,4 @@
+import { duelOf } from '../../data/duel';
 import { stormTicks, tickDuel } from './duel';
 import { PATTERN } from '../../data/signatures';
 import { FIELD_W, type BossAttackDef, type BossDef, type WeaponId } from '../../contracts';
@@ -85,7 +86,8 @@ export function startBoss(run: Battle) {
   // What earlier tries broke stays broken. Full health does not change, so the bar shows it.
   if (final && !mini) { s.enemies.hp[i]! *= 1 - scarOf(run); run.metBoss = true; }
   s.boss = { id, boss: def.id, attack: null, stunned: 0, second: false, mini, ...restingBoss(), trait: restingTrait() };
-  if (s.config.revision28 && stage === 1 && !s.config.endless && !s.config.ascension && final && !mini && def.id === 'rivetmaw') {
+  if (!s.config.endless && !s.config.ascension && final && !mini &&
+      (s.config.revision30 ? stage <= 5 && duelOf(def.id) : s.config.revision28 && stage === 1 && def.id === 'rivetmaw')) {
     s.boss.duel = { round: 0, raw: 0, dive: 0, rest: 0, tapped: false };
   }
   const clock = run.bossClock;

@@ -1,3 +1,4 @@
+import { duelOf } from '../../data/duel';
 import { jawWarning } from './jaw';
 import type { BossAttackDef, BossDef } from '../../contracts/content';
 import type { SimEvent } from '../../contracts/events';
@@ -397,7 +398,7 @@ export class Bosses {
       this.wounds(now.last ? 0 : share, time, dt);
       if (pose.stun > 0.05) this.stars(time, pose.stun);
       if (this.caption > 0 && !attack) {
-        this.text.write(this.layers.marks, now.duel ? 'BACKFIRE!' : this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + (now.duel ? 74 : 26), labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
+        this.text.write(this.layers.marks, now.duel ? duelOf(now.boss)!.blocked : this.counter ? 'COUNTER!' : 'STOPPED!', clamp(rig.x, 90, FIELD_W - 90), rig.y + this.radius + (now.duel ? 74 : 26), labelScale(1), this.counter ? 0x78ffed : 0xffe07a, Math.min(1, this.caption / 0.18), true);
       }
       this.lastX = x - px; this.lastY = y - py;
       if (this.small) this.tag(share, dt); else this.bar(share, stunned, !!attack && (!attack.tap || attack.tap.open), time, dt, now.trait.learned, calm, now.last);

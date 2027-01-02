@@ -145,10 +145,10 @@ export function tapBoss(run: Battle, c: Extract<Command, { kind: 'tap' }>) {
   const i = e.id.indexOf(boss.id), p = { x: Math.round(c.x), y: Math.round(c.y) };
   if (e.hp[i]! <= 0) return;
   if (boss.duel) {
-    const a = boss.attack, valve = a?.marks[0];
+    const a = boss.attack, valve = a?.marks.find(m => between(p, m) <= reachOf(m.radius) && (!s.config.revision30 || m.lit < m.need));
     if (a && valve && !c.drag && !boss.duel.tapped && a.tick >= a.warnTicks * JAW.tapFrom && between(p, valve) <= reachOf(valve.radius)) {
       boss.duel.tapped = true;
-      a.focus = 0;
+      a.focus = a.marks.indexOf(valve);
       valve.lit = Math.min(valve.need, valve.lit + valve.need * JAW.tapShare);
     }
     return;

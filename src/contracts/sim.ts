@@ -4,6 +4,8 @@ import type { CardEffect, FamilyId, StatId, Visitor } from './content';
 import type { GunBuild, BossId, CardId, EnemyId, EntityId, FusionColour, ItemTier, PlanId, RoadId, RobotId, SkillId, Speed, StageId, Tick, TurretId, WeaponId } from './ids';
 
 export interface RunConfig {
+  /** Shared Chapter 1 duels and starter-specific wave pacing. */
+  readonly revision30?: boolean;
   /** Starter valve calibration and first chapter pacing for newly started games. */
   readonly revision29?: boolean;
   /** Damage-driven Jaw Slam in new stage-one campaign runs only. */
