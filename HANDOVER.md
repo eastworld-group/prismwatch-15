@@ -9,7 +9,7 @@ A portrait missile defense game for the phone browser, with roguelite cards and 
 
 | | Address | Repository |
 |---|---|---|
-| **Work here (v15, becoming v16)** | https://eastworld-group.github.io/prismwatch-15/ | `eastworld-group/prismwatch-15`, branch `main` |
+| **Live game, never publish a trial here** | https://eastworld-group.github.io/prismwatch-15/ | `eastworld-group/prismwatch-15`, branch `main` |
 | **Version 10, never touch** | https://eastworld-group.github.io/prismwatch/ | `eastworld-group/prismwatch` |
 
 ## Never do this
@@ -24,17 +24,17 @@ A portrait missile defense game for the phone browser, with roguelite cards and 
 git clone https://github.com/eastworld-group/prismwatch-15.git
 ```
 ```bash
-cd prismwatch-15 && npm ci && git remote add v15 https://github.com/eastworld-group/prismwatch-15.git
+cd prismwatch-15 && npm ci
 ```
-The publishing tool needs the remote name `v15`. On the owner's Mac that remote already exists; the work folder is the git worktree on branch `v12-pixel`. There, run `export DEVELOPER_DIR=/Library/Developer/CommandLineTools` in every shell, and do not accept the Xcode licence for the owner.
+For a Mac licence error, run `export DEVELOPER_DIR=/Library/Developer/CommandLineTools` in every shell, and do not accept the Xcode licence for the owner.
 
 **The full-size paintings (about 1 GB, `docs/design/pixel/**/*.png`) are only on the owner's Mac**, not on GitHub. A clone can change code, balance and text. New or recut sprites need that Mac.
 
-## Test and publish
+## Local playtest
 1. `npx tsc --noEmit`, `npx eslint src`, `npx vitest run`. `timing.test.ts` must run alone; it misses its 0.5 ms limit when the computer is busy or in low-power mode.
 2. Commit. Build: `node tools/trial.mjs build`. Look at it in a phone-sized WebKit window.
-3. `node tools/trial.mjs publish`, then `git push v15 HEAD:main`.
-4. Check that https://eastworld-group.github.io/prismwatch-15/version.txt shows the new commit.
+3. Serve the printed directory on the dedicated loopback address. Open the printed URL. The trial refuses any other origin.
+4. Keep both live branches untouched. Any hosted test needs separate approval and a dedicated origin. A second path on the same host shares saves.
 
 Tools: balance `npx tsx tools/bots/balanceRun.ts --from 1 --to 26 --players 8 --workers 5 --rounds 1 --seed 3`; weapons `npx tsx tools/bots/evenRun.ts --tiers 5-9 --guns all --runs 10 --workers 5 --rounds 1`; sprites `python3 -u tools/sprites/build.py`.
 

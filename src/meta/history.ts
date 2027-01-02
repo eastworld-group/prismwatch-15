@@ -4,7 +4,7 @@ import type { StoredRun } from './run';
 import type { Box } from './save';
 import { record } from './validate';
 
-const KEY = 'prismwatch.history';
+const KEY = import.meta.env?.MODE === 'trial' ? 'prismwatch.history.v15' : 'prismwatch.history';
 const VERSION = 1;
 const LIMIT = 60;
 const MAX_TEXT = 512_000;

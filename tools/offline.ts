@@ -13,14 +13,19 @@ const FIRST = /art\/pixel\/worlds\/01-/;
 
 /** Writes sw.js, which stores the whole build on the phone so the game opens without a connection. */
 export function offline(): Plugin {
-  let base = '/';
+  let base = '/', trial = false;
   return {
     name: 'prismwatch-offline',
     apply: 'build',
-    configResolved(config) { base = config.base; },
+    configResolved(config) { base = config.base; trial = config.mode === 'trial'; },
     // After writing, so the page is hashed exactly as it will be served.
     writeBundle({ dir }, bundle) {
       const out = dir ?? 'dist', hash = createHash('sha256');
+      if (trial) {
+        const file = join(out, 'manifest.webmanifest');
+        const app = JSON.parse(readFileSync(file, 'utf8'));
+        writeFileSync(file, JSON.stringify({ ...app, name: 'Prismwatch Playtest', short_name: 'Playtest', id: base, start_url: base, scope: base }, null, 2));
+      }
       const drawn = (what: RegExp) => Object.values(bundle).filter((file) => file.type === 'asset' && file.originalFileNames.some((name) => what.test(name))).map((file) => file.fileName);
       const later = drawn(LATER), [first] = drawn(FIRST);
       const files = [...Object.keys(bundle).filter((name) => name !== 'index.html' && !name.endsWith('.map') && !later.includes(name)), ...PUBLIC];

@@ -3,7 +3,7 @@ import type { Box } from './save';
 
 // Raise this whenever the simulation or its data changes a replay's outcome.
 export const REPLAY_VERSION = 11;
-const KEY = 'prismwatch.run';
+const KEY = import.meta.env?.MODE === 'trial' ? 'prismwatch.run.v15' : 'prismwatch.run';
 
 export interface StoredRun {
   readonly version: number;

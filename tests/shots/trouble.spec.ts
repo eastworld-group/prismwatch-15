@@ -24,7 +24,7 @@ test('A run goes on after Leave, even without room to store it', async ({ page }
   await page.addInitScript(() => {
     const put = Storage.prototype.setItem;
     Storage.prototype.setItem = function set(key: string, value: string) {
-      if (key === 'prismwatch.run' && value) throw new DOMException('full', 'QuotaExceededError');
+      if (/^prismwatch\.run(?:\.v15)?$/.test(key) && value) throw new DOMException('full', 'QuotaExceededError');
       put.call(this, key, value);
     };
   });
@@ -65,6 +65,6 @@ test('a narrow phone keeps the 4× controls clear and saves on pagehide without 
   });
   await expect(page.locator('.pw-menu')).toBeVisible();
   expect(await page.evaluate(() => window.session.state.tick)).toBe(tick);
-  expect(await page.evaluate(() => localStorage.getItem('prismwatch.run'))).toContain(`"tick":${tick},`);
+  expect(await page.evaluate(() => localStorage.getItem('prismwatch.run') ?? localStorage.getItem('prismwatch.run.v15'))).toContain(`"tick":${tick},`);
   expect(errors).toEqual([]);
 });

@@ -50,6 +50,11 @@ const TROUBLE = {
 const INCOMPATIBLE = 'This run can’t be continued. Your other progress is safe.';
 
 async function start(): Promise<void> {
+  // Changing a path alone does not isolate browser storage. Refuse misplaced packages before reading a save.
+  if (import.meta.env.MODE === 'trial' && (location.origin !== 'http://127.0.0.1:4312' || !location.pathname.startsWith(import.meta.env.BASE_URL))) {
+    message.textContent = 'Open this playtest on its dedicated local server. No saved games were opened.';
+    return;
+  }
   const meta = createMeta(storage), audio = createAudio();
   if (isAndroid()) {
     holdHeight();
