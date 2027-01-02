@@ -5,15 +5,15 @@ import { keepsBoth, seenItem, SPECIAL_FROM } from '../../data';
 import { button, h, pic } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { gunArt, itemArt } from './art';
-import { itemName, kitName, setDef, specialRecipe, tierName, tierOf } from './inventory';
-import { itemSheet, levelPanel } from './items';
+import { itemName, kitName, mergeView, levelView, setDef, specialRecipe, tierName, tierOf } from './inventory';
+import { itemSheet, levelPanel, raise } from './items';
 import { mustChoose, unseenGuns } from './logic';
-import { fuse, mergeNotice } from './moment';
+import { fuse, merge, mergeNotice } from './moment';
 import { keyed, price, type Ctx, type Sheet } from './parts';
 
 function source(g: GunInfo, special: boolean) {
   if (g.found) return special ? 'Make it again.' : 'Find it again in chests.';
-  if (special) return 'Merge both weapons in this set.';
+  if (special) return 'Combine the two weapons above.';
   return g.stage ? `Boss of stage ${g.stage}` : 'From chests';
 }
 
@@ -34,7 +34,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
   function picker() {
     const fresh = unseenGuns(meta);
     function choice(set: SetId | 'all') {
-      const name = set === 'all' ? 'See all' : kitName(set);
+      const name = set === 'all' ? 'See all' : meta.info.guns.find(g => g.set === set)!.type;
       const news = fresh.some(g => g.set === set);
       const el = keyed(button('pm-family', () => {
         if (family === set) return;
@@ -84,6 +84,11 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
       (next ? `Beat the wave ${next.wave} boss for ${next.coins} coins` : 'Mastered') : '';
     const attack = g.text.split('. ')[0]!;
     const grade = g.best ? `Tier ${tierName(tierOf(g.best), starsOf(meta.save, g.best))}` : '';
+    const plan = g.best && mergeView(meta,g.best);
+    const needed = plan?.need ?? 3, have = Math.min(needed,plan?.have ?? 0);
+    const status = plan?.canMerge ? 'Ready to merge' : plan ? `${have} of ${needed}` : g.best ? 'Top tier' : '0 of 3';
+    const progress = h('span','pm-copy-count',h('span','',status),
+      ...Array.from({length:needed},(_,n)=>h('i',n<have?'on':'')));
     const el = keyed(button(`pm-gun-tile${g.best ? '' : ' missing'}${g.held ? ' held' : ''}`, () => {
       ctx.sound('tap');
       const back = backTo(g.gun, el);
@@ -100,9 +105,9 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
       h('em', '', [(special ? setDef(g.set).builds.slice(0, 2).map(b => b.name).join(' + ') : g.type).toUpperCase(), grade, sleeping ? 'Sleeping' : ''].filter(Boolean).join(' · ')),
       h('span', 'pm-attack', attack),
       note && (!special || g.found) ? h('span', 'pm-source', g.held ? pic(ICONS.check) : null, note) : null,
-      record)), `gun-${g.gun}`);
+      progress, record)), `gun-${g.gun}`);
     if (highlight === g.gun) el.classList.add('highlight');
-    el.setAttribute('aria-label', [g.name, g.type, g.word, grade, note, sleeping ? 'sleeping' : '', attack, spoken].filter(Boolean).join(', '));
+    el.setAttribute('aria-label', [g.name, g.type, g.word, grade, note, sleeping ? 'sleeping' : '', attack, status, spoken].filter(Boolean).join(', '));
     return el;
   }
   function recipe(s: SpecialInfo) {
@@ -125,8 +130,8 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
   }
   function group(s: SpecialInfo) {
     const [one, two, special] = meta.info.guns.filter(g => g.set === s.set);
-    const row = h('section', 'pm-gun-row', family === 'all' ? h('h3', '', kitName(s.set) + ' set') : null,
-      tile(one!), tile(two!), h('div', 'pm-special', tile(special!, true), recipe(s)));
+    const row = h('section', 'pm-gun-row', family === 'all' ? h('h3', '', kitName(s.set) + ' weapons') : null,
+      tile(one!), tile(two!), h('div', 'pm-special', h('strong','pm-next-weapon','Next weapon'), tile(special!, true), s.ready ? recipe(s) : null));
     row.dataset.set = s.set;
     return row;
   }
@@ -141,6 +146,17 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
     },
     draw() {
       const held = equipped(), worn = meta.save.worn.gun;
+      const selected = meta.info.guns.filter(g => family === 'all' || g.set === family);
+      const ready = selected.find(g => g.best && mergeView(meta,g.best)?.canMerge);
+      const {cost} = levelView(meta.info,'gun'), level = meta.info.slots.gun.level;
+      const upgrade = ready?.best ? keyed(button('pw-plate pw-main', () => {
+        merge(ctx,ready.best!,starsOf(meta.save,ready.best!));
+        ctx.guard();
+      },'Merge '+ready.name), 'rack-merge') : worn && cost !== null ? keyed(button('pw-plate pw-main', () => {
+        raise(ctx,'gun');
+        ctx.guard();
+      }, `Level ${level+1} · Damage `, price(cost)), 'rack-level') : null;
+      if (upgrade && !ready && cost !== null) upgrade.disabled = meta.save.coins < cost;
       const groups = meta.info.specials.filter(s => family === 'all' || s.set === family);
       const current = held && worn ? keyed(button('pw-plate pw-side pm-held-copy', () => {
         ctx.sound('tap');
@@ -149,7 +165,7 @@ export function weaponSheet(ctx: Ctx, preview?: GunId): Sheet {
       }, `In use · ${itemName(worn)} · Tier ${tierName(tierOf(worn), starsOf(meta.save, worn))}${tierOf(worn) > meta.info.limits.tier ? ' · Sleeping' : ''}`), 'held-copy') : null;
       return [
         mustChoose(meta) ? keyed(button('pw-plate pw-main', () => ctx.chooseWeapon(), 'Choose your first weapon'), 'first-gun') : null,
-        picker(), ...groups.map(group),
+        picker(), upgrade, ...groups.map(group),
         current ?? levelPanel(ctx, 'gun', true),
       ];
     },
