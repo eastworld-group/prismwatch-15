@@ -256,12 +256,22 @@ export class Forms {
       this.l.fx.line(this.a.soft, x + dx * 0.55, y + dy * 0.55, x + dx, y + dy, width * 1.15, 2, ember, alpha * 0.7, 0);
       this.l.fx.line(this.a.soft, x, y, x + dx * 0.5, y + dy * 0.5, 7, width * 0.52, hot, alpha, alpha * 0.8);
       this.l.fx.line(this.a.soft, x + dx * 0.5, y + dy * 0.5, x + dx * 0.88, y + dy * 0.88, width * 0.52, 1, hot, alpha * 0.8, 0);
-      if (!molten) this.l.fx.line(this.a.soft, x, y, x + dx * 0.55, y + dy * 0.55, 6, width * 0.2, 0xfffbe6, alpha, 0);
+      this.l.fx.line(this.a.soft, x, y, x + dx * 0.55, y + dy * 0.55, 6, width * 0.2, 0xfffbe6, alpha, 0);
       // Licks of flame race out along it and curl off at its edges.
       const licks = r === 1 ? 10 : r === 2 ? 6 : 4;
       for (let j = 0; j < licks; j++) {
         const g = (t * 2.3 + j / licks + i * 0.37) % 1, off = (j % 2 ? 1 : -1) * width * (0.12 + (j % 3) * 0.06 + 0.3 * g), big = width * (0.4 + 0.62 * g);
         this.l.fx.sprite(this.a.flame, x + dx * g * 0.92 + sx * off, y + dy * g * 0.92 + sy * off, big / 32, big * 2.1 / 52, at + Math.PI / 2 + (j % 2 ? 0.34 : -0.34) * g, g > 0.55 ? ember : hot === AMBER ? 0xff9a2e : hue, alpha * Math.min(1, g * 5, (1 - g) * 2.6));
+      }
+      // A broken rim follows the stream. Bound the extra particles across split jets.
+      if (this.jets <= 2 && i === 0) for (let n = 0; n < 6; n++) {
+        const g = (t * 1.7 + n * .37) % 1;
+        const curve = Math.sin(g * 8 + n) * .22 + (n % 2 ? .44 : -.44);
+        const f = .4 + .56*g, drift = width * curve * f;
+        const u = x + dx * f + sx * drift, v = y + dy * f + sy * drift;
+        const fade = alpha * Math.sin(g * Math.PI);
+        this.l.fx.line(this.a.soft,u,v,u+dx*.04,v+dy*.04,3,1,hot,fade,0);
+        if (n % 2) this.l.ground.sprite(this.a.smoke,u,v-9*g,.6+g,.5+g,at,0x534348,.44*fade);
       }
       // Dark, molten fire: two black veins roll up inside, and the glow is left at their edges.
       if (molten) for (let k = 0; k < 2; k++) {
