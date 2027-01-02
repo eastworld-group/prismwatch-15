@@ -151,8 +151,12 @@ export function storeSave(box: Box, save: Save): boolean {
   const slot = save.revision % 2, primary = KEYS[slot]!, other = KEYS[1 - slot]!;
   try {
     const before = box.getItem(other), previous = currentCopy(before);
-    if (previous && (previous.revision >= save.revision || generationOf(previous) > generationOf(save))) return false;
+    const target = box.getItem(primary);
+    for (const copy of [previous,currentCopy(target)]) {
+      if (copy && (copy.revision >= save.revision || generationOf(copy) > generationOf(save))) return false;
+    }
     const text = pack(save);
+    if (box.getItem(primary) !== target || box.getItem(other) !== before) return false;
     box.setItem(primary, text);
     // Normally the previous revision is our fallback. Seed both slots on
     // first save/migration and retire pre-reset progress only after success.

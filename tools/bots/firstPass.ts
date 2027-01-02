@@ -31,9 +31,10 @@ for (let i = start; i < start + count; i++) {
           }
         } };
       }, bot, cfg, 4, trace);
+      const owned = new Set(Object.entries(meta.save.bag).filter(([k,v]) => v && k.startsWith(gun.split('-')[0]! + '-')).map(([k]) => k.split(':')[0]!.slice(k.indexOf('-')+1).replace(/[0-2]/, 'gun')));
       const gear = Object.values(meta.save.worn).filter(k => k?.startsWith(gun.split('-')[0]! + '-')).length;
       console.log([i,gun,n,stage,+first,bot,cfg.loadout[0],cfg.gunTier,gear,+result.won,result.wavesCleared,
-        trace.seconds.toFixed(2),trace.taken.length,hp,attacks,breaks,seed,new Set(Object.keys(meta.save.bag).filter(k => k.startsWith(gun.split('-')[0]! + '-')).map(k => k.split(':')[0]!.slice(k.indexOf('-')+1).replace(/[0-2]/, 'gun'))).size].join(','));
+        trace.seconds.toFixed(2),trace.taken.length,hp,attacks,breaks,seed,owned.size].join(','));
       return result;
     };
     const result = plan('lazy');

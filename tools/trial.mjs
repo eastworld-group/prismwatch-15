@@ -5,8 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 if (process.argv[2] !== 'build') throw new Error('Local builds only. Use node tools/trial.mjs build.');
+const origin = process.env.VITE_TRIAL_ORIGIN || '';
+if (origin) {
+  const url = new URL(origin);
+  if (url.origin !== origin || url.protocol !== 'https:' || !url.hostname.startsWith('playtest-') ||
+      url.hostname.endsWith('.github.io')) throw Error('Use a separate HTTPS playtest- subdomain, without a path.');
+}
 const base = '/prismwatch-playtest/';
-const root = join(tmpdir(), 'prismwatch-v3-local');
+const root = join(tmpdir(), origin ? 'prismwatch-v3-web' : 'prismwatch-v3-local');
 const out = join(root, base);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
@@ -20,4 +26,5 @@ copyFileSync('tools/playtest.py', join(root, 'Play.py'));
 writeFileSync(join(root, 'Play.command'), '#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexec python3 Play.py\n', { mode: 0o755 });
 writeFileSync(join(root, 'Play.bat'), '@echo off\r\ncd /d "%~dp0"\r\npy -3 Play.py\r\npause\r\n');
 writeFileSync(join(out, 'version.txt'), `${git('rev-parse', '--short', 'HEAD')}${git('status', '--porcelain') ? '+' : ''}\n`);
-console.log(`Built ${out}\nServe ${root} on 127.0.0.1:4312 and open http://127.0.0.1:4312${base}`);
+if (origin) console.log(`Prepared only for ${origin}${base} in ${out}`);
+else console.log(`Built ${out}\nServe ${root} on 127.0.0.1:4312 and open http://127.0.0.1:4312${base}`);

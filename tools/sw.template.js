@@ -48,6 +48,18 @@ self.addEventListener('install', (event) => {
       }
     }
     await cache.addAll([...needed].map((url) => new Request(url, { cache: 'reload' })));
+    // A static host may rewrite a missing script or style to the app shell
+    // and still answer 200. Reject the new cache before it takes control.
+    for (const url of FILES) {
+      if (!/\.(js|css)$/.test(url)) continue;
+      const entry = await cache.match(url);
+      const mime = entry?.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+      const valid = url.endsWith('.css') ? mime === 'text/css' : /^(application|text)\/(java|ecma)script$/.test(mime);
+      if (!valid || /^\s*</.test(await entry.clone().text())) {
+        await caches.delete(CACHE);
+        throw Error('Invalid offline asset ' + url);
+      }
+    }
     // While a new build is spreading, the server can still hand out the last build's page. Its script would be missing here.
     const page = await (await cache.match(BASE)).arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', page))].map((b) => b.toString(16).padStart(2, '0')).join('');

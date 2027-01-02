@@ -52,7 +52,13 @@ export function signal(r: Rig, b: BossState) {
   }
   const t = a.tick / a.warnTicks, egg = a.id === 'swarm';
   for (const m of a.marks) {
-    const { x,y } = m, filled = m.lit / m.need;
+    // Keep the glowing rotor centred on the metal fan even when the
+    // phone rounds the pixel scale. The touch radius covers this movement.
+    const fan = cold && m !== a.marks[2];
+    const reach = (67 + 21*Math.min(1,a.tick/JAW.hold)) * grid.unit;
+    const x = fan ? m.x + Math.sign(m.x-r.x)*Math.max(-17,Math.min(17,reach-96)) : m.x;
+    const y = fan ? r.y-36*grid.unit : m.y;
+    const filled = m.lit / m.need;
     const rim = t >= JAW.tapFrom && !d.tapped ? 0x76fff3 : 0xffce62;
     const radius = cold ? 27 : egg ? 14 + 12*t : 24;
     const ring = (lo: number,hi: number,c: number,angle = tau) =>
@@ -67,7 +73,7 @@ export function signal(r: Rig, b: BossState) {
     ring(0,radius+3,ink);
     ring(0,radius,rim);
     ring(0,radius-3,cold ? 0x18587f : egg ? 0xd68033 : 0xb53418);
-    if (cold && m !== a.marks[2]) {
+    if (fan) {
       for (let i = 0; i < 5; i++) {
         const angle = tau * (i/5 + t*t*1.5);
         warn.sprite(solid,x+Math.cos(angle)*11,y+Math.sin(angle)*11,1.9,.78,angle+.4,0xcffaff,1);

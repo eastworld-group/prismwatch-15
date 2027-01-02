@@ -8,7 +8,7 @@ import { openCrate } from './rewards';
 import { apply, createMeta, finishRun, runConfig } from './index';
 import { tierOf } from './items';
 import { infoFor } from './info';
-import { clean, loadSave, newSave, pack, toText, type Box } from './save';
+import { clean, loadSave, newSave, pack, storeSave, toText, type Box } from './save';
 
 const options = { stage: 1, endless: false, seed: 17 };
 /** The sets there were in version 5. */
@@ -795,4 +795,12 @@ it('moves coins between slots without consuming gear or refunding twice', () => 
   const moved = act(reset, { kind: 'level-slot', slot: 'pack' });
   expect(moved.levels).toMatchObject({ gun: 1, pack: 2 });
   expect(moved.coins).toBe(raised.coins);
+});
+
+it('rejects a stale tab writing over an equally recent primary slot', () => {
+  const box = memory();
+  expect(storeSave(box, rich({revision:1,coins:10}))).toBe(true);
+  expect(storeSave(box, rich({revision:2,coins:20}))).toBe(true);
+  expect(storeSave(box, rich({revision:2,coins:77}))).toBe(false);
+  expect(createMeta(box).save.coins).toBe(20);
 });

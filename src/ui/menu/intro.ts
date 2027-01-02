@@ -18,6 +18,11 @@ export function createIntro(sound: () => void, blip: () => void) {
   const hide = () => { stop(); el.hidden = true; el.replaceChildren(); done = null; };
   const end = (skipped: boolean) => { const after = done; hide(); after?.(skipped); };
   const text = h('p', 'pm-intro-text'), foot = h('div', 'pm-story-foot');
+  text.tabIndex = heading.tabIndex = -1;
+  const announcement = h('span','');
+  announcement.setAttribute('aria-live','polite');
+  announcement.setAttribute('aria-atomic','true');
+  announcement.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
   const next = () => { if (el.hidden) return; sound(); if (at >= INTRO.length) end(false); else go(); };
   function go(): void {
     stop();
@@ -27,9 +32,11 @@ export function createIntro(sound: () => void, blip: () => void) {
       text.replaceChildren(h('span', 'pm-intro-sub', 'Follow the wire'));
       foot.replaceChildren(keyed(button('pw-plate pw-main', next, word), 'continue'));
       heading.hidden = false;
+      heading.focus({ preventScroll:true });
       return;
     }
     el.dataset['scene'] = scene.scene;
+    announcement.textContent = scene.text;
     line = typing(text, scene.text, blip, () => {});
     timer = window.setTimeout(go, calm() ? scene.ms + 1200 : scene.ms);
   }
@@ -50,7 +57,7 @@ export function createIntro(sound: () => void, blip: () => void) {
       foot.replaceChildren(keyed(button('pm-quiet pm-intro-skip', () => { sound(); end(true); }, 'Skip'), 'skip'));
       el.replaceChildren(sky(stageLook(1), 1, 1), h('span', 'pm-intro-dark'), h('span', 'pm-intro-red'), h('span', 'pm-story-wire'), swarm,
         h('div', 'pm-intro-hero', still('rusty/d@menu', 'pm-intro-rusty', () => h('span')), h('span', 'pm-intro-eye')),
-        h('div', 'pm-intro-words', heading, text), foot);
+        h('div', 'pm-intro-words', heading, text), foot, announcement);
       el.hidden = false;
       go();
     },

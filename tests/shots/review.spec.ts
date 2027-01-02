@@ -20,3 +20,26 @@ for (const width of [390,320]) test('first pass compact screens '+width,async({p
  await lost(page);await page.waitForTimeout(2000);await snap('report');
  expect(errors).toEqual([]);
 });
+
+test('old Android preferences cannot shake or vibrate during a boss warning',async({page},info)=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'vibrate',{configurable:true,writable:true,value:()=>{
+    document.documentElement.dataset['vibrated']='yes'; return true;
+  }});
+ });
+ const errors=await open(page);
+ await page.evaluate(()=>{
+  const {session,meta}=window;
+  meta.act({kind:'settings',settings:{steady:false,vibration:true,shake:true}});
+  session.actions.setSpeed(4);
+  Object.assign(session.state,{wave:15,waveTick:0});
+ });
+ await page.waitForFunction(()=>window.session.state.boss?.duel);
+ await page.waitForTimeout(390);
+ const during=await page.evaluate(()=>window.session.state.waveTick);
+ expect(during).toBeLessThan(5);
+ await page.screenshot({path:'shots/'+info.project.name+'-warning.png'});
+ await page.waitForFunction(()=>!!window.session.state.boss?.attack);
+ await expect(page.locator('html')).not.toHaveAttribute('data-vibrated','yes');
+ expect(errors).toEqual([]);
+});

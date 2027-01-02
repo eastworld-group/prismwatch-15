@@ -61,7 +61,15 @@ export function loadRun(box: Box, onInvalid?: () => void): StoredRun | null {
   let text;
   try { text = box.getItem(KEY) || box.getItem(RECOVERY); } catch { return null; }
   if (!text) return null;
-  const run = decode(text);
+  let run = decode(text);
+  // A well-formed but incompatible battle must not be silently replaced.
+  const dot = text.indexOf('.');
+  if (!run && (dot < 1 || sum(text.slice(dot + 1)) !== text.slice(0,dot))) {
+    try {
+      const backup = box.getItem(RECOVERY);
+      if (backup && backup !== text) run = decode(backup);
+    } catch { /* Still report the damaged checkpoint. */ }
+  }
   if (!run) onInvalid?.();
   return run;
 }

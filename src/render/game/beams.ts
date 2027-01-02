@@ -137,7 +137,7 @@ export class Beams {
         }
       }
     }
-    if (this.calm) this.ray?.clear(); for (const c of this.coal) c.life = 0;
+    if (this.calm) this.ray?.clear();
     else this.ray?.after(dt);
     for (const cone of this.cones) {
       cone.flame = clamp(cone.flame + (cone.lit ? dt * 7 : -dt * 4), 0, 1);
@@ -180,14 +180,14 @@ export class Beams {
   private scorch(gun: Muzzle, time: number, burn: number, jet: number): void {
     const reach = JET_REACH + this.far;
     const tier = this.fireMain ? this.tier : 0;
-    const hue = tier >= 9 ? 0x348cff : tier >= 8 ? 0x32baff : tier >= 6 ? 0xff4010 : tier >= 4 ? 0xff8420 : 0;
+    const hue = tier >= 9 ? 0x348cff : tier >= 8 ? 0x32baff : tier >= 5 ? 0xff4010 : tier >= 4 ? 0xff8420 : 0;
     this.wedge(gun, jet, this.half, reach, hue || 0xff4a14, 0.05 * burn);
     if (this.fireMain) {
       const d = reach * .56;
       this.light?.trail(gun.x + Math.cos(jet) * d, gun.y + Math.sin(jet) * d, jet + Math.PI / 2, d, burn);
       this.light?.along(gun.x, gun.y, gun.x + Math.cos(jet) * reach * 0.9, gun.y + Math.sin(jet) * reach * 0.9, 24, 0xffc070, burn, false);
     }
-    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time, hue, tier >= 6 && tier < 8);
+    this.forms.jet(this.fireRank, gun.x, gun.y, jet, this.half, reach, burn, time, hue, tier >= 5 && tier < 8);
   }
 
   private wedge(gun: Muzzle, jet: number, half: number, reach: number, tint: number, alpha: number): void {
