@@ -3,7 +3,6 @@ import { comparison } from './change';
 import { starsOf } from '../../meta/mythic';
 import type { CrateId, ItemKey } from '../../contracts';
 import { CRATES, WONDER_TIER } from '../../data';
-import { buzz } from '../buzz';
 import { button, dialog, h } from '../game/dom';
 import { isWonder, itemDef, pieceView, powersAt, tierOf } from './inventory';
 import { itemArt } from './art';
@@ -92,7 +91,6 @@ export function createOpening(ctx: Ctx, closed: () => void): Opening {
       ctx.sound('unlock');
       el.dataset['tier'] = String(tier);
       replay(el, 'glory');
-      if (ctx.meta.save.settings.vibration) buzz(30);
     };
     // Compare against the slot before opening, even if the chest auto-equipped
     // the find. A single tap can skip the whole queue to the saved loot.

@@ -1,5 +1,4 @@
 /** Keeps the picture still on Android, where the address bar slides in and out and the phone can vibrate. */
-export const STEADY_SEEN = 'steady-android';
 export const isAndroid = (agent = navigator.userAgent): boolean => /Android/i.test(agent);
 
 export interface Size { readonly width: number; readonly height: number }

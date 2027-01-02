@@ -54,8 +54,6 @@ const HEART = { x: STAND.x, y: STAND.y - 45 };
 const RAISED = { x: STAND.x, y: STAND.y - 79 };
 const ATLAS = 'battle-atlas';
 /** How long the picture is held when an elite dies. */
-const HIT_STOP = 0.06;
-const HIT_STOP_GAP = 0.5;
 /** How long the battle waits for the picture of its world, in milliseconds. */
 const GRACE = 1200;
 type GunEvent = Extract<SimEvent, { kind: 'fire' | 'arc' | 'power-fire' }>;
@@ -143,11 +141,7 @@ export class BattleScene extends Phaser.Scene {
   /** How fast the run really goes, in ticks per tick of x1. It sets how busy the picture may be. */
   private pace = 1;
   private lastTick = -1;
-  private hold = 0;
-  private sinceHold = 9;
-  private waiting: SimEvent[] = [];
   private readonly gunEvents: GunEvent[] = [];
-  private eliteDied = false;
   private alarm = 0;
   private wall = 0;
   private wash = 0;
@@ -168,7 +162,7 @@ export class BattleScene extends Phaser.Scene {
   /** No full-screen flashes. */
   private get calm(): boolean { return this.still.matches || !settings.flashes; }
   /** Nothing jolts. Flashes may stay. */
-  private get steady(): boolean { return this.calm || settings.steady; }
+  private get steady(): boolean { return true; }
 
   constructor(private readonly first: Costume, private readonly ratio: number, private readonly hooks: BattleHooks) {
     super('battle');
@@ -211,8 +205,8 @@ export class BattleScene extends Phaser.Scene {
     this.skills = new Skills(atlas, layers, this.effects, (tint, force) => this.flood(tint, force));
     this.cores = new Cores(atlas, layers, this.effects, () => { this.flood(AMBER, 0.35); });
     const stage: Stage = {
+      hold: () => { /* The camera and render clock stay fixed through impacts. */ },
       wash: (tint, force) => this.flood(tint, force), alarm: (force) => { this.alarm = Math.max(this.alarm, force); this.wall = 1; },
-      hold: (seconds) => { if (!this.calm) { this.hold = Math.max(this.hold, seconds); this.sinceHold = 0; } },
     };
     this.bosses = new Bosses(atlas, layers, this.effects, this.arcs, words, stage);
     this.numbers = new DamageNumbers(atlas, layers.bodies, (x, y, w, h) =>
@@ -352,7 +346,6 @@ export class BattleScene extends Phaser.Scene {
   reset(): void {
     if (!this.running) return;
     for (const part of [this.daylight, this.enemies, this.shots, this.finish, this.boost, this.effects, this.beams, this.scars, this.arcs, this.power, this.barrier, this.skills, this.cores, this.bosses, this.numbers, this.banner, this.robot]) part.clear();
-    this.waiting.length = 0;
     this.partner?.clear();
     this.partnerBeams.clear();
     this.counted = -1;
@@ -363,11 +356,9 @@ export class BattleScene extends Phaser.Scene {
     this.strength = 1;
     this.roadAge = 9;
     this.firedAt = -1;
-    this.hold = this.alarm = this.wash = this.wall = this.streak = 0;
-    this.sinceHold = 9;
+    this.alarm = this.wash = this.wall = this.streak = 0;
     this.lastTick = -1;
     this.met = 0;
-    this.eliteDied = false;
   }
 
   /** Quads drawn in the last frame, for the test page. */
@@ -383,12 +374,6 @@ export class BattleScene extends Phaser.Scene {
     // The picture never leaps, even if the tab slept.
     const still = frame?.paused || frame?.state.phase === 'draft';
     const dt = still ? 0 : Math.min(seconds, 0.05);
-    if (this.hold > 0 && frame && !still) {
-      this.hold -= dt;
-      // The run goes on underneath. Its events wait, and the array they came in is not ours to keep.
-      if (this.hold > 0) { for (const e of frame.events) this.waiting.push(e); return; }
-    }
-    this.sinceHold += dt;
     this.clock += dt;
     for (const l of this.all) l.clear();
     this.layers.trails.strength = this.layers.fx.strength = settings.effects;
@@ -413,8 +398,6 @@ export class BattleScene extends Phaser.Scene {
     const main = state.weapons[0];
     if (robot instanceof PixelRusty) robot.prepare(main, frame.speed, state.phase === 'combat' &&
       (state.power.windup > 0 || !!state.skill && state.skill.cooldown > 0 && state.skill.cooldown <= 9 * frame.speed));
-    for (const e of this.waiting) this.read(e, frame);
-    this.waiting.length = 0;
     for (const e of frame.events) this.read(e, frame);
     // Settle the whole volley (including the firing pose) before reading the muzzle even once.
     const beam = !!main && (!!main.end || (main.targets.length > 0 && (main.weapon === 'lance-laser' ||
@@ -426,8 +409,6 @@ export class BattleScene extends Phaser.Scene {
     for (const e of this.gunEvents) this.emitShot(e);
     this.gunEvents.length = 0;
     this.paint(frame, dt, beam);
-    if (this.eliteDied && this.pace < 1.5 && this.sinceHold > HIT_STOP_GAP && !this.steady) { this.hold = HIT_STOP; this.sinceHold = 0; }
-    this.eliteDied = false;
   }
 
   /** Pose before consuming flashes, so even the first volley starts at the turned barrel. */
@@ -438,7 +419,6 @@ export class BattleScene extends Phaser.Scene {
       for (let i = 1; i < weapons.length; i++) if (weapons[i]!.weapon === weapon) this.partnerSlot = i;
     }
     const slot = this.partnerSlot;
-    for (const e of this.waiting) if (e.kind === 'fire' && e.slot === slot) this.partnerTarget = e.target;
     for (const e of events) if (e.kind === 'fire' && e.slot === slot) this.partnerTarget = e.target;
     const weapon = weapons[slot];
     // The pylon raises a barrier without emitting a fire event.
@@ -565,7 +545,6 @@ export class BattleScene extends Phaser.Scene {
         v.dead = true;
         if (v.falls && !v.elite) { effects.airburst(v.x, v.y, v.size, 1 - clamp(v.y / TUNING.baseLine, 0, 1)); break; }
         this.enemies.die(v, effects);
-        if (v.elite) { this.eliteDied = true; }
         break;
       }
       case 'fire':

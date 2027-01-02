@@ -1,3 +1,4 @@
+import { BOSS_NOTICE } from '../../data/arrival';
 import { duelOf } from '../../data/duel';
 import { jawWarning } from './jaw';
 import type { BossAttackDef, BossDef } from '../../contracts/content';
@@ -52,7 +53,7 @@ export function facing(now: BossState, x: number, y: number): 1 | -1 {
 }
 
 /** Seconds: the name card, the burning before the end, and the end itself. */
-const CARD = 1.5, BURN = 1.25, END = 3.4;
+const CARD = BOSS_NOTICE, BURN = 1.25, END = 3.4;
 
 /** What the boss asks of the rest of the picture. */
 export interface Stage {
@@ -411,7 +412,7 @@ export class Bosses {
     } else if (this.end >= 0 && known) this.finale(known, dt, calm);
     else if (!now) { this.boss = null; this.id = 0; }
     if (now || this.ending) this.taps.draw(this.layers.warn, now?.combo, rig.x, rig.y + this.radius + 70, dt, calm);
-    this.entrance(dt, calm);
+    this.entrance(dt, now?.duel ? duelOf(now.boss)?.part : undefined);
     if (now?.attack) this.shout.clear();
     this.shout.draw(dt);
   }
@@ -591,24 +592,33 @@ export class Bosses {
   }
 
   /** Its name on a strip of hazard tape. The fight goes on behind it. */
-  private entrance(dt: number, calm: boolean): void {
+  private entrance(dt: number, target?: string): void {
     if (this.card >= CARD || !this.boss) return;
-    const { marks } = this.layers, { solid, soft } = this.atlas, t = this.card, come = clamp(t / 0.18, 0, 1), go = clamp((CARD - t) / 0.22, 0, 1), a = Math.min(come, go), y = 535, tall = 60 * (calm ? 1 : a), tint = BOSS_TINT[this.boss];
+    const { marks } = this.layers, { solid, soft } = this.atlas, t = this.card, come = clamp(t / 0.18, 0, 1), go = clamp((CARD - t) / 0.22, 0, 1), a = Math.min(come, go), y = 470, tall = 83, tint = BOSS_TINT[this.boss];
     this.card += dt;
     marks.sprite(solid, 270, y, 70, (tall * 2) / 8, 0, 0x05070d, 0.86 * a);
     for (const side of [-1, 1]) {
       const edge = y + side * tall;
       marks.sprite(solid, 270, edge, 70, 9 / 8, 0, 0x14100c, a);
-      for (let i = -1; i < 20; i++) { const x = i * 30 + (calm ? 0 : (side * t * 60) % 30); marks.quad(solid, x, edge + 4.5, x + 7, edge - 4.5, x + 21, edge - 4.5, x + 14, edge + 4.5, AMBER, a, a); }
+      for (let i = -1; i < 20; i++) { const x = i * 30; marks.quad(solid, x, edge + 4.5, x + 7, edge - 4.5, x + 21, edge - 4.5, x + 14, edge + 4.5, AMBER, a, a); }
     }
     this.layers.foeLight.line(soft, -20, y, 560, y, 150, 150, tint, 0.35 * a, 0.35 * a);
     // The alert clears before the first playable gesture, including on slow frames.
-    this.text.write(marks, 'WARNING', 270, y - 37, labelScale(1), BRIGHT_RED, a, true, 5);
-    const headline = 'BOSS FIGHT';
+    const finale = this.boss === 'hail-cabinet' && target;
+    for (const x of [96,444]) {
+      marks.line(solid,x,y-69,x+18,y-38,4,4,AMBER,a,a);
+      marks.line(solid,x,y-69,x-18,y-38,4,4,AMBER,a,a);
+      marks.line(solid,x-18,y-38,x+18,y-38,4,4,AMBER,a,a);
+      marks.sprite(solid,x,y-54,.48,1.12,0,AMBER,a);
+      marks.sprite(solid,x,y-45,.48,.48,0,AMBER,a);
+    }
+    this.text.write(marks, 'WARNING', 270, y - 51, labelScale(1), AMBER, a, true, 4);
+    const headline = finale ? 'CHAPTER BOSS' : 'BOSS FIGHT';
     const size = Math.min(1.05, 410 / this.text.width(headline, 1));
-    this.text.write(marks, headline, 270, y, size, 0xffedbd, a);
+    this.text.write(marks, headline, 270, y - 14, size, 0xffedbd, a);
     const nameSize = Math.min(labelScale(1.04), 490 / this.text.width(this.name, 1, true));
-    this.text.write(marks, this.name, 270, y + 37, nameSize, 0xffbb61, a, true, 0.6);
+    this.text.write(marks, this.name, 270, y + 18, nameSize, 0xffbb61, a, true, 0.6);
+    if (target) this.text.write(marks,'BREAK THE ' + target.toUpperCase(),270,y+55,.94,0x91fff4,a,true);
   }
 
   private finale(boss: BossId, dt: number, calm: boolean): void {

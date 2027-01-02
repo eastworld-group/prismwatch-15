@@ -11,7 +11,6 @@ import './finish.css';
 import { watchFinishes } from './art';
 import type { Menu, MenuActions, Meta } from '../../contracts';
 import { nextWorld } from '../../meta/tour';
-import { buzz as shake } from '../buzz';
 import { button, dialog, h, pic, watchSafeArea } from '../game/dom';
 import { ICONS } from '../game/icons';
 import { wirePresses } from '../game/presses';
@@ -60,7 +59,6 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
   const last: Partial<Record<Group, Tab>> = {};
   framePixels(document.documentElement);
   const sound = actions.sound.bind(actions);
-  const buzz = (ms: number) => { if (meta.save.settings.vibration) shake(ms); };
 
   // ---------- Frame ----------
   const coinText = h('span'), title = h('h1'), side = h('span', 'pm-side');
@@ -98,7 +96,7 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
     act(action, name, quiet = false) {
       const was = meta.info, ok = meta.act(action), more = meta.info.power - was.power;
       if (!ok) { if (action.kind !== 'seen') sound('refuse'); bursts = []; }
-      else if (name) { sound(name); if (name === 'level-up' || name === 'buy' || name === 'merge') buzz(12); }
+      else if (name) { sound(name); }
       if (ok && (action.kind === 'first-gun' || (action.kind === 'wear' && action.slot === 'gun')) && results.el.hidden) armed = true;
       if (!quiet) draw();
       if (ok && !root.hidden) {
@@ -120,7 +118,6 @@ export function createMenu(parent: HTMLElement, meta: Meta, actions: MenuActions
       if (root.hidden) return;
       if (moment.el.hidden) pressed = focused();
       sheet.show(null);
-      buzz(30);
       gain.hold();
       moment.show(m);
       settle(m.change && !isBig(m) ? 0 : MOMENT_PAUSE);
