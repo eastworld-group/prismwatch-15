@@ -469,3 +469,11 @@ export function skillView(skill: NonNullable<SimState['skill']>): { mode: 'ready
   if (skill.uses > 0) return { mode: 'ready', share: skill.uses < skill.usesMax ? barSteps(skill.cooldownMax - skill.cooldown, skill.cooldownMax, 100) : 1, seconds: 0 };
   return { mode: 'charging', share: barSteps(skill.cooldownMax - skill.cooldown, skill.cooldownMax, 100), seconds: Math.ceil(skill.cooldown / TICKS_PER_SECOND) };
 }
+
+/** The current wave hasn't been defended yet. An already completed stage
+ * has no campaign record left to chase. */
+export function waveRecord(best: number, wave: number) {
+  if (best < 1 || best >= TUNING.waves) return null;
+  const held = wave - 1;
+  return { best, held, improved: held > best, target: best + 1 };
+}
